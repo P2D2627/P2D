@@ -122,6 +122,9 @@ var _jump_height_multiplier: float = 1.0
 var _jump_blocked: bool = false
 ## Physics frames left of a hit's knockback, which landing ends sooner.
 var _knockback_frames_left: int = 0
+## True from bounce() until he stops going up: the rise keeps the jump's own gravity, Jump held or
+## not, so letting go never cuts it short.
+var _bouncing: bool = false
 ## Says which way to shove the player off a body on Knock Off Layers. Being on that floor doesn't
 ## end the knockback, leaving it does.
 var _knock_off: KnockOff = KnockOff.new(self)
@@ -182,6 +185,8 @@ func _physics_process(delta: float) -> void:
 			_fly()
 		return
 	_was_rising = velocity.y < 0.0
+	if not _was_rising:
+		_bouncing = false
 	_update_state()
 	_shove_off_what_cannot_be_stood_on()
 	if is_on_floor() and velocity.y >= 0.0 and not _knock_off.is_shoving():
@@ -263,6 +268,22 @@ func knock_back(direction: float, distance: float, height: float) -> void:
 	var launch: Vector2 = stats.get_knockback_velocity(distance, height)
 	velocity = Vector2(direction * launch.x, launch.y)
 	_knockback_frames_left = stats.get_knockback_max_frames()
+	_bouncing = false
+
+
+## Throws the player height px up as a jump that high would, as the glutton's trampoline does
+## (S3.27): only his upward speed changes, so he keeps his speed across and the run's air control,
+## and the rise keeps the jump's own gravity whether Jump is held or not, so it always peaks on
+## height. A knockback under way ends. From the floor the first frame rises at full speed, so half a
+## frame of gravity comes off the speed, as in a jump; in the air gravity pulls before that move,
+## so half a frame goes on it. A jump, a knockback or a grab during the rise ends it as a jump would.
+func bounce(height: float) -> void:
+	var gravity: float = stats.get_rise_gravity()
+	var half_frame_of_gravity: float = gravity / Engine.physics_ticks_per_second / 2.0
+	var speed: float = sqrt(2.0 * gravity * height)
+	velocity.y = -(speed - half_frame_of_gravity if is_on_floor() else speed + half_frame_of_gravity)
+	_knockback_frames_left = 0
+	_bouncing = true
 
 
 ## True while a hit's knockback carries the player, for what shows it, such as the animations.
@@ -284,6 +305,7 @@ func grab() -> void:
 	_grabbed = true
 	velocity = Vector2(0.0, clampf(velocity.y, 0.0, stats.grabbed_fall_speed))
 	_knockback_frames_left = 0
+	_bouncing = false
 
 
 ## Ends grab(): on the next physics frame he is on the floor, in the air or on a wall again.
@@ -429,7 +451,8 @@ func _update_facing() -> void:
 func _shove_off_what_cannot_be_stood_on() -> void:
 	var direction: float = _knock_off.update(knock_off_layers, _held_still or _grabbed,
 			KnockOff.STAND_ON_GROUP)
-	if direction == 0.0:
+	# A bounce off a demon's top is not a shove off it: it carries him up.
+	if direction == 0.0 or _bouncing:
 		return
 	velocity = Vector2(direction * stats.knock_off_speed, 0.0)
 	_knockback_frames_left = stats.get_knockback_max_frames()
@@ -637,11 +660,12 @@ func _apply_gravity(delta: float) -> void:
 
 
 ## Falling, and a knockback all the way, use fall_gravity. Going up uses the jump's own gravity
-## while Jump is held, and a stronger one once it is let go, which makes the jump lower.
+## while Jump is held, and a stronger one once it is let go, which makes the jump lower; a bounce's
+## rise keeps the jump's own gravity all the way up.
 func _current_gravity() -> float:
 	if velocity.y >= 0.0 or is_knocked_back():
 		return stats.fall_gravity
-	if input.is_jump_held():
+	if input.is_jump_held() or _bouncing:
 		return stats.get_rise_gravity()
 	return stats.get_jump_cut_gravity()
 
@@ -706,6 +730,7 @@ func _wall_jump(delta: float) -> void:
 ## modifiers scale by the square root of their share of the height: with the same gravity, the
 ## height goes with the square of the take-off speed.
 func _take_off(delta: float) -> void:
+	_bouncing = false
 	_jump_buffer_frames_left = 0
 	_coyote_frames_left = 0
 	_wall_coyote_frames_left = 0

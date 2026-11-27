@@ -9,6 +9,7 @@
 [ext_resource type="Script" path="res://scenes/levels/level.gd" id="6_level"]
 [ext_resource type="Script" path="res://scenes/others/debug/demon_debug_view.gd" id="7_demon_debug_view"]
 [ext_resource type="Resource" path="res://scenes/characters/demon/jumping_demon_stats.tres" id="8_demon_stats"]
+[ext_resource type="PackedScene" path="res://scenes/characters/demon/glutton/glutton.tscn" id="9_glutton"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_floor"]
 size = Vector2(5824, 80)
@@ -202,18 +203,26 @@ position = Vector2(2912, -42)
 shape = SubResource("RectangleShape2D_open_zone")
 
 [node name="FloorDemon" parent="." instance=ExtResource("5_demon")]
+process_mode = 4
+visible = false
 position = Vector2(2400, 1000)
 stats = ExtResource("8_demon_stats")
 
 [node name="WalkwayDemon" parent="." instance=ExtResource("5_demon")]
+process_mode = 4
+visible = false
 position = Vector2(3600, -500)
 stats = ExtResource("8_demon_stats")
 
 [node name="FloorDemon2" parent="." instance=ExtResource("5_demon")]
+process_mode = 4
+visible = false
 position = Vector2(2800, 1000)
 stats = ExtResource("8_demon_stats")
 
 [node name="LeftFloorDemon" parent="." instance=ExtResource("5_demon")]
+process_mode = 4
+visible = false
 position = Vector2(480, 1000)
 stats = ExtResource("8_demon_stats")
 
@@ -240,6 +249,19 @@ shape = SubResource("RectangleShape2D_hiding_wall")
 [node name="Placeholder" type="Polygon2D" parent="HidingWall"]
 color = Color(0.15, 0.13, 0.18, 1)
 polygon = PackedVector2Array(-24, -72, 24, -72, 24, 72, -24, 72)
+
+[node name="FloorGlutton" parent="." instance=ExtResource("9_glutton")]
+position = Vector2(3300, 1000)
+
+[node name="OneWayGlutton" parent="." instance=ExtResource("9_glutton")]
+position = Vector2(2400, 820)
+
+[node name="StepGlutton" parent="." instance=ExtResource("9_glutton")]
+position = Vector2(4560, 600)
+faces_left = true
+
+[node name="WalkwayGlutton" parent="." instance=ExtResource("9_glutton")]
+position = Vector2(3000, -500)
 
 [node name="Player" parent="." unique_id=1512336293 instance=ExtResource("1_player")]
 position = Vector2(960, 600)

@@ -1,0 +1,112 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/characters/demon/glutton/glutton.gd" id="1_script"]
+[ext_resource type="Resource" path="res://scenes/characters/demon/glutton/glutton_stats.tres" id="2_stats"]
+[ext_resource type="Script" path="res://scenes/characters/demon/glutton/glutton_placeholder.gd" id="3_placeholder"]
+[ext_resource type="Script" path="res://scenes/characters/components/crucifix_sensor.gd" id="4_sensor"]
+[ext_resource type="Script" path="res://scenes/characters/demon/glutton/bounce_pad.gd" id="5_bounce"]
+[ext_resource type="Script" path="res://scenes/characters/demon/glutton/vomit_pour.gd" id="6_pour"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
+size = Vector2(100, 100)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_bounce"]
+size = Vector2(116, 124)
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_sight"]
+resource_local_to_scene = true
+radius = 900.0
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_pour"]
+resource_local_to_scene = true
+size = Vector2(64, 64)
+
+[node name="Glutton" type="CharacterBody2D"]
+collision_layer = 4
+collision_mask = 259
+script = ExtResource("1_script")
+stats = ExtResource("2_stats")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+editor_description = "A square as tall as Velvet is drawn (101 px), its feet on the glutton's y = 0."
+position = Vector2(0, -50)
+shape = SubResource("RectangleShape2D_body")
+
+[node name="Placeholder" type="Polygon2D" parent="." node_paths=PackedStringArray("glutton", "mouth")]
+color = Color(0.9, 0.45, 0.12, 1)
+polygon = PackedVector2Array(-50, -100, 50, -100, 50, 0, -50, 0)
+script = ExtResource("3_placeholder")
+glutton = NodePath("..")
+mouth = NodePath("MouthDot")
+
+[node name="MouthDot" type="Polygon2D" parent="Placeholder"]
+position = Vector2(38, -64)
+color = Color(0.25, 0.08, 0.05, 1)
+polygon = PackedVector2Array(-8, -6, 8, -6, 8, 6, -8, 6)
+
+[node name="LedgeCheck" type="RayCast2D" parent="."]
+unique_name_in_owner = true
+position = Vector2(56, -1)
+enabled = false
+target_position = Vector2(0, 25)
+collision_mask = 257
+
+[node name="CrucifixSensor" type="Area2D" parent="."]
+unique_name_in_owner = true
+collision_layer = 1024
+collision_mask = 0
+monitoring = false
+script = ExtResource("4_sensor")
+
+[node name="CrucifixSensorShape" type="CollisionShape2D" parent="CrucifixSensor"]
+position = Vector2(0, -50)
+shape = SubResource("RectangleShape2D_body")
+
+[node name="BouncePad" type="Area2D" parent="."]
+unique_name_in_owner = true
+editor_description = "The trampoline: its origin on the glutton's feet, 8 px past each side and 24 px over the top (a frame of the man's fastest fall), never below the feet."
+collision_layer = 0
+collision_mask = 2
+monitorable = false
+script = ExtResource("5_bounce")
+
+[node name="BounceShape" type="CollisionShape2D" parent="BouncePad"]
+position = Vector2(0, -62)
+shape = SubResource("RectangleShape2D_bounce")
+
+[node name="Mouth" type="Marker2D" parent="."]
+unique_name_in_owner = true
+editor_description = "Where the spit leaves and the stream starts from, for the glutton facing right; the code turns it with the glutton."
+position = Vector2(44, -64)
+
+[node name="SightArea" type="Area2D" parent="."]
+unique_name_in_owner = true
+position = Vector2(0, -50)
+collision_layer = 0
+collision_mask = 2
+monitorable = false
+
+[node name="SightShape" type="CollisionShape2D" parent="SightArea"]
+unique_name_in_owner = true
+editor_description = "Sight Distance round its middle; the code sets the radius from its Stats."
+shape = SubResource("CircleShape2D_sight")
+
+[node name="Pour" type="Area2D" parent="."]
+unique_name_in_owner = true
+visible = false
+collision_layer = 16
+collision_mask = 2
+monitorable = false
+script = ExtResource("6_pour")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Pour"]
+shape = SubResource("RectangleShape2D_pour")
+
+[node name="FloorCheck" type="RayCast2D" parent="Pour"]
+enabled = false
+target_position = Vector2(0, 1200)
+collision_mask = 257
+
+[node name="Drawing" type="Polygon2D" parent="Pour"]
+editor_description = "Stand-in for the stream's art; the script stretches it from the mouth's height to the floor."
+color = Color(0.62, 0.7, 0.18, 0.85)

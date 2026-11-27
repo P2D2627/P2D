@@ -1,5 +1,5 @@
 class_name Demon
-extends CharacterBody2D
+extends DemonBase
 
 ## A demon that chases the man: the one scene of every level's demons (ADR 0019). What kind of
 ## demon it is comes from Stats, such as lust_demon_stats.tres, and where it lives is where the
@@ -124,9 +124,6 @@ const MAX_ARC_FRAMES: int = 600
 static var _turns: Dictionary[int, Array] = {}
 
 @export var stats: DemonStats
-## Which way the demon faces at its post: where the level puts it looking, and where it looks again
-## once it is back.
-@export var faces_left: bool = false
 ## Bodies on these physics layers can't be stood on: standing on one shoves the demon off it
 ## sideways, at Knock Off Speed in Stats. The scene puts the man's layer here (ADR 0047).
 @export_flags_2d_physics var knock_off_layers: int = 0
@@ -144,8 +141,6 @@ var _current: DemonState = null
 var _target: DemonTarget = DemonTarget.new()
 ## The other demons inside the pack area: about on this one's floor, near enough to keep apart from.
 var _packmates: Array[Demon] = []
-## 1 when the demon goes right, -1 when left. A lunge's warning fixes it until the lunge lands.
-var _facing: float = 1.0
 ## The attack the demon warns for and then makes, chosen when the warning starts.
 var _attack: DemonAttack = null
 ## Physics frames left, after a bite on the run, before the demon can attack again.
@@ -222,11 +217,6 @@ var _man_side_then: float = 0.0
 ## Finds the other demons within Pack Spacing of this one's body, to either side.
 @onready var _pack_area: Area2D = %PackArea
 @onready var _pack_shape: CollisionShape2D = %PackShape
-## Looks down just ahead of the demon's front. With no floor within its length, the floor ends
-## there.
-@onready var _ledge_check: RayCast2D = %LedgeCheck
-## How far ahead of the demon's middle LedgeCheck looks, in px, set in the scene.
-@onready var _ledge_reach: float = absf(_ledge_check.position.x)
 ## Looks down onto the top of a step just past the demon's front, from Jump Height above its floor,
 ## or back along its floor for where it ends.
 @onready var _step_check: RayCast2D = %StepCheck
@@ -234,8 +224,6 @@ var _man_side_then: float = 0.0
 @onready var _hitbox: Hitbox = %Hitbox
 ## Bites whoever lands on its back, with Bites Who Lands On It (ADR 0056).
 @onready var _back_bite: DemonBackBite = %BackBite
-@onready var _box: CollisionShape2D = $CollisionShape2D
-@onready var _half_size: Vector2 = _box.shape.get_rect().size / 2.0
 
 
 func _ready() -> void:
@@ -347,18 +335,6 @@ func _make_states() -> void:
 	_current = _states[_state]
 
 
-## 1 when the demon looks right, -1 when left, for what shows it, such as the art. It looks at the
-## man while it chases him and backs off from him.
-func get_facing() -> float:
-	return _facing
-
-
-## Half the size of the demon's body box, in px, for the other demons of a pack, which keep Pack
-## Spacing between its body and theirs whatever the size of each.
-func get_half_size() -> Vector2:
-	return _half_size
-
-
 ## True while the demon is after the man and saw him on this physics frame or the one before, for
 ## what shows it, such as the test room's debug view. In a lunge, a grab or a throw it does not
 ## look, so there it is false.
@@ -441,23 +417,6 @@ func chase_if_it_notices_the_man() -> bool:
 	return true
 
 
-## For its states: true when the last move left the demon against a wall of the world, a static
-## body or tiles, going in direction. A body that moves, such as the man's, does not count: it would
-## make a post of a spot that is free a moment later. Only read while it walks back, patrols,
-## searches, paces out of reach or paces as it keeps back from the man, on the frames it touches a
-## wall.
-func is_against_a_wall(direction: float) -> bool:
-	if not is_on_wall():
-		return false
-	for index: int in get_slide_collision_count():
-		var collision: KinematicCollision2D = get_slide_collision(index)
-		var collider: Object = collision.get_collider()
-		if signf(collision.get_normal().x) == -direction \
-				and (collider is StaticBody2D or collider is TileMapLayer):
-			return true
-	return false
-
-
 ## For its states: with Chases Only On Screen, only while the demon is on the screen; otherwise
 ## always.
 func may_chase_from_here() -> bool:
@@ -468,11 +427,6 @@ func may_chase_from_here() -> bool:
 ## demon is no further off the screen than Screen Margin; otherwise always (ADR 0038).
 func may_keep_on_from_here() -> bool:
 	return not stats.chases_only_on_screen or _senses.is_on_screen(stats.screen_margin)
-
-
-## For its states: 1 for right and -1 for left, the way the demon faces at its post.
-func post_facing() -> float:
-	return -1.0 if faces_left else 1.0
 
 
 ## For its states: how far the man is along the floor, in px, + to the right.
@@ -1090,13 +1044,6 @@ func searches_off_its_floor(delta: float) -> bool:
 			spot.y + reach, State.SEARCH, delta)
 
 
-## For its states: faces the man, or a spot, gap px away along the floor, + to the right. Right
-## below him, it keeps its facing.
-func turn_to(gap: float) -> void:
-	if gap != 0.0:
-		_facing = signf(gap)
-
-
 ## For CHASE: goes after the man, gap px away along the floor, + to the right, as go_after does,
 ## keeping its Retreat Distance from him while it waits to attack, with Waits At Retreat Distance,
 ## or for him to take hits (waits_for_the_man_to_take_hits). With Retreat Pace Width in Stats, it
@@ -1662,18 +1609,6 @@ func waits_for_the_man_to_take_hits() -> bool:
 	if not _target.takes_no_hits():
 		return false
 	return not stats.attacks_invulnerable_man or not _target.can_be_pierced()
-
-
-## For its states: true when the floor ends just ahead of the demon's front, going in direction.
-func is_edge_ahead(direction: float) -> bool:
-	return not _has_floor_at(_ledge_reach * direction)
-
-
-## True when LedgeCheck finds floor offset_x px from the demon's middle, + to the right.
-func _has_floor_at(offset_x: float) -> bool:
-	_ledge_check.position.x = offset_x
-	_ledge_check.force_raycast_update()
-	return _ledge_check.is_colliding()
 
 
 ## The pack area reaches a body width and Pack Spacing past this demon's body, so it finds a demon

@@ -155,9 +155,19 @@ func _the_way_back_is_numbered_last_step_first() -> bool:
 
 func _make_room() -> Node2D:
 	var room: Node2D = TEST_ROOM_SCENE.instantiate() as Node2D
+	_switch_the_dogs_on(room)
 	root.add_child(room)
 	await wait_frames(TEXT_FRAMES)
 	return room
+
+
+## The test room puts its dogs in switched off and hidden, so the gluttons can be tried on their own
+## (S3.27): this test is about the dogs, so it switches them back on, as they were before.
+func _switch_the_dogs_on(room: Node2D) -> void:
+	for child: Node in room.get_children():
+		if child is Demon:
+			child.process_mode = Node.PROCESS_MODE_INHERIT
+			(child as Demon).visible = true
 
 
 func _view_of(room: Node2D) -> DemonDebugView:
