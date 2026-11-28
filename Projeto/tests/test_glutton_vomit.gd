@@ -57,12 +57,19 @@ const FALL_CHECK_TIME: float = 0.5
 ## How many frames off its sums the stream may get to the man: its shape follows its front on its
 ## own frame, and his body is found inside it on the next.
 const POUR_FRAME_TOLERANCE: int = 3
-## The pour cases' ledge: its end just past a glutton's front at x = 0, short of where its stream
-## falls, and the floor below it.
-const LEDGE_RIGHT: float = 60.0
+## The pour cases' ledge: its end just past a glutton's front at x = 0, where its patrol stops it,
+## short of where its stream falls, and the floor below it.
+const LEDGE_RIGHT: float = 54.0
 const LOWER_Y: float = 200.0
+## The step-out case: how far the man steps aside, out from under the stream, and how far short of
+## the floor its fall still is two frames after.
+const STEP_OUT: float = 200.0
+const STEP_OUT_FALL_MARGIN: float = 40.0
+## The limit case: a floor far under the ledge, and the limit it is tried with.
+const FAR_FLOOR_Y: float = 1600.0
+const LIMITED_FALL: float = 1200.0
 ## A wall just past the ledge, inside the foot of a stream from a glutton at its edge.
-const WALL_BY_LEDGE_LEFT: float = 90.0
+const WALL_BY_LEDGE_LEFT: float = 60.0
 const WALL_BY_LEDGE_WIDTH: float = 60.0
 ## The puddles' cases: a floor ending at EDGE_X, the spit falling EDGE_SHORT short of it; a wall
 ## from WALL_LEFT to WALL_RIGHT, the spit aimed past it at PAST_WALL_X.
@@ -91,6 +98,8 @@ func _initialize() -> void:
 	results.append(await _what_is_left_past_an_edge_falls_and_puddles_below())
 	results.append(_the_stream_runs_along_its_foot_and_then_falls())
 	results.append(await _the_pour_falls_and_takes_its_sp_on_the_way())
+	results.append(await _it_stops_on_him_and_falls_on_once_he_steps_out())
+	results.append(await _with_no_limit_it_falls_to_a_far_floor())
 	results.append(await _it_pours_with_no_man_about())
 	results.append(await _it_never_pours_away_from_an_edge())
 	results.append(await _it_never_pours_into_a_wall())
@@ -278,10 +287,10 @@ func _the_stream_runs_along_its_foot_and_then_falls() -> bool:
 
 
 ## A glutton at the edge of a ledge that only pours, with the man on the floor below where its
-## stream falls: the stream leaves its mouth and lies in an L, ahead of the mouth and then down to
-## his floor; he loses SP only once its front gets down to him, and goes on losing it after the
-## mouth stops, until the last drop goes past him; in all, Pour SP Per Second times Pour Time and
-## the time the stream takes to fall past his height; and the stream is gone once its tail is down.
+## stream falls: the stream leaves its mouth and lies in an L, ahead of the mouth and then down onto
+## his head, where it stops, never falling through him; he loses SP only once its front gets down to
+## him, and goes on losing it after the mouth stops, until the last drop lands on him; in all, Pour
+## SP Per Second times Pour Time; and the stream is gone once its tail is down.
 func _the_pour_falls_and_takes_its_sp_on_the_way() -> bool:
 	var stats: GluttonStats = _pouring_stats(SHORT_POUR)
 	var floors: Array[Node] = _make_ledge()
@@ -309,16 +318,13 @@ func _the_pour_falls_and_takes_its_sp_on_the_way() -> bool:
 	var gone: bool = await wait_until(func() -> bool: return _streams().is_empty(), WAIT_FRAMES)
 	var lost: float = start_sp - man.soul_points.get_sp()
 	var lost_after_stop: float = at_mouth_stop - man.soul_points.get_sp()
-	var expected_frames: int = _frames_to_fall(stats, man.position.y - body_size(man).y - mouth.y)
-	var frames_to_his_feet: int = _frames_to_fall(stats, man.position.y - mouth.y)
+	var head_y: float = man.position.y - body_size(man).y
+	var expected_frames: int = _frames_to_fall(stats, head_y - mouth.y)
 	floors.append_array([glutton, man])
 	await _clear(floors)
 	var late: bool = absi(frames_to_him - expected_frames) <= POUR_FRAME_TOLERANCE
-	# He is in the stream from its front at his head to its tail past his feet: Pour Time, and the
-	# time the stream takes to fall past his height.
-	var in_it: float = SHORT_POUR + float(frames_to_his_feet - expected_frames) \
-			/ Engine.physics_ticks_per_second
-	var expected: float = stats.pour_sp_per_second * in_it
+	# He is in the stream from its front landing on his head to its tail landing there: Pour Time.
+	var expected: float = stats.pour_sp_per_second * SHORT_POUR
 	var half: float = stats.pour_width / 2.0
 	var foot: Rect2 = pieces[0] if pieces.size() == 2 else Rect2()
 	var drop: Rect2 = pieces[1] if pieces.size() == 2 else Rect2()
@@ -326,12 +332,74 @@ func _the_pour_falls_and_takes_its_sp_on_the_way() -> bool:
 	var l_shape: bool = absf(foot.position.x - mouth.x) <= 1.0 and absf(foot.end.x - column_x) <= 1.0 \
 			and absf(foot.get_center().y - mouth.y) <= 1.0 and absf(foot.size.y - 2.0 * half) <= 1.0 \
 			and absf(drop.get_center().x - column_x) <= 1.0 and absf(drop.position.y - mouth.y) <= 1.0 \
-			and absf(drop.end.y - LOWER_Y) <= LENGTH_TOLERANCE
+			and absf(drop.end.y - (head_y + VomitPour.CONTACT_DEPTH)) <= LENGTH_TOLERANCE
 	return report(pouring and l_shape and late and absf(lost - expected) <= SP_TOLERANCE
 			and lost_after_stop > 0.0 and gone,
 			"Pour off a ledge, %.1f s: poured %s; an L, foot %s and fall %s %s; got to him %d frames after it started (%d expected) %s; he lost %.2f SP (%.1f expected), %.2f of it after the mouth stopped; gone %s"
 			% [SHORT_POUR, pouring, foot, drop, l_shape, frames_to_him, expected_frames, late, lost,
 			expected, lost_after_stop, gone])
+
+
+## The man under a long pour: the stream stops on his head; once he steps out from under it, it
+## falls on from there, a frame at a time, not at once, down to the floor.
+func _it_stops_on_him_and_falls_on_once_he_steps_out() -> bool:
+	var stats: GluttonStats = _pouring_stats(LONG_POUR)
+	var floors: Array[Node] = _make_ledge()
+	var glutton: Glutton = await _spawn_glutton(stats, Glutton.ATTACK_POUR)
+	var man: Player = await spawn_on_floor(Vector2(_stream_x(glutton, stats), LOWER_Y + SPAWN_Y))
+	var head_y: float = man.position.y - body_size(man).y
+	await wait_until(func() -> bool: return not _streams().is_empty(), WAIT_FRAMES)
+	var stream: VomitPour = _streams()[0] if not _streams().is_empty() else null
+	var down: Callable = func() -> bool:
+		return is_instance_valid(stream) and stream.get_front() >= stream.get_length()
+	await wait_until(down, WAIT_FRAMES)
+	var on_him: float = _drop_end(stream)
+	man.global_position.x += STEP_OUT
+	await physics_frame
+	await physics_frame
+	var just_after: float = _drop_end(stream)
+	await wait_until(down, WAIT_FRAMES)
+	var on_floor: float = _drop_end(stream)
+	floors.append_array([glutton, man])
+	await _clear(floors)
+	var stopped: bool = absf(on_him - (head_y + VomitPour.CONTACT_DEPTH)) <= LENGTH_TOLERANCE
+	var falls_on: bool = just_after < LOWER_Y - STEP_OUT_FALL_MARGIN
+	var to_floor: bool = absf(on_floor - (LOWER_Y + VomitPour.CONTACT_DEPTH)) <= LENGTH_TOLERANCE
+	return report(stopped and falls_on and to_floor,
+			"Pour on the man: stopped on his head at y %.0f (head %.0f) %s; stepped out, it was at y %.0f two frames on, still falling %s, and then down at y %.0f (floor %d) %s"
+			% [on_him, head_y, stopped, just_after, falls_on, on_floor, LOWER_Y, to_floor])
+
+
+## How far down, in the world, the stream's fall reaches now; 0 with none.
+func _drop_end(stream: VomitPour) -> float:
+	if not is_instance_valid(stream):
+		return 0.0
+	return stream.get_world_pieces()[1].end.y
+
+
+## Off a ledge FAR_FLOOR_Y above the floor, past the old 1200 px: with no Pour Max Length the
+## stream falls all the way down to the floor; with Pour Max Length LIMITED_FALL, it stops that far
+## down from the mouth, in the air.
+func _with_no_limit_it_falls_to_a_far_floor() -> bool:
+	var lengths: Array[float] = []
+	for limit: float in [0.0, LIMITED_FALL]:
+		var stats: GluttonStats = _pouring_stats(SHORT_POUR)
+		stats.pour_max_length = limit
+		var floors: Array[Node] = [make_platform(-FLOOR_HALF_WIDTH, LEDGE_RIGHT),
+				make_platform(-FLOOR_HALF_WIDTH, FLOOR_HALF_WIDTH, FAR_FLOOR_Y)]
+		var glutton: Glutton = await _spawn_glutton(stats, Glutton.ATTACK_POUR)
+		var mouth_y: float = glutton.get_mouth_position().y
+		await wait_until(func() -> bool: return not _streams().is_empty(), WAIT_FRAMES)
+		lengths.append(_streams()[0].get_length() - stats.pour_reach if not _streams().is_empty()
+				else -1.0)
+		lengths.append(FAR_FLOOR_Y - mouth_y + VomitPour.CONTACT_DEPTH)
+		floors.append(glutton)
+		await _clear(floors)
+	var endless: bool = absf(lengths[0] - lengths[1]) <= LENGTH_TOLERANCE
+	var limited: bool = absf(lengths[2] - LIMITED_FALL) <= LENGTH_TOLERANCE
+	return report(endless and limited,
+			"Pour off a ledge %d px high: with no limit it fell %.0f px (%.0f to the floor) %s; limited to %d px it fell %.0f px %s"
+			% [FAR_FLOOR_Y, lengths[0], lengths[1], endless, LIMITED_FALL, lengths[2], limited])
 
 
 ## A glutton at the edge of a ledge that only pours pours with no man anywhere: the pour needs none.
@@ -462,7 +530,8 @@ func _the_vomit_is_on_the_readme_layers() -> bool:
 		"body": glutton.collision_layer == _bit_of("enemy")
 				and glutton.collision_mask == world | player | one_way,
 		"pour": _is_on(pour, hurts, player)
-				and (pour.get_node(^"FloorCheck") as RayCast2D).collision_mask == world | one_way,
+				and (pour.get_node(^"Landing") as ShapeCast2D).collision_mask
+						== world | player | one_way,
 		"spit": spit.collision_layer == 0 and spit.collision_mask == world | one_way,
 		"spit's hit": _is_on(spit.get_node(^"HitArea") as Area2D, hurts, player),
 		"puddle": _is_on(puddle, hurts, player),

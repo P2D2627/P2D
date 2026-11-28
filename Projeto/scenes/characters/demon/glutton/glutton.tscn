@@ -83,8 +83,8 @@ animations = [{
 }]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_yf5fn"]
-radius = 55.0
-height = 142.0
+radius = 52.0
+height = 148.0
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_sight"]
 resource_local_to_scene = true
@@ -138,7 +138,7 @@ script = ExtResource("5_bounce")
 
 [node name="BounceShape" type="CollisionShape2D" parent="BouncePad" unique_id=100194856]
 editor_description = "The body's capsule, 8 px wider each side and 24 px taller, its bottom on the glutton's feet."
-position = Vector2(0, -71)
+position = Vector2(0, -67)
 shape = SubResource("CapsuleShape2D_yf5fn")
 
 [node name="Mouth" type="Marker2D" parent="." unique_id=1149654915]

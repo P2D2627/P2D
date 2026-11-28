@@ -7,6 +7,10 @@ extends Resource
 ## each time it is used, so it can be tuned in the Remote tab while the game runs; Sight Distance
 ## says when it changes, so the glutton resizes its sight at once.
 
+## How far, in px, a stream with no Pour Max Length falls over a pit with no floor before it ends:
+## past the bottom of any level.
+const ENDLESS_FALL: float = 20000.0
+
 @export_group("Patrol")
 ## Width, in px, of the stretch of its floor the glutton walks to and fro across, centred on where
 ## the level put it. At 0 it stands there. The end of its floor and a wall turn it back sooner.
@@ -60,15 +64,17 @@ extends Resource
 ## SP the stream takes each second from the man in it.
 @export_range(0.0, 200.0, 0.5, "suffix:SP/s") var pour_sp_per_second: float = 10.0
 ## Width of the stream, in px: how thick it is, ahead of the mouth and falling.
-@export_range(4.0, 400.0, 1.0, "suffix:px") var pour_width: float = 64.0
+@export_range(4.0, 400.0, 1.0, "suffix:px") var pour_width: float = 28.0
 ## How far ahead of its mouth, in px, the stream goes before it falls: the foot of the L.
-@export_range(0.0, 400.0, 1.0, "suffix:px") var pour_reach: float = 60.0
+@export_range(0.0, 400.0, 1.0, "suffix:px") var pour_reach: float = 28.0
 ## Speed, in px/s, at which the stream leaves its mouth and runs along the foot of the L.
 @export_range(10.0, 2000.0, 10.0, "suffix:px/s") var pour_speed: float = 240.0
 ## Downward acceleration, in px/s², of the stream once it falls, from no speed down.
 @export_range(100.0, 10000.0, 10.0, "suffix:px/s²") var pour_gravity: float = 2400.0
-## Longest the stream falls, in px down from its mouth's height, when it finds no floor sooner.
-@export_range(10.0, 3000.0, 10.0, "suffix:px") var pour_max_length: float = 1200.0
+## Longest the stream falls, in px down from its mouth's height, when it finds no floor sooner. At
+## 0 it has no limit: it falls to the first floor under it, however far, and over a pit with no
+## floor at all it ends ENDLESS_FALL down, past any level.
+@export_range(0.0, 3000.0, 10.0, "or_greater", "suffix:px") var pour_max_length: float = 0.0
 
 @export_group("Puddle")
 ## SP the puddle a spit leaves on a floor takes each second from the man standing in it.
@@ -85,10 +91,19 @@ extends Resource
 @export_range(0.0, 10.0, 0.05, "suffix:s") var stun_time: float = 1.5
 
 @export_group("Bounce")
-## How high it throws the man who lands on its top half, as a share of his own Jump
+## How high it throws the man who lands on it, as a share of his own Jump
 ## Height: a jump with a boost and no press, so 1.75 throws him 420 px with his 240 px jump, Jump
 ## held or not. Never 0: the throw always lifts him.
 @export_range(0.1, 5.0, 0.05) var bounce_jump_share: float = 1.75
+## From how high up its body, as a share of its height counted from its feet, the man falling or
+## standing on it is thrown: 1/6 throws him from the bottom sixth up; lower, his feet against its
+## side on the floor still never are.
+@export_range(0.0, 1.0, 0.01) var bounce_from_share: float = 0.17
+
+
+## How far, in px, the stream may fall at most: Pour Max Length, or with none, ENDLESS_FALL.
+func get_pour_fall_limit() -> float:
+	return pour_max_length if pour_max_length > 0.0 else ENDLESS_FALL
 
 
 ## A pause of share of the way from Patrol Pause Min to Max, share from 0 to 1, in whole physics

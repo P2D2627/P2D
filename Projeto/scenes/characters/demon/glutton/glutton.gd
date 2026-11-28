@@ -6,7 +6,7 @@ extends DemonBase
 ## and each after a warning, and Attacks says which it makes: the spit, an arc at the man inside its
 ## Sight Distance that hits him for Spit Damage or leaves a puddle where it falls (VomitSpit); and
 ## the pour, a stream that leaves its mouth and falls off the edge of its floor (VomitPour), when it
-## pauses there facing off it, whether the man is about or not. The man who lands on its top half is
+## pauses there facing off it, whether the man is about or not. The man who comes down on it is
 ## thrown up, as on a trampoline (BouncePad), but not one who comes from below. The crucifix stops it
 ## where it is, and cuts its warning or its pour short, while it reaches it and for Stun Time after:
 ## it is a CrucifixSensor, which the crucifix reaches and never pushes. What it does in each State
@@ -67,7 +67,7 @@ var _stream: VomitPour = null
 @onready var _sight_shape: CollisionShape2D = %SightShape
 ## The crucifix reaches it here, and never moves it.
 @onready var _crucifix_sensor: CrucifixSensor = %CrucifixSensor
-## Says when the man lands on its top half.
+## Says when the man comes down on it.
 @onready var _bounce_pad: BouncePad = %BouncePad
 
 
@@ -87,15 +87,17 @@ func _ready() -> void:
 	_sight_area.body_exited.connect(_on_sight_area_body_exited)
 	_crucifix_sensor.repelled.connect(_on_crucifix_sensor_repelled)
 	_bounce_pad.touched.connect(_on_bounce_pad_touched)
-	_bounce_pad.lowest_feet_height = _half_size.y
+	_bounce_pad.lowest_feet_height = 2.0 * _half_size.y * stats.bounce_from_share
 	stats.changed.connect(_apply_stats)
 	_apply_stats()
 	_draw_next_spit(true)
 	_draw_next_pour(true)
 
 
-## Gravity pulls it while it is off its floor; its state moves it.
+## Gravity pulls it while it is off its floor; its state moves it. Its bounce pad throws the man
+## from Bounce From Share of its height up, read on every frame so it can be tuned while it runs.
 func _physics_process(delta: float) -> void:
+	_bounce_pad.lowest_feet_height = 2.0 * _half_size.y * stats.bounce_from_share
 	if not is_on_floor():
 		velocity += get_gravity() * delta
 	_current.physics_update(delta)
@@ -292,7 +294,7 @@ func _on_crucifix_sensor_repelled(_origin: Vector2) -> void:
 		change_state(State.STUNNED)
 
 
-## The man landed on its top half: it bounces him (Player.bounce) Bounce Jump Share times
+## The man came down on it: it bounces him (Player.bounce) Bounce Jump Share times
 ## his Jump Height up, as a jump that high with no press, whatever he does with Jump, and he steers
 ## in the air all the way, as in any jump.
 func _on_bounce_pad_touched(man: Player) -> void:

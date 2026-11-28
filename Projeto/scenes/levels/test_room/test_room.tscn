@@ -4,12 +4,12 @@
 [ext_resource type="PackedScene" path="res://scenes/others/debug/debug_overlay.tscn" id="2_debug_overlay"]
 [ext_resource type="PackedScene" path="res://scenes/others/camera/game_camera.tscn" id="3_game_camera"]
 [ext_resource type="Script" uid="uid://jatmkn5rjuk2" path="res://scenes/others/camera/camera_zone.gd" id="4_camera_zone"]
+[ext_resource type="PackedScene" uid="uid://crcw5veveofos" path="res://scenes/characters/demon/demon.tscn" id="5_demon"]
 [ext_resource type="PackedScene" path="res://scenes/levels/test_room/test_room_background.tscn" id="5_test_room_background"]
-[ext_resource type="PackedScene" path="res://scenes/characters/demon/demon.tscn" id="5_demon"]
-[ext_resource type="Script" path="res://scenes/levels/level.gd" id="6_level"]
-[ext_resource type="Script" path="res://scenes/others/debug/demon_debug_view.gd" id="7_demon_debug_view"]
-[ext_resource type="Resource" path="res://scenes/characters/demon/jumping_demon_stats.tres" id="8_demon_stats"]
-[ext_resource type="PackedScene" path="res://scenes/characters/demon/glutton/glutton.tscn" id="9_glutton"]
+[ext_resource type="Script" uid="uid://bgppwl6ab4085" path="res://scenes/levels/level.gd" id="6_level"]
+[ext_resource type="Script" uid="uid://djwwuou6xjpnf" path="res://scenes/others/debug/demon_debug_view.gd" id="7_demon_debug_view"]
+[ext_resource type="Resource" uid="uid://vsyvrg8uxdwl" path="res://scenes/characters/demon/jumping_demon_stats.tres" id="8_demon_stats"]
+[ext_resource type="PackedScene" uid="uid://b1ggpsi5x5a2h" path="res://scenes/characters/demon/glutton/glutton.tscn" id="9_glutton"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_floor"]
 size = Vector2(5824, 80)
@@ -53,7 +53,7 @@ size = Vector2(240, 24)
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_hiding_wall"]
 size = Vector2(48, 144)
 
-[node name="TestRoom" type="Node2D" node_paths=PackedStringArray("player") unique_id=1111842025]
+[node name="TestRoom" type="Node2D" unique_id=1111842025 node_paths=PackedStringArray("player")]
 script = ExtResource("6_level")
 player = NodePath("Player")
 
@@ -202,25 +202,25 @@ script = ExtResource("4_camera_zone")
 position = Vector2(2912, -42)
 shape = SubResource("RectangleShape2D_open_zone")
 
-[node name="FloorDemon" parent="." instance=ExtResource("5_demon")]
+[node name="FloorDemon" parent="." unique_id=905058521 instance=ExtResource("5_demon")]
 process_mode = 4
 visible = false
 position = Vector2(2400, 1000)
 stats = ExtResource("8_demon_stats")
 
-[node name="WalkwayDemon" parent="." instance=ExtResource("5_demon")]
+[node name="WalkwayDemon" parent="." unique_id=647144706 instance=ExtResource("5_demon")]
 process_mode = 4
 visible = false
 position = Vector2(3600, -500)
 stats = ExtResource("8_demon_stats")
 
-[node name="FloorDemon2" parent="." instance=ExtResource("5_demon")]
+[node name="FloorDemon2" parent="." unique_id=1906717238 instance=ExtResource("5_demon")]
 process_mode = 4
 visible = false
 position = Vector2(2800, 1000)
 stats = ExtResource("8_demon_stats")
 
-[node name="LeftFloorDemon" parent="." instance=ExtResource("5_demon")]
+[node name="LeftFloorDemon" parent="." unique_id=438498250 instance=ExtResource("5_demon")]
 process_mode = 4
 visible = false
 position = Vector2(480, 1000)
@@ -239,29 +239,29 @@ one_way_collision = true
 color = Color(0.36, 0.3, 0.42, 1)
 polygon = PackedVector2Array(-120, -12, 120, -12, 120, 12, -120, 12)
 
-[node name="HidingWall" type="StaticBody2D" parent="."]
+[node name="HidingWall" type="StaticBody2D" parent="." unique_id=1256703365]
 position = Vector2(1700, 928)
 collision_mask = 0
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="HidingWall"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="HidingWall" unique_id=241598785]
 shape = SubResource("RectangleShape2D_hiding_wall")
 
-[node name="Placeholder" type="Polygon2D" parent="HidingWall"]
+[node name="Placeholder" type="Polygon2D" parent="HidingWall" unique_id=1348599493]
 color = Color(0.15, 0.13, 0.18, 1)
 polygon = PackedVector2Array(-24, -72, 24, -72, 24, 72, -24, 72)
 
-[node name="FloorGlutton" parent="." instance=ExtResource("9_glutton")]
+[node name="FloorGlutton" parent="." unique_id=774304846 instance=ExtResource("9_glutton")]
 position = Vector2(3300, 1000)
 
-[node name="OneWayGlutton" parent="." instance=ExtResource("9_glutton")]
+[node name="OneWayGlutton" parent="." unique_id=1744873063 instance=ExtResource("9_glutton")]
 position = Vector2(2400, 820)
 
-[node name="StepGlutton" parent="." instance=ExtResource("9_glutton")]
+[node name="StepGlutton" parent="." unique_id=1683926298 instance=ExtResource("9_glutton")]
 position = Vector2(4560, 600)
 faces_left = true
 
-[node name="WalkwayGlutton" parent="." instance=ExtResource("9_glutton")]
-position = Vector2(3000, -500)
+[node name="WalkwayGlutton" parent="." unique_id=1794465724 instance=ExtResource("9_glutton")]
+position = Vector2(2650, -500)
 
 [node name="Player" parent="." unique_id=1512336293 instance=ExtResource("1_player")]
 position = Vector2(960, 600)
@@ -270,7 +270,7 @@ position = Vector2(960, 600)
 player = NodePath("../Player")
 camera = NodePath("../GameCamera")
 
-[node name="DemonDebugView" type="Node2D" parent="." node_paths=PackedStringArray("overlay", "demons", "player")]
+[node name="DemonDebugView" type="Node2D" parent="." unique_id=62679370 node_paths=PackedStringArray("overlay", "demons", "player")]
 process_mode = 3
 script = ExtResource("7_demon_debug_view")
 overlay = NodePath("../DebugOverlay")
