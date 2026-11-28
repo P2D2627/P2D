@@ -36,6 +36,10 @@ const STEER_DISTANCE: float = 100.0
 ## The vomit case: quick waits, three seconds of bouncing, and then a spot on the floor by the
 ## glutton's side, out of its pad's reach.
 const QUICK_WAIT: float = 0.1
+## Where the man is dropped onto the glutton, off its middle, on the slope of its round top.
+const OFF_MIDDLE_XS: Array[float] = [20.0, 35.0, -40.0]
+## How fast across, in px/s, a throw straight up may still carry him.
+const STRAIGHT_SPEED: float = 1.0
 ## The leaning case: a second against its side.
 const LEANING_FRAMES: int = 60
 const BOUNCING_FRAMES: int = 180
@@ -46,6 +50,7 @@ func _initialize() -> void:
 	var results: Array[bool] = []
 	results.append(await _landing_on_it_throws_him_up(true))
 	results.append(await _landing_on_it_throws_him_up(false))
+	results.append(await _landing_off_its_middle_throws_him_straight_up())
 	results.append(await _leaning_on_its_side_never_throws_him())
 	results.append(await _landing_on_it_he_steers_on_the_way_up())
 	results.append(await _jumping_by_its_side_is_not_thrown_on_the_way_up())
@@ -70,6 +75,28 @@ func _landing_on_it_throws_him_up(holds_jump: bool) -> bool:
 	return report(not measured.is_empty() and absf(measured[0] - expected) <= HEIGHT_TOLERANCE,
 			"Landing on it, Jump held %s: thrown %s px up (%.2f x his %d px jump = %.0f)"
 			% [holds_jump, _height_text(measured), share, jump_height, expected])
+
+
+## Dropped onto the glutton off its middle, on the slope of its round top, with no run, the man is
+## thrown straight up and as high as from its middle: never sideways, as by the shove off a demon's
+## top that a man standing on one gets.
+func _landing_off_its_middle_throws_him_straight_up() -> bool:
+	var lines: PackedStringArray = []
+	var all_straight: bool = true
+	for x: float in OFF_MIDDLE_XS:
+		var ground: StaticBody2D = make_platform(-600.0, 600.0)
+		var glutton: Glutton = await _spawn_glutton(Vector2(0.0, SPAWN_Y))
+		var man: Player = spawn_player(Vector2(x, DROP_Y))
+		put_a_stand_in(man)
+		var measured: Array[float] = await _throw_of(man, glutton)
+		var expected: float = glutton.stats.bounce_jump_share * man.stats.jump_height
+		await _clear([ground, glutton, man])
+		var straight: bool = not measured.is_empty() and absf(measured[1]) <= STRAIGHT_SPEED \
+				and absf(measured[0] - expected) <= HEIGHT_TOLERANCE
+		all_straight = all_straight and straight
+		lines.append("%d px off: %s px up, %s px/s across %s" % [x, _height_text(measured),
+				"%.0f" % measured[1] if not measured.is_empty() else "none", straight])
+	return report(all_straight, "Landing off its middle: " + "; ".join(lines))
 
 
 ## Running into the glutton's side on its floor, the man leans on it, its body stopping him, and

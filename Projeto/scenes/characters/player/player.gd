@@ -277,11 +277,15 @@ func knock_back(direction: float, distance: float, height: float) -> void:
 ## height. A knockback under way ends. From the floor the first frame rises at full speed, so half a
 ## frame of gravity comes off the speed, as in a jump; in the air gravity pulls before that move,
 ## so half a frame goes on it. A jump, a knockback or a grab during the rise ends it as a jump would.
+## A knockback or a shove under way ends with its speed across, as when he lands on the demon's top
+## a frame before it bounces him and its top shoves him off: the bounce is straight up.
 func bounce(height: float) -> void:
 	var gravity: float = stats.get_rise_gravity()
 	var half_frame_of_gravity: float = gravity / Engine.physics_ticks_per_second / 2.0
 	var speed: float = sqrt(2.0 * gravity * height)
 	velocity.y = -(speed - half_frame_of_gravity if is_on_floor() else speed + half_frame_of_gravity)
+	if is_knocked_back():
+		velocity.x = 0.0
 	_knockback_frames_left = 0
 	_bouncing = true
 

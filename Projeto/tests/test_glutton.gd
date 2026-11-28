@@ -1,9 +1,9 @@
 # Checks the glutton, level 2's demon (S3.27): it and the level-1 dog are both a DemonBase, with the
-# Charm's hook; its stats file has the values the group asked for, and its body is a square as
-# tall as Velvet is drawn. It walks to and fro along its own floor at Patrol Speed, turned back by
-# the end of its floor and by a wall, and never leaves the floor: no jump. The crucifix stops it
-# where it is, never pushing it, for as long as it reaches it and for Stun Time after, and then it
-# walks again.
+# Charm's hook; its stats file has the values the group asked for, and its body has round ends, as
+# its art, standing on its feet. It walks to and fro along its own floor at Patrol Speed, turned
+# back by the end of its floor and by a wall, and never leaves the floor: no jump. The crucifix
+# stops it where it is, never pushing it, for as long as it reaches it and for Stun Time after, and
+# then it walks again.
 # Run from the repository root; the exit code is 0 on pass and 1 on fail:
 # godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_glutton.gd
 extends "res://tests/support/player_test.gd"
@@ -12,8 +12,7 @@ const GLUTTON_SCENE: PackedScene = preload("res://scenes/characters/demon/glutto
 const DOG_SCENE: PackedScene = preload("res://scenes/characters/demon/demon.tscn")
 const STATS_PATH: String = "res://scenes/characters/demon/glutton/glutton_stats.tres"
 const CRUCIFIX_NODE: NodePath = ^"Crucifix"
-## Velvet's drawn height, as test_talk_framing.gd has it: her 202 px cell at 0.5.
-const VELVET_HEIGHT: float = 101.0
+## How far, in px, the bottom of its body may be off its feet.
 const SIZE_TOLERANCE: float = 1.0
 ## The values the group asked for: the spit, the pour, the puddle and the bounce.
 const SPIT_DAMAGE: float = 20.0
@@ -74,7 +73,8 @@ func _the_glutton_and_the_dog_are_both_a_demon_base() -> bool:
 
 
 ## glutton_stats.tres is a GluttonStats with the spit, the pour, the puddle and the bounce the
-## group asked for, and the glutton's body is a square as tall as Velvet is drawn.
+## group asked for, and the glutton's body has round ends, as its art, its bottom on its feet; its
+## size is the art's, set in the scene.
 func _its_stats_file_has_the_level_values() -> bool:
 	var stats: GluttonStats = load(STATS_PATH) as GluttonStats
 	var values: bool = stats != null and stats.spit_damage == SPIT_DAMAGE \
@@ -82,17 +82,18 @@ func _its_stats_file_has_the_level_values() -> bool:
 			and stats.puddle_sp_per_second == PUDDLE_SP_PER_SECOND \
 			and stats.bounce_jump_share == BOUNCE_JUMP_SHARE
 	var glutton: Glutton = GLUTTON_SCENE.instantiate() as Glutton
-	var size: Vector2 = ((glutton.get_node(^"CollisionShape2D") as CollisionShape2D).shape
-			as RectangleShape2D).size
+	var body: CollisionShape2D = glutton.get_node(^"CollisionShape2D") as CollisionShape2D
+	var rounded: bool = body.shape is CapsuleShape2D or body.shape is CircleShape2D
+	var size: Vector2 = body.shape.get_rect().size
+	var on_its_feet: bool = absf(body.position.y + size.y / 2.0) <= SIZE_TOLERANCE
 	glutton.free()
-	var square: bool = size.x == size.y and absf(size.y - VELVET_HEIGHT) <= SIZE_TOLERANCE
-	return report(values and square,
-			"Stats file: spit %s SP, pour %s SP/s, puddle %s SP/s, bounce %s x the jump %s; body %s, a square as tall as Velvet (%d px) %s"
+	return report(values and rounded and on_its_feet,
+			"Stats file: spit %s SP, pour %s SP/s, puddle %s SP/s, bounce %s x the jump %s; body %s, rounded %s, on its feet %s"
 			% [stats.spit_damage if stats != null else -1.0,
 			stats.pour_sp_per_second if stats != null else -1.0,
 			stats.puddle_sp_per_second if stats != null else -1.0,
-			stats.bounce_jump_share if stats != null else -1.0, values, size, VELVET_HEIGHT,
-			square])
+			stats.bounce_jump_share if stats != null else -1.0, values, size, rounded,
+			on_its_feet])
 
 
 ## On a floor 800 px wide, with a patrol wider than it, the glutton walks to near each end and back,

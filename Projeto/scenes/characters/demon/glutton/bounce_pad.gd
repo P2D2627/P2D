@@ -21,7 +21,8 @@ const LEVEL_TOLERANCE: float = 4.0
 ## it to half its height, so only its top half throws.
 var lowest_feet_height: float = 0.0
 
-## Half the width of its reach, in px: what its CollisionShape2D covers either side of its middle.
+## Half the width of its reach, in px: what its CollisionShape2D covers either side of its middle,
+## whatever its shape, a capsule as the glutton's body or a box.
 var _half_width: float = 0.0
 ## The man while his body is inside it, and whether he came in from below.
 var _man: Player = null
@@ -33,8 +34,8 @@ func _ready() -> void:
 	body_exited.connect(_on_body_exited)
 	for child: Node in get_children():
 		var box: CollisionShape2D = child as CollisionShape2D
-		if box != null and box.shape is RectangleShape2D:
-			_half_width = (box.shape as RectangleShape2D).size.x / 2.0
+		if box != null and box.shape != null:
+			_half_width = box.shape.get_rect().size.x / 2.0
 
 
 ## Runs after the man's own physics, which goes first, so it reads where his move took him.
