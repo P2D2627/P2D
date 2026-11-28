@@ -15,7 +15,7 @@ func enter() -> void:
 
 func physics_update(_delta: float) -> void:
 	_glutton.velocity.x = 0.0
-	if _glutton.vomits_when_due():
+	if _glutton.vomits_when_due(true):
 		return
 	if _frames_left > 0:
 		_frames_left -= 1

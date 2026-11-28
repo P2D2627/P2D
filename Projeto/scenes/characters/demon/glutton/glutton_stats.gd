@@ -19,30 +19,27 @@ extends Resource
 @export_range(0.0, 10.0, 0.1, "suffix:s") var patrol_pause_max: float = 2.0
 
 @export_group("Sight")
-## How near, in px, the man has to be, any way round, for the glutton to vomit at him. It does not
-## look for walls: one between them stops the spit, not the vomit.
+## How near, in px, the man has to be, any way round, for the glutton to spit at him. It does not
+## look for walls: one between them stops the spit, not the glutton. The pour needs no man.
 @export_range(1.0, 3000.0, 10.0, "suffix:px") var sight_distance: float = 900.0:
 	set(value):
 		sight_distance = value
 		emit_changed()
 
 @export_group("Vomit")
-## Shortest and longest wait, in seconds, from one vomit to the next, drawn anew each time. It only
-## runs down while the glutton walks or pauses. Its first wait is drawn from 0 to the longest, so a
-## row of gluttons never starts in step. With the man out of its sight when a wait ends, it draws
-## another, so he never meets them all vomiting at once as he comes near.
-@export_range(0.05, 30.0, 0.05, "suffix:s") var vomit_interval_min: float = 2.0
-@export_range(0.05, 30.0, 0.05, "suffix:s") var vomit_interval_max: float = 4.0
-## Chance, from 0 to 1, that a vomit is the pour, the stream from its mouth; otherwise it is the
-## spit, the arc. The pour only comes at the edge of its floor, the stream falling off it towards
-## the man; drawn anywhere else, the glutton spits.
-@export_range(0.0, 1.0, 0.05) var pour_chance: float = 0.5
-## Seconds the glutton stands, turned to the man, before it vomits: the warning the art shows.
+## Seconds the glutton stands before it vomits, the warning the art shows: turned to the man before
+## it spits, and facing off the edge before it pours.
 @export_range(0.0, 3.0, 0.05, "suffix:s") var warning_time: float = 0.5
 ## Seconds it stands once the spit has left its mouth, before it walks on.
 @export_range(0.0, 3.0, 0.05, "suffix:s") var recover_time: float = 0.4
 
 @export_group("Spit")
+## Shortest and longest wait, in seconds, from one spit to the next, drawn anew each time. It only
+## runs down while the glutton walks or pauses. Its first wait is drawn from 0 to the longest, so a
+## row of gluttons never starts in step. With the man out of its sight when a wait ends, it draws
+## another, so he never meets them all spitting at once as he comes near.
+@export_range(0.05, 30.0, 0.05, "suffix:s") var spit_interval_min: float = 2.0
+@export_range(0.05, 30.0, 0.05, "suffix:s") var spit_interval_max: float = 4.0
 ## SP the spit takes from the man it hits. Hitting him, it leaves no puddle.
 @export_range(0.0, 100.0, 0.5, "suffix:SP") var spit_damage: float = 20.0
 ## How high, in px, the spit's arc rises over the higher of its mouth and the man's feet.
@@ -51,16 +48,26 @@ extends Resource
 @export_range(100.0, 10000.0, 10.0, "suffix:px/s²") var spit_gravity: float = 2400.0
 
 @export_group("Pour")
-## Seconds the stream runs.
+## Shortest and longest wait, in seconds, from one pour to the next, drawn anew each time; the
+## first from 0 to the longest. It runs down while the glutton walks or pauses, with or without the
+## man about; once it is over, the glutton pours the next time it pauses at the edge of its floor,
+## facing off it.
+@export_range(0.05, 30.0, 0.05, "suffix:s") var pour_interval_min: float = 3.0
+@export_range(0.05, 30.0, 0.05, "suffix:s") var pour_interval_max: float = 6.0
+## Seconds its mouth pours. The stream lasts longer: it takes a while to fall to the floor, and
+## so does its last drop once the mouth stops.
 @export_range(0.05, 10.0, 0.05, "suffix:s") var pour_time: float = 2.5
 ## SP the stream takes each second from the man in it.
 @export_range(0.0, 200.0, 0.5, "suffix:SP/s") var pour_sp_per_second: float = 10.0
-## Width of the stream, in px.
+## Width of the stream, in px: how thick it is, ahead of the mouth and falling.
 @export_range(4.0, 400.0, 1.0, "suffix:px") var pour_width: float = 64.0
-## How far ahead of the glutton's front, in px, the middle of the stream falls: at the edge of its
-## floor, the stream falls past it to the floor below.
+## How far ahead of its mouth, in px, the stream goes before it falls: the foot of the L.
 @export_range(0.0, 400.0, 1.0, "suffix:px") var pour_reach: float = 60.0
-## Longest the stream falls, in px down from its mouth, when it finds no floor sooner.
+## Speed, in px/s, at which the stream leaves its mouth and runs along the foot of the L.
+@export_range(10.0, 2000.0, 10.0, "suffix:px/s") var pour_speed: float = 240.0
+## Downward acceleration, in px/s², of the stream once it falls, from no speed down.
+@export_range(100.0, 10000.0, 10.0, "suffix:px/s²") var pour_gravity: float = 2400.0
+## Longest the stream falls, in px down from its mouth's height, when it finds no floor sooner.
 @export_range(10.0, 3000.0, 10.0, "suffix:px") var pour_max_length: float = 1200.0
 
 @export_group("Puddle")
@@ -90,16 +97,20 @@ func get_patrol_pause_frames(share: float) -> int:
 	return _to_frames(lerpf(patrol_pause_min, patrol_pause_max, share))
 
 
-## A wait of share of the way from Vomit Interval Min to Max, share from 0 to 1, in whole physics
-## frames.
-func get_vomit_wait_frames(share: float) -> int:
-	return _to_frames(lerpf(vomit_interval_min, vomit_interval_max, share))
+## A wait to spit of share of the way from Spit Interval Min to Max, share from 0 to 1, in whole
+## physics frames; the first, share of Spit Interval Max.
+func get_spit_wait_frames(share: float, first: bool = false) -> int:
+	if first:
+		return _to_frames(spit_interval_max * share)
+	return _to_frames(lerpf(spit_interval_min, spit_interval_max, share))
 
 
-## The glutton's first wait to vomit: share, from 0 to 1, of Vomit Interval Max, in whole physics
-## frames.
-func get_first_vomit_wait_frames(share: float) -> int:
-	return _to_frames(vomit_interval_max * share)
+## A wait to pour of share of the way from Pour Interval Min to Max, share from 0 to 1, in whole
+## physics frames; the first, share of Pour Interval Max.
+func get_pour_wait_frames(share: float, first: bool = false) -> int:
+	if first:
+		return _to_frames(pour_interval_max * share)
+	return _to_frames(lerpf(pour_interval_min, pour_interval_max, share))
 
 
 ## warning_time in whole physics frames, rounded to the nearest one.

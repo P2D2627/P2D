@@ -193,10 +193,12 @@ func _walking_stats(speed: float) -> GluttonStats:
 	return stats
 
 
-## A glutton put at x over the floor, with stats, once it has landed.
+## A glutton put at x over the floor, with stats and no attacks, so it only walks, once it has
+## landed.
 func _spawn_glutton(x: float, stats: GluttonStats) -> Glutton:
 	var glutton: Glutton = GLUTTON_SCENE.instantiate() as Glutton
 	glutton.stats = stats
+	glutton.attacks = 0
 	glutton.position = Vector2(x, SPAWN_Y)
 	root.add_child(glutton)
 	await wait_until(glutton.is_on_floor)

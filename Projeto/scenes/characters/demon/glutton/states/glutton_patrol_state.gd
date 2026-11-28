@@ -23,7 +23,7 @@ func enter() -> void:
 
 func physics_update(delta: float) -> void:
 	_glutton.velocity.x = 0.0
-	if _glutton.vomits_when_due() or not _glutton.is_on_floor():
+	if _glutton.vomits_when_due(false) or not _glutton.is_on_floor():
 		return
 	var gap: float = _glutton.get_post().x + _direction * _glutton.stats.patrol_width / 2.0 \
 			- _glutton.global_position.x

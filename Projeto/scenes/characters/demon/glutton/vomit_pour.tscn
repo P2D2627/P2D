@@ -1,0 +1,28 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/characters/demon/glutton/vomit_pour.gd" id="1_script"]
+
+[node name="VomitPour" type="Area2D"]
+collision_layer = 16
+collision_mask = 2
+monitorable = false
+script = ExtResource("1_script")
+
+[node name="Foot" type="CollisionShape2D" parent="."]
+editor_description = "The foot of the L, ahead of the mouth; the script makes its shape and lays it between the stream's tail and front."
+
+[node name="Drop" type="CollisionShape2D" parent="."]
+editor_description = "The fall of the L, down to the floor; the script makes its shape and lays it between the stream's tail and front."
+
+[node name="FloorCheck" type="RayCast2D" parent="."]
+enabled = false
+target_position = Vector2(0, 1200)
+collision_mask = 257
+
+[node name="FootDrawing" type="Polygon2D" parent="."]
+editor_description = "Stand-in for the stream's art."
+color = Color(0.62, 0.7, 0.18, 0.85)
+
+[node name="DropDrawing" type="Polygon2D" parent="."]
+editor_description = "Stand-in for the stream's art."
+color = Color(0.62, 0.7, 0.18, 0.85)

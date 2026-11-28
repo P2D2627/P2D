@@ -153,10 +153,10 @@ func _it_never_vomits_while_he_bounces_on_it() -> bool:
 	var ground: StaticBody2D = make_platform(-600.0, 600.0)
 	var stats: GluttonStats = _standing_stats()
 	stats.sight_distance = 900.0
-	stats.vomit_interval_min = QUICK_WAIT
-	stats.vomit_interval_max = QUICK_WAIT
+	stats.spit_interval_min = QUICK_WAIT
+	stats.spit_interval_max = QUICK_WAIT
 	stats.warning_time = QUICK_WAIT
-	var glutton: Glutton = await _spawn_glutton(Vector2(0.0, SPAWN_Y), stats)
+	var glutton: Glutton = await _spawn_glutton(Vector2(0.0, SPAWN_Y), stats, Glutton.ATTACK_SPIT)
 	var warnings: Array[int] = [0]
 	var count_warnings: Callable = func(_previous: Glutton.State, current: Glutton.State) -> void:
 		if current == Glutton.State.WARNING:
@@ -252,12 +252,14 @@ func _standing_stats() -> GluttonStats:
 	return stats
 
 
-## A glutton at at with stats, by default _standing_stats(), once it has landed.
-func _spawn_glutton(at: Vector2, stats: GluttonStats = null) -> Glutton:
+## A glutton at at with stats, by default _standing_stats(), and attacks, by default none, so it
+## only bounces him, once it has landed.
+func _spawn_glutton(at: Vector2, stats: GluttonStats = null, attacks: int = 0) -> Glutton:
 	if stats == null:
 		stats = _standing_stats()
 	var glutton: Glutton = GLUTTON_SCENE.instantiate() as Glutton
 	glutton.stats = stats
+	glutton.attacks = attacks
 	glutton.position = at
 	root.add_child(glutton)
 	await wait_until(glutton.is_on_floor)
