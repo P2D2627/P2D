@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="GluttonStats" format=3]
+
+[ext_resource type="Script" path="res://scenes/characters/demon/glutton/glutton_stats.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+patrol_width = 400.0
+patrol_speed = 90.0
+patrol_pause_min = 0.8
+patrol_pause_max = 2.0
+sight_distance = 900.0
+spit_interval_min = 2.0
+spit_interval_max = 4.0
+warning_time = 0.5
+recover_time = 0.4
+spit_damage = 20.0
+spit_arc_height = 160.0
+spit_gravity = 2400.0
+pour_interval_min = 3.0
+pour_interval_max = 6.0
+pour_time = 2.5
+pour_sp_per_second = 10.0
+pour_width = 28.0
+pour_reach = 28.0
+pour_speed = 240.0
+pour_gravity = 2400.0
+pour_max_length = 0.0
+puddle_sp_per_second = 5.0
+puddle_time = 4.0
+puddle_width = 120.0
+puddle_fade_time = 0.5
+stun_time = 1.5
+bounce_jump_share = 1.75
+bounce_from_share = 0.25

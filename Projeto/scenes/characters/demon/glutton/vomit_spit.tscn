@@ -1,0 +1,27 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/characters/demon/glutton/vomit_spit.gd" id="1_script"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_spit"]
+radius = 12.0
+
+[node name="VomitSpit" type="CharacterBody2D"]
+collision_layer = 0
+collision_mask = 257
+script = ExtResource("1_script")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_spit")
+
+[node name="HitArea" type="Area2D" parent="."]
+collision_layer = 16
+collision_mask = 2
+monitorable = false
+
+[node name="HitShape" type="CollisionShape2D" parent="HitArea"]
+shape = SubResource("CircleShape2D_spit")
+
+[node name="Drawing" type="Polygon2D" parent="."]
+editor_description = "Stand-in for the spit's art (S3.50)."
+color = Color(0.62, 0.7, 0.18, 1)
+polygon = PackedVector2Array(-12, -5, -5, -12, 5, -12, 12, -5, 12, 5, 5, 12, -5, 12, -12, 5)

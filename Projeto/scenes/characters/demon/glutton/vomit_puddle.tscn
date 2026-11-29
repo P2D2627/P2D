@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/characters/demon/glutton/vomit_puddle.gd" id="1_script"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_puddle"]
+resource_local_to_scene = true
+size = Vector2(120, 12)
+
+[node name="VomitPuddle" type="Area2D"]
+collision_layer = 16
+collision_mask = 2
+monitorable = false
+script = ExtResource("1_script")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -6)
+shape = SubResource("RectangleShape2D_puddle")
+
+[node name="Drawing" type="Polygon2D" parent="."]
+editor_description = "Stand-in for the puddle's art (S3.50); the script sizes it to Puddle Width."
+color = Color(0.55, 0.62, 0.15, 0.9)
+polygon = PackedVector2Array(-60, -12, 60, -12, 60, 0, -60, 0)
