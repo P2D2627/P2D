@@ -2,8 +2,8 @@
 # so makes it both Crucifix and the menus' click, only raises the crucifix when it is pressed in
 # the game (the default controls need no mouse, ADR 0063). Held down through the pause and still
 # held as Esc resumes the game, it leaves the crucifix down; a click on Resume, slow or quick,
-# leaves it down; held down from the main menu into the level, it leaves it down. In each case,
-# letting go and pressing again in the game raises it.
+# leaves it down; held down from the main menu into the level, through the new game's opening, it
+# leaves it down. In each case, letting go and pressing again in the game raises it.
 # Run from the repository root; the exit code is 0 on pass and 1 on fail:
 # godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_crucifix_menus.gd
 extends "res://tests/support/menu_test.gd"
@@ -82,22 +82,23 @@ func _a_click_on_resume_leaves_it_down() -> bool:
 	return report(all_right, "A click on Resume: %s" % ", ".join(outcomes))
 
 
-## The mouse button goes down in the main menu and stays down while Enter starts the level and the
-## player lands.
+## The mouse button goes down in the main menu and stays down while Enter starts a new game, the
+## player lands and the opening is played through.
 func _held_from_the_main_menu_into_the_level_it_stays_down() -> bool:
 	var main: Node = await new_main()
 	await press_mouse(MOUSE_BUTTON_LEFT, true)
 	await tap(KEY_ENTER)
 	await tap(KEY_ENTER)
 	var crucifix: Crucifix = await crucifix_on_the_floor(main)
+	var through: bool = await play_through_the_opening(main)
 	var found: bool = crucifix != null
 	var up_while_held: bool = await crucifix_goes_up_within(crucifix, WATCH_FRAMES)
 	var up_after_fresh_press: bool = await _goes_up_after_a_fresh_press(crucifix)
 	await press_mouse(MOUSE_BUTTON_LEFT, false)
 	await remove_main(main)
-	return report(found and not up_while_held and up_after_fresh_press,
-			"Mouse held from the main menu into the level: up while held %s, up after a fresh press %s"
-			% [up_while_held, up_after_fresh_press])
+	return report(found and through and not up_while_held and up_after_fresh_press,
+			("Mouse held from the main menu into the level: the opening played through %s, up while held"
+			+ " %s, up after a fresh press %s") % [through, up_while_held, up_after_fresh_press])
 
 
 ## Lets the mouse button go, presses it again, and says whether the crucifix goes up.

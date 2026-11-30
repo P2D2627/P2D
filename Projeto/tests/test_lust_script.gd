@@ -135,14 +135,17 @@ func _the_death_hint_comes_once() -> bool:
 			% [hint_first, not hint_again, asked_before])
 
 
+## The opening is his three lines, by his name, and no more; Velvet's first talk begins with her.
 func _his_lines_carry_his_name() -> bool:
 	var lines: Array[DialogueLine] = await _walk("opening", [], _states())
-	var his: bool = lines.size() >= 4
-	for index: int in mini(3, lines.size()):
-		his = his and lines[index].character == NAME
-	var velvet_next: bool = lines.size() >= 4 and lines[3].character == "Velvet"
-	return report(his and velvet_next, "the opening: three lines of his, by his name, then Velvet: %s"
-			% [_said(lines).slice(0, 4)])
+	var his: bool = lines.size() == 3
+	for line: DialogueLine in lines:
+		his = his and line.character == NAME
+	var first: DialogueLine = await LUST.get_next_dialogue_line("velvet_first", _states())
+	var hers: bool = first != null and first.character == "Velvet"
+	var first_said: String = "%s: %s" % [first.character, first.text] if first != null else "no line"
+	return report(his and hers, ("the opening: three lines of his, by his name, and no more: %s; her first"
+			+ " talk begins with her: %s") % [_said(lines), first_said])
 
 
 func _the_cut_cues_are_gone_and_the_new_ones_are_there() -> bool:

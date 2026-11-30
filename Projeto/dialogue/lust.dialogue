@@ -6,7 +6,7 @@
 {{GameState.player_name}}: [i](gasping for air)[/i] Oh my God...
 {{GameState.player_name}}: Where am I? Oh my God, where am I?
 {{GameState.player_name}}: I was just... I was... God, I can't remember. Where am I?
-=> waking
+=> END
 
 ~ waking
 Velvet: Mm... A new one... Still warm...
@@ -21,6 +21,22 @@ Velvet: Well, no need to be shy... give it to me, now! So we can start getting t
 ~ named
 Velvet: [i](sniffing you)[/i] {{GameState.player_name}}... Oh, I like that.
 => END
+
+# Her first talk in level 1, which TutorialDemon starts when he reaches her: she wakes him, asks his
+# name and, once she has it, goes on into "velvet". ask_name() opens the name screen over her talk
+# and waits for it, and name_given says whether a name came: both are the level's opening's
+# (LevelOpening). Done with nothing has her ask again.
+~ velvet_first
+=>< waking
+=> velvet_naming
+
+~ velvet_naming
+$> ask_name()
+if not name_given
+	=>< name_empty
+	=> velvet_naming
+=>< named
+=> velvet
 
 ~ velvet
 Velvet: [i](sniffing the air)[/i] So, {{GameState.player_name}}, oh, you still smell of up there.

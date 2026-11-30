@@ -1,4 +1,5 @@
-# Checks Asmodeus in level 1, in the main scene, as the game plays her. In a new game:
+# Checks Asmodeus in level 1, in the main scene, as the game plays her. In a new game, once the man's
+# opening lines are played through:
 # - Reaching phase 2's save, she talks from asmodeus_offer; while she talks the dogs stand still.
 #   Refusing, he stays in the level; the camera cutscene of phase 2 plays, with the dogs moving,
 #   and after it he moves again, with the dogs.
@@ -46,6 +47,9 @@ const MAX_DEATHS: int = 40
 ## How far from the tent he may stand, in px: he lands from a little above it.
 const NEAR_THE_POINT: float = 64.0
 
+## New games whose opening did not play through: the cases after one begin with the man held.
+var _openings_stuck: int = 0
+
 
 func _initialize() -> void:
 	# The autoloads join the tree on the first frame.
@@ -58,6 +62,8 @@ func _initialize() -> void:
 	results.append(await _a_talk_left_before_the_answer_comes_again())
 	results.append(await _a_death_offer_left_before_the_answer_waits_again())
 	results.append(await _two_zones_wait_and_each_is_made_where_it_waits())
+	results.append(report(_openings_stuck == 0,
+			"New Game: the opening played through each time; stuck %d times" % _openings_stuck))
 	_delete_save()
 	_progress().reset()
 	_stats().reset()
@@ -340,7 +346,7 @@ func _to_the_menu_and_back(main: Node) -> Level:
 	return level
 
 
-## Main with only level 1, in a new game.
+## Main with only level 1, in a new game, past its opening as the player plays it.
 func _new_game(entries: Array[LevelEntry]) -> Node:
 	_progress().reset()
 	_stats().reset()
@@ -349,6 +355,8 @@ func _new_game(entries: Array[LevelEntry]) -> Node:
 	await tap(KEY_ENTER)
 	await wait_until(func() -> bool: return level_in(main) != null, TALK_FRAMES)
 	await wait_until_on_floor((level_in(main) as Level).player)
+	if not await play_through_the_opening(main):
+		_openings_stuck += 1
 	return main
 
 

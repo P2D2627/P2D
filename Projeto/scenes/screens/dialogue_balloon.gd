@@ -107,6 +107,12 @@ var _held: float = 0.0
 ## True once a hold skipped, until the key comes up: one hold skips once.
 var _hold_spent: bool = false
 var _skipping: bool = false
+## True while a mutation runs, from the DialogueManager's mutated until the next line: the lines wait
+## on it, so a hold is not for them.
+var _mutating: bool = false
+## True once that mutation has lasted the cooldown, as the name screen does: a key down from then on
+## was for it, and its hold counts only once it comes up.
+var _mutation_lasts: bool = false
 
 ## The x each mirrored part has with the speaker on the right, as laid out in the scene.
 var _right_x: Dictionary[Control, float] = {}
@@ -203,6 +209,8 @@ func start(with_dialogue_resource: DialogueResource = null, cue: String = "",
 		extra_game_states: Array = []) -> void:
 	temporary_game_states = [self] + extra_game_states
 	is_waiting_for_input = false
+	_mutating = false
+	_mutation_lasts = false
 	if is_instance_valid(with_dialogue_resource):
 		dialogue_resource = with_dialogue_resource
 	if not cue.is_empty():
@@ -229,7 +237,9 @@ func is_at_a_choice() -> bool:
 
 
 ## Runs through the lines up to the next one with answers, or to the end, and says how many went by.
-## The mutations on the way run as they would have; no answer is ever chosen.
+## The mutations on the way run as they would have; no answer is ever chosen. One that lasts, as the
+## name screen, asked the player for something, as answers do: the skip stops at the line after it,
+## the answer to what the player gave.
 func skip_to_the_next_choice() -> void:
 	if _skipping or not is_instance_valid(dialogue_line) or is_at_a_choice():
 		return
@@ -239,6 +249,8 @@ func skip_to_the_next_choice() -> void:
 	while line != null and line.responses.is_empty():
 		line = await dialogue_resource.get_next_dialogue_line(line.next_id, temporary_game_states)
 		skipped += 1
+		if _mutation_lasts:
+			break
 	_skipping = false
 	lines_skipped.emit(skipped)
 	if _run_stats != null:
@@ -372,7 +384,8 @@ func _follow_the_hold(delta: float) -> void:
 		_hold_spent = false
 		_skip_bar.hide()
 		return
-	if _hold_spent or _skipping or not is_instance_valid(dialogue_line) or is_at_a_choice():
+	_hold_spent = _hold_spent or _mutation_lasts
+	if _hold_spent or _skipping or _mutating or not is_instance_valid(dialogue_line) or is_at_a_choice():
 		_skip_bar.hide()
 		return
 	_held += delta
@@ -386,6 +399,11 @@ func _follow_the_hold(delta: float) -> void:
 
 func _apply_dialogue_line() -> void:
 	_mutation_cooldown.stop()
+	# The answer that ends a lasting mutation can come in the frame its key goes down, the gamepad's A
+	# on Done, before _process sees the key: so the key down as the line comes counts as spent too.
+	_hold_spent = _hold_spent or (_mutation_lasts and Input.is_action_pressed(next_action))
+	_mutating = false
+	_mutation_lasts = false
 	_progress.hide()
 	is_waiting_for_input = false
 	_balloon.focus_mode = Control.FOCUS_ALL
@@ -426,6 +444,7 @@ func _apply_dialogue_line() -> void:
 
 
 func _on_mutation_cooldown_timeout() -> void:
+	_mutation_lasts = true
 	if will_hide_balloon:
 		will_hide_balloon = false
 		_balloon.hide()
@@ -433,6 +452,7 @@ func _on_mutation_cooldown_timeout() -> void:
 
 func _on_mutated(mutation: Dictionary) -> void:
 	if not mutation.is_inline:
+		_mutating = true
 		is_waiting_for_input = false
 		will_hide_balloon = true
 		_mutation_cooldown.start(0.1)

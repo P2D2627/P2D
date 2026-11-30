@@ -7,9 +7,12 @@ extends Node2D
 ## he walks into her Talk Area she talks to him on her own, from First Cue. After that, Interact near
 ## her talks again, from Again Cue, and her key shows over her while he is near. While she talks, the
 ## man stands still: no run, no jump and no crucifix. The lines advance with Jump, which also skips
-## the typing. Having met her stays in GameState, so a saved game does not make her repeat the first
-## talk, nor count its answers twice. Her States are an enum, as the man's (ADR 0009): she has only
-## three; walking or standing is not a state of the talk, so it is kept apart.
+## the typing. Having met her stays in GameState, and the end of her first talk says met, so Main
+## saves at once: a death or a saved game does not make her repeat the first talk, nor count its
+## answers twice, and the name he gives in it stays. Her lines can use Game States besides the
+## autoloads, as the level's opening, whose name screen her first talk opens. Her States are an enum,
+## as the man's (ADR 0009): she has only three; walking or standing is not a state of the talk, so it
+## is kept apart.
 
 ## The man walked into her Talk Area for the first time; the S1.06 dialogue can hang from here.
 signal player_arrived
@@ -17,6 +20,8 @@ signal player_arrived
 signal talk_started
 ## She stopped talking, and the man can move again.
 signal talk_ended
+## Her first talk is over, once in the game. Main saves on it.
+signal met
 
 enum State {
 	## Before the man first comes near: he starts her talking just by walking in.
@@ -31,6 +36,8 @@ enum State {
 const SOURCE: StringName = &"tutorial_demon"
 ## The event in GameState: the first talk is over.
 const MET_EVENT: StringName = &"velvet_met"
+## The group Main looks in for her, in the level it adds.
+const GROUP: StringName = &"tutorial_demons"
 
 ## The man she talks to.
 @export var player: Player
@@ -47,6 +54,9 @@ const MET_EVENT: StringName = &"velvet_met"
 @export var next_action: StringName = &"jump"
 ## Talks to her again, after the first time.
 @export var talk_action: StringName = &"interact"
+## Nodes whose properties and methods her lines can use besides the autoloads, as the level's
+## opening, which opens the name screen.
+@export var game_states: Array[Node] = []
 
 @export_group("Walk")
 ## How far she strolls each way from where she stands in the level, in px; 0 keeps her in place.
@@ -94,6 +104,10 @@ var _walking: bool = false
 @onready var _body: CharacterBody2D = %Body
 @onready var _sprite: Sprite2D = %Sprite
 @onready var _progress: GameProgress = get_node(^"/root/GameState") as GameProgress
+
+
+func _enter_tree() -> void:
+	add_to_group(GROUP)
 
 
 func _ready() -> void:
@@ -161,7 +175,7 @@ func _talk(cue: String) -> void:
 	balloon.tree_exited.connect(_on_balloon_tree_exited)
 	add_child(balloon)
 	balloon.locals = _locals
-	balloon.start(dialogue_resource, cue)
+	balloon.start(dialogue_resource, cue, game_states)
 	talk_started.emit()
 
 
@@ -235,6 +249,9 @@ func _on_balloon_tree_exited() -> void:
 	player.let_go()
 	if is_instance_valid(crucifix):
 		crucifix.unblock(SOURCE)
+	var first_time: bool = not _progress.has_event(MET_EVENT)
 	_progress.mark_event(MET_EVENT)
 	_change_state(State.IDLE)
 	talk_ended.emit()
+	if first_time:
+		met.emit()

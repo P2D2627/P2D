@@ -1367,10 +1367,10 @@ Remote; os restantes valores são lidos sempre que são usados.
     ├── scenes/        cenas, scripts e ficheiros de dados, por tipo e, dentro de cada tipo, por sistema
     │   ├── autoload/    serviços globais: as opções do jogador (Settings), o registo moral (Moral), o progresso do jogo (GameState), as estatísticas da partida (RunStats), as tentações (Offers, em offers/, com o ritmo das ofertas por mortes), o último aparelho usado, teclado ou comando (LastDevice), a gravação e os perfis de controlos
     │   ├── characters/  a personagem (player/), o crucifixo (crucifix/), os demónios (demon/, com os estados em states/, e os que falam, Velvet e Asmodeu) e os componentes que mais de um sistema usa (components/)
-    │   ├── levels/      uma pasta por nível: a sala de teste (test_room/), a sala de treino (gym/) e o nível 1 (lust/, com os construtores e os mapas em texto em builders/); na raiz, as peças e os scripts comuns e o fundo de que os níveis partem (background/)
+    │   ├── levels/      uma pasta por nível: a sala de teste (test_room/), a sala de treino (gym/) e o nível 1 (lust/, com os construtores e os mapas em texto em builders/); na raiz, as peças e os scripts comuns, o fundo de que os níveis partem (background/) e a abertura de um nível (opening/)
     │   ├── objects/     peças com comportamento: portões (gates/), plataformas (platforms/) e armadilhas (traps/)
     │   ├── others/      câmara (camera/), atividade fora do ecrã (activity/, o ActivityTracker, que adormece o que está parado longe do ecrã), som ambiente (ambience/, as camadas de sons soltos, os fundos e as brasas que o vento leva), depuração (debug/), resposta aos impactos (feedback/), todos os shaders (shaders/) e conjuntos de tiles (tilesets/)
-    │   └── screens/     menus, ecrã das opções, o balão de diálogo, indicador de gravação e a barra de alma (soul_hud/)
+    │   └── screens/     menus, ecrã das opções, o balão de diálogo, o ecrã do nome (name_entry/), indicador de gravação e a barra de alma (soul_hud/)
     ├── tests/         testes automáticos (test_*.gd), que correm sem janela
     │   ├── launchers/ abrem o jogo num ponto escolhido, para ver à mão (por agora, o fim da fase 2)
     │   ├── measures/  medições, que imprimem números em vez de verificar resultados
@@ -3489,6 +3489,9 @@ opções a partir de qualquer separador.
   stick parado numa linha trocava de resposta a cada frame, e o destaque, o clique e o pulso com ele
   (no teste, 10 vezes em 20 oscilações na beira da zona morta; com ela, uma). Os pulsos estão
   gravados na cena, como os dos menus, e chegam ao jogo exportado.
+- **Ecrã do nome** (`test_name_entry.gd`): também com um `MenuFeedback` que só toca o que lhe pedem,
+  que ganhou o `play_switch()`, o `play_back()` e o `play_refuse()`. O que soa em cada tecla está na
+  secção «Abertura do nível 1 e ecrã do nome».
 - **Legibilidade das respostas** (`test_wheel_legibility.gd`): num playtest, os jogadores disseram
   que as respostas se liam mal, sobretudo a apontada. Medido numa captura a 1920 × 1080: as respostas
   tinham 24 px no ecrã (17,6 px quando o texto encolhia), em letra serifada, e a apontada invertia
@@ -3592,8 +3595,9 @@ capturas das quatro zonas do tutorial no nível com luz.
   por baixo do chão, sem tapar o homem nem os buracos.
 - Um aviso de cada vez: o primeiro, da esquerda para a direita, que a câmara vê e que o homem ainda
   não passou. Cada aviso fica pelo menos 2 s (`min_show_time` do nó Tutorial), para não piscar
-  numa corrida. Este valor é uma estimativa, a confirmar num playtest. Enquanto a Velvet fala, a
-  faixa esconde-se, para não ficar por baixo do balão.
+  numa corrida. Este valor é uma estimativa, a confirmar num playtest. Enquanto a Velvet fala, e na
+  abertura do nível 1, do escuro até ao fim das falas do homem, a faixa esconde-se, para não ficar
+  por baixo do balão.
 - Leitura. A legenda usa a Literata (peso 600, 36 px) e o nome da tecla usa a Atkinson Hyperlegible
   Next (peso 700), uma letra desenhada para leitores com baixa visão. A placa é escura e
   semitransparente. O contraste da legenda medido nas capturas é de 16:1. Sobre um fundo branco
@@ -3767,7 +3771,14 @@ por personagem, sem mudar código.
 Manter o Espaço premido durante 0,6 s (Skip Hold Time) salta as falas até à próxima com respostas,
 ou até ao fim da conversa. Uma barra fina enche-se enquanto se mantém a tecla. O salto nunca escolhe
 uma resposta pelo jogador e corre na mesma o que as falas saltadas fazem, como apresentar uma
-oferta. Um toque curto continua só a avançar uma fala. O Dialogue Manager não tem esta função: o seu
+oferta. Um toque curto continua só a avançar uma fala. Enquanto as falas esperam por uma ação que
+demora, como o ecrã do nome, a tecla mantida não conta, e a que estiver premida nessa altura só volta
+a contar depois de solta: sem isto, manter o Espaço com o ecrã do nome aberto voltava a pedir o nome,
+apagava o que estava escrito e saltava as falas seguintes. Conta também a tecla que desce com a
+própria resposta: no comando, o A é ao mesmo tempo o Jump e a tecla que carrega no Done, e mantido
+saltava a fala que diz o nome. Um salto que já ia a meio quando o ecrã abriu pára na fala a seguir,
+como pararia numa fala com respostas: o ecrã pediu uma coisa ao jogador, e a fala seguinte é a
+resposta ao que ele deu, que ele não decidiu saltar e que, de outro modo, contaria como saltada. O Dialogue Manager não tem esta função: o seu
 autor recomenda acrescentá-la no balão, que é o que se fez. O número de falas saltadas fica nas
 estatísticas da partida, para o julgamento final, e não conta para a moral.
 
@@ -3816,6 +3827,89 @@ verifica as contas, a conversa com a Velvet (barras, zoom, plano parado, desvio 
 proteção e regresso), o fundo da roda e o seu limite com a Asmodeu, o Reduce Motion, as barras
 desligadas, a conversa durante uma cena de câmara, a cena de câmara no fim da conversa e a proteção
 que já estava ligada.
+
+#### Abertura do nível 1 e ecrã do nome
+
+Um jogo novo começa no escuro. O ecrã sai do preto em 2 s (Fade Time) e o homem, parado onde
+acordou, fala sozinho (cue `opening` do `lust.dialogue`). Estas falas não trazem as barras da
+conversa em cena nem mudam a câmara, porque não há ninguém para enquadrar com ele: o nó da abertura
+(`LevelOpening`, em `scenes/levels/opening/`, que é o nó `Tutorial/Opening` do `level1.tscn`) diz à
+câmara que trata das suas próprias conversas, como a Asmodeu já fazia. Enquanto a abertura dura, o
+homem não anda, não salta nem ergue o crucifixo, e a faixa dos avisos do tutorial esconde-se. Depois
+da última fala, ele fica livre e o jogo grava. A abertura só toca num New Game: o `GameState`
+regista que está por ver (`opening_due`) e a gravação guarda-o, por isso quem sai antes da última
+fala volta a vê-la no Continue. Um nível aberto de outra forma, com F6 ou pelos testes, começa com o
+homem livre.
+
+O nome dá-se na primeira conversa com a Velvet (cue `velvet_first`). Ela acorda-o (`waking`),
+pergunta-lhe o nome e o ecrã do nome abre-se no lugar do balão dela, que se esconde enquanto o ecrã
+espera; por isso o ecrã diz, num título, o que pede («Your name»). Com um nome, ela repete-o
+(`named`) e segue para o resto da conversa (`velvet`); sem nada, responde (`name_empty`) e volta a
+perguntar, as vezes que forem precisas. As falas abrem o ecrã através da abertura do nível
+(`$> ask_name()`), que a Velvet recebe na lista Game States do Inspector; assim, a Velvet não precisa
+de saber que o ecrã existe. O jogo grava no fim desta conversa (sinal `met` da Velvet): sem isso,
+uma morte na fase 1 perdia o nome e repetia a conversa.
+
+O ecrã do nome (`scenes/screens/name_entry/`, `NameEntry`) mostra o título, o nome escrito, uma linha que diz
+o que está errado e um teclado no ecrã, em grelha QWERTY, com as letras, o hífen, o apóstrofo,
+Shift, Space, Delete e Done. O teclado físico escreve a qualquer momento, seja qual for a tecla em
+foco; o Backspace apaga e o Enter confirma. No comando, o A carrega na tecla em foco e o B apaga;
+mantidos premidos, repetem ao fim de 0,4 s, de 0,08 em 0,08 s (grupo Gamepad repeat). O Shift
+liga-se sempre que o nome fica vazio e desliga-se depois de cada carácter, para a primeira letra
+sair maiúscula. Não há limite de tempo, e o Esc e o Start abrem a pausa, como no resto do jogo. A
+tecla que fechou a fala da Velvet pode ainda estar premida, por isso há duas esperas. A abertura só
+abre o ecrã quando o Jump, a ação que avança as falas, está solto, para a repetição da tecla mantida
+não escrever no nome. Já aberto, o ecrã só começa a ouvir quando as ações de confirmar e de voltar
+(`ui_accept` e `ui_cancel`) estão soltas, para o A do comando não carregar logo na tecla em foco, e
+volta a esperar por isso depois de uma pausa.
+
+O ecrã soa e vibra como os menus, com os mesmos sons e impulsos: mover o foco faz o clique da
+seleção; escrever um carácter, o espaço ou o Shift faz o clique mais agudo dos interruptores; apagar
+faz o som surdo de voltar; o Done faz o golpe de escolher; e uma recusa faz os dois sons surdos do
+ecrã dos controlos. Assim, o ecrã não precisou de sons novos. Os movimentos de foco que o próprio ecrã
+faz, como ao abrir, ficam calados, tal como apagar quando não há nada escrito. Uma recusa soa uma vez
+por cada toque: no comando, a tecla mantida deixa de repetir quando é recusada; no teclado físico, a
+repetição do sistema não se pode parar, por isso as repetições da mesma recusa ficam caladas. Sem
+isto, uma tecla mantida no limite dos 12 caracteres dava nove recusas só no primeiro segundo, cada uma com o som
+e a vibração. Nada depende do som: o campo, a linha da mensagem e o foco mostram o mesmo.
+
+O teclado é do jogo porque o jogo também se joga com comando (ADR 0063) e o Godot 4.7.2 só abre o
+teclado virtual do sistema em Android, iOS e Web: a versão para Windows não o tem (documentação do
+`DisplayServer`, `FEATURE_VIRTUAL_KEYBOARD` e `virtual_keyboard_show`). Um campo só para o teclado
+físico deixaria de fora quem usa comando, e um seletor que roda as letras uma a uma pediria muitos
+toques por letra e afastaria as letras acentuadas para o fim de listas longas. Fica um limite: o
+teclado do ecrã só tem as 26 letras sem acento, o hífen e o apóstrofo. As letras acentuadas que as
+regras aceitam, como em «João» ou «Zoë», só se escrevem com o teclado físico, e com o comando não há
+forma de as escrever. Uma tecla de acentos fica para uma tarefa à parte.
+
+As regras estão numa classe sem nós (`NameRules`). Os espaços das pontas saem, e o nome fica com
+até 12 caracteres: letras do alfabeto latino (até ao fim do bloco Latin Extended-B, U+024F, o que
+cobre as línguas escritas nesse alfabeto), espaços, hífenes e apóstrofos, com pelo menos uma letra.
+Os parênteses retos e as chavetas ficam de fora, porque abririam uma etiqueta de formatação ou uma
+expressão nas falas que dizem o nome. Recusa-se também o nome de qualquer personagem que fale nos
+níveis, em maiúsculas ou minúsculas (hoje Velvet, Asmodeus, Beelzebub, Mammon, Crumb, Chip e Tally,
+lidos dos próprios `.dialogue`): o balão reconhece as falas do homem pelo nome, e quem escrevesse
+«Velvet» veria as falas dela tratadas como dele. Um nome recusado mostra o motivo e o ecrã espera;
+um nome só de hífenes, apóstrofos e espaços tem um motivo próprio, a falta de uma letra, porque os
+seus caracteres são permitidos. O Done sem nada é aceite, e é a Velvet quem volta a perguntar.
+
+O ecrã segue o aspeto do balão das falas: uma placa preta com linha dupla clara e os ornamentos do
+`dialogue_box.png`, e teclas que são placas pequenas. A tecla em foco inverte-se, com a placa clara e
+a letra escura: distingue-se das outras pela claridade e não pela cor, o que também serve a quem não
+distingue cores. O Shift ligado ganha um contorno de 6 px. A letra é a do projeto (Times New Roman, com a Tinos de reserva), a mesma dos
+menus e das falas. Medido no teste: contraste de 16,6:1 entre a letra e a placa, também na tecla em
+foco com o Shift ligado; letra mais pequena com 36 px, num ecrã de 1080 px; os 456 caracteres que as
+regras aceitam estão todos desenhados. Os tamanhos das teclas ajustam-se no Inspector (grupo Keys).
+
+O `test_name_rules.gd` verifica as regras, carácter a carácter, o nome sem letras e os nomes das
+personagens. O `test_name_entry.gd` verifica o ecrã: abre vazio, ignora a tecla que vem da fala,
+escreve com qualquer tecla em foco, diz porque recusa, aceita o vazio, repete só no comando, o Shift,
+a pausa, o som de cada ação, a recusa que soa uma vez por toque, o título, a leitura e o desenho de
+todas as letras, e que conhece todos os `.dialogue`. O `test_level1_opening.gd` verifica a abertura
+sem barras e o homem livre no fim, a pergunta repetida enquanto não há nome, o nome guardado, dito e
+gravado, com a conversa a seguir, o Jump mantido no ecrã, que não salta falas nem apaga o nome, o A
+do comando mantido desde o Done, o salto que pára na fala depois do ecrã, e o Continue a meio das
+falas do homem, que repete a abertura.
 
 #### Estatísticas da partida: mortes, zonas e tempo
 
@@ -3973,7 +4067,8 @@ e dali em diante a fase 1 começa nessa sala. O fluxo está no `main.gd`; cada s
 | Os upgrades aceites | Os dons dos demónios ficam para os níveis seguintes. |
 | O ponto de chegada na fase, se houver | Depois de um atalho, a morte e o Continue voltam lá, e não ao início da fase. |
 | Os acontecimentos únicos, como já ter falado com a Velvet | Não se repetem, nem contam duas vezes. |
-| O nome da alma | Só a fala da Velvet que o repete o usa (cue `named`); o ecrã do nome ainda não existe (#277). |
+| O nome da alma | As falas do homem são ditas por ele. Dá-se na primeira conversa com a Velvet, e o jogo grava logo no fim dela, para uma morte na fase 1 não o perder. |
+| Se a abertura do nível 1 ainda está por ver | Um New Game marca-a; quem sai antes do fim das falas do homem volta a vê-la no Continue. |
 
 As estatísticas da partida (`RunStats`: mortes e tempo por fase) são a exceção no sentido contrário:
 uma morte tem de ficar contada, por isso a morte nunca as repõe. Guardam-se num ficheiro próprio, ao
@@ -3995,7 +4090,8 @@ grava logo, porque é uma decisão: sair depois dela não faz repetir a conversa
 tiver efeito (um upgrade, ou o atalho), a gravação fica para quando o efeito se aplica, no fim das
 falas. Gravar o "sim" antes do efeito permitiria sair no intervalo e ficar com a oferta aceite sem o
 que ela dá. Sair antes de responder não guarda nada, nem as respostas de tom dadas antes, e a
-conversa repete-se no Continue. Um nível que não
+conversa repete-se no Continue. O fim da abertura do nível 1 e o fim da primeira conversa com a
+Velvet, onde o homem recebe o nome, também gravam logo. Um nível que não
 inicia o jogo, como o Test room, fica fora disto: não grava nem repõe nada.
 A gravação escreve primeiro uma cópia e só depois a coloca no lugar da anterior, para que um jogo
 fechado a meio não destrua a última gravação. Uma gravação danificada, de uma versão mais recente

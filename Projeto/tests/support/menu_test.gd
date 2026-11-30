@@ -7,10 +7,13 @@
 # failure. finish adds two checks: Quit was never pressed, and the player's settings file is as it
 # was, by its text and the time it was last written. A test that ends before finish fails: the
 # game's own quit, run in a test instead of the one the test puts, would end it with exit code 0
-# and its checks unrun. A test extends this file instead of SceneTree, with
+# and its checks unrun. A new game plays the level's opening, which holds the man: a test that
+# starts one and means to play goes through it first, as the player does, with
+# play_through_the_opening. A test extends this file instead of SceneTree, with
 # extends "res://tests/support/menu_test.gd"
 extends "res://tests/support/player_test.gd"
 
+const Opening = preload("res://scenes/levels/opening/level_opening.gd")
 const MAIN_SCENE_PATH: String = "res://main.tscn"
 const UI_THEME_PATH: String = "res://themes/ui_theme.tres"
 ## The file the autoload Settings saves to during the menu tests, deleted when they finish.
@@ -23,6 +26,10 @@ const TAP_FRAMES: int = 2
 ## leaked, or as resources still in use, at exit.
 const AUDIO_SETTLE_MS: int = 100
 const AUDIO_SETTLE_FRAMES: int = 2
+## The most taps of Jump an opening's lines take: two a line, one to end the typing and one to go on.
+const OPENING_TAPS: int = 20
+## Frames past the fade the opening's balloon may take to show its first line.
+const OPENING_FADE_MARGIN: int = 30
 
 ## The autoload Settings, once a main scene has been made; null before.
 var settings: GameSettings
@@ -124,6 +131,34 @@ func levels_in(main: Node) -> int:
 	return slot.get_child_count() if slot != null else 0
 
 
+## Goes through the opening of the level in the main scene as the player does, if it plays: waits for
+## the fade, then taps Jump through the man's lines until he is free. True once it is over, or if
+## none plays.
+func play_through_the_opening(main: Node) -> bool:
+	var opening: Opening = opening_in(level_in(main))
+	if opening == null or not opening.is_playing():
+		return true
+	var fade_frames: int = ceili(opening.fade_time * Engine.physics_ticks_per_second)
+	await wait_until(func() -> bool: return opening.get_stage() != Opening.Stage.FADING,
+			fade_frames + OPENING_FADE_MARGIN)
+	for _tap: int in OPENING_TAPS:
+		if not opening.is_playing():
+			break
+		await press_action(&"jump", true)
+		await press_action(&"jump", false)
+	return not opening.is_playing()
+
+
+## The opening of level, a LevelOpening in it; null if it has none, or there is no level.
+func opening_in(level: Node) -> Opening:
+	if level == null:
+		return null
+	for node: Node in get_nodes_in_group(Opening.GROUP):
+		if level.is_ancestor_of(node):
+			return node as Opening
+	return null
+
+
 ## Presses a key and lets it go, as the keyboard does: the event reaches the Input Map actions and
 ## the selected button.
 func tap(key: Key) -> void:
@@ -134,6 +169,15 @@ func tap(key: Key) -> void:
 ## Half of a tap: the key goes down, or comes up.
 func press_key(key: Key, pressed: bool) -> void:
 	Input.parse_input_event(_key_event(key, pressed))
+	await _wait_tap_frames()
+
+
+## Half of an action's tap: the action goes down, or comes up, as the Input Map sends it.
+func press_action(action: StringName, pressed: bool) -> void:
+	var event: InputEventAction = InputEventAction.new()
+	event.action = action
+	event.pressed = pressed
+	Input.parse_input_event(event)
 	await _wait_tap_frames()
 
 

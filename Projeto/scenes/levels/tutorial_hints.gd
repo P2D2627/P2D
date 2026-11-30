@@ -10,7 +10,10 @@ extends Node2D
 ## at a time: the leftmost hint whose first key the camera sees and that the man has not passed. Each
 ## stays at least Min Show Time, even once he is past it, so a quick run does not flash it, and the
 ## band empties when no hint is on screen. While Velvet talks the band hides, so it never sits under
-## her balloon.
+## her balloon, and so it does through the level's opening, a child too, from the fade to the end of
+## his lines.
+
+const Opening = preload("res://scenes/levels/opening/level_opening.gd")
 
 ## The man whose position it follows.
 @export var player: Node2D
@@ -50,6 +53,11 @@ func _ready() -> void:
 			if demon != null:
 				demon.talk_started.connect(band.set_held.bind(true))
 				demon.talk_ended.connect(band.set_held.bind(false))
+			# The opening has begun by now, in its own _ready, before this one.
+			var opening: Opening = child as Opening
+			if opening != null and opening.is_playing():
+				band.set_held(true)
+				opening.finished.connect(band.set_held.bind(false))
 	set_physics_process(player != null and not _shown.is_empty())
 
 

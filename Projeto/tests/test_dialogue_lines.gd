@@ -22,7 +22,7 @@ const GREED: DialogueResource = preload("res://dialogue/greed.dialogue")
 ## Who speaks in Lust: its demons, and the man by the name the player gave him (ADR 0079).
 const LUST_SPEAKERS: Array[String] = ["Velvet", "Asmodeus", "{{GameState.player_name}}"]
 ## How a line of a .dialogue file starts when it is not a spoken line.
-const NOT_SPOKEN: Array[String] = ["#", "~ ", "- ", "=> ", "$> ", "if ", "elif ", "else"]
+const NOT_SPOKEN: Array[String] = ["#", "~ ", "- ", "=> ", "=>< ", "$> ", "if ", "elif ", "else"]
 const PREVIEW_SCENE: PackedScene = preload("res://dialogue/lust_waking_preview.tscn")
 const PLAYER_NAME: String = "Anyone"
 ## Lines read from one cue before giving up, in case a jump loops.
