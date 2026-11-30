@@ -6,11 +6,19 @@
 # the selection, a tab, a row or a button, appearing in place, and the menu's crosses stay away;
 # the mouse over a tab leaves the page alone, and a click selects the tab. The line under the
 # pages says what the selected option does. The screen shows what Settings holds. Each control
-# changes Settings: the arrows move a volume, Enter turns full screen and V-Sync on and off, and the
-# frame rate list picks a cap. Hold To Escape is the accessibility grid's row before the last and
+# changes Settings: the arrows move a volume, the display mode list tries a mode, Enter turns V-Sync
+# on and off, and the frame rate list picks a cap. Display offers the three modes, the window sizes
+# that fit the screen, disabled in full screen, and the display's rate among the caps. A new mode
+# or size asks whether to keep it, with Go back selected: Enter there, Esc or B go back to the mode
+# kept before, and Keep keeps it; with no key for 10 s it goes back too, and each key starts the
+# 10 s again; the focus then returns to the row. Hold To Escape is the accessibility grid's row before the last and
 # Show Hidden its last; the down arrow and the D-pad reach each and go on to Reset, and Enter, the
-# controller's A and the mouse each switch them. Reset brings back the defaults, on the screen and
-# in Settings. Back, and Esc and B from a tab or a page, close the screen onto the Options button,
+# controller's A and the mouse each switch them. Under the pages, the tab's Reset says RESET and the
+# tab's name, at one width on every tab, then RESET ALL, then Back. Each asks first, with CANCEL
+# selected and no time limit: CANCEL, Esc and B change nothing. The tab's Reset brings back the
+# rows the tab shows and no others; one that changes the window's mode asks next whether to keep
+# it. RESET ALL brings back every default, the controls too, on the screen and in Settings. Back,
+# and Esc and B from a tab or a page, close the screen onto the Options button,
 # and that Esc goes no further. In the pause, the same screen opens; Esc and B go back to the pause,
 # still paused, and Esc there resumes. A pause left from the options opens again on its own panel.
 # Esc with a list open closes only the list, and the next Esc the screen. The tabs keep their places
@@ -29,12 +37,19 @@ extends "res://tests/support/menu_test.gd"
 const PAGES: Dictionary[String, NodePath] = {
 	"Audio": ^"%AudioPage",
 	"Display": ^"%DisplayPage",
+	"Effects": ^"%EffectsPage",
 	"Controls": ^"%ControlsMenu",
 	"Accessibility": ^"%AccessibilityPage",
 }
 ## How long the band gets to stop gliding: 0.75 s, about 13 of its time constants at the default
 ## sharpness.
 const SETTLE_FRAMES: int = 45
+## Frames a second, as the tests run (--fixed-fps 60): the question's 10 s are 600 frames.
+const FRAMES_A_SECOND: int = 60
+## How long the question waits for a key before it goes back on its own, in seconds.
+const KEEP_SECONDS: int = 10
+## The display mode list's items, in their order, and the modes they stand for.
+const MODE_TITLES: Array[String] = ["Fullscreen", "Borderless", "Windowed"]
 
 
 func _initialize() -> void:
@@ -47,11 +62,21 @@ func _initialize() -> void:
 	results.append(await _the_line_says_what_the_selected_option_does())
 	results.append(await _the_screen_shows_what_settings_holds())
 	results.append(await _each_control_changes_settings())
+	results.append(await _display_offers_the_three_modes_the_sizes_that_fit_and_the_display_rate())
+	results.append(await _a_new_mode_asks_to_keep_it_with_go_back_selected())
+	results.append(await _esc_and_b_go_back_and_keep_keeps())
+	results.append(await _a_new_window_size_asks_to_keep_it_too())
+	results.append(await _with_no_key_the_question_goes_back_after_10_s_and_a_key_restarts_them())
 	results.append(await _hold_to_escape_switches_with_keys_controller_and_mouse())
 	results.append(await _the_down_arrow_and_the_d_pad_reach_hold_to_escape_and_go_on())
 	results.append(await _show_hidden_switches_with_keys_controller_and_mouse())
 	results.append(await _the_down_arrow_and_the_d_pad_reach_show_hidden_and_go_on())
-	results.append(await _reset_brings_back_the_defaults())
+	results.append(await _the_reset_names_the_tab_at_one_width_before_reset_all_and_back())
+	results.append(await _a_reset_asks_first_with_cancel_selected_and_cancel_changes_nothing())
+	results.append(await _each_tab_s_reset_brings_back_only_the_rows_it_shows())
+	results.append(await _a_reset_that_changes_the_window_asks_to_keep_it())
+	results.append(await _a_reset_the_screen_does_not_show_asks_nothing())
+	results.append(await _reset_all_brings_back_every_default_the_controls_too())
 	results.append(await _back_esc_and_b_close_the_screen_onto_options())
 	results.append(await _in_the_pause_esc_and_b_go_back_to_the_pause())
 	results.append(await _a_pause_left_from_the_options_opens_on_its_own_panel())
@@ -104,7 +129,7 @@ func _options_opens_on_the_audio_tab_and_enter_goes_to_the_first_volume() -> boo
 			% [shown, panel_hidden, on_audio, sliders.size(), first_selected, nothing_written])
 
 
-## From the Audio tab: right three times and once more goes round to Audio, left from it to
+## From the Audio tab: right four times and once more goes round to Audio, left from it to
 ## Accessibility, and the D-pad's right on to Audio again. Each step shows the focused tab's page and
 ## only it, with that tab alone in the selected look, and the line under the pages stays where it
 ## was. Down goes into a page, onto its first row, and up from there comes back to the tab: on Audio,
@@ -118,7 +143,7 @@ func _the_tabs_go_round_each_showing_its_page_with_the_screen_still() -> bool:
 	var still: bool = line != null
 	var steps: Array[String] = []
 	var expected: Array[String] = []
-	for move: Array in [["right", "Display"], ["right", "Controls"],
+	for move: Array in [["right", "Display"], ["right", "Effects"], ["right", "Controls"],
 			["right", "Accessibility"], ["right", "Audio"], ["left", "Accessibility"],
 			["D-pad right", "Audio"]]:
 		match move[0]:
@@ -147,8 +172,8 @@ func _the_tabs_go_round_each_showing_its_page_with_the_screen_still() -> bool:
 ## The band appears in place, on the Audio tab, as the screen opens, with no glide from elsewhere.
 ## Once it stops gliding, it covers the selection and no more: the Audio tab, not the next tab; the
 ## first volume's whole row, its title and value too, after Down, not the next row; Reset after
-## going down past the last volume; and Back, right of it. The menu's crosses, which show on the
-## main menu, never show on the screen, not even on Reset or Back.
+## going down past the last volume; RESET ALL, right of it; and Back, right of that. The menu's
+## crosses, which show on the main menu, never show on the screen, not even on the buttons.
 func _a_band_marks_the_selection_and_the_crosses_stay_away() -> bool:
 	var main: Node = await _new_main_with_defaults()
 	await _settle()
@@ -174,16 +199,17 @@ func _a_band_marks_the_selection_and_the_crosses_stay_away() -> bool:
 		covers.append(has_focus(options.get_node(^"%ResetButton"))
 				and _band_covers(band, [options.get_node(^"%ResetButton")]))
 		crosses_on_the_screen = _crosses_show(main)
-		await tap(KEY_RIGHT)
-		await _settle()
-		covers.append(has_focus(options.get_node(^"%BackButton"))
-				and _band_covers(band, [options.get_node(^"%BackButton")]))
-		crosses_on_the_screen = crosses_on_the_screen or _crosses_show(main)
+		for button: NodePath in [^"%ResetAllButton", ^"%BackButton"]:
+			await tap(KEY_RIGHT)
+			await _settle()
+			covers.append(has_focus(options.get_node_or_null(button))
+					and _band_covers(band, [options.get_node_or_null(button)]))
+			crosses_on_the_screen = crosses_on_the_screen or _crosses_show(main)
 	await remove_main(main)
-	return report(crosses_on_the_menu and covers == [true, true, true, true, true]
+	return report(crosses_on_the_menu and covers == [true, true, true, true, true, true]
 			and not crosses_on_the_screen,
-			("The band on the Audio tab at once, then settled on it, the first volume's row, Reset "
-			+ "and Back: %s; the crosses on the main menu %s, on the screen %s")
+			("The band on the Audio tab at once, then settled on it, the first volume's row, Reset, "
+			+ "RESET ALL and Back: %s; the crosses on the main menu %s, on the screen %s")
 			% [covers, crosses_on_the_menu, crosses_on_the_screen])
 
 
@@ -222,13 +248,17 @@ func _the_line_says_what_the_selected_option_does() -> bool:
 		said.append(_description(options))
 		await tap(KEY_DOWN)
 		said.append(_description(options))
+		await press_on(options, ^"%EffectsTab", KEY_ENTER)
+		said.append(_description(options))
 		await press_on(options, ^"%AccessibilityTab", KEY_ENTER)
 		said.append(_description(options))
 	await remove_main(main)
-	var expected: Array[String] = ["", OptionsMenu.FULLSCREEN_DESCRIPTION,
-			OptionsMenu.VSYNC_DESCRIPTION, OptionsMenu.SCREEN_SHAKE_DESCRIPTION]
+	# In full screen, the default, the window's size is disabled, and its line says why.
+	var expected: Array[String] = ["", OptionsMenu.WINDOW_MODE_DESCRIPTION,
+			OptionsMenu.WINDOW_SIZE_IN_FULLSCREEN_DESCRIPTION, OptionsMenu.SCREEN_SHAKE_DESCRIPTION,
+			OptionsMenu.VIBRATION_DESCRIPTION]
 	return report(said == expected,
-			"Descriptions on the Audio tab, on Display, after Down, on Accessibility: %s (%s)"
+			"Descriptions on the Audio tab, on Display, after Down, on Effects, on Accessibility: %s (%s)"
 			% [said, expected])
 
 
@@ -238,26 +268,29 @@ func _the_line_says_what_the_selected_option_does() -> bool:
 func _the_screen_shows_what_settings_holds() -> bool:
 	var main: Node = await _new_main_with_defaults()
 	settings.set_volume(&"Music", 0.3)
-	settings.set_fullscreen(true)
+	settings.preview_window_mode(GameSettings.WINDOW_WINDOWED)
+	settings.keep_window()
 	settings.set_vsync(false)
-	settings.set_fps_cap(120)
+	settings.set_fps_cap(&"120")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SETTINGS_TEST_PATH))
 	await _open_options_in_the_main_menu(main)
 	var options: Control = _options_in_the_main_menu(main)
 	var music: HSlider = _slider(options, &"Music")
 	var slider_right: bool = music != null and is_equal_approx(music.value, 0.3)
-	var shown: Array = [_value_label(music), _is_pressed(options, ^"%FullscreenCheck"),
+	var shown: Array = [_value_label(music), _mode_shown(options), _size_enabled(options),
 			_is_pressed(options, ^"%VSyncCheck"), _fps_cap_shown(options)]
 	var nothing_written: bool = not FileAccess.file_exists(SETTINGS_TEST_PATH)
 	await remove_main(main)
-	return report(slider_right and shown == ["30%", true, false, 120] and nothing_written,
-			("The screen shows Music's slider at 0.3 %s; its label, full screen, V-Sync and the cap "
-			+ "%s; no file written %s") % [slider_right, shown, nothing_written])
+	var expected: Array = ["30%", GameSettings.WINDOW_WINDOWED, true, false, &"120"]
+	return report(slider_right and shown == expected and nothing_written,
+			("The screen shows Music's slider at 0.3 %s; its label, the mode, the size enabled, "
+			+ "V-Sync and the cap %s (%s); no file written %s")
+			% [slider_right, shown, expected, nothing_written])
 
 
 ## Each control gets the focus, as the arrows would give it, and then the keys a player presses, on
-## its tab's page. The frame rate list opens on Enter, and the down arrow and Enter pick the next
-## cap.
+## its tab's page. The lists open on Enter, and the down arrow and Enter pick the next item; the
+## mode, kept from its question, is saved.
 func _each_control_changes_settings() -> bool:
 	var main: Node = await _new_main_with_defaults()
 	await _open_options_in_the_main_menu(main)
@@ -268,23 +301,182 @@ func _each_control_changes_settings() -> bool:
 	var volume_changed: bool = (is_equal_approx(settings.get_volume(&"Master"), 0.95)
 			and _value_label(master) == "95%")
 	await press_on(options, ^"%DisplayTab", KEY_ENTER)
-	await press_on(options, ^"%FullscreenCheck", KEY_ENTER)
-	var fullscreen_changed: bool = settings.is_fullscreen()
+	await _pick_next_in_list(options, ^"%WindowModeOption")
+	var dialog: ConfirmationDialog = _keep_dialog(options)
+	if dialog != null and dialog.visible:
+		dialog.get_ok_button().grab_focus()
+		await tap(KEY_ENTER)
+	var mode_changed: bool = (settings.get_window_mode() == GameSettings.WINDOW_BORDERLESS
+			and not settings.is_window_pending())
 	await press_on(options, ^"%VSyncCheck", KEY_ENTER)
 	var vsync_changed: bool = not settings.is_vsync_on()
-	await press_on(options, ^"%FpsCapOption", KEY_ENTER)
-	var list: OptionButton = null
-	if options != null:
-		list = options.get_node_or_null(^"%FpsCapOption") as OptionButton
-	if list != null and list.get_popup().visible:
-		await tap(KEY_DOWN)
-		await tap(KEY_ENTER)
+	await _pick_next_in_list(options, ^"%FpsCapOption")
 	var cap_changed: bool = settings.get_fps_cap() == GameSettings.FPS_CAPS[1]
 	await remove_main(main)
-	return report(volume_changed and fullscreen_changed and vsync_changed and cap_changed,
-			("Each control changes Settings: Left on Master %s, Enter on full screen %s, on V-Sync "
-			+ "%s, the second cap from the list %s")
-			% [volume_changed, fullscreen_changed, vsync_changed, cap_changed])
+	return report(volume_changed and mode_changed and vsync_changed and cap_changed,
+			("Each control changes Settings: Left on Master %s, the next mode from the list, kept "
+			+ "%s, Enter on V-Sync %s, the second cap from the list %s")
+			% [volume_changed, mode_changed, vsync_changed, cap_changed])
+
+
+## The mode list holds Fullscreen, Borderless and Windowed, in that order, on the mode Settings holds.
+## The size list holds the sizes Settings offers for this screen, as "1600 × 900", and is disabled in
+## full screen and enabled in a window. The cap list's second item is the display's rate, with its
+## frames a second.
+func _display_offers_the_three_modes_the_sizes_that_fit_and_the_display_rate() -> bool:
+	var main: Node = await _new_main_with_defaults()
+	await _open_options_in_the_main_menu(main)
+	var options: Control = _options_in_the_main_menu(main)
+	var modes: Array[String] = _items(options, ^"%WindowModeOption")
+	var mode_shown: Variant = _mode_shown(options)
+	var sizes: Array[String] = _items(options, ^"%WindowSizeOption")
+	var offered: Array[String] = []
+	for offered_size: Vector2i in settings.get_window_sizes_on_offer():
+		offered.append("%d × %d" % [offered_size.x, offered_size.y])
+	var disabled_in_fullscreen: bool = _size_enabled(options) == false
+	settings.preview_window_mode(GameSettings.WINDOW_WINDOWED)
+	settings.keep_window()
+	if options != null:
+		(options as OptionsMenu).open()
+		await process_frame
+	var enabled_in_a_window: bool = _size_enabled(options) == true
+	var caps: Array[String] = _items(options, ^"%FpsCapOption")
+	var rate_text: String = "Display rate (%d FPS)" % settings.get_display_rate()
+	var rate_second: bool = caps.size() > 1 and caps[1] == rate_text
+	await remove_main(main)
+	return report(modes == MODE_TITLES and mode_shown == GameSettings.DEFAULT_WINDOW_MODE
+			and sizes == offered and not sizes.is_empty() and disabled_in_fullscreen
+			and enabled_in_a_window and rate_second,
+			("Modes %s on %s; sizes %s (offered %s), disabled in full screen %s and enabled in a "
+			+ "window %s; caps %s, the second \"%s\" %s")
+			% [modes, mode_shown, sizes, offered, disabled_in_fullscreen, enabled_in_a_window, caps,
+			rate_text, rate_second])
+
+
+## Windowed picked from the list shows at once, and the question asks with Go back selected and
+## the seconds left; the file does not hold the mode. Enter on Go back brings back the mode kept
+## before, shuts the question, puts the focus back on the mode's row and shows the mode there.
+func _a_new_mode_asks_to_keep_it_with_go_back_selected() -> bool:
+	var main: Node = await _new_main_with_defaults()
+	await _open_options_in_the_main_menu(main)
+	var options: Control = _options_in_the_main_menu(main)
+	var steps: Array[String] = []
+	var dialog: ConfirmationDialog = _keep_dialog(options)
+	if dialog != null:
+		await _choose_mode(options, GameSettings.WINDOW_WINDOWED)
+		# The question is a window of its own: its buttons' focus is in it, not in the root.
+		var on_go_back: bool = dialog.gui_get_focus_owner() == dialog.get_cancel_button()
+		var asked: bool = (dialog.visible and on_go_back
+				and settings.get_window_mode() == GameSettings.WINDOW_WINDOWED
+				and settings.is_window_pending() and not _file_holds(&"window_mode"))
+		steps.append("asked" if asked else "(not asked: shows %s, Go back selected %s, mode %s)"
+				% [dialog.visible, on_go_back, settings.get_window_mode()])
+		steps.append("says %d s" % KEEP_SECONDS if ("%d s" % KEEP_SECONDS) in dialog.dialog_text
+				else "(says \"%s\")" % dialog.dialog_text)
+		await tap(KEY_ENTER)
+		var went_back: bool = (not dialog.visible
+				and settings.get_window_mode() == GameSettings.DEFAULT_WINDOW_MODE
+				and not settings.is_window_pending()
+				and has_focus(options.get_node_or_null(^"%WindowModeOption"))
+				and _mode_shown(options) == GameSettings.DEFAULT_WINDOW_MODE)
+		steps.append("went back" if went_back else "(shows %s, mode %s, focus %s, shown %s)"
+				% [dialog.visible, settings.get_window_mode(), root.gui_get_focus_owner(),
+				_mode_shown(options)])
+	await remove_main(main)
+	var expected: Array[String] = ["asked", "says %d s" % KEEP_SECONDS, "went back"]
+	return report(steps == expected, "A new mode: %s (%s)" % [steps, expected])
+
+
+## Esc on the question goes back, and the controller's B too. Keep, reached with one press of the
+## arrow towards it, keeps the mode: Settings holds it, the file has it, and the focus is back on
+## the mode's row.
+func _esc_and_b_go_back_and_keep_keeps() -> bool:
+	var main: Node = await _new_main_with_defaults()
+	await _open_options_in_the_main_menu(main)
+	var options: Control = _options_in_the_main_menu(main)
+	var steps: Array[String] = []
+	var dialog: ConfirmationDialog = _keep_dialog(options)
+	if dialog != null:
+		await _choose_mode(options, GameSettings.WINDOW_BORDERLESS)
+		await tap(KEY_ESCAPE)
+		steps.append(_went_back_or_not(dialog, options, "Esc"))
+		await _choose_mode(options, GameSettings.WINDOW_BORDERLESS)
+		await tap_joypad(JOY_BUTTON_B)
+		steps.append(_went_back_or_not(dialog, options, "B"))
+		await _choose_mode(options, GameSettings.WINDOW_BORDERLESS)
+		var ok: Button = dialog.get_ok_button()
+		var cancel: Button = dialog.get_cancel_button()
+		await tap(KEY_LEFT if ok.global_position.x < cancel.global_position.x else KEY_RIGHT)
+		var on_keep: bool = dialog.gui_get_focus_owner() == ok
+		await tap(KEY_ENTER)
+		var kept: bool = (on_keep and not dialog.visible
+				and settings.get_window_mode() == GameSettings.WINDOW_BORDERLESS
+				and not settings.is_window_pending() and _file_holds(&"window_mode")
+				and has_focus(options.get_node_or_null(^"%WindowModeOption")))
+		steps.append("Keep kept" if kept else "(Keep reached %s; shows %s, mode %s, pending %s)"
+				% [on_keep, dialog.visible, settings.get_window_mode(), settings.is_window_pending()])
+	await remove_main(main)
+	var expected: Array[String] = ["Esc went back", "B went back", "Keep kept"]
+	return report(steps == expected, "On the question: %s (%s)" % [steps, expected])
+
+
+## In a window, a size picked from the size list asks too, and Go back brings back the size kept
+## before. The list may hold one size only on this screen, so the pick is handed to the list as the
+## player's pick is.
+func _a_new_window_size_asks_to_keep_it_too() -> bool:
+	var main: Node = await _new_main_with_defaults()
+	settings.preview_window_mode(GameSettings.WINDOW_WINDOWED)
+	settings.keep_window()
+	await _open_options_in_the_main_menu(main)
+	var options: Control = _options_in_the_main_menu(main)
+	var dialog: ConfirmationDialog = _keep_dialog(options)
+	var list: OptionButton = options.get_node_or_null(^"%WindowSizeOption") as OptionButton \
+			if options != null else null
+	var asked: bool = false
+	var went_back: bool = false
+	var picked: Vector2i = Vector2i.ZERO
+	if dialog != null and list != null and list.item_count > 0:
+		await press_on(options, ^"%DisplayTab", KEY_ENTER)
+		list.grab_focus()
+		picked = settings.get_window_sizes_on_offer()[0]
+		list.select(0)
+		list.item_selected.emit(0)
+		await wait_frames(2)
+		asked = (dialog.visible and settings.get_window_size() == picked
+				and settings.is_window_pending() and not _file_holds(&"window_size"))
+		await tap(KEY_ENTER)
+		went_back = (not dialog.visible
+				and settings.get_window_size() == GameSettings.DEFAULT_WINDOW_SIZE
+				and not settings.is_window_pending() and has_focus(list))
+	await remove_main(main)
+	return report(asked and went_back,
+			"A new window size (%s) asks %s, and Go back brings back the size kept before %s"
+			% [picked, asked, went_back])
+
+
+## With no key, the question waits 10 s and goes back: a second before, it still asks; after them,
+## the mode kept before is back. A key pressed meanwhile starts the 10 s again: 9 s after it, it
+## still asks.
+func _with_no_key_the_question_goes_back_after_10_s_and_a_key_restarts_them() -> bool:
+	var main: Node = await _new_main_with_defaults()
+	await _open_options_in_the_main_menu(main)
+	var options: Control = _options_in_the_main_menu(main)
+	var steps: Array[String] = []
+	var dialog: ConfirmationDialog = _keep_dialog(options)
+	if dialog != null:
+		await _choose_mode(options, GameSettings.WINDOW_WINDOWED)
+		await wait_frames((KEEP_SECONDS - 1) * FRAMES_A_SECOND)
+		steps.append("asks at 9 s" if dialog.visible and settings.is_window_pending()
+				else "(gone at 9 s)")
+		await tap(KEY_LEFT)
+		await wait_frames((KEEP_SECONDS - 1) * FRAMES_A_SECOND)
+		steps.append("asks 9 s after a key" if dialog.visible and settings.is_window_pending()
+				else "(gone 9 s after a key)")
+		await wait_frames(2 * FRAMES_A_SECOND)
+		steps.append(_went_back_or_not(dialog, options, "10 s"))
+	await remove_main(main)
+	var expected: Array[String] = ["asks at 9 s", "asks 9 s after a key", "10 s went back"]
+	return report(steps == expected, "The question's time: %s (%s)" % [steps, expected])
 
 
 ## Hold To Escape's switch is in the accessibility grid's row before the last, after its title, and
@@ -310,7 +502,7 @@ func _hold_to_escape_switches_with_keys_controller_and_mouse() -> bool:
 		steps.append(_hold_to_escape_shown_and_held(switch))
 		await _click_on(switch)
 		steps.append(_hold_to_escape_shown_and_held(switch))
-		await press_on(options, ^"%ResetButton", KEY_ENTER)
+		await _reset_through_the_question(options, ^"%ResetButton")
 		steps.append(_hold_to_escape_shown_and_held(switch))
 	await remove_main(main)
 	var expected: Array = [[false, false], [true, true], [false, false], [true, true], [false, false]]
@@ -348,7 +540,7 @@ func _the_down_arrow_and_the_d_pad_reach_hold_to_escape_and_go_on() -> bool:
 ## Show Hidden's switch is the accessibility grid's last row, after its title, and shows the option
 ## off, as Settings holds it. With the focus on it, Enter turns the option on, the controller's A
 ## off again and a click of the mouse on again; each time the switch shows what Settings holds.
-## Reset, under the page, with the option on, turns both off.
+## Reset, under the page, said yes to, with the option on, turns both off.
 func _show_hidden_switches_with_keys_controller_and_mouse() -> bool:
 	var main: Node = await _new_main_with_defaults()
 	var options: Control = await _open_accessibility_in_the_main_menu(main)
@@ -367,7 +559,7 @@ func _show_hidden_switches_with_keys_controller_and_mouse() -> bool:
 		steps.append(_show_hidden_shown_and_held(switch))
 		await _click_on(switch)
 		steps.append(_show_hidden_shown_and_held(switch))
-		await press_on(options, ^"%ResetButton", KEY_ENTER)
+		await _reset_through_the_question(options, ^"%ResetButton")
 		steps.append(_show_hidden_shown_and_held(switch))
 	await remove_main(main)
 	var expected: Array = [[false, false], [true, true], [false, false], [true, true], [false, false]]
@@ -400,25 +592,219 @@ func _the_down_arrow_and_the_d_pad_reach_show_hidden_and_go_on() -> bool:
 			% [found, reached, went_on])
 
 
-func _reset_brings_back_the_defaults() -> bool:
+## Under the pages, the tab's Reset says RESET and the tab's name on each tab, at one width, the
+## widest name's, so RESET ALL, right after it in the same row, never moves; Back's row comes after.
+func _the_reset_names_the_tab_at_one_width_before_reset_all_and_back() -> bool:
 	var main: Node = await _new_main_with_defaults()
-	settings.set_volume(&"SFX", 0.2)
-	settings.set_fullscreen(true)
-	settings.set_fps_cap(240)
 	await _open_options_in_the_main_menu(main)
 	var options: Control = _options_in_the_main_menu(main)
-	await press_on(options, ^"%ResetButton", KEY_ENTER)
-	var in_settings: bool = (settings.get_volume(&"SFX") == GameSettings.DEFAULT_VOLUME
-			and settings.is_fullscreen() == GameSettings.DEFAULT_FULLSCREEN
-			and settings.get_fps_cap() == GameSettings.DEFAULT_FPS_CAP)
-	var sfx: HSlider = _slider(options, &"SFX")
-	var on_screen: bool = (sfx != null and is_equal_approx(sfx.value, GameSettings.DEFAULT_VOLUME)
-			and _value_label(sfx) == "100%"
-			and _is_pressed(options, ^"%FullscreenCheck") == GameSettings.DEFAULT_FULLSCREEN
-			and _fps_cap_shown(options) == GameSettings.DEFAULT_FPS_CAP)
+	var reset: Button = options.get_node_or_null(^"%ResetButton") as Button if options else null
+	var reset_all: Button = options.get_node_or_null(^"%ResetAllButton") as Button if options else null
+	var back: Button = options.get_node_or_null(^"%BackButton") as Button if options else null
+	var texts: Array[String] = []
+	var expected: Array[String] = []
+	var widths: Array[float] = []
+	var all_at: Array[float] = []
+	var in_order: bool = false
+	if reset != null and reset_all != null and back != null:
+		in_order = (reset.get_parent() == reset_all.get_parent()
+				and reset_all.get_index() == reset.get_index() + 1
+				and back.global_position.x > reset_all.global_position.x
+				and reset_all.text == OptionsMenu.RESET_ALL_TEXT)
+		for tab_name: String in PAGES:
+			var tab: Button = options.get_node(NodePath("%" + tab_name + "Tab")) as Button
+			tab.grab_focus()
+			await wait_frames(2)
+			texts.append(reset.text)
+			expected.append("RESET " + tab.text)
+			widths.append(reset.size.x)
+			all_at.append(reset_all.global_position.x)
 	await remove_main(main)
-	return report(in_settings and on_screen,
-			"Reset: the defaults in Settings %s, on the screen %s" % [in_settings, on_screen])
+	var one_width: bool = not widths.is_empty() and widths.all(
+			func(width: float) -> bool: return is_equal_approx(width, widths[0]))
+	var still: bool = not all_at.is_empty() and all_at.all(
+			func(x: float) -> bool: return is_equal_approx(x, all_at[0]))
+	return report(in_order and texts == expected and one_width and still,
+			("RESET, RESET ALL and Back in that order %s; the Reset's texts %s (%s); its widths %s; "
+			+ "RESET ALL stays put %s") % [in_order, texts, expected, widths, still])
+
+
+## Reset asks first, with CANCEL selected, so a press too many never resets: the question shows,
+## and Music, at 30%, is still at 30%. Enter there (on CANCEL), Esc and B each shut it, leave Music
+## as it was and put the focus back on Reset. The question has no time limit: 11 s on, it still asks.
+func _a_reset_asks_first_with_cancel_selected_and_cancel_changes_nothing() -> bool:
+	var main: Node = await _new_main_with_defaults()
+	settings.set_volume(&"Music", 0.3)
+	await _open_options_in_the_main_menu(main)
+	var options: Control = _options_in_the_main_menu(main)
+	var dialog: ConfirmationDialog = _reset_dialog(options)
+	var reset: Control = options.get_node_or_null(^"%ResetButton") as Control if options else null
+	var steps: Array[String] = []
+	if dialog != null and reset != null:
+		for how: String in ["Enter", "Esc", "B"]:
+			await press_on(options, ^"%ResetButton", KEY_ENTER)
+			var asked: bool = (dialog.visible
+					and dialog.gui_get_focus_owner() == dialog.get_cancel_button()
+					and is_equal_approx(settings.get_volume(&"Music"), 0.3))
+			match how:
+				"Enter":
+					await tap(KEY_ENTER)
+				"Esc":
+					await tap(KEY_ESCAPE)
+				"B":
+					await tap_joypad(JOY_BUTTON_B)
+			await wait_frames(2)
+			var unchanged: bool = (not dialog.visible and has_focus(reset)
+					and is_equal_approx(settings.get_volume(&"Music"), 0.3))
+			steps.append("%s: asked %s, nothing changed %s" % [how, asked, unchanged])
+		await press_on(options, ^"%ResetButton", KEY_ENTER)
+		await wait_frames((KEEP_SECONDS + 1) * FRAMES_A_SECOND)
+		steps.append("still asks after %d s %s" % [KEEP_SECONDS + 1, dialog.visible])
+		await tap(KEY_ESCAPE)
+	await remove_main(main)
+	var expected: Array[String] = ["Enter: asked true, nothing changed true",
+			"Esc: asked true, nothing changed true", "B: asked true, nothing changed true",
+			"still asks after %d s true" % (KEEP_SECONDS + 1)]
+	return report(steps == expected, "Reset's question: %s (%s)" % [steps, expected])
+
+
+## Each tab's Reset, said yes to, brings back the rows the tab shows and no others, and the focus
+## stays on Reset. Every row starts away from its default; then, tab by tab, the rows back at their
+## defaults are those of the tabs reset so far, row by row. Vibration, Constant vibration and Hold
+## to escape show on Accessibility, so Controls' Reset leaves them, and Accessibility's leaves the
+## profile, the gamepad's buttons and the custom bindings.
+func _each_tab_s_reset_brings_back_only_the_rows_it_shows() -> bool:
+	var main: Node = await _new_main_with_defaults()
+	_move_every_row_off_its_default()
+	await _open_options_in_the_main_menu(main)
+	var options: Control = _options_in_the_main_menu(main)
+	var reset: Control = options.get_node_or_null(^"%ResetButton") as Control if options else null
+	var steps: Array = []
+	var expected: Array = []
+	var done: Array[String] = []
+	if reset != null:
+		for tab_name: String in PAGES:
+			await press_on(options, NodePath("%" + tab_name + "Tab"), KEY_ENTER)
+			var asked: bool = await _reset_through_the_question(options, ^"%ResetButton")
+			done.append_array(_rows_of(tab_name))
+			steps.append([tab_name, asked, has_focus(reset), _rows_at_default()])
+			expected.append([tab_name, true, true, done.duplicate()])
+		_move_every_row_off_its_default()
+		await press_on(options, ^"%AccessibilityTab", KEY_ENTER)
+		await _reset_through_the_question(options, ^"%ResetButton")
+		steps.append(["Accessibility again", _rows_at_default()])
+		expected.append(["Accessibility again", _rows_of("Accessibility")])
+	settings.reset_custom_bindings()
+	settings.set_input_profile(InputProfiles.DEFAULT_PROFILE)
+	await remove_main(main)
+	return report(steps == expected, "Tab by tab, [tab, asked, focus on Reset, rows at their "
+			+ "defaults]: %s (%s)" % [steps, expected])
+
+
+## A reset that changes the window's mode asks next whether to keep it, as a mode picked from the
+## list does: with Windowed kept, Display's Reset shows the default mode, with the question and Go
+## back selected; Go back brings Windowed back, and the focus is on Reset. Reset again and Keep keep
+## the default mode, saved, with the focus on Reset.
+func _a_reset_that_changes_the_window_asks_to_keep_it() -> bool:
+	var main: Node = await _new_main_with_defaults()
+	settings.preview_window_mode(GameSettings.WINDOW_WINDOWED)
+	settings.keep_window()
+	await _open_options_in_the_main_menu(main)
+	var options: Control = _options_in_the_main_menu(main)
+	var keep: ConfirmationDialog = _keep_dialog(options)
+	var reset: Control = options.get_node_or_null(^"%ResetButton") as Control if options else null
+	var steps: Array[String] = []
+	if keep != null and reset != null:
+		await press_on(options, ^"%DisplayTab", KEY_ENTER)
+		await _reset_through_the_question(options, ^"%ResetButton")
+		var asked: bool = (keep.visible and keep.gui_get_focus_owner() == keep.get_cancel_button()
+				and settings.get_window_mode() == GameSettings.DEFAULT_WINDOW_MODE
+				and settings.is_window_pending())
+		steps.append("asked to keep %s" % asked)
+		await tap(KEY_ENTER)
+		steps.append("Go back: windowed again %s, focus on Reset %s" % [
+				settings.get_window_mode() == GameSettings.WINDOW_WINDOWED
+				and not settings.is_window_pending() and not keep.visible, has_focus(reset)])
+		await _reset_through_the_question(options, ^"%ResetButton")
+		var ok: Button = keep.get_ok_button()
+		var cancel: Button = keep.get_cancel_button()
+		await tap(KEY_LEFT if ok.global_position.x < cancel.global_position.x else KEY_RIGHT)
+		await tap(KEY_ENTER)
+		steps.append("Keep: the default kept %s, focus on Reset %s" % [
+				settings.get_window_mode() == GameSettings.DEFAULT_WINDOW_MODE
+				and not settings.is_window_pending() and not _file_holds(&"window_mode")
+				and not keep.visible, has_focus(reset)])
+	await remove_main(main)
+	var expected: Array[String] = ["asked to keep true",
+			"Go back: windowed again true, focus on Reset true",
+			"Keep: the default kept true, focus on Reset true"]
+	return report(steps == expected, "A reset that changes the mode: %s (%s)" % [steps, expected])
+
+
+## A reset that changes only what the screen does not show, the window's size in full screen, asks
+## nothing and keeps the default size at once: with 1280 × 720 kept in full screen, Display's Reset
+## leaves no question, nothing being tried, the file without the size and the focus on Reset.
+func _a_reset_the_screen_does_not_show_asks_nothing() -> bool:
+	var main: Node = await _new_main_with_defaults()
+	settings.preview_window_size(Vector2i(1280, 720))
+	settings.keep_window()
+	await _open_options_in_the_main_menu(main)
+	var options: Control = _options_in_the_main_menu(main)
+	var keep: ConfirmationDialog = _keep_dialog(options)
+	var reset: Control = options.get_node_or_null(^"%ResetButton") as Control if options else null
+	var asked: bool = false
+	var outcome: String = ""
+	if keep != null and reset != null:
+		await press_on(options, ^"%DisplayTab", KEY_ENTER)
+		asked = await _reset_through_the_question(options, ^"%ResetButton")
+		outcome = "Keep? %s, tried %s, size saved %s, focus on Reset %s" % [keep.visible,
+				settings.is_window_pending(), _file_holds(&"window_size"), has_focus(reset)]
+		if keep.visible:
+			await tap(KEY_ENTER)
+	await remove_main(main)
+	var expected: String = "Keep? false, tried false, size saved false, focus on Reset true"
+	return report(asked and outcome == expected,
+			"A reset of the size in full screen: asked first %s; %s (%s)" % [asked, outcome, expected])
+
+
+## RESET ALL, said yes to, brings back every default, the controls too, in Settings and on the
+## screen: the profile, the gamepad's buttons and the custom bindings. The mode it changes is asked
+## about next, and Keep keeps it; the focus is then on RESET ALL.
+func _reset_all_brings_back_every_default_the_controls_too() -> bool:
+	var main: Node = await _new_main_with_defaults()
+	_move_every_row_off_its_default()
+	settings.preview_window_mode(GameSettings.WINDOW_WINDOWED)
+	settings.keep_window()
+	await _open_options_in_the_main_menu(main)
+	var options: Control = _options_in_the_main_menu(main)
+	var keep: ConfirmationDialog = _keep_dialog(options)
+	var asked: bool = await _reset_through_the_question(options, ^"%ResetAllButton")
+	var keep_asked: bool = keep != null and keep.visible
+	if keep_asked:
+		var ok: Button = keep.get_ok_button()
+		var cancel: Button = keep.get_cancel_button()
+		await tap(KEY_LEFT if ok.global_position.x < cancel.global_position.x else KEY_RIGHT)
+		await tap(KEY_ENTER)
+	var in_settings: bool = (_tabs_at_default().size() == PAGES.size()
+			and settings.get_window_mode() == GameSettings.DEFAULT_WINDOW_MODE
+			and not settings.is_window_pending())
+	var music: HSlider = _slider(options, &"Music")
+	var profiles: OptionButton = options.get_node_or_null(^"%ControlsMenu/%ProfileOption") \
+			as OptionButton if options != null else null
+	var on_screen: bool = (music != null and _value_label(music) == "100%"
+			and _mode_shown(options) == GameSettings.DEFAULT_WINDOW_MODE
+			and _size_enabled(options) == false
+			and _fps_cap_shown(options) == GameSettings.DEFAULT_FPS_CAP
+			and profiles != null and profiles.selected
+					== InputProfiles.PROFILES.keys().find(InputProfiles.DEFAULT_PROFILE))
+	var focus_back: bool = has_focus(options.get_node_or_null(^"%ResetAllButton"))
+	settings.reset_custom_bindings()
+	settings.set_input_profile(InputProfiles.DEFAULT_PROFILE)
+	await remove_main(main)
+	return report(asked and keep_asked and in_settings and on_screen and focus_back,
+			("RESET ALL: asked with CANCEL selected %s, then to keep the mode %s; the defaults in "
+			+ "Settings %s, on the screen %s; the focus on RESET ALL %s")
+			% [asked, keep_asked, in_settings, on_screen, focus_back])
 
 
 ## Back is pressed with the focus on it; Esc and B on the tab the screen opens on, and on a page,
@@ -576,7 +962,8 @@ func _each_description_fits_and_two_lines_leave_the_screen_still() -> bool:
 	var too_long: Array[String] = []
 	var reset_moved: float = NAN
 	if line != null and reset != null:
-		var descriptions: Array[String] = [OptionsMenu.FULLSCREEN_DESCRIPTION,
+		var descriptions: Array[String] = [OptionsMenu.WINDOW_MODE_DESCRIPTION,
+				OptionsMenu.WINDOW_SIZE_DESCRIPTION, OptionsMenu.WINDOW_SIZE_IN_FULLSCREEN_DESCRIPTION,
 				OptionsMenu.VSYNC_DESCRIPTION, OptionsMenu.FPS_CAP_DESCRIPTION,
 				OptionsMenu.SCREEN_SHAKE_DESCRIPTION, OptionsMenu.VIBRATION_DESCRIPTION,
 				OptionsMenu.CONSTANT_VIBRATION_DESCRIPTION, OptionsMenu.HOLD_TO_ESCAPE_DESCRIPTION,
@@ -793,10 +1180,178 @@ func _click_on(control: Control) -> void:
 		await process_frame
 
 
-func _fps_cap_shown(options: Control) -> int:
+## The cap the frame rate list shows; empty if none.
+func _fps_cap_shown(options: Control) -> StringName:
 	var list: OptionButton = null
 	if options != null:
 		list = options.get_node_or_null(^"%FpsCapOption") as OptionButton
 	if list == null or list.selected < 0:
-		return -1
+		return &""
 	return GameSettings.FPS_CAPS[list.selected]
+
+
+## The mode the display mode list shows, by the order of GameSettings.WINDOW_MODES; null if none.
+func _mode_shown(options: Control) -> Variant:
+	var list: OptionButton = options.get_node_or_null(^"%WindowModeOption") as OptionButton \
+			if options != null else null
+	if list == null or list.selected < 0:
+		return null
+	return GameSettings.WINDOW_MODES.keys()[list.selected]
+
+
+## Whether the window size list can be used; null if there is no such list.
+func _size_enabled(options: Control) -> Variant:
+	var list: OptionButton = options.get_node_or_null(^"%WindowSizeOption") as OptionButton \
+			if options != null else null
+	return not list.disabled if list != null else null
+
+
+## The texts of the list at path, in order; empty if there is no such list.
+func _items(options: Control, path: NodePath) -> Array[String]:
+	var texts: Array[String] = []
+	var list: OptionButton = options.get_node_or_null(path) as OptionButton if options != null else null
+	if list != null:
+		for index: int in list.item_count:
+			texts.append(list.get_item_text(index))
+	return texts
+
+
+## The question that asks whether to keep a new mode or size; null if there is none.
+func _keep_dialog(options: Control) -> ConfirmationDialog:
+	return options.get_node_or_null(^"%KeepDisplayDialog") as ConfirmationDialog \
+			if options != null else null
+
+
+## The question a reset asks first; null if there is none.
+func _reset_dialog(options: Control) -> ConfirmationDialog:
+	return options.get_node_or_null(^"%ResetDialog") as ConfirmationDialog \
+			if options != null else null
+
+
+## As the player does: Enter on the reset button at path, then the arrow to RESET and Enter, which
+## says yes to the question. Hands back whether the question showed with CANCEL selected.
+func _reset_through_the_question(options: Control, path: NodePath) -> bool:
+	await press_on(options, path, KEY_ENTER)
+	var dialog: ConfirmationDialog = _reset_dialog(options)
+	if dialog == null or not dialog.visible:
+		return false
+	var on_cancel: bool = dialog.gui_get_focus_owner() == dialog.get_cancel_button()
+	var ok: Button = dialog.get_ok_button()
+	var cancel: Button = dialog.get_cancel_button()
+	await tap(KEY_LEFT if ok.global_position.x < cancel.global_position.x else KEY_RIGHT)
+	await tap(KEY_ENTER)
+	await wait_frames(2)
+	return on_cancel
+
+
+## Moves a row of each tab off its default, the window aside: Music at 30%, V-Sync off, a 120 FPS
+## cap, the screen shake at 40%, the custom profile with Jump on J and the Xbox buttons, the
+## vibration at 50%, Constant vibration off, and Hold to escape and Show hidden dangers on.
+func _move_every_row_off_its_default() -> void:
+	settings.set_volume(&"Music", 0.3)
+	settings.set_vsync(false)
+	settings.set_fps_cap(&"120")
+	settings.set_screen_shake(0.4)
+	settings.set_input_profile(InputProfiles.CUSTOM)
+	settings.set_custom_binding(&"jump", InputProfiles.key(KEY_J))
+	settings.set_pad_buttons(GameSettings.PAD_BUTTONS_XBOX)
+	settings.set_vibration(0.5)
+	settings.set_constant_vibration(false)
+	settings.set_hold_to_escape(true)
+	settings.set_show_hidden(true)
+
+
+## The rows _move_every_row_off_its_default moves that Settings holds at their defaults, in the
+## tabs' order. The custom bindings count as a row of Controls, at their default when the file
+## holds none: it holds them only when they differ from the default profile's.
+func _rows_at_default() -> Array[String]:
+	var file: ConfigFile = ConfigFile.new()
+	var bindings_held: bool = (file.load(SETTINGS_TEST_PATH) == OK
+			and file.has_section(GameSettings.SECTION_BINDINGS))
+	var rows: Dictionary[String, bool] = {
+		"Music": settings.get_volume(&"Music") == GameSettings.DEFAULT_VOLUME,
+		"V-Sync": settings.is_vsync_on() == GameSettings.DEFAULT_VSYNC,
+		"Frame rate limit": settings.get_fps_cap() == GameSettings.DEFAULT_FPS_CAP,
+		"Screen shake": settings.get_screen_shake() == GameSettings.DEFAULT_SCREEN_SHAKE,
+		"Profile": settings.get_input_profile() == InputProfiles.DEFAULT_PROFILE,
+		"Gamepad buttons": settings.get_pad_buttons() == GameSettings.DEFAULT_PAD_BUTTONS,
+		"Custom bindings": not bindings_held,
+		"Vibration": settings.get_vibration() == GameSettings.DEFAULT_VIBRATION,
+		"Constant vibration": (settings.is_constant_vibration_on()
+				== GameSettings.DEFAULT_CONSTANT_VIBRATION),
+		"Hold to escape": settings.is_hold_to_escape_on() == GameSettings.DEFAULT_HOLD_TO_ESCAPE,
+		"Show hidden": settings.is_show_hidden_on() == GameSettings.DEFAULT_SHOW_HIDDEN,
+	}
+	var at_default: Array[String] = []
+	for row: String in rows:
+		if rows[row]:
+			at_default.append(row)
+	return at_default
+
+
+## The rows of _rows_at_default that tab_name shows, in their order there.
+func _rows_of(tab_name: String) -> Array[String]:
+	match tab_name:
+		"Audio":
+			return ["Music"]
+		"Display":
+			return ["V-Sync", "Frame rate limit"]
+		"Effects":
+			return ["Screen shake"]
+		"Controls":
+			return ["Profile", "Gamepad buttons", "Custom bindings"]
+		"Accessibility":
+			return ["Vibration", "Constant vibration", "Hold to escape", "Show hidden"]
+	return []
+
+
+## The tabs whose moved rows Settings all holds at their defaults, in the tabs' order.
+func _tabs_at_default() -> Array[String]:
+	var rows: Array[String] = _rows_at_default()
+	var at_default: Array[String] = []
+	for tab_name: String in PAGES:
+		if _rows_of(tab_name).all(func(row: String) -> bool: return row in rows):
+			at_default.append(tab_name)
+	return at_default
+
+
+## As the player does: Display's tab, Enter on the mode list, the arrows to mode and Enter.
+func _choose_mode(options: Control, mode: StringName) -> void:
+	await press_on(options, ^"%DisplayTab", KEY_ENTER)
+	await press_on(options, ^"%WindowModeOption", KEY_ENTER)
+	var list: OptionButton = options.get_node_or_null(^"%WindowModeOption") as OptionButton
+	if list == null or not list.get_popup().visible:
+		return
+	var steps: int = GameSettings.WINDOW_MODES.keys().find(mode) - list.selected
+	for _step: int in absi(steps):
+		await tap(KEY_DOWN if steps > 0 else KEY_UP)
+	await tap(KEY_ENTER)
+	await wait_frames(2)
+
+
+## Enter on the list at path, and the down arrow and Enter, as the player picks the next item.
+func _pick_next_in_list(options: Control, path: NodePath) -> void:
+	await press_on(options, path, KEY_ENTER)
+	var list: OptionButton = options.get_node_or_null(path) as OptionButton if options != null else null
+	if list != null and list.get_popup().visible:
+		await tap(KEY_DOWN)
+		await tap(KEY_ENTER)
+		await wait_frames(2)
+
+
+## "<how> went back" if the question is shut, the mode kept before is back and the focus is on the
+## mode's row; otherwise what is off.
+func _went_back_or_not(dialog: ConfirmationDialog, options: Control, how: String) -> String:
+	var row: Control = options.get_node_or_null(^"%WindowModeOption") as Control
+	if (not dialog.visible and settings.get_window_mode() == GameSettings.DEFAULT_WINDOW_MODE
+			and not settings.is_window_pending() and has_focus(row)):
+		return "%s went back" % how
+	return "(%s: shows %s, mode %s, pending %s, focus %s)" % [how, dialog.visible,
+			settings.get_window_mode(), settings.is_window_pending(), root.gui_get_focus_owner()]
+
+
+## Whether the test file holds key in the display section.
+func _file_holds(key: StringName) -> bool:
+	var file: ConfigFile = ConfigFile.new()
+	return (file.load(SETTINGS_TEST_PATH) == OK
+			and file.has_section_key(GameSettings.SECTION_DISPLAY, key))

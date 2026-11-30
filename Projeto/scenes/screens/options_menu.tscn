@@ -3,9 +3,31 @@
 [ext_resource type="Script" path="res://scenes/screens/options_menu.gd" id="1_script"]
 [ext_resource type="PackedScene" path="res://scenes/screens/controls_menu.tscn" id="2_controls_menu"]
 [ext_resource type="PackedScene" path="res://scenes/levels/prompt_glyph.tscn" id="3_glyph"]
+[ext_resource type="PackedScene" path="res://scenes/screens/menu_dialog.tscn" id="4_dialog"]
+[ext_resource type="Shader" path="res://scenes/others/shaders/screen_blur.gdshader" id="5_blur"]
+[ext_resource type="Shader" path="res://scenes/others/shaders/menu_row_shadow.gdshader" id="6_shadow"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_blur"]
+shader = ExtResource("5_blur")
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_smoke"]
+frequency = 0.006
+fractal_octaves = 3
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_smoke"]
+width = 256
+height = 256
+seamless = true
+noise = SubResource("FastNoiseLite_smoke")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_shadow"]
+resource_local_to_scene = true
+shader = ExtResource("6_shadow")
+shader_parameter/noise = SubResource("NoiseTexture2D_smoke")
 
 [node name="OptionsMenu" type="VBoxContainer" groups=["menu_no_crosses"]]
 visible = false
+material = SubResource("ShaderMaterial_shadow")
 theme_type_variation = &"OptionsList"
 script = ExtResource("1_script")
 
@@ -30,6 +52,12 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"OptionsTab"
 text = "DISPLAY"
+
+[node name="EffectsTab" type="Button" parent="Tabs" groups=["menu_no_hover_focus"]]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"OptionsTab"
+text = "EFFECTS"
 
 [node name="ControlsTab" type="Button" parent="Tabs" groups=["menu_no_hover_focus"]]
 unique_name_in_owner = true
@@ -70,18 +98,33 @@ layout_mode = 2
 theme_type_variation = &"OptionsGrid"
 columns = 3
 
-[node name="FullscreenLabel" type="Label" parent="Pages/DisplayPage/Display"]
+[node name="WindowModeLabel" type="Label" parent="Pages/DisplayPage/Display"]
 layout_mode = 2
 theme_type_variation = &"OptionsLabel"
-text = "Full screen"
+text = "Display mode"
 
-[node name="FullscreenCheck" type="CheckButton" parent="Pages/DisplayPage/Display"]
+[node name="WindowModeOption" type="OptionButton" parent="Pages/DisplayPage/Display"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 0
+theme_type_variation = &"OptionsChoice"
 
-[node name="FullscreenValue" type="Label" parent="Pages/DisplayPage/Display"]
+[node name="WindowModeValue" type="Label" parent="Pages/DisplayPage/Display"]
+layout_mode = 2
+theme_type_variation = &"OptionsLabel"
+
+[node name="WindowSizeLabel" type="Label" parent="Pages/DisplayPage/Display"]
+layout_mode = 2
+theme_type_variation = &"OptionsLabel"
+text = "Window size"
+
+[node name="WindowSizeOption" type="OptionButton" parent="Pages/DisplayPage/Display"]
 unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 0
+theme_type_variation = &"OptionsChoice"
+
+[node name="WindowSizeValue" type="Label" parent="Pages/DisplayPage/Display"]
 layout_mode = 2
 theme_type_variation = &"OptionsLabel"
 
@@ -115,6 +158,18 @@ theme_type_variation = &"OptionsChoice"
 layout_mode = 2
 theme_type_variation = &"OptionsLabel"
 
+[node name="EffectsPage" type="VBoxContainer" parent="Pages"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"OptionsList"
+
+[node name="Effects" type="GridContainer" parent="Pages/EffectsPage"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"OptionsGrid"
+columns = 3
+
 [node name="ControlsMenu" parent="Pages" instance=ExtResource("2_controls_menu")]
 unique_name_in_owner = true
 layout_mode = 2
@@ -146,7 +201,13 @@ alignment = 1
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"OptionsPrompt"
-text = "RESET TO DEFAULTS"
+text = "RESET AUDIO"
+
+[node name="ResetAllButton" type="Button" parent="Prompts"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"OptionsPrompt"
+text = "RESET ALL"
 
 [node name="BackRow" type="HBoxContainer" parent="Prompts"]
 layout_mode = 2
@@ -162,3 +223,24 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"OptionsPrompt"
 text = "BACK"
+
+[node name="Blur" type="ColorRect" parent="."]
+visible = false
+top_level = true
+z_index = 2
+material = SubResource("ShaderMaterial_blur")
+mouse_filter = 2
+
+[node name="KeepDisplayDialog" parent="." node_paths=PackedStringArray("blur") instance=ExtResource("4_dialog")]
+unique_name_in_owner = true
+title = "DISPLAY"
+ok_button_text = "KEEP"
+cancel_button_text = "GO BACK"
+blur = NodePath("../Blur")
+
+[node name="ResetDialog" parent="." node_paths=PackedStringArray("blur") instance=ExtResource("4_dialog")]
+unique_name_in_owner = true
+title = "RESET"
+ok_button_text = "RESET"
+cancel_button_text = "CANCEL"
+blur = NodePath("../Blur")

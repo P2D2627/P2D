@@ -233,7 +233,8 @@ func _a_new_game_with_a_save_starts_in_the_slot_picked() -> bool:
 
 
 ## Every slot holds a file, so slot 1 is selected. Slot 2, damaged, asks and says it can't be read;
-## No goes back to it. Slot 1 asks, and Yes starts the new game there, leaving slot 3.
+## No goes back to it. Slot 1 asks, and the controller's B goes back to it as Esc does; asked again,
+## Yes starts the new game there, leaving slot 3.
 func _a_slot_that_holds_a_file_asks_first() -> bool:
 	_delete_slots()
 	_write_slot(1, PHASE_2_PATH, A_EVENT, 100.0)
@@ -259,6 +260,11 @@ func _a_slot_that_holds_a_file_asks_first() -> bool:
 	await tap(KEY_UP)
 	await tap(KEY_ENTER)
 	var asks_saved: bool = dialog.visible and not dialog.dialog_text.contains("can't be read")
+	await tap_joypad(JOY_BUTTON_B)
+	await process_frame
+	var b_goes_back: bool = (not dialog.visible and level_in(main) == null
+			and root.gui_get_focus_owner() == _slot_button(main, 1))
+	await tap(KEY_ENTER)
 	dialog.get_ok_button().pressed.emit()
 	await process_frame
 	await process_frame
@@ -271,11 +277,13 @@ func _a_slot_that_holds_a_file_asks_first() -> bool:
 	_progress().reset()
 	_run_stats().reset()
 	_delete_slots()
-	return report(first_selected and asks_damaged and no_goes_back and asks_saved and yes_starts
-			and slot_3_left,
+	return report(first_selected and asks_damaged and no_goes_back and asks_saved and b_goes_back
+			and yes_starts and slot_3_left,
 			("Used slots: none empty, slot 1 selected %s; the damaged one asks and says so %s, No "
-			+ "goes back to it %s; slot 1 asks %s and Yes starts there %s; slot 3 left %s")
-			% [first_selected, asks_damaged, no_goes_back, asks_saved, yes_starts, slot_3_left])
+			+ "goes back to it %s; slot 1 asks %s, B goes back to it %s, and Yes starts there %s; "
+			+ "slot 3 left %s")
+			% [first_selected, asks_damaged, no_goes_back, asks_saved, b_goes_back, yes_starts,
+			slot_3_left])
 
 
 func _esc_goes_back_to_the_button_that_opened_the_slots() -> bool:

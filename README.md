@@ -3381,19 +3381,16 @@ acabada de carregar durante todo esse frame. Por isso o jogo retoma no frame seg
 o retomou. Os testes confirmam que retomar com o Espaço, o A ou o B, também num toque rápido, não faz
 saltar nem interagir; com o jogo a retomar no próprio frame, a personagem saltava.
 
-As opções (volume dos buses Master, Music, SFX, Ambience e UI, ecrã inteiro, V-Sync, limite de FPS,
-força do tremor do ecrã, força da vibração do comando, vibração contínua, manter o salto para se
-soltar do agarrão, mostrar o que a personagem não vê e controlos)
-estão no autoload `Settings`, porque têm de estar aplicadas antes de qualquer
-cena. Gravam-se em `user://settings.cfg` (no Windows, `%APPDATA%\Godot\app_userdata\P2D\`), um
-ficheiro de texto legível, com número de versão. Um ficheiro em falta ou ilegível, ou com valores de
-tipo errado ou que não são números, dá os valores predefinidos; um volume, ou uma força do tremor
-ou da vibração, fora do intervalo fica no limite mais próximo, e um limite de FPS que não está na lista dá o
-predefinido. Uma opção nova entra como chave nova: um ficheiro antigo, que não a tem, dá o valor
-predefinido e mantém as outras. Por isso, as cinco opções de acessibilidade entraram sem mudar o
-número de versão, que só terá de subir quando uma chave mudar de sentido, de tipo ou de secção. O
-limite de FPS só
-limita o desenho; a física mantém-se nos 60 passos por segundo. O volume de cada bus no
+As opções (volume dos buses Master, Music, SFX, Ambience e UI, modo e tamanho da janela, V-Sync,
+limite de FPS, força do tremor do ecrã, força da vibração do comando, vibração contínua, manter o
+salto para se soltar do agarrão, mostrar o que a personagem não vê e controlos) estão no autoload
+`Settings`, porque têm de estar aplicadas antes de qualquer cena. Gravam-se em
+`user://settings.cfg` (no Windows, `%APPDATA%\Godot\app_userdata\P2D\`), um ficheiro de texto
+legível, com número de versão, no formato descrito em "Formato do ficheiro das opções". Um ficheiro
+em falta ou ilegível, ou com valores de tipo errado ou que não são números, dá os valores
+predefinidos; um volume, ou uma força do tremor ou da vibração, fora do intervalo fica no limite
+mais próximo, e um limite de FPS, um modo ou um tamanho de janela que não estão na lista dão o
+predefinido. O limite de FPS só limita o desenho; a física mantém-se nos 60 passos por segundo. O volume de cada bus no
 `default_bus_layout.tres`, acertado no painel Audio do editor, é a mistura do jogo; a opção de volume
 escala-a, pelo que 100 % deixa o bus na mistura e 50 % põe-no 6 dB abaixo. O `Settings` lê a mistura
 do ficheiro, e não do AudioServer, porque este já pode ter sido mudado por outro nó de opções. Antes,
@@ -3403,31 +3400,135 @@ janela ou o motor diretamente: pedem a mudança ao `Settings`, que a aplica e gr
 embutido no editor, o ecrã inteiro não se aplica (só a janela normal é suportada); experimenta-se com
 o jogo numa janela à parte ou numa exportação.
 
+#### Formato do ficheiro das opções
+
+O `settings.cfg`, na versão 2 (ADR 0082), guarda apenas as opções cujo valor escolhido difere do
+predefinido, como o `project.godot`. Uma tabela no `settings.gd` (`OPTIONS`) indica, para cada
+opção, a secção, a chave, o valor predefinido e os valores aceites, e conduz a leitura, a gravação,
+a reposição e a migração. Cada secção corresponde a um separador do menu de opções, exceto três
+chaves de `controls` (`vibration`, `constant_vibration` e `hold_to_escape`), que aparecem no
+separador Accessibility:
+
+| Secção | Chaves |
+|---|---|
+| `audio` | o volume de cada bus (`Master`, `Music`, `SFX`, `Ambience`, `UI`), de 0 a 1 |
+| `display` | `window_mode` (`exclusive`, `borderless` ou `windowed`), `window_size`, `vsync`, `fps_cap` (`none`, `display_rate`, `30`, `60`, `120` ou `240`) |
+| `effects` | `screen_shake` |
+| `controls` | `profile`, `pad_buttons`, `vibration`, `constant_vibration`, `hold_to_escape` |
+| `accessibility` | `show_hidden` |
+| `bindings` | as teclas do perfil Custom, por ação |
+| `meta` | `version` |
+
+Razões da escolha:
+
+- Uma mudança de valor predefinido chega a quem nunca escolheu essa opção. A versão 1 gravava todas
+  as opções, pelo que um ficheiro com `fullscreen = false` não distinguia a escolha da janela do
+  valor predefinido de então, e esse valor mudou duas vezes desde 22/11.
+- Repor um separador consiste em repor, pela tabela, as opções que ele mostra (`reset_options`), e
+  uma opção nova é uma linha da tabela, mais o
+  seu getter, o seu setter e, se o tiver, o código que a aplica. A alternativa de escrever cada
+  opção à mão, como na versão 1, levaria o script a cerca de 1000 linhas repetidas.
+- Em contrapartida, quem escolher um valor igual ao predefinido deixa de o ter gravado e passa a
+  seguir os predefinidos futuros.
+
+Ecrã. O modo predefinido é o ecrã inteiro exclusivo, que a documentação do Godot recomenda para
+jogos; o ecrã inteiro sem bordas e a janela são escolhas. O tamanho da janela é um de seis tamanhos
+16:9, de 1280×720 a 3840×2160, e grava-se tal como foi escolhido. Aplica-se o maior tamanho da
+lista, até ao escolhido, que seja menor do que a área útil do ecrã (o ecrã sem a barra de tarefas)
+nas duas dimensões; sem escolha, a janela é a maior que cabe. A margem existe porque, no Godot
+4.7.2 em Windows, uma janela do tamanho do ecrã não sai do ecrã inteiro (godotengine/godot#120283).
+O tamanho conta com a moldura da janela (barra de título e bordas): em janela, lê-se da própria
+janela (`get_size_with_decorations`); em ecrã inteiro, onde não há moldura, usa-se a medida a 96 dpi
+no Windows 11, 16 × 39 px (medido a 2026-11-30), escalada pelos dpi do ecrã. Num ecrã de 1920×1080
+com a barra de tarefas, a área útil é 1920×1032, e a lista oferece 1280×720 e 1600×900. Numa área
+útil de 2048×1104, 1920×1080 caberia sem a moldura, mas com ela não.
+Um modo ou um tamanho novos experimentam-se primeiro (`preview_window_mode`, `preview_window_size`)
+e só se gravam quando o jogador os mantém (`keep_window`); `revert_window` repõe os anteriores. Um
+modo por confirmar nunca é gravado: se o jogo fechar antes da confirmação, arranca no último modo
+mantido.
+
+No separador Display, o modo escolhe-se numa lista (Fullscreen, Borderless, Windowed) e o tamanho
+noutra, com os tamanhos que cabem no ecrã onde o jogo está. Em ecrã inteiro, a lista dos tamanhos
+fica desativada, mas pode ser selecionada, e a linha de baixo diz porquê ("Choose Windowed above to
+change it"). Um modo ou um tamanho escolhido aplica-se logo e abre uma pergunta, "Keep these display
+settings?", com Go back já selecionado, para um Enter a mais nunca manter um ecrã que o jogador não
+vê. Go back, Esc ou B repõem o anterior, e a pergunta repõe-no sozinha ao fim de 10 s sem teclas
+(OptionsMenu › Keep Seconds). Cada tecla recomeça os 10 s: quem carrega numa tecla está a ver o
+ecrã, e assim ninguém perde a escolha por ler devagar. A contagem segue com o jogo em pausa e com o
+tempo do motor abrandado. A pergunta é a mesma cena do menu principal (`scenes/screens/menu_dialog.tscn`), com os
+cantos, as cruzes e o desfoque por trás. O Godot só fecha um diálogo com o `ui_cancel` de uma tecla,
+pelo que o `MenuDialog` trata também o B do comando, que antes não fechava a pergunta do menu
+principal.
+
+O limite de FPS grava-se por nome. `display_rate` segue a frequência do ecrã onde o jogo está
+(arredondada; 60 se o sistema não a souber), para o mesmo ficheiro servir num ecrã de 60 Hz e noutro
+de 240 Hz; a lista mostra a frequência atual, como "Display rate (240 FPS)". Os limites fixos gravam-se
+como texto (`"120"`), para a chave ter um só tipo. Os números da versão 1 migram para o texto, e o 0,
+sem limite, passa ao predefinido (`none`).
+
+Versões:
+
+- Um ficheiro da versão 1, ou sem versão, passa à versão 2 ao ser lido e é regravado. Cada opção vai
+  para a secção do seu separador, com a mesma chave. `fullscreen = true` passa a `borderless`, o
+  ecrã inteiro que a versão 1 mostrava; `fullscreen = false` dá o novo predefinido, porque a versão 1
+  não distinguia a escolha do predefinido. Só os computadores do grupo têm ficheiros da versão 1.
+- Um ficheiro de versão mais recente lê-se no que esta versão conhece; ao gravar, mantêm-se o
+  número da versão e as chaves que esta versão não conhece.
+- Os ramos anteriores à versão 2 leem um ficheiro da versão 2 como se fosse da versão 1 e regravam-no;
+  as opções que mudaram de secção voltam aí aos valores predefinidos.
+- Uma chave nunca muda de sentido: uma opção com outro significado leva uma chave nova. A versão
+  só sobe quando uma chave muda de secção, de tipo ou de sentido.
+
+O `tests/test_settings.gd` cobre a gravação apenas das escolhas, a migração da versão 1 (com o ecrã
+inteiro ligado e desligado, e o limite de FPS em número), o ficheiro de versão mais recente, a
+reversão do modo e do tamanho, o ajuste do tamanho ao ecrã com e sem moldura, os tamanhos
+oferecidos, e o limite de FPS por nome e pela frequência do ecrã. O `tests/test_options.gd` cobre os
+três modos, os tamanhos oferecidos e desativados em ecrã inteiro, a pergunta com Go back
+selecionado, o Esc, o B e o Keep, a pergunta depois de um tamanho novo, e os 10 s sem teclas e o
+recomeço com uma tecla.
+
 #### Aspeto dos menus
 
 O menu principal e a pausa seguem a maqueta do grupo: fundo preto, a personagem principal à
 esquerda, iluminada por uma luz que entra pelo canto superior direito, e as opções à direita, em
 maiúsculas, com uma cruz de cada lado da opção selecionada. A pausa tem a mesma composição, mas o
 preto fica a 60 % de opacidade, para se continuar a ver o jogo por trás. As opções e os controlos
-abrem na mesma coluna, com o mesmo estilo. As opções abrem num ecrã com quatro separadores em linha
-(Audio, Display, Controls e Accessibility), com o primeiro já escolhido, para o jogador nunca ver
+abrem na mesma coluna, com o mesmo estilo. As opções abrem num ecrã com cinco separadores em linha
+(Audio, Display, Effects, Controls e Accessibility), com o primeiro já escolhido, para o jogador nunca ver
 todas as opções de uma vez. As setas ou o D-pad percorrem os separadores, que dão a volta do último
 ao primeiro, e a página muda de imediato; a seta para baixo, ou o Enter, entra na página. O
 separador escolhido fica a branco e sublinhado, e a área das páginas tem a altura da maior, para o
-ecrã não saltar ao trocar de separador. A seleção é marcada por uma faixa clara atrás da linha, do
-separador ou do botão, que desliza para a nova seleção. A faixa tem uma barra clara de 3 px à
-esquerda: medida num frame gravado, a barra tem um contraste de 17:1 com o fundo, enquanto a faixa
-sozinha fica em 1,6:1 (o tema `OptionsRowHighlight`). A barra cumpre assim o contraste de 3:1 que o
-critério 1.4.11 das WCAG 2.2 (nível AA) pede aos indicadores de foco. O critério 2.4.13 (nível AAA),
-que pede também uma área mínima à volta do elemento, não foi o objetivo. Neste ecrã a faixa substitui as cruzes do
+ecrã não saltar ao trocar de separador. A seleção é marcada por uma faixa atrás da linha, do
+separador ou do botão, que desliza para a nova seleção: uma sombra parada do fumo do menu, quase
+preta, com as margens recortadas pelo mesmo ruído do `menu_smoke.gdshader` e as pontas a esbater, e
+uma linha quente de 2 px ao fundo da linha (`scenes/others/shaders/menu_row_shadow.gdshader`). A
+sombra só se nota onde o fundo tem luz; sobre o preto, a marca é a linha. O contraste da linha
+calcula-se com a luminância relativa das WCAG contra a sombra que a rodeia. No pior caso, sobre branco
+puro e onde o fumo é mais ralo (68 % de opacidade), dá 3,3:1. Medido em seis capturas do menu
+principal a 1600 × 900 (uma linha de cada separador, um separador e o Reset), em três gravações, o
+pior píxel da sombra logo abaixo da linha deu 7,8:1; o valor varia porque o fumo do fundo se move. A linha cumpre assim o contraste de 3:1 que o critério 1.4.11 das
+WCAG 2.2 (nível AA) pede aos indicadores de foco. O critério 2.4.13 (nível AAA), que pede também uma
+área mínima à volta do elemento, não foi o objetivo. Neste ecrã a faixa substitui as cruzes do
 menu principal, para haver uma só marca de seleção, também nas linhas de três colunas. O rato por
 cima de um separador não o escolhe, para não trocar de página a caminho de uma opção; o separador
 escolhe-se com um clique. Por baixo das
-páginas, uma linha explica a opção selecionada. Reset to defaults e Back ficam numa barra à parte,
-em baixo e em letra mais pequena, com a tecla do Back à frente, a do aparelho usado por último
+páginas, uma linha explica a opção selecionada. Os dois botões de reposição e o Back ficam numa barra
+à parte, em baixo e em letra mais pequena, com a tecla do Back à frente, a do aparelho usado por último
 (Escape no teclado, B no comando; `test_options_back_key.gd`). O Escape é uma tecla reservada, que
 o ecrã dos controlos não oferece, e por isso a tecla mostra-o pelo nome dele. O Esc ou o B fecham as
 opções a partir de qualquer separador.
+
+Reposição. O primeiro botão da barra repõe o separador aberto e diz qual (RESET AUDIO, RESET
+DISPLAY…), sempre com a largura do nome mais longo, para o RESET ALL e o Back, ao lado, não mudarem
+de sítio ao trocar de separador. O RESET ALL repõe todos os separadores, incluindo o perfil de
+controlos, a família de botões do comando e as teclas do perfil Custom. Cada reposição pergunta
+primeiro (`MenuDialog`), com CANCEL selecionado e sem limite de tempo, para que um toque a mais não
+apague escolhas; o Esc e o B cancelam. Quando a reposição muda o modo ou o tamanho da janela,
+segue-se a pergunta sobre manter o ecrã, com os mesmos 10 s da escolha na lista, porque o modo
+predefinido pode não se ver no monitor do jogador. Respondidas as perguntas, a seleção volta ao botão
+que perguntou. Cada separador repõe as linhas que mostra: o Reset do Accessibility repõe também as
+três chaves de `controls` que lá aparecem, e o do Controls deixa-as como estão
+(`test_options.gd`, `test_settings.gd`).
 
 - **Fundo partilhado** (`scenes/screens/menu_backdrop.tscn`): o preto (Background Alpha), os raios
   de luz e a personagem. Os raios são um shader (`scenes/others/shaders/god_rays.gdshader`), somado
@@ -3542,8 +3643,9 @@ e remapeamento por captura da tecla seguinte.
   `mouse:left`), e nunca como números nem como objetos do Godot. Assim, o ficheiro lê-se e corrige-se
   à mão, acrescentar ou reordenar perfis não troca o perfil de quem já o tinha escolhido, e um
   ficheiro alterado à mão não cria objetos arbitrários. Um perfil ou uma tecla inválidos dão os
-  valores predefinidos. O botão Reset to defaults das opções não mexe nos controlos; o separador
-  Controls tem o seu próprio Reset.
+  valores predefinidos. O Reset do separador Controls e o RESET ALL das opções repõem o perfil, a
+  família de botões do comando e as teclas do perfil Custom; o Reset dentro do separador Controls
+  repõe só as teclas do perfil Custom.
 - O `Settings` só altera uma ação no Input Map quando as teclas mudam: retirar uma tecla a uma ação
   solta essa ação, o que largaria uma tecla que o jogador estivesse a premir.
 - Nos testes, o `Settings` guarda as opções só em memória e não lê nem escreve o ficheiro do
