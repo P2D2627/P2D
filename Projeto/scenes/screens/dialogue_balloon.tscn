@@ -17,6 +17,7 @@
 [ext_resource type="Texture2D" path="res://assets/ui/dialogue/portraits/velvet_portrait.tres" id="15_velvet"]
 [ext_resource type="Texture2D" path="res://assets/ui/dialogue/portraits/player_portrait.tres" id="16_player"]
 [ext_resource type="PackedScene" path="res://scenes/screens/menu_feedback.tscn" id="17_feedback"]
+[ext_resource type="FontFile" path="res://assets/fonts/AtkinsonHyperlegibleNext-Variable.ttf" id="18_atkinson"]
 
 [sub_resource type="Theme" id="Theme_qq3yp"]
 default_font_size = 34
@@ -33,6 +34,13 @@ bg_color = Color(1, 1, 1, 0.15)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_skip_fill"]
 bg_color = Color(1, 1, 1, 0.85)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_plate"]
+bg_color = Color(0, 0, 0, 0.7)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
 
 [sub_resource type="Animation" id="Animation_nlsx6"]
 length = 0.001
@@ -125,8 +133,10 @@ slots = [NodePath("Slot1"), NodePath("Slot2"), NodePath("Slot3"), NodePath("Slot
 links = [NodePath("Link1"), NodePath("Link2"), NodePath("Link3"), NodePath("Link4")]
 link_3_alone = NodePath("Link3Alone")
 art_material = SubResource("ShaderMaterial_highlight")
-max_font_size = 30
-min_font_size = 22
+max_font_size = 40
+min_font_size = 34
+answer_font = ExtResource("18_atkinson")
+plate_style = SubResource("StyleBoxFlat_plate")
 
 [node name="Link1" type="TextureRect" parent="Balloon/Stage/Wheel"]
 layout_mode = 0
@@ -180,9 +190,9 @@ expand_mode = 1
 
 [node name="Slot1" type="Control" parent="Balloon/Stage/Wheel"]
 layout_mode = 0
-offset_left = 496.0
+offset_left = 418.0
 offset_top = 613.0
-offset_right = 760.0
+offset_right = 682.0
 offset_bottom = 677.0
 mouse_filter = 2
 
@@ -199,10 +209,11 @@ expand_mode = 1
 
 [node name="Text" type="Label" parent="Balloon/Stage/Wheel/Slot1"]
 layout_mode = 0
-offset_left = 12.0
-offset_top = -70.0
-offset_right = 252.0
+offset_left = -18.0
+offset_top = -102.0
+offset_right = 282.0
 offset_bottom = 2.0
+grow_vertical = 0
 theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 26
 text = "Answer"
@@ -214,9 +225,9 @@ max_lines_visible = 2
 
 [node name="Slot2" type="Control" parent="Balloon/Stage/Wheel"]
 layout_mode = 0
-offset_left = 1158.0
+offset_left = 1236.0
 offset_top = 613.0
-offset_right = 1422.0
+offset_right = 1500.0
 offset_bottom = 677.0
 mouse_filter = 2
 
@@ -233,10 +244,11 @@ expand_mode = 1
 
 [node name="Text" type="Label" parent="Balloon/Stage/Wheel/Slot2"]
 layout_mode = 0
-offset_left = 12.0
-offset_top = -70.0
-offset_right = 252.0
+offset_left = -18.0
+offset_top = -102.0
+offset_right = 282.0
 offset_bottom = 2.0
+grow_vertical = 0
 theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 26
 text = "Answer"
@@ -248,10 +260,10 @@ max_lines_visible = 2
 
 [node name="Slot3" type="Control" parent="Balloon/Stage/Wheel"]
 layout_mode = 0
-offset_left = 683.0
-offset_top = 703.0
-offset_right = 947.0
-offset_bottom = 767.0
+offset_left = 657.0
+offset_top = 807.0
+offset_right = 921.0
+offset_bottom = 871.0
 mouse_filter = 2
 
 [node name="Platform" type="TextureRect" parent="Balloon/Stage/Wheel/Slot3"]
@@ -267,10 +279,11 @@ expand_mode = 1
 
 [node name="Text" type="Label" parent="Balloon/Stage/Wheel/Slot3"]
 layout_mode = 0
-offset_left = 12.0
-offset_top = -70.0
-offset_right = 252.0
+offset_left = -18.0
+offset_top = -102.0
+offset_right = 282.0
 offset_bottom = 2.0
+grow_vertical = 0
 theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 26
 text = "Answer"
@@ -282,10 +295,10 @@ max_lines_visible = 2
 
 [node name="Slot4" type="Control" parent="Balloon/Stage/Wheel"]
 layout_mode = 0
-offset_left = 971.0
-offset_top = 703.0
-offset_right = 1235.0
-offset_bottom = 767.0
+offset_left = 997.0
+offset_top = 807.0
+offset_right = 1261.0
+offset_bottom = 871.0
 mouse_filter = 2
 
 [node name="Platform" type="TextureRect" parent="Balloon/Stage/Wheel/Slot4"]
@@ -301,10 +314,11 @@ expand_mode = 1
 
 [node name="Text" type="Label" parent="Balloon/Stage/Wheel/Slot4"]
 layout_mode = 0
-offset_left = 12.0
-offset_top = -70.0
-offset_right = 252.0
+offset_left = -18.0
+offset_top = -102.0
+offset_right = 282.0
 offset_bottom = 2.0
+grow_vertical = 0
 theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 26
 text = "Answer"

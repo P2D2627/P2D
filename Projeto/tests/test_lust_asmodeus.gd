@@ -30,14 +30,11 @@ const LEVEL_PATH: String = "res://scenes/levels/lust/level1.tscn"
 const SHORTCUT_PATH: String = "res://scenes/levels/lust/level1_lit.tscn"
 const SHORTCUT: StringName = &"lust_shortcut"
 const TENT: StringName = &"asmodeus_tent"
-## The answers of Lust's shortcut cues: the first two refuse it, the last two accept it.
-const ACCEPT: int = 2
+## The answers of an offer, the shortcut's or the charm's: (No.) first, then (Yes.). The offer's
+## choice is the first one after Offers says it was presented; any other choice (the cross, the
+## tone, the gift's question, the stairs) gets its first answer.
+const ACCEPT: int = 1
 const REFUSE: int = 0
-## The answer of asmodeus_gift that refuses the charm and always shows ("Keep your tricks").
-const KEEP_IT: int = 1
-## How many answers an offer has; any other choice (the cross, "What gift?", the stairs) gets its
-## first answer.
-const OFFER_ANSWERS: int = 4
 ## Choices answered in one talk before giving up, in case a jump loops.
 const MAX_CHOICES: int = 8
 ## Frames to wait for her to start talking, for a line, or for a phase change with its fade.
@@ -137,7 +134,7 @@ func _phase_2_then_deaths_then_the_shortcut_and_the_ending() -> Array[bool]:
 	var saved_at: String = "%s at %s" % [saved.get("scene", ""),
 			saved.get("state", {}).get("arrival_point", "")]
 	var gift: DialogueBalloon = await _talk(level, "asmodeus_gift") if changed else null
-	var gift_said: bool = gift != null and await _answer(level, gift, KEEP_IT)
+	var gift_said: bool = gift != null and await _answer(level, gift, REFUSE)
 	var stairs: DialogueBalloon = await _talk(level, "stairs") if gift_said else null
 	var stairs_said: bool = stairs != null and await _answer(level, stairs, -1)
 	var ended: bool = await wait_until(func() -> bool:
@@ -384,9 +381,14 @@ func _talk(level: Level, cue: String) -> DialogueBalloon:
 ## whether the talk ended, and with index set, whether the offer was answered.
 func _answer(level: Level, balloon: DialogueBalloon, index: int) -> bool:
 	var asmodeus: Asmodeus = level.get_node(^"Asmodeus") as Asmodeus
+	var offers: GameOffers = root.get_node(^"Offers") as GameOffers
 	var ended: Array[bool] = [false]
+	var presented: Array[bool] = [false]
+	var on_presented: Callable = func(_offer: OfferData) -> void: presented[0] = true
 	asmodeus.talk_ended.connect(func(_cue: String) -> void: ended[0] = true, CONNECT_ONE_SHOT)
+	offers.presented.connect(on_presented)
 	var offer_answered: bool = false
+	var offer_without_index: bool = false
 	for i: int in MAX_CHOICES:
 		if not is_instance_valid(balloon) or ended[0]:
 			break
@@ -396,15 +398,17 @@ func _answer(level: Level, balloon: DialogueBalloon, index: int) -> bool:
 		if not is_instance_valid(balloon) or ended[0] or not balloon.is_at_a_choice():
 			break
 		var line: DialogueLine = balloon.dialogue_line
-		var at_offer: bool = line.responses.size() == OFFER_ANSWERS and not offer_answered
+		var at_offer: bool = presented[0] and not offer_answered
 		if at_offer and index < 0:
-			return false
+			offer_without_index = true
+			break
 		balloon.next(line.responses[index if at_offer else 0].next_id)
 		offer_answered = offer_answered or at_offer
 		await wait_until(func() -> bool:
 			return not is_instance_valid(balloon) or ended[0] or balloon.dialogue_line != line,
 			TALK_FRAMES)
-	if index >= 0 and not offer_answered:
+	offers.presented.disconnect(on_presented)
+	if offer_without_index or (index >= 0 and not offer_answered):
 		return false
 	return await wait_until(func() -> bool: return ended[0], TALK_FRAMES)
 

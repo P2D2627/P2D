@@ -1,7 +1,7 @@
 # Checks the balloon's look and its wheel of answers. With 1 to 4 answers, as many platforms and
 # links show, in order; with three, the third's link is the one drawn alone, not the one that joins
-# the fourth's. Only the
-# stick held towards a place points at it: let go, or towards an empty place, nothing is, and Jump
+# the fourth's. With more than 4, the first 3 and the last show, and the fourth place answers the
+# last (ADR 0079). Only the stick held towards a place points at it: let go, or towards an empty place, nothing is, and Jump
 # does nothing. The one pointed at is drawn inverted with its link, the third's own when it is the
 # last, and Jump confirms it, which says that answer and writes it in the box as the man's line. The man speaks on the left, the box mirrored, and a demon on the right; while the
 # balloon talks, the soul bar's group hides, and it shows again when the talk ends. The balloon sits
@@ -26,6 +26,7 @@ func _initialize() -> void:
 	_offers = root.get_node(^"Offers") as GameOffers
 	var results: Array[bool] = []
 	results.append(await _as_many_places_show_as_answers())
+	results.append(await _with_more_than_four_the_first_three_and_the_last_show())
 	results.append(await _pointing_picks_and_highlights_and_jump_confirms())
 	results.append(await _the_man_speaks_on_the_left_and_the_hud_hides())
 	results.append(_the_pause_shows_over_the_balloon())
@@ -57,6 +58,44 @@ func _as_many_places_show_as_answers() -> bool:
 	balloon.queue_free()
 	await wait_frames(2)
 	return report(passed, "places and links per answers, none pointed at: %s" % [seen])
+
+
+## With 5 and 6 answers, and with 6 of which the first is not allowed, the four places show the
+## first three allowed and the last; pointed at, the fourth is confirmed with Jump, as the player
+## does, and says the last answer.
+func _with_more_than_four_the_first_three_and_the_last_show() -> bool:
+	var balloon: DialogueBalloon = _add_balloon()
+	var wheel: DialogueWheel = balloon.get_node(^"%Wheel") as DialogueWheel
+	var said: Array[String] = []
+	wheel.response_selected.connect(func(response: DialogueResponse) -> void: said.append(response.text))
+	var one_asked: Array = _answers(6)
+	(one_asked[0] as DialogueResponse).is_allowed = false
+	var cases: Array[Array] = [_answers(5), _answers(6), one_asked]
+	var expected: Array[Array] = [["Answer 1", "Answer 2", "Answer 3", "Answer 5"],
+			["Answer 1", "Answer 2", "Answer 3", "Answer 6"], ["Answer 2", "Answer 3", "Answer 4", "Answer 6"]]
+	var passed: bool = true
+	var seen: Array[String] = []
+	for index: int in cases.size():
+		wheel.responses = cases[index]
+		var allowed: int = wheel.responses.size()
+		var shown: Array[String] = []
+		for slot: Control in wheel.slots:
+			if slot.visible:
+				shown.append((slot.get_node(^"Text") as Label).text)
+		said.clear()
+		(balloon.get_node(^"%Balloon") as Control).show()
+		wheel.show()
+		wheel.point(Vector2(0.7, 0.7))
+		# Read before confirming: the balloon then goes on from the answer and empties the wheel.
+		var pointed: int = wheel.selected
+		_press(CONFIRM_ACTION)
+		var last: String = (expected[index] as Array)[-1]
+		var ok: bool = shown == expected[index] and pointed == 3 and said == [last]
+		passed = passed and ok
+		seen.append("%d allowed: %s, the fourth says %s" % [allowed, shown, said])
+	balloon.queue_free()
+	await wait_frames(2)
+	return report(passed, "more than 4 answers: %s" % [seen])
 
 
 func _pointing_picks_and_highlights_and_jump_confirms() -> bool:

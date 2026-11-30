@@ -48,7 +48,8 @@ const BARS_LAYER: int = 7
 @export_range(0.25, 2.0, 0.05) var min_zoom: float = 0.5
 ## Room between the figures' feet and the bottom bar, in px of the screen.
 @export_range(0.0, 200.0, 1.0, "suffix:px") var feet_gap: float = 16.0
-## Room between the figures' heads and the bottom of the answers' wheel, in px of the screen.
+## Room between the figures' heads and the bottom of the answers' wheel, in px of the screen: the answer
+## pointed at grows past that bottom by its platform's growing, 2.6 px (test_talk_framing).
 @export_range(0.0, 200.0, 1.0, "suffix:px") var head_gap: float = 8.0
 ## Room kept on each side of the screen, in px of the screen.
 @export_range(0.0, 600.0, 1.0, "suffix:px") var side_gap: float = 96.0

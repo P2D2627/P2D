@@ -131,7 +131,8 @@ var _watched: bool = false
 @onready var _wheel: DialogueWheel = %Wheel
 ## The wheel's click, blow and pulses, the menus' own (#284), playing only what the balloon asks. It
 ## lives in the balloon, which stays after an answer to write it (Write The Answer), so the blow is
-## only cut when a short answer ends the talk and Next comes again within the blow's 0.15 s.
+## cut when the talk ends right after the answer: an intent that leads to the end, which is not
+## written, or a short answer that ends it when Next comes again within the blow's 0.15 s.
 @onready var _answer_feedback: MenuFeedback = %AnswerFeedback
 @onready var _progress: CanvasItem = %Progress
 @onready var _audio_stream_player: AudioStreamPlayer = %AudioStreamPlayer
@@ -290,6 +291,13 @@ func is_mans_turn() -> bool:
 ## Where the answers show on the screen: all the wheel's slots, whether or not any shows now.
 func get_answers_rect() -> Rect2:
 	return _wheel.get_slots_rect()
+
+
+## Whether an answer is what the man means or does, not his words: wholly in parentheses, as
+## "(Ask who she is)" or "(Say nothing)". His words, if any, are the lines under it.
+static func is_intent(answer: String) -> bool:
+	var text: String = answer.strip_edges()
+	return text.begins_with("(") and text.ends_with(")")
 
 
 func _stand_in_color(speaker: String) -> Color:
@@ -451,9 +459,10 @@ func _on_balloon_gui_input(event: InputEvent) -> void:
 
 
 ## Goes on from the answer he picked: first, with Write The Answer, his line saying it, in the box
-## as any other; the lines after the answer come once he moves on from it.
+## as any other; the lines after the answer come once he moves on from it. An intent is never
+## written: the lines under it go on at once.
 func _on_responses_menu_response_selected(response: DialogueResponse) -> void:
-	if not write_the_answer:
+	if not write_the_answer or is_intent(response.text):
 		next(response.next_id)
 		return
 	var speaker: String = _progress_state.player_name if _progress_state != null else ""

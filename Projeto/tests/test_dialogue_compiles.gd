@@ -9,8 +9,8 @@ const DIALOGUE_EXTENSION: String = "dialogue"
 ## The cues each level starts, by file.
 const EXPECTED_CUES: Dictionary = {
 	"lust.dialogue": [
-		"waking", "name_empty", "named", "velvet", "velvet_questions", "velvet_argument",
-		"velvet_again", "velvet_advance", "velvet_burned", "asmodeus_offer", "asmodeus_second_offer",
+		"opening", "waking", "name_empty", "named", "velvet", "velvet_questions", "velvet_argument",
+		"velvet_again", "dog_blocking", "dog_cleared", "asmodeus_offer", "asmodeus_second_offer",
 		"asmodeus_deaths", "asmodeus_gift", "stairs",
 	],
 	"gluttony.dialogue": [

@@ -6,8 +6,8 @@ Tema: *Destroy Yourself*. Título por decidir.
 
 Uma alma sem passado acorda no inferno apenas com o nome e tem de subir sete níveis, um por pecado
 capital, sem poder atacar. Cada demónio oferece-lhe um atalho, e o jogo regista o que o jogador
-aceita. A alma só diz o que o jogador escolhe, para que as escolhas sejam dele e não de uma
-personagem já definida.
+aceita. Quem a alma acha que é sai só das escolhas do jogador, para que sejam dele e não de uma
+personagem já definida; fora delas, a alma só reage ao que acontece.
 
 > **Estado:** a personagem jogável já anda, salta e tem controlo no ar, desliza nas paredes e salta
 > delas, e o salto tolera pedidos ligeiramente fora de tempo. O jogo abre num menu principal, que dá
@@ -791,7 +791,7 @@ tabela seguinte descreve a forma com as zonas.
 | Limite horizontal | com a opção Limit Horizontally desligada (por omissão), a zona limita o ecrã só em cima e em baixo, e na horizontal a câmara segue a personagem como fora das zonas; ligada, limita-o dos quatro lados, para uma sala em que a câmara deve ficar parada | numa zona de 1200 px de largura, com a personagem a 1100 px da borda esquerda, a câmara fica no centro da zona (x 600) com a opção ligada e acompanha a personagem (x 1036) com a opção desligada, com o mesmo enquadramento vertical |
 | Âncora vertical | numa zona mais baixa do que o ecrã, a âncora da zona escolhe onde fica o ecrã: em baixo (1), o fundo do ecrã coincide com o fundo da zona; em cima (0), o topo do ecrã coincide com o topo da zona; ao centro (0,5, o valor por omissão), o excesso divide-se pelos dois lados | numa zona de 400 px de altura, o ecrã mostra 680 px acima da zona com a âncora em baixo e 340 px de cada lado com a âncora ao centro; numa zona mais alta do que o ecrã, a âncora não altera a posição da câmara |
 | Cenas de câmara | uma cena de câmara (`CameraCutscene`) leva a câmara a mostrar, por ordem, os enquadramentos (`CameraShot`) que tem como filhos, cada um com uma Vista (um `ReferenceRect` filho), um tempo de viagem e um tempo de paragem, e volta depois à personagem; começa quando a personagem entra pela primeira vez na sua zona de câmara (Trigger Zone), quando outro elemento a pede, como um desbloqueador, ou quando acaba uma conversa com a deixa escolhida (Talk Cue), como a oferta da Asmodeu; o mundo continua a correr, mas a personagem fica parada, sem crucifixo e sem receber golpes; o que está no caminho da câmara acorda antes de ela lá chegar (ver "Atividade fora do ecrã"); a câmara desloca-se com aceleração e travagem suaves e muda o zoom em proporção constante; um enquadramento com Keep Zoom mantém o zoom que a câmara tinha e só a centra na Vista; entre dois sítios que não cabem no mesmo ecrã, pode afastar-se a meio caminho até os dois caberem (Zoom Out To Travel); com Motion Blur, a imagem arrasta-se na direção da deslocação, tanto mais quanto mais depressa, até Max Blur, num ecrã por cima do nível e por baixo dos menus (`MotionBlur`, na câmara); cada enquadramento avisa quando a câmara lá chega (arrived), para um portão fechar ou abrir à vista; com um evento (Event), só se vê uma vez em todo o jogo, e o jogo grava nesse momento, como com um upgrade aceite, para uma morte não a repetir; sem evento, vê-se sempre que é pedida, como a do desbloqueador B do nível 1, também depois de cada morte; com uma fase de repetição (Replay Phase) e um evento de repetição (Replay Event), uma cena já vista volta a ver-se uma única vez, quando o nível recomeça nessa fase depois da primeira morte nela, passado o tempo de Replay Delay (0,8 s, para o ecrã já ter voltado do negro); as mortes contam-se nas estatísticas da partida (`RunStats`), que uma morte não desfaz, e o evento de repetição grava-se no momento, para a segunda morte não a repetir; é o caso da cena da fase 2 do nível 1, que volta a mostrar o portão B a fechar; o salto termina-a, passado meio segundo | uma viagem de 1 s chegou ao enquadramento em 59 passos de física (60 previstos); entre duas Vistas a 24 000 px uma da outra, com zooms de 1,2 e 0,6 nos extremos, a câmara afastou-se até ao zoom 0,070 a meio; com Keep Zoom, o zoom não mudou (diferença abaixo de 0,0001); com Motion Blur 0,5 e Max Blur 30 px, o arrastamento chegou a 30 px durante a viagem e foi 0 na paragem e no fim; um elemento adormecido junto da Vista acordou dois frames depois do início, antes de a câmara chegar; a cena da fase 2 do nível 1 durou 3,00 s; com o nível recomeçado na fase 2, não se repetiu sem mortes nessa fase, repetiu-se depois da primeira, 47 passos de física após o recomeço (48 previstos), e não se repetiu depois da segunda; a cena do desbloqueador B, de 3 s, viu-se nas três cópias seguidas do nível, sem mudar o zoom (diferença abaixo de 0,001); no fim, a câmara ficou exatamente onde estava antes de começar |
-| Conversas em cena | quando um balão de diálogo começa (#284), entram barras pretas em cima e em baixo, por cima do nível e por baixo do balão (camada 7), com a proporção dos filmes em ecrã largo, 2,39:1 (cada barra com 12,8 % da altura): deslizam com travagem ao entrar (0,8 s) e com aceleração ao sair (0,6 s); a barra de alma esconde-se, como já acontecia; a câmara deixa a personagem e enquadra-a com quem lhe fala (`TalkFraming`, na câmara), num movimento de 1,4 s que começa e acaba devagar, com os pés logo acima da barra de baixo e as cabeças abaixo da roda das respostas, até ao zoom 2,0; o zoom pára onde as cabeças passariam para trás da roda, medido a partir das figuras desenhadas das duas personagens (o retângulo de cada imagem); com as barras de 2,39:1 há 304 px livres entre a roda e a barra de baixo: a conversa com a Velvet fica no zoom 2,0 e a da Asmodeu, mais alta, abaixo dele; a Asmodeu aparece a 300 px da personagem, para as duas figuras se lerem como duas, à direita ou, se aí a figura dela ficar dentro da rocha, como no fundo do poço da fase 2, à esquerda e espelhada para olhar para a personagem (`appear_clear_of`); uma conversa que comece enquanto a câmara volta de outra parte de onde a câmara está e, no fim, volta à posição de antes da primeira, contando com o que a personagem andou entretanto; o plano mantém-se parado 2 s e só depois a câmara se desvia 10 % da largura do ecrã para quem tem a vez (o demónio enquanto fala, a personagem quando aparecem as respostas); durante a conversa a personagem não recebe golpes e nenhum cão começa um ataque; ao fechar o balão, as barras saem e a câmara volta em 1,2 s, com a mesma suavização, à posição e ao zoom que tinha sobre a personagem, contando com o que ela se tenha mexido, e só então é devolvida; uma cena de câmara que comece durante esse regresso toma a câmara no sítio onde está; uma cena de câmara que comece no fim da conversa, como a da fase 2 depois da oferta da Asmodeu, parte do plano da conversa e volta à posição e ao zoom que a câmara tinha sobre a personagem antes da conversa; com Reduce Motion a conversa não muda a câmara, que continua a seguir a personagem como fora dela, e as barras aparecem por fade (0,2 s), com a altura toda; com Show Bars desligado não há barras; até haver ecrã de opções, estes dois valores mudam-se no Inspector do nó `TalkFraming`; numa conversa durante uma cena de câmara, a câmara e a proteção ficam com a cena, e uma proteção que já estava ligada antes da conversa (por exemplo, a personagem agarrada) continua ligada depois | barras de 138,2 px a 1080 px (12,8 % da altura); conversa com a Velvet ao zoom 2,0, com as duas figuras entre a roda e a barra; a câmara não se mexeu (0,000 px) nos primeiros 1,8 s do plano e depois desviou-se 96,0 px do nível para cada lado (192 px do ecrã ao zoom 2,0); no fim, 1,2 s depois de fechar o balão, a câmara estava a 0,002 px da posição de antes e no zoom 1,000 de antes; fundo da roda em y 613,6; com o zoom máximo subido para 4,0, o plano da Asmodeu parou em 1,971, os 304 px livres a dividir pelos 154 px das duas figuras; uma cena de câmara no fim da conversa terminou no zoom 1,249, o de antes da conversa (1,971 durante a conversa), e a 0,002 px da posição de antes; com Reduce Motion, a meio do fade as barras tinham a altura toda e opacidade 0,50, e a câmara nunca saiu da personagem |
+| Conversas em cena | quando um balão de diálogo começa (#284), entram barras pretas em cima e em baixo, por cima do nível e por baixo do balão (camada 7), com a proporção dos filmes em ecrã largo, 2,39:1 (cada barra com 12,8 % da altura): deslizam com travagem ao entrar (0,8 s) e com aceleração ao sair (0,6 s); a barra de alma esconde-se, como já acontecia; a câmara deixa a personagem e enquadra-a com quem lhe fala (`TalkFraming`, na câmara), num movimento de 1,4 s que começa e acaba devagar, com os pés logo acima da barra de baixo e as cabeças abaixo da roda das respostas, até ao zoom 2,0; o zoom pára onde as cabeças passariam para trás da roda, medido a partir das figuras desenhadas das duas personagens (o retângulo de cada imagem); com as barras de 2,39:1 e as respostas no tamanho que se lê (ver «Legibilidade das respostas»), há 221 px livres entre a roda e a barra de baixo: a conversa com a Velvet fica no zoom 2,0 e a da Asmodeu, mais alta, abaixo dele; a Asmodeu aparece a 300 px da personagem, para as duas figuras se lerem como duas, à direita ou, se aí a figura dela ficar dentro da rocha, como no fundo do poço da fase 2, à esquerda e espelhada para olhar para a personagem (`appear_clear_of`); uma conversa que comece enquanto a câmara volta de outra parte de onde a câmara está e, no fim, volta à posição de antes da primeira, contando com o que a personagem andou entretanto; o plano mantém-se parado 2 s e só depois a câmara se desvia 10 % da largura do ecrã para quem tem a vez (o demónio enquanto fala, a personagem quando aparecem as respostas); durante a conversa a personagem não recebe golpes e nenhum cão começa um ataque; ao fechar o balão, as barras saem e a câmara volta em 1,2 s, com a mesma suavização, à posição e ao zoom que tinha sobre a personagem, contando com o que ela se tenha mexido, e só então é devolvida; uma cena de câmara que comece durante esse regresso toma a câmara no sítio onde está; uma cena de câmara que comece no fim da conversa, como a da fase 2 depois da oferta da Asmodeu, parte do plano da conversa e volta à posição e ao zoom que a câmara tinha sobre a personagem antes da conversa; com Reduce Motion a conversa não muda a câmara, que continua a seguir a personagem como fora dela, e as barras aparecem por fade (0,2 s), com a altura toda; com Show Bars desligado não há barras; até haver ecrã de opções, estes dois valores mudam-se no Inspector do nó `TalkFraming`; numa conversa durante uma cena de câmara, a câmara e a proteção ficam com a cena, e uma proteção que já estava ligada antes da conversa (por exemplo, a personagem agarrada) continua ligada depois | barras de 138,2 px a 1080 px (12,8 % da altura); conversa com a Velvet ao zoom 2,0, com as duas figuras entre a roda e a barra; a câmara não se mexeu (0,000 px) nos primeiros 1,8 s do plano e depois desviou-se 96,0 px do nível para cada lado (192 px do ecrã ao zoom 2,0); no fim, 1,2 s depois de fechar o balão, a câmara estava a 0,002 px da posição de antes e no zoom 1,000 de antes; fundo da roda, as plataformas de baixo, em y 696,8; com o zoom máximo subido para 4,0, o plano da Asmodeu parou em 1,432, os 221 px livres a dividir pelos 154 px das duas figuras (era 1,971 com as respostas pequenas); uma cena de câmara no fim da conversa terminou no zoom 1,249, o de antes da conversa (1,432 durante a conversa), e a 0,002 px da posição de antes; com Reduce Motion, a meio do fade as barras tinham a altura toda e opacidade 0,50, e a câmara nunca saiu da personagem |
 | Miradouros | antes de uma queda, de uma subida ou de um entroncamento, um miradouro (`CameraLookout`) afasta a câmara para mostrar esse troço: enquanto a personagem estiver no retângulo do miradouro, e depois durante o salto ou a queda até aterrar, o ecrã enche a Vista (um `ReferenceRect` filho) e nunca mostra nada fora dela, pelo que a Vista se desenha só sobre esse troço do caminho; tem prioridade sobre as zonas; no chão, deixa de valer quando o corpo fica a mais de um tile (48 px) do retângulo | numa Vista de 2400 × 1350 px, o zoom fica em 0,8 e o ecrã coincide com a Vista; numa Vista de 6000 × 5000 px, o zoom para em 0,7 e o ecrã segue a personagem sem sair dela; ao sair de um rebordo, o miradouro mantém-se durante toda a queda e acaba na aterragem |
 
 As zonas de câmara definem-se na cena de cada nível (ver "Câmara" em "Para quem programa"). Cada
@@ -1360,7 +1360,7 @@ Remote; os restantes valores são lidos sempre que são usados.
     ├── addons/        plugins de terceiros: o Dialogue Manager, que dá as falas
     ├── assets/        arte e som
     │   ├── audio/       som, por tipo: os efeitos sonoros em sfx/ e os ambientes em ambience/
-    │   ├── fonts/       tipos de letra: a Tinos, de reserva para a Times New Roman dos menus, e a Atkinson Hyperlegible Next e a Literata dos avisos do tutorial
+    │   ├── fonts/       tipos de letra: a Tinos, de reserva para a Times New Roman dos menus, a Atkinson Hyperlegible Next, das respostas das falas e dos avisos do tutorial, e a Literata dos avisos
     │   ├── sprites/     uma pasta por grupo: player/, demon_lust/, environment/, backgrounds/, ramps/ e menu/ (a arte dos menus)
     │   └── ui/          imagens da interface: os ícones dos botões do comando nos avisos (prompts/)
     ├── dialogue/      as falas, um ficheiro .dialogue por nível
@@ -3489,13 +3489,42 @@ opções a partir de qualquer separador.
   stick parado numa linha trocava de resposta a cada frame, e o destaque, o clique e o pulso com ele
   (no teste, 10 vezes em 20 oscilações na beira da zona morta; com ela, uma). Os pulsos estão
   gravados na cena, como os dos menus, e chegam ao jogo exportado.
+- **Legibilidade das respostas** (`test_wheel_legibility.gd`): num playtest, os jogadores disseram
+  que as respostas se liam mal, sobretudo a apontada. Medido numa captura a 1920 × 1080: as respostas
+  tinham 24 px no ecrã (17,6 px quando o texto encolhia), em letra serifada, e a apontada invertia
+  as cores, texto preto com contorno branco, o que fechava o interior das letras e baixava o
+  contraste contra o nível para 3,0 a 3,3:1. As diretrizes de acessibilidade da Xbox (XAG 101) pedem
+  26 px de corpo a 1080p numa consola e 18 px num PC; as Game Accessibility Guidelines pedem 4,5:1.
+  As respostas passaram à Atkinson Hyperlegible Next, com 32 px no ecrã (27,2 px quando encolhem),
+  num só tamanho por roda, o maior a que todas cabem em duas linhas, e o texto fica sempre branco
+  com contorno preto, com 5,0 a 5,9:1 no pior fundo medido. Cada texto fica centrado por cima da
+  sua plataforma, nas duas filas, como na arte original, e, em repouso, nenhum toca noutra
+  plataforma, numa ligação ou noutro texto (`test_wheel_layout.gd`). Para isso, as plataformas de
+  cima afastaram-se 78 px e as de baixo 26 px, e a fila de baixo desceu 104 px (no palco); as
+  ligações não mudaram e já não chegam às plataformas. A
+  primeira versão empurrava o texto para fora das plataformas, até 81 px no ecrã, e as respostas
+  deixavam de se ler como da sua plataforma. A apontada distingue-se pela plataforma e pela ligação
+  invertidas, por uma placa escura atrás do texto (preto a 70 %) e por crescer 10 % em 0,08 s, à
+  volta do centro. Ficaram de lado: só aumentar a letra, que mantinha o contraste baixo da apontada;
+  placas de fundo em todas as respostas, que tapavam o nível durante a conversa; e esticar as
+  ligações de cima até às plataformas afastadas, que punha a ponta da ligação em cima do texto. As
+  respostas mais compridas do nível 1 cabem em duas linhas. Apontada, a placa pode tapar a ponta
+  da ligação da sua resposta, nunca a de outra, e as linhas de texto não tocam em nenhuma ligação
+  (medido nas 56 respostas dos três níveis; 63 das 112 apontadas da fila de cima tapam a ponta da
+  sua). A ligação aponta para essa resposta e acende-se com ela, por isso a ponta debaixo da placa
+  lê-se como a mesma peça. Encurtar a margem dos lados da placa não chegava: mesmo sem ela, os 6 px
+  de cima e de baixo tocavam na ligação em duas. O fundo da roda é o de antes da fila descer (y 871
+  no palco), e a apontada só passa dele 2,6 px no ecrã, o crescer da plataforma, o que dá o zoom da
+  conversa em cena (secção Câmara, Conversas em cena).
 - **Cruzes** (`scenes/screens/menu_crosses.gd`): seguem o foco, de teclado, comando ou rato, e
   deslizam para a opção selecionada; o rato por cima de um botão dá-lhe o foco. Ficam só nos botões:
   um slider mostra a sua própria seleção.
 - **Letra:** Times New Roman em todo o jogo (menus, tutorial, falas, indicador de gravação e overlay),
   como fonte por omissão do projeto (`gui/theme/custom_font`, `themes/main_font.tres`), pedida ao
   sistema (no Windows existe sempre). A sua licença não
-  permite incluí-la no jogo, por isso, onde não existir, entra a Tinos, com as mesmas medidas.
+  permite incluí-la no jogo, por isso, onde não existir, entra a Tinos, com as mesmas medidas. As
+  exceções são os avisos do tutorial (secção Avisos do tutorial) e as respostas das falas, em
+  Atkinson Hyperlegible Next (Answer Font, no nó `Wheel` do balão).
 - **Tamanhos:** a primeira opção visível é sempre a maior (110 px, a variação MenuFirstOption do
   tema): Continue quando há gravação, New Game quando não há, Resume na pausa. As outras têm 64 px
   (MenuOption). Os tamanhos vêm todos do tema, nunca de um nó, e os testes dos menus confirmam-no.
@@ -3622,29 +3651,49 @@ julgamento, mas não soma nem retira pontos.
 
 Tudo o que o homem faz soma pontos a um único total. Uma tentação aceite soma o valor indicado para
 ela, contando uma só vez, mesmo que volte a ser aceite. Cada portagem roubada no nível 3 vale menos
-do que um atalho, porque esse nível tem três. Uma resposta arrogante soma meio ponto e uma humilde tira meio ponto. Ouvir uma proposta
+do que um atalho, porque esse nível tem três. Uma resposta arrogante soma meio ponto e uma humilde tira meio ponto à soberba. Ouvir uma proposta
 só conta a partir de alguns segundos, e cada proposta tem um máximo; ouvida outra vez, por exemplo
-depois de recomeçar a fase, conta apenas a escuta mais longa. Dois limiares transformam o total no
+depois de recomeçar a fase, conta apenas a escuta mais longa. Por agora, ouvir não soma pontos
+(ver abaixo). Dois limiares transformam o total no
 estádio 0, 1 ou 2, que escolhe as respostas que a alma ainda pode dar: quanto mais alto, menos
 respostas humildes aparecem.
 Cada resposta conta sempre que é dada. Por isso, uma conversa com respostas não se repete quando a
 fase recomeça; essa regra pertence ao estado do jogo (`GameState`), que guarda as conversas já
 ouvidas, e não ao registo moral.
 
-Uma resposta humilde retira 0,5 pontos, e é a única coisa que retira pontos. O total nunca desce
-abaixo de 0. Assim, a humildade pode compensar a soberba, mas um homem sem nada a pesar não fica com
-pontos negativos. Antes, uma resposta humilde só ficava contada; o grupo decidiu que a humildade
-deve pesar tanto como a soberba. A soma única foi preferida a contar apenas as tentações, que
+Uma resposta humilde retira 0,5 pontos, e é a única coisa que retira pontos, mas só aos pontos das
+respostas arrogantes. Assim, a humildade compensa a soberba, mas nunca uma tentação aceite nem o
+tempo a ouvir uma proposta, e um homem sem nada a pesar não fica com pontos negativos. Antes, uma
+resposta humilde só ficava contada; o grupo decidiu que a humildade deve pesar tanto como a
+soberba. Depois, a humildade passou a abater apenas a soberba: no nível 1, as duas conversas com
+tom vêm antes da primeira oferta, e duas respostas humildes apagavam o atalho, o que deixava trocar
+palavras por uma tentação; nos níveis 2 e 3, uma portagem aceite com a resposta humilde chegava a
+baixar o total. O abate é um saldo e não depende da ordem: respostas humildes dadas antes abatem as
+arrogantes que vierem depois. A soma única foi preferida a contar apenas as tentações, que
 ignoraria a soberba nas respostas, e a ter um limiar por categoria, que daria seis valores difíceis
 de afinar e de explicar.
 
-O tom também escolhe respostas diretamente. No presente da Asmodeu, a recusa humilde deixa de
-aparecer se o estádio já subiu ou se a alma deu mais respostas arrogantes do que humildes
+O tom regista-se em poucas escolhas de conversa e nunca nas ofertas, que só têm não e sim. No
+nível 1 são três: à porta, com a Velvet; na conversa da Asmodeu sobre as almas que cederam, antes da
+primeira oferta; e na pergunta do presente. Cada uma tem uma resposta sem tom. Com os valores
+atuais, duas respostas arrogantes chegam ao estádio 1, e as três juntas somam 1,5 pontos, longe
+do estádio 2: só as palavras não levam a alma ao pior estádio no nível 1.
+
+O tom também escolhe respostas diretamente. Na pergunta do presente da Asmodeu, a resposta humilde
+deixa de aparecer se o estádio já subiu ou se a alma deu mais respostas arrogantes do que humildes
 (`Moral.leans_arrogant()`). Assim, quem respondeu sempre com arrogância perde a resposta humilde,
-mesmo antes de os pontos chegarem ao estádio 1. Contar as respostas não soma pontos. Como a alma só
-diz o que o jogador escolhe (#277), a degradação vê-se no que ela já não consegue dizer, e nunca em
+mesmo antes de os pontos chegarem ao estádio 1. Contar as respostas não soma pontos. Como a alma,
+fora das escolhas, só reage (#277), a degradação vê-se no que ela já não consegue dizer, e nunca em
 falas que o jogador não escolheu. O estádio 2 pede 3 pontos e quase não é atingido no nível 1 (o
 atalho vale 1 e cada resposta arrogante 0,5), por isso o presente usa já o estádio 1.
+
+O tempo a ouvir uma proposta está desligado (Listening Points Per Second a 0). Conta desde que a
+proposta é feita, antes das falas que a explicam, e por isso media sobretudo a leitura: no registo
+das ofertas de 20/11, à hora do evento, as recusas chegaram 9,4 a 20,4 s depois da proposta, e
+cada recusa somava o máximo de 0,5 pontos. Quem recusasse o atalho e o presente sem responder com
+tom nenhum chegava ao estádio 1, e quem lê devagar era penalizado. O tempo continua guardado para o
+julgamento e no registo dos playtests, e o código e os testes da escuta mantêm-se. Volta a contar
+quando for medido só a partir do momento em que as respostas aparecem.
 
 | Valor | Referência |
 |---|---|
@@ -3653,11 +3702,11 @@ atalho vale 1 e cada resposta arrogante 0,5), por isso o presente usa já o est�
 | Cada portagem roubada (idem) | 0,4 pontos |
 | Tentação sem ficheiro de oferta (`scenes/autoload/moral_stats.tres`, tal como os seguintes) | 1 ponto |
 | Resposta arrogante | +0,5 pontos |
-| Resposta humilde | −0,5 pontos (o total nunca desce abaixo de 0) |
-| Ouvir uma proposta | 0,1 pontos por segundo além de 3 s, até 0,5 por proposta |
+| Resposta humilde | −0,5 pontos, só aos das respostas arrogantes |
+| Ouvir uma proposta | desligado: 0 pontos por segundo (antes 0,1 por segundo além de 3 s, até 0,5 por proposta) |
 | Estádio 1 / estádio 2 | a partir de 1 / de 3 pontos |
 
-São valores de referência, a afinar em jogo. Com eles, um atalho basta para a alma perder a resposta humilde do presente, o atalho
+São valores de referência, a afinar em jogo. Com eles, um atalho basta para a alma perder a resposta humilde do presente, quaisquer que sejam as respostas antes, o atalho
 e o dom juntos chegam ao estádio 2, e as três portagens juntas pesam pouco mais do que um atalho.
 As regras estão numa classe sem nós
 (`MoralRecord`), testada isoladamente; o autoload limita-se a disponibilizá-la. O `reset()` limpa o
@@ -3722,6 +3771,25 @@ oferta. Um toque curto continua só a avançar uma fala. O Dialogue Manager não
 autor recomenda acrescentá-la no balão, que é o que se fez. O número de falas saltadas fica nas
 estatísticas da partida, para o julgamento final, e não conta para a moral.
 
+Respostas como intenção. No guião do nível 1, cada resposta diz o que o homem quer fazer, entre
+parênteses, como «(Ask who she is)», e as palavras dele vêm a seguir, numa fala normal dita pelo
+nome que o jogador lhe deu (`{{GameState.player_name}}`). O balão não escreve uma resposta toda entre
+parênteses (`DialogueBalloon.is_intent()`) e passa logo à fala seguinte; uma resposta com palavras,
+como as dos níveis 2 e 3, continua a ser escrita como fala do homem. Assim, o menu fica curto e a
+frase só se lê depois de escolhida. Os parênteses foram preferidos a uma etiqueta do Dialogue
+Manager porque já se leem no menu e no guião. A roda tem quatro lugares, e a Velvet chega a ter
+seis respostas. Com mais de quatro, a roda mostra as três primeiras e a última, e a saída é a
+última resposta da Velvet: fica sempre na roda e sempre no último lugar, e as perguntas do meio
+entram à medida que as já feitas se escondem. Antes, a saída era a quarta e a roda cortava as
+respostas a mais com um aviso; a regra na roda serve qualquer conversa com uma saída no fim. Com as
+cinco perguntas feitas, o homem pede a saída sem escolher. O
+`test_dialogue_intents.gd` verifica as duas formas de resposta, o `test_dialogue_wheel.gd` a roda
+com cinco e seis respostas e o `test_dialogue_lines.gd` a roda com as respostas da Velvet. O
+`test_lust_script.gd` verifica o
+guião do nível 1: a saída sempre na roda, as ofertas só com não e sim, o tom registado só na
+conversa, a pista de que ali não se morre só com a primeira oferta depois das mortes, e as falas do
+homem com o nome dele.
+
 O `test_dialogue_skip.gd` verifica que o salto para nas respostas sem escolher nenhuma, que a oferta
 das falas saltadas é apresentada, que um toque curto não salta, que uma conversa sem respostas
 termina e que o retrato provisório mostra a inicial.
@@ -3735,7 +3803,8 @@ em cada personagem e em cada nível, e foi posto de lado. A conversa também nã
 cenas de câmara, com o mesmo `direct()` e `release()`. As contas do plano estão numa classe sem nós
 (`TalkShot`), testada sozinha. O espaço livre por baixo da roda mede-se no ecrã, a partir dos lugares
 das respostas: o palco do balão, com a caixa e a roda, está desenhado a 80 % do tamanho, a partir do
-centro de cima, e o fundo da roda fica em y 613,6 num ecrã de 1080 px, e não em y 767, como as
+centro de cima, e o fundo da roda, as plataformas de baixo, fica em y 696,8 num ecrã de
+1080 px, e não em y 871, como as
 coordenadas da cena sugerem. Uma cena de câmara pede à câmara a posição a que deve voltar
 (`get_home_centre()`): enquanto volta do plano da conversa e durante dois frames de física depois de
 devolvida, a câmara dá a posição que tinha sobre a personagem antes da conversa, e não o plano da

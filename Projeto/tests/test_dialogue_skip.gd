@@ -1,5 +1,5 @@
 # Checks the game's balloon skipping lines. On asmodeus_second_offer, skipping runs to the line with
-# the four answers and stops there, with none chosen; the offer the skipped lines present is
+# the two answers and stops there, with none chosen; the offer the skipped lines present is
 # presented all the same, and the lines that went by count in RunStats. At a choice, skipping does
 # nothing. Holding Jump for Skip Hold Time skips once, a short tap does not, and on waking, which
 # has no answers, a skip runs to the end and the balloon goes. The portrait is a stand-in with the
@@ -14,11 +14,11 @@ const LUST: DialogueResource = preload("res://dialogue/lust.dialogue")
 ## Crumb, who has no picture yet, opens its crumb cue.
 const GLUTTONY: DialogueResource = preload("res://dialogue/gluttony.dialogue")
 const SHORTCUT: StringName = &"lust_shortcut"
-## Lines with no choice before the offer's four answers.
+## Lines with no choice before the offer's two answers.
 const OFFER_CUE: StringName = &"asmodeus_second_offer"
 ## Several lines and no answers at all.
 const NO_ANSWERS_CUE: StringName = &"waking"
-const ANSWERS: int = 4
+const ANSWERS: int = 2
 const HOLD_ACTION: StringName = &"jump"
 ## Frames to wait for a line to come, or for a skip to end.
 const LINE_FRAMES: int = 60
