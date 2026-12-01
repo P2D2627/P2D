@@ -1,6 +1,7 @@
 # Checks the talk as a scene. TalkShot alone: the zoom fits the figures between the answers' wheel and the
 # bottom bar, no closer than Max Zoom and no further than Min Zoom; the centre puts their feet on the room's
-# bottom, leaning no further than keeps them in the room; the moves ease in and out, and zoom evenly in scale.
+# bottom, leaning no further than keeps them in the room; the moves ease in and out, and zoom evenly in scale;
+# a speed carried toward a wall dies out inside it, sooner only as near the wall asks.
 # The drawn rects of the man, Velvet and Asmodeus are as tall as their scenes say. Then TalkFraming, in the
 # camera, in a small world: Velvet's first talk brings the bars in to Bar Share of the screen, takes the camera
 # to both of them at Max Zoom, with their heads under the wheel and their feet over the bar, and closes the
@@ -60,6 +61,16 @@ const LOOK_RETURN: float = 0.5
 const SLACK_FRAMES: int = 6
 ## How far the man walks on half way back from a talk, in px.
 const MAN_STEP: float = 120.0
+## A speed carried toward a wall, in px a second, over a move as long as Return Time, read at 60 steps a
+## second, with the wall this many px ahead: unbraked, the carry would go 4/27 × 150 × 1.2 = 26.7 px.
+const CARRY_SPEED: float = 150.0
+const CARRY_MOVE_TIME: float = 1.2
+const CARRY_STEP: float = 1.0 / 60.0
+const CARRY_ROOM: float = 10.0
+## Room that never runs out, in px.
+const FAR_ROOM: float = 1000.0
+## How much longer than the carry's time found a carry passes the wall.
+const LONGER_CARRY: float = 1.02
 
 var _camera: GameCamera
 var _framing: TalkFraming
@@ -74,6 +85,7 @@ func _initialize() -> void:
 	results.append(_the_zoom_fits_the_figures_in_the_room())
 	results.append(_the_centre_puts_the_feet_on_the_room_bottom_and_leans_within_it())
 	results.append(_the_moves_ease_in_and_out_and_zoom_evenly())
+	results.append(_a_carry_toward_a_wall_dies_out_inside_it())
 	make_platform(-4000.0, 4000.0)
 	var player: Player = await spawn_on_floor(Vector2(0.0, -2.0))
 	if player == null:
@@ -139,6 +151,44 @@ func _the_moves_ease_in_and_out_and_zoom_evenly() -> bool:
 			and is_equal_approx(middle_zoom, 2.0),
 			"A quarter of the time is %.3f of the way (slower than 0.25), the ends 0 and 1 %s, past the end 1 %s; half way from zoom 1 to 4 is %.3f (2.0)"
 			% [quarter, ends, past, middle_zoom])
+
+
+## A speed carried toward a wall carries all of a move's time with the wall far, going away from it, or
+## with a wall the move's eased way is already past at its first step, as with limits narrower than the
+## screen, where Camera2D holds the view whatever the carry; near it, the longest time whose carry fits at
+## every step in the room a move eased all the way to the wall leaves there: shorter than the move, and a
+## carry a little longer passes the wall.
+func _a_carry_toward_a_wall_dies_out_inside_it() -> bool:
+	var far: PackedFloat32Array = PackedFloat32Array()
+	var near: PackedFloat32Array = PackedFloat32Array()
+	var passed: PackedFloat32Array = PackedFloat32Array()
+	for steps: int in range(1, roundi(CARRY_MOVE_TIME / CARRY_STEP) + 1):
+		far.append(FAR_ROOM)
+		near.append(CARRY_ROOM * (1.0 - TalkShot.ease_along(steps * CARRY_STEP / CARRY_MOVE_TIME)))
+		passed.append(-CARRY_ROOM)
+	var with_far: float = TalkShot.carry_time_within(far, CARRY_SPEED, CARRY_STEP, CARRY_MOVE_TIME)
+	var away: float = TalkShot.carry_time_within(near, -CARRY_SPEED, CARRY_STEP, CARRY_MOVE_TIME)
+	var past_it: float = TalkShot.carry_time_within(passed, CARRY_SPEED, CARRY_STEP, CARRY_MOVE_TIME)
+	var braked: float = TalkShot.carry_time_within(near, CARRY_SPEED, CARRY_STEP, CARRY_MOVE_TIME)
+	var fits: bool = _carry_fits(near, braked)
+	var longer_fits: bool = _carry_fits(near, braked * LONGER_CARRY)
+	return report(is_equal_approx(with_far, CARRY_MOVE_TIME) and is_equal_approx(away, CARRY_MOVE_TIME)
+			and is_equal_approx(past_it, CARRY_MOVE_TIME) and braked < CARRY_MOVE_TIME and fits
+			and not longer_fits,
+			("A speed carried over a %.1f s move: for %.3f s with the wall far, %.3f s going away from it"
+			+ " and %.3f s with the move %d px past it; %d px from it for %.3f s, inside it %s, and %.0f%%"
+			+ " longer inside it %s") % [CARRY_MOVE_TIME, with_far, away, past_it, CARRY_ROOM, CARRY_ROOM,
+			braked, fits, (LONGER_CARRY - 1.0) * 100.0, longer_fits])
+
+
+## Whether a carry of Carry Speed over carry_time stays inside rooms at every step it lasts.
+func _carry_fits(rooms: PackedFloat32Array, carry_time: float) -> bool:
+	for index: int in rooms.size():
+		var at: float = (index + 1) * CARRY_STEP
+		var way: float = CARRY_SPEED * TalkShot.carry_along(at / carry_time) * carry_time
+		if at < carry_time and way > rooms[index]:
+			return false
+	return true
 
 
 func _the_drawn_rects_are_as_tall_as_the_scenes_say(player: Player) -> bool:

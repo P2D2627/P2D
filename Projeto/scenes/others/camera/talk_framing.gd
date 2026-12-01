@@ -115,6 +115,10 @@ var _velocity: Vector2 = Vector2.ZERO
 var _zoom_rate: float = 0.0
 var _from_velocity: Vector2 = Vector2.ZERO
 var _from_zoom_rate: float = 0.0
+## How long that speed carries before it dies out, across in x and up and down in y: the move's time, or
+## less near the camera's own limits on that axis; below 0 until the move's first step works it out. The
+## zoom's speed carries all of the move's time.
+var _carry_time: Vector2 = Vector2(-1.0, -1.0)
 ## The side the camera leans to: 1 right, -1 left, 0 neither.
 var _lean_side: float = 0.0
 ## How far in the bars are, from 0 to 1.
@@ -368,16 +372,68 @@ func _start_move(time: float) -> void:
 	_from_zoom = camera.zoom.x
 	_from_velocity = _velocity
 	_from_zoom_rate = _zoom_rate
+	_carry_time = Vector2(-1.0, -1.0)
 
 
 ## One step of the move under way, to centre at zoom level: eased from where it started, with the speed it
-## started at carried and let die out, so it ends at rest on them.
+## started at carried and let die out, so it ends at rest on them. The camera stays inside its own limits,
+## where Camera2D would hold the view while the camera went on.
 func _step_move(centre: Vector2, level: float, delta: float) -> void:
-	var done: float = _time / _move_time
-	var eased: float = TalkShot.ease_along(done)
-	var carried: float = TalkShot.carry_along(done) * _move_time
-	_place(_from_centre.lerp(centre, eased) + _from_velocity * carried,
-			TalkShot.zoom_along(_from_zoom, level, eased) * exp(_from_zoom_rate * carried), delta)
+	if _carry_time.x < 0.0:
+		_carry_time = _carry_time_within_limits(centre, level, delta)
+	var zoom: float = _zoom_at(level, _time)
+	var carried: Vector2 = Vector2(_carried(_time, _carry_time.x), _carried(_time, _carry_time.y))
+	var eased: float = TalkShot.ease_along(_time / _move_time)
+	var at: Vector2 = _from_centre.lerp(centre, eased) + _from_velocity * carried
+	var screen: Vector2 = _screen()
+	_place(camera.centre_to_show(Rect2(at - screen / (2.0 * zoom), screen / zoom), zoom), zoom, delta)
+
+
+## The zoom at seconds into the move toward zoom level: eased there from where it started, with the zoom's
+## speed it started at carried all of the move's time, near the camera's own limits too, where the centre
+## keeps a screen that grows inside them.
+func _zoom_at(level: float, seconds: float) -> float:
+	var eased: float = TalkShot.ease_along(seconds / _move_time)
+	var carried: float = _carried(seconds, _move_time)
+	return TalkShot.zoom_along(_from_zoom, level, eased) * exp(_from_zoom_rate * carried)
+
+
+## How far, in seconds of the speed the move started at, a carry of carry_time seconds still takes the
+## camera seconds into the move: none with a carry of no time.
+func _carried(seconds: float, carry_time: float) -> float:
+	return TalkShot.carry_along(seconds / carry_time) * carry_time if carry_time > 0.0 else 0.0
+
+
+## How long the speed a move starts at may carry on each axis before it dies out: all of the move's time,
+## or less where it would take an edge of the screen past the camera's own limits, as a wall where a lean
+## to her ends does on the way back, so the camera slows to rest inside the limit, not on it. Worked out
+## on the move's first step, toward centre at zoom level, with the room its eased way leaves each edge at
+## each step of step seconds: a way back that zooms out, or a lean away from the wall, leaves more. A wall
+## on one axis leaves the other's carry whole.
+func _carry_time_within_limits(centre: Vector2, level: float, step: float) -> Vector2:
+	var carry: Vector2 = Vector2(_move_time, _move_time)
+	for axis: int in 2:
+		for side: float in [1.0, -1.0]:
+			carry[axis] = minf(carry[axis], _carry_time_to_edge(centre, level, step, axis, side))
+	return carry
+
+
+## The carry's time for one edge of the screen on axis: the right or bottom one with side 1, the left or
+## top one with -1. The room it has at each step is from where the move's eased way and its zoom put it,
+## the zoom's speed carried, to the limit; the carry takes it on at the camera's speed on that axis.
+func _carry_time_to_edge(centre: Vector2, level: float, step: float, axis: int, side: float) -> float:
+	var half_screen: float = _screen()[axis] / 2.0
+	var far: Vector2 = Vector2(camera.limit_right, camera.limit_bottom)
+	var near: Vector2 = Vector2(camera.limit_left, camera.limit_top)
+	var limit: float = far[axis] if side > 0.0 else near[axis]
+	var rooms: PackedFloat32Array = PackedFloat32Array()
+	for steps: int in range(1, ceili(_move_time / step) + 1):
+		var seconds: float = steps * step
+		var eased: float = TalkShot.ease_along(seconds / _move_time)
+		var edge: float = lerpf(_from_centre[axis], centre[axis], eased) \
+				+ side * half_screen / _zoom_at(level, seconds)
+		rooms.append(side * (limit - edge))
+	return TalkShot.carry_time_within(rooms, side * _from_velocity[axis], step, _move_time)
 
 
 ## Puts the camera at centre and zoom level, keeping how fast it went there for the next move to start at.

@@ -6,6 +6,9 @@ extends RefCounted
 ## take: under the answers' wheel and over the bottom bar, with a gap on each side. Pure, so the tests check
 ## it alone; TalkFraming measures the figures and the room, and moves the camera.
 
+## How many times the search for a carry's time halves its range: 1.2 s to 0.07 ms.
+const CARRY_HALVINGS: int = 14
+
 
 ## The zoom that puts the figures whole inside the room: Max Zoom, or less where the room is too short or too
 ## narrow for them, and never less than Min Zoom.
@@ -48,6 +51,38 @@ static func ease_along(done: float) -> float:
 static func carry_along(done: float) -> float:
 	var along: float = clampf(done, 0.0, 1.0)
 	return along * (1.0 - along) * (1.0 - along)
+
+
+## The longest a speed toward a wall may carry before it dies out, in seconds up to time, so the camera
+## slows to rest inside the wall instead of stopping dead on it: at each step of a move, the carry's way,
+## speed × carry_along × that carry's time, fits in the room the move's eased way leaves there, rooms[i]
+## after i + 1 steps of step seconds. All of time where it fits, as with no wall near, and with no speed
+## toward it; all of it too with a wall the eased way is past at its first step, as with limits narrower
+## than the screen, where Camera2D holds the view whatever the carry. A longer carry goes further at every
+## moment, so halving the range between a time that fits and one that does not finds it.
+static func carry_time_within(rooms: PackedFloat32Array, speed: float, step: float, time: float) -> float:
+	if speed <= 0.0 or rooms.is_empty() or rooms[0] < 0.0 or _carry_fits(rooms, speed, step, time):
+		return time
+	var fits: float = 0.0
+	var passes: float = time
+	for _halving: int in CARRY_HALVINGS:
+		var middle: float = (fits + passes) / 2.0
+		if _carry_fits(rooms, speed, step, middle):
+			fits = middle
+		else:
+			passes = middle
+	return fits
+
+
+## Whether a carry of speed over carry_time fits in rooms at every step it lasts.
+static func _carry_fits(rooms: PackedFloat32Array, speed: float, step: float, carry_time: float) -> bool:
+	for index: int in rooms.size():
+		var at: float = (index + 1) * step
+		if at >= carry_time:
+			return true
+		if speed * carry_along(at / carry_time) * carry_time > rooms[index]:
+			return false
+	return true
 
 
 ## The zoom eased of the way from one level to another, evenly in scale, as the cutscenes', so a zoom in does

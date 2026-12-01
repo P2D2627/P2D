@@ -3937,6 +3937,27 @@ está: travar em menos tempo reduz o avanço mas aumenta a mudança de velocidad
 faria a câmara voltar a mudar de velocidade num só frame. Com o Reduce Motion não há desvios, e nada disto
 se aplica.
 
+Perto de um limite da câmara, como a parede de uma sala, esse avanço podia levar a câmara para lá do limite.
+O Camera2D prende a imagem ao limite, por isso a imagem parava de repente enquanto a câmara continuava.
+Mediu-se com o limite no px inteiro antes de onde acaba o desvio para a Asmodeu e a conversa a acabar perto
+do fim desse desvio: a velocidade das figuras chegou a mudar 2,99 px por frame no primeiro desvio (limite 1,8)
+e 6,74 no de um lado para o outro (limite 3,6), com a câmara até 41 px do ecrã para lá do limite. Agora,
+quando o avanço não cabe no espaço até ao limite, dura menos. O `TalkShot.carry_time_within` procura, em cada
+eixo, o tempo mais longo em que o avanço, somado ao caminho do movimento novo, fica dentro do limite em todos
+os frames. Uma parede num eixo não encurta o avanço no outro, e o zoom avança durante o regresso inteiro.
+Onde o caminho do movimento novo já passa o limite no primeiro frame, como numa sala mais estreita do que o
+ecrã, o avanço não encurta, porque o Camera2D segura a imagem de qualquer forma. O `TalkFraming` prende ainda
+a câmara aos limites a cada passo, para o que o primeiro frame não prevê, como o homem a andar durante o
+regresso: com o avanço forçado a durar o regresso inteiro, a imagem fica 33 frames no limite e a câmara nunca
+o passa (sem esta guarda, passa 12 px do ecrã). Longe dos limites, nada muda. Numa sonda fora do
+repositório, em 48 viragens entre 0,48 e 0,98 do desvio, a câmara nunca passou o limite e a maior mudança
+ficou em 1,63 px no primeiro desvio e 2,21 px no de um lado para o outro. Três destes casos, mais o do
+avanço forçado, estão no `test_talk_close_shot`. No nível 1 isto não acontece: os limites são as bordas do
+nível, e a Asmodeu está a cerca de 7000 px do limite direito. Conta em salas mais pequenas e junto às bordas
+de um nível. Cada nível define os quatro limites da GameCamera: um limite deixado no valor do Godot
+(10 milhões de px) arredonda o intervalo da câmara ao px inteiro, e a câmara saltaria até 1 px junto ao
+limite do outro lado.
+
 #### Abertura do nível 1 e ecrã do nome
 
 Um jogo novo começa no escuro. O ecrã sai do preto em 3 s (Fade Time), já com as barras da conversa
