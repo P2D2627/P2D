@@ -25,7 +25,7 @@ resource_local_to_scene = true
 shader = ExtResource("6_shadow")
 shader_parameter/noise = SubResource("NoiseTexture2D_smoke")
 
-[node name="OptionsMenu" type="VBoxContainer" groups=["menu_no_crosses"]]
+[node name="OptionsMenu" type="VBoxContainer" groups=["menu_no_crosses", "menu_no_hover_focus"]]
 visible = false
 material = SubResource("ShaderMaterial_shadow")
 theme_type_variation = &"OptionsList"

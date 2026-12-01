@@ -1722,14 +1722,23 @@ godot --path Projeto --script res://tests/measures/measure_restart.gd
 ```
 
 O `measure_options_highlight.gd` também corre com janela e não verifica resultados. Abre as opções
-do menu principal numa janela de 1600 × 900 e fotografa a faixa da seleção num separador, na
-primeira linha de cada separador, no Reset e no Back, três vezes com um segundo de intervalo, e
-ainda a pergunta da reposição. Em cada imagem com linha mede, coluna a coluna, o contraste da linha
-contra a sombra 3 px abaixo dela e dá a pior coluna. As imagens vão para a pasta indicada depois
-do `--`. Os números estão em "Aspeto dos menus".
+do menu principal e fotografa a seleção nos separadores Audio e Effects, na primeira linha de cada
+separador, no Reset e no Back, três vezes com um segundo de intervalo, em janelas de 1600 × 900 e
+de 1280 × 720, e ainda a pergunta da reposição. Durante a medição ignora o rato real, para o
+ponteiro não tirar a seleção às teclas. Em cada imagem, o traço de cada cruz são os píxeis cujo
+centro cai num píxel quase opaco da imagem da cruz, e o fundo são os píxeis que a imagem deixa
+limpos, cada um e os seus 8 vizinhos, para a borda suave da cruz não contar como fundo. A zona com
+menos contraste é o menor dos contrastes contra os percentis 10 e 90 da luminância do fundo, o que
+deixa de fora as faíscas soltas do fumo. Dá dois contrastes: o da cor da própria cruz, que é o que
+o critério 1.4.11 mede, e o do traço tal como sai desenhado, a mediana dos seus píxeis. Para cada
+cruz, escreve as luminâncias lidas e o número de píxeis do traço. Uma cruz em falta conta como
+0:1. Com a linha ligada (`band_line_shown`), mede também a linha, coluna a coluna, contra a sombra
+3 px abaixo dela, num valor à parte. Dá o pior de cada ronda e de cada janela, e corre-se três
+vezes, para dar a variação entre corridas. As imagens vão para a pasta indicada depois do `--`. Os
+números estão em "Aspeto dos menus".
 
 ```
-godot --path Projeto --resolution 1600x900 --script res://tests/measures/measure_options_highlight.gd -- <pasta>
+godot --path Projeto --script res://tests/measures/measure_options_highlight.gd -- <pasta>
 ```
 
 O `measure_joypads.gd` precisa de um comando ligado e também corre sem `--headless`, porque
@@ -3564,29 +3573,74 @@ abrem na mesma coluna, com o mesmo estilo. As opções abrem num ecrã com cinco
 (Audio, Display, Effects, Controls e Accessibility), com o primeiro já escolhido, para o jogador nunca ver
 todas as opções de uma vez. As setas ou o D-pad percorrem os separadores, que dão a volta do último
 ao primeiro, e a página muda de imediato; a seta para baixo, ou o Enter, entra na página. O
-separador escolhido fica a branco e sublinhado, e a área das páginas tem a altura da maior, para o
-ecrã não saltar ao trocar de separador. A seleção é marcada por uma faixa atrás da linha, do
-separador ou do botão, que desaparece da seleção antiga e aparece na nova, sem deslizar: uma sombra
-parada do fumo do menu, quase preta, com as margens recortadas pelo mesmo ruído do
-`menu_smoke.gdshader` e as pontas a esbater, e uma linha de 2 px ao fundo da linha, na cor de osso
-do texto da interface (`scenes/others/shaders/menu_row_shadow.gdshader`). Num separador a faixa não
-tem linha, porque o separador escolhido já é sublinhado a branco; com o foco, o sublinhado engrossa
-de 3 para 6 px (`themes/ui_theme.tres`), para o foco num separador se distinguir da escolha que fica
-enquanto o foco está na página. A sombra só se nota onde o fundo
-tem luz; sobre o preto, a marca é a linha. O contraste da linha calcula-se com a luminância relativa
-das WCAG contra a sombra por cima dela. No pior caso, sobre branco puro e onde o fumo é mais ralo
-(68 % de opacidade), dá 5,7:1. Por baixo da linha a faixa é mais estreita e, onde o fumo é ralo,
-deixa ver o fundo, por isso aí o cálculo não vale e conta a medida no menu real. Medido com o
-`tests/measures/measure_options_highlight.gd` em capturas do menu principal a 1600 × 900 (a
-primeira linha de cada separador, o Reset e o Back, três vezes com um segundo de intervalo), o pior
-píxel 3 px abaixo do meio da linha, da sombra ou do fundo, deu 6,9:1, 7,1:1 e 5,6:1 em três
-corridas. O valor varia porque o fumo e os raios de luz do fundo se movem. A linha
-cumpre assim o contraste de 3:1 que o critério 1.4.11 das
-WCAG 2.2 (nível AA) pede aos indicadores de foco. O critério 2.4.13 (nível AAA), que pede também uma
-área mínima à volta do elemento, não foi o objetivo. Neste ecrã a faixa substitui as cruzes do
-menu principal, para haver uma só marca de seleção, também nas linhas de três colunas. O rato por
-cima de um separador não o escolhe, para não trocar de página a caminho de uma opção. Um clique
-escolhe-o e deixa a seleção no separador, como as setas; o Enter ou o A entram depois na página. Por
+separador escolhido distingue-se só pelo texto, branco entre separadores cinzentos, com um
+contraste de 3,6:1 entre os dois, calculado com a luminância relativa das WCAG a partir das cores do
+`themes/ui_theme.tres` (`test_options.gd`). O rato por cima de outro separador clareia-o para um
+cinzento intermédio, a 1,9:1 do branco, para não parecer escolhido. A área das páginas tem a altura
+da maior, para o ecrã não saltar ao trocar de separador. A seleção é marcada por uma faixa atrás da
+linha, do separador ou do botão, e por duas cruzes iguais às do menu principal, uma de cada lado da
+linha.
+Num separador, as cruzes ficam de cada lado da linha de separadores, porque o separador com o foco é
+sempre o escolhido, o branco; no Reset e no Back, ficam de cada lado da tecla e da palavra, para
+nenhuma cruz tapar a tecla. A faixa e as cruzes desaparecem da seleção antiga e aparecem na nova,
+sem deslizar. A faixa é uma sombra parada do fumo do menu, quase preta, com as margens recortadas
+pelo mesmo ruído do `menu_smoke.gdshader` e as pontas a esbater
+(`scenes/others/shaders/menu_row_shadow.gdshader`). As cruzes têm 24 px de altura, três quartos do
+texto das linhas, a proporção do menu principal, e ficam a 8 px da linha. Até 1 de dezembro de 2026,
+a marca era uma linha de 2 px ao fundo da faixa, na cor de osso do texto, e o separador escolhido
+tinha um sublinhado branco, que engrossava com o foco. As duas linhas brancas pesavam demasiado no
+ecrã e saíram, mas ficaram desligadas, e não apagadas, nas propriedades `band_line_shown` e
+`tab_underline_shown` do `OptionsMenu`; os testes continuam a verificá-las ligadas. O contraste das
+cruzes mediu-se com o `tests/measures/measure_options_highlight.gd` em janelas de 1600 × 900 e de
+1280 × 720, em seis corridas, contra a zona do fundo de cada cruz com menos contraste, como o W3C
+indica para fundos com várias cores
+([Understanding SC 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html)).
+Pela cor da própria cruz, a que o critério 1.4.11 das WCAG 2.2 (nível AA) mede, o pior caso de
+cada corrida ficou entre 7,69:1 e 8,90:1 em 1600 × 900 e entre 8,28:1 e 9,93:1 em 1280 × 720,
+quase sempre no Reset, acima dos 3:1 pedidos aos indicadores de foco. O traço, tal como sai
+desenhado, fica mais fraco: entre 2,98:1 e 3,34:1 em 1600 × 900 e entre 3,03:1 e 3,58:1 em
+1280 × 720, por isso nem sempre chega aos 3:1. As cruzes têm 24 px de altura no ecrã de
+1920 × 1080, 20 px na janela de 1600 × 900 e 16 px na de 1280 × 720, e a filigrana tem traços
+com menos de um píxel de largura, que se misturam com o fundo: a mediana é de 0,64 px a 24 px,
+0,54 px a 20 px e 0,43 px a 16 px. Esta mediana conta, em todas as linhas e colunas da imagem da
+cruz, as sequências seguidas de píxeis não transparentes, com a borda suave incluída (6 píxeis
+numa imagem de 224 de altura), e é por isso a largura máxima do traço. Cruzes maiores ajudariam
+pouco: a 32 px, a mediana continua abaixo de um píxel (0,86 px), e só chegaria a 1 px com cruzes
+de cerca de 37 px, mais altas do que o texto das linhas. O W3C aconselha, sem o exigir, a evitar
+linhas tão finas ou a usar cores com contraste acima do mínimo; o ecrã segue a segunda via, com
+a cor da cruz a 7,69:1 ou mais. A imagem da cruz (383 × 224 px) usa mipmaps desde 1 de dezembro
+de 2026: sem eles, reduzida a 24 px, o traço saía partido em pontos soltos. A cruz é de uma
+só cor, por isso todos os píxeis da imagem são brancos e a forma está só no alfa. Cada
+nível dos mipmaps é a média dos píxeis do anterior, e os píxeis transparentes, que vinham
+pretos, acinzentavam o traço. A opção Fix Alpha Border do import, já ligada, não bastava:
+com ela, o teste encontrava píxeis cinzentos a partir do nível 3 (o nível 0 é a imagem). O
+alfa pré-multiplicado também resolvia, mas obrigava a mudar o import e o material de cada
+cruz. O `test_options.gd` verifica que nenhum píxel de nenhum nível, visível ou transparente,
+deixa de ser branco, e que todas as cruzes do ecrã, as das opções e as do menu principal,
+leem a imagem com mipmaps. Os valores variam porque o fumo e os raios de luz do fundo se movem. O
+critério 2.4.13 (nível AAA), que pede também uma área mínima à volta do elemento, não foi o
+objetivo. Neste ecrã, as cruzes do menu principal não aparecem: o ecrã desenha as suas, presas
+à faixa, também nas linhas de três colunas. O rato por cima de um separador não o escolhe,
+para não trocar de página a caminho de uma opção. Um clique escolhe-o e deixa a seleção no
+separador, como as setas; o Enter ou o A entram depois na página.
+Com o rato, a faixa marca a linha que está debaixo do ponteiro, em qualquer ponto dela (o título, o
+controlo ou o valor), na largura da faixa e até 10 px acima e abaixo da linha, metade do maior
+intervalo entre linhas de uma página (20 px, no separador Controls), para a faixa não desaparecer
+entre duas linhas; os separadores, o Reset e o Back, lado a lado, contam só com a sua largura. Essa
+linha recebe o foco sem o mostrar (`grab_focus(true)`, que a referência da classe `Control` do
+Godot traz desde a versão 4.6), e as teclas continuam a partir dela. O rato só tira a faixa às
+teclas depois de andar 8 px, para um toque na mesa não mudar a seleção de quem joga com o comando;
+um clique tira-a logo. Com o ponteiro fora das linhas, ou fora da janela, a faixa e a explicação
+desaparecem. A primeira seta, Enter, A ou direção do D-pad que vier depois só volta a mostrar a
+faixa onde está o foco, para nenhuma tecla mudar uma opção que o jogador não vê; a seguinte já atua.
+Um botão do rato premido segura a faixa, para um slider arrastado para fora da sua linha não a
+perder. Um clique no nome ou na palavra de um interruptor (‹ On ›) muda-o, como um clique no próprio
+interruptor e com o mesmo som; um clique que começa no nome e acaba fora dele, ou que cai entre
+duas linhas, não muda nada (`test_options.gd`).
+Antes, só os botões recebiam o foco com o rato, e os sliders não; e cada slider tinha 16 px de
+altura numa linha de 36 px, pelo que mais de metade da linha não apanhava o clique. Agora o slider
+tem a altura da linha (`test_options.gd`), e o Godot continua a desenhá-lo ao meio, como mostram as
+capturas da medida. Por
 baixo das páginas, uma linha explica a opção selecionada. O Reset e o Back ficam numa barra à parte,
 em baixo e em letra mais pequena, o Reset à esquerda e o Back à direita, cada um com a sua tecla à
 frente, a do aparelho usado por último (R e Escape no teclado, Y e B no comando; `test_options.gd`,
@@ -3614,7 +3668,8 @@ Cada separador repõe as linhas que mostra, todas da sua secção do ficheiro
   junto à origem afinam-se no material do nó Rays.
 - **Personagem:** desenhada pelo grupo já com a luz e as sombras pintadas
   (`assets/sprites/menu/menu_character.png`). O
-  `scenes/screens/builders/build_menu_art.gd` traz a personagem e a cruz para o projeto, recortadas.
+  `scenes/screens/builders/build_menu_art.gd` traz a personagem e a cruz para o projeto, recortadas,
+  cada uma em separado ou as duas; a cruz sai com todos os píxeis brancos (ver acima).
   Com a opção Background motion ligada, como vem predefinida, o ecrã nunca está parado: a personagem respira (cresce 0,6 % a partir dos pés, a cada 4,2 s) e
   afunda até 8 px a cada 6,5 s; os dois períodos não são múltiplos um do outro, para o olho não
   apanhar a repetição. Um fogo por baixo, à esquerda, ilumina-a de baixo e solta fumo em três camadas
@@ -3669,8 +3724,9 @@ Cada separador repõe as linhas que mostra, todas da sua secção do ficheiro
   (no teste, 10 vezes em 20 oscilações na beira da zona morta; com ela, uma). Os pulsos estão
   gravados na cena, como os dos menus, e chegam ao jogo exportado.
 - **Cruzes** (`scenes/screens/menu_crosses.gd`): seguem o foco, de teclado, comando ou rato, e
-  deslizam para a opção selecionada; o rato por cima de um botão dá-lhe o foco. Ficam só nos botões:
-  um slider mostra a sua própria seleção.
+  saltam para a opção selecionada; o rato por cima de um botão dá-lhe o foco, salvo no ecrã das
+  opções, que escolhe sozinho a linha debaixo do ponteiro (grupo `menu_no_hover_focus`). Ficam só
+  nos botões: um slider mostra a sua própria seleção.
 - **Letra:** Times New Roman em todo o jogo (menus, tutorial, falas, indicador de gravação e overlay),
   como fonte por omissão do projeto (`gui/theme/custom_font`, `themes/main_font.tres`), pedida ao
   sistema (no Windows existe sempre). A sua licença não

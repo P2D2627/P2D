@@ -11,12 +11,19 @@ extends VBoxContainer
 ## Accessibility Show Hidden. It opens on Audio with its tab selected; left and right on the tabs
 ## scroll through them, round from the last to the first, and the page follows at once; down or Enter
 ## go into the page, and up from its first row goes back to the tabs. The selection, a row, a tab or a
-## button, has a still shadow of the menu's smoke behind it, which jumps to it at once, with a thin
-## bone line at its foot, but under a tab, whose selected look has its own underline
-## (menu_row_shadow.gdshader). The screen draws it itself, in place of the menu's crosses, and the
-## line under the pages (Description) says what the selected option does. The mouse over a tab does
-## not select it, so a pointer on its way to the page leaves the page alone; a click selects it and
-## keeps the focus on it, as the arrows do, and Enter or A go on into the page.
+## button, has a still shadow of the menu's smoke behind it (menu_row_shadow.gdshader), and the
+## menu's two crosses, one on each side of its row; on a tab, on each side of the row of tabs, as
+## the selected tab, white among grey ones, is the one with the focus. Both jump to it at once. The
+## screen draws them itself, in place of the menu's own crosses, and no white line: the band's line
+## and the tab's underline are off (Band Line Shown, Tab Underline Shown). The line under the pages
+## (Description) says what the selected option does. The mouse over a tab does not select it, so a
+## pointer on its way to the page leaves the page alone; a click selects it and keeps the focus on
+## it, as the arrows do, and Enter or A go on into the page. With the mouse, the
+## band marks the row under the pointer, any part of it or the gap to the next, and that row takes
+## the focus, unseen, so the keys go on from it; off the rows, or out of the window, the band goes,
+## and the first key after only brings it back onto the focus, so no key acts on a row the player
+## cannot see. A mouse button held down keeps the band where it is, as a slider is dragged. A click
+## on a switch's name or word switches it, as a click on the switch does.
 ## Under everything sits a bar of prompts: on the left the tab's Reset, which names the tab (RESET
 ## AUDIO), after R's key or Y's button; on the right Back, after Esc's key or B's button. Reset, R or
 ## Y, from anywhere on the screen, asks first (MenuDialog), with Cancel selected and no time limit,
@@ -115,6 +122,8 @@ const DESCRIPTION_LINES: int = 2
 ## The theme's looks for a tab and for the selected one.
 const TAB: StringName = &"OptionsTab"
 const SELECTED_TAB: StringName = &"OptionsTabSelected"
+## The looks of a tab the selected one's underline is drawn in, and the focus's thicker one.
+const TAB_STYLES: Array[StringName] = [&"normal", &"hover", &"pressed", &"hover_pressed", &"focus"]
 ## The pad's shoulder buttons step through the tabs, L1 back and R1 on.
 const PREVIOUS_TAB_ACTION: StringName = &"menu_previous_tab"
 const NEXT_TAB_ACTION: StringName = &"menu_next_tab"
@@ -124,6 +133,10 @@ const RESET_TAB_TEXT: String = "RESET %s"
 const RESET_ALL_TEXT: String = "RESET ALL"
 ## R on the keyboard and Y on the controller ask to reset, from anywhere on the screen.
 const RESET_ACTION: StringName = &"menu_reset"
+## The actions that move the focus or act on what holds it: after the mouse left the band nowhere,
+## the first of them only shows where the focus is.
+const FOCUS_ACTIONS: Array[StringName] = [&"ui_up", &"ui_down", &"ui_left", &"ui_right",
+		&"ui_accept", &"ui_focus_next", &"ui_focus_prev"]
 ## What the question's RESET ALL answers with (custom_action).
 const RESET_ALL_ANSWER: StringName = &"reset_all"
 ## What the question before a reset asks, with the tab's name. A second line names the custom
@@ -173,6 +186,30 @@ const SHOW_HIDDEN_DESCRIPTION: String = "Demons and spikes show even out of sigh
 ## the room its ends fade out in; up and down, more than the shader's Ragged and Softness together,
 ## so its torn edges never bite into the row. The shader takes it as its Margin.
 @export var highlight_margin: Vector2 = Vector2(44.0, 8.0)
+## How far above and below its row the mouse still picks it, in px: half the widest gap between two
+## of a page's rows (20 px), so the rows' areas meet and the band never drops out between them.
+## Across, the band's own width picks it.
+@export_range(0.0, 40.0, 1.0, "suffix:px") var pointer_reach: float = 10.0
+## How far the mouse must travel, in px, to take the band from the keys or the controller, so a
+## knock on the desk never moves the selection; a click takes it at once.
+@export_range(0.0, 64.0, 1.0, "suffix:px") var pointer_wake: float = 8.0
+## How tall each of the two crosses beside the selected row is, in px: three quarters of the rows'
+## text (32 px), the main menu's share; the same beside the tabs and the prompts, so they never
+## change size as they jump.
+@export_range(8.0, 64.0, 1.0, "suffix:px") var cross_height: float = 24.0
+## The gap between each cross and its row, in px.
+@export_range(0.0, 64.0, 1.0, "suffix:px") var cross_gap: float = 8.0
+## The thin bone line along the band's foot, under a row or a button. Off since 2026-12-01: with the
+## tab's underline, two white lines weighed too much on the screen, and the crosses mark the
+## selection instead; kept to bring it back.
+@export var band_line_shown: bool = false
+## The selected tab's white underline, thicker on the tab with the focus. Off since 2026-12-01, as
+## the band's line: the selected tab stands apart by its white text, and the crosses mark the focus.
+@export var tab_underline_shown: bool = false:
+	set(shown):
+		tab_underline_shown = shown
+		if is_node_ready():
+			_style_the_tabs()
 
 @export_group("Keep display")
 ## How long the question waits for a key before it brings back the mode or size kept before, in
@@ -224,6 +261,24 @@ var _selected_tab: Button
 var _highlighted: Control
 ## Where the band is drawn now, in global coordinates; empty while it is hidden.
 var _highlight_rect: Rect2 = Rect2()
+## The crosses beside the selected row, left and right, shown with the band.
+var _left_cross: TextureRect
+var _right_cross: TextureRect
+## The switch whose name or word the left mouse button went down on; null otherwise.
+var _clicked_switch: CheckButton
+## True while the mouse was the last to move or click, after any key or button: the band then marks
+## the row under the pointer, or none, rather than wherever the focus is.
+var _pointing: bool = false
+## How far the mouse has travelled since the keys last had the band, against Pointer Wake.
+var _pointer_travel: float = 0.0
+## Where the pointer was last, in global coordinates.
+var _pointer_at: Vector2 = Vector2.ZERO
+## Whether a mouse button was down at the pointer's last move or click.
+var _pointer_held: bool = false
+## Whether the pointer is in the window: once it leaves, it is on no row.
+var _pointer_in_window: bool = true
+## Each page and the rows the pointer picks from on it (_pointable_in).
+var _pointer_rows: Dictionary[Control, Array] = {}
 ## The window sizes the size list holds, in its order: those that fit the screen.
 var _window_sizes: Array[Vector2i] = []
 ## The control the focus was on when a question was asked, where it goes back once it is answered.
@@ -349,17 +404,29 @@ func _ready() -> void:
 		tab.button_mask = 0
 		tab.pressed.connect(_enter_page)
 	_link_the_tabs()
+	_style_the_tabs()
+	_left_cross = MenuCrosses.new_cross(false)
+	_right_cross = MenuCrosses.new_cross(true)
+	add_child(_left_cross)
+	add_child(_right_cross)
 	# Across the bar's gap, Godot's pick by position misses the other prompt.
 	_reset_button.focus_neighbor_right = _reset_button.get_path_to(_back_button)
 	_back_button.focus_neighbor_left = _back_button.get_path_to(_reset_button)
 	_description.custom_minimum_size.y = _description_room()
 	_size_the_pages()
+	for tab: Button in _pages:
+		_pointer_rows[_pages[tab]] = _pointable_in(_pages[tab])
 	get_viewport().gui_focus_changed.connect(_on_focus_changed)
+	get_window().mouse_exited.connect(_on_pointer_left_window)
 
 
 ## The band behind the selected row follows it, also as the layout moves, in place at once: it
-## disappears from the row the selection leaves and appears on the one it reaches.
+## disappears from the row the selection leaves and appears on the one it reaches. With the mouse,
+## the row under the pointer is the selected one, checked each frame, as a page can change under a
+## pointer that stands still.
 func _process(_delta: float) -> void:
+	if _pointing and _picks_by_pointer():
+		_mark_pointed(_row_under(_pointer_at) if _pointer_in_window else null)
 	if _highlighted == null:
 		return
 	if not is_instance_valid(_highlighted) or not _highlighted.is_visible_in_tree():
@@ -367,6 +434,7 @@ func _process(_delta: float) -> void:
 		return
 	_highlight_rect = _row_rect(_highlighted).grow_individual(highlight_margin.x,
 			highlight_margin.y, highlight_margin.x, highlight_margin.y)
+	_place_crosses()
 	queue_redraw()
 
 
@@ -374,7 +442,7 @@ func _process(_delta: float) -> void:
 ## behind the rows' text. The screen's material (menu_row_shadow.gdshader) gives it its look, and
 ## only to it: children do not take their parent's material. The shader is told the band's size and
 ## margin, in px, to cut its edges and fade its ends the same however wide the row is, and whether
-## to draw the line at its foot: not under a tab, whose selected look has its own underline.
+## to draw the line at its foot: only with Band Line Shown on, and never under a tab.
 func _draw() -> void:
 	if _highlighted == null:
 		return
@@ -382,8 +450,41 @@ func _draw() -> void:
 	_shadow.set_shader_parameter(&"size", band.size)
 	_shadow.set_shader_parameter(&"margin", highlight_margin)
 	var on_a_tab: bool = _highlighted is Button and _pages.has(_highlighted as Button)
-	_shadow.set_shader_parameter(&"line_shown", not on_a_tab)
+	_shadow.set_shader_parameter(&"line_shown", band_line_shown and not on_a_tab)
 	draw_rect(band, Color.WHITE)
+
+
+## The mouse and the keys take turns at the band: a click, or a move of Pointer Wake px, hands it to
+## the pointer (_row_under), and any key or button press hands it back to the focus. If the mouse
+## had left the band nowhere, an arrow, Enter, A or the D-pad only brings it back, and stops there.
+func _input(event: InputEvent) -> void:
+	if not is_visible_in_tree():
+		return
+	var mouse: InputEventMouse = event as InputEventMouse
+	if mouse != null:
+		var motion: InputEventMouseMotion = mouse as InputEventMouseMotion
+		if not _pointing and motion != null:
+			_pointer_travel += motion.relative.length()
+			if _pointer_travel < pointer_wake:
+				return
+		_pointing = true
+		_pointer_at = get_canvas_transform().affine_inverse() * mouse.position
+		_pointer_held = mouse.button_mask != 0
+		_pointer_in_window = true
+		_click_a_switch_by_its_name(mouse as InputEventMouseButton)
+		return
+	if not (event is InputEventKey or event is InputEventJoypadButton
+			or event is InputEventJoypadMotion) or not event.is_pressed():
+		return
+	var band_was_away: bool = _pointing and _highlighted == null
+	_hand_band_to_keys()
+	if not band_was_away:
+		return
+	_show_the_focus()
+	for action: StringName in FOCUS_ACTIONS:
+		if event.is_action_pressed(action, true):
+			get_viewport().set_input_as_handled()
+			return
 
 
 ## Esc or B close the screen from any tab while it shows, and the event stops here: in the pause,
@@ -424,6 +525,7 @@ func open() -> void:
 	_show_settings()
 	_select_tab(_audio_tab)
 	_size_the_pages()
+	_hand_band_to_keys()
 	show()
 	_audio_tab.grab_focus()
 
@@ -433,11 +535,34 @@ func highlight_rect() -> Rect2:
 	return _highlight_rect if _highlighted != null else Rect2()
 
 
+## Where the crosses beside the selected row are, in global coordinates, the left one first; none
+## while they are hidden.
+func cross_rects() -> Array[Rect2]:
+	var rects: Array[Rect2] = []
+	if _left_cross.visible:
+		rects.append_array([_left_cross.get_global_rect(), _right_cross.get_global_rect()])
+	return rects
+
+
 func _close() -> void:
 	_controls_menu.close()
+	_hand_band_to_keys()
 	_hide_highlight()
 	hide()
 	closed.emit()
+
+
+## With Tab Underline Shown off, every tab takes the plain tab's look in each of its states, so the
+## theme's underlines never draw and only the text's colour tells the selected tab; on, the theme's
+## own looks come back. The plain look keeps the same room around the text, so nothing moves.
+func _style_the_tabs() -> void:
+	var plain: StyleBox = get_theme_stylebox(&"normal", TAB)
+	for tab: Button in _pages:
+		for style: StringName in TAB_STYLES:
+			if tab_underline_shown:
+				tab.remove_theme_stylebox_override(style)
+			else:
+				tab.add_theme_stylebox_override(style, plain)
 
 
 ## Shows tab's page, and only it, marks tab as the selected one, names it on the Reset, and points
@@ -501,19 +626,191 @@ func _description_room() -> float:
 			+ _description.get_theme_stylebox(&"normal").get_minimum_size().y)
 
 
-## The selected control's description, and the band behind it, the screen's one mark of the
-## selection (the menu's crosses stay out of it).
+## The selected control's description, and the band behind it with the screen's own crosses, the
+## screen's mark of the selection (the menu's crosses stay out of it). With the mouse, the pointer
+## places them instead (_mark_pointed).
 func _on_focus_changed(control: Control) -> void:
-	if not is_ancestor_of(control):
+	if not is_ancestor_of(control) or _pointing:
 		return
 	_description.text = _descriptions.get(control, "")
 	_highlighted = control
 
 
+## The band back on the focus, with the control's own focus look, once the mouse left it nowhere;
+## with no focus on the screen, on the selected tab.
+func _show_the_focus() -> void:
+	var focused: Control = get_viewport().gui_get_focus_owner()
+	if focused == null or not is_ancestor_of(focused):
+		focused = _selected_tab
+	focused.grab_focus()
+	_highlighted = focused
+	_description.text = _descriptions.get(focused, "")
+
+
+## The band onto control's row, the row under the pointer, or away with null, and the description
+## with it. control takes the focus with its focus look hidden, so the keys go on from it while the
+## band is the only mark.
+func _mark_pointed(control: Control) -> void:
+	if control == _highlighted:
+		return
+	if control == null:
+		_hide_highlight()
+		_description.text = ""
+		return
+	if not control.has_focus():
+		control.grab_focus(true)
+	_highlighted = control
+	_description.text = _descriptions.get(control, "")
+
+
+## Whether the pointer may move the band now: not while a mouse button is down (a slider being
+## dragged), nor when it may not act on the rows at all.
+func _picks_by_pointer() -> bool:
+	return not _pointer_held and _pointer_acts_on_rows()
+
+
+## Whether the pointer may act on the rows now: not while the screen is hidden, a question or a list
+## is open, or an action waits for a key.
+func _pointer_acts_on_rows() -> bool:
+	if (not is_visible_in_tree() or _keep_dialog.visible or _reset_dialog.visible
+			or _controls_menu.is_waiting_for_a_key()):
+		return false
+	var list: OptionButton = get_viewport().gui_get_focus_owner() as OptionButton
+	return list == null or not list.get_popup().visible
+
+
+## A click on a switch's name or word switches it, as a click on the switch does: the left button
+## goes down there and comes up on the same switch's name or word. The switch is pressed as by a
+## click too, so it sounds as a switch (MenuFeedback listens to pressed). A half of a click on a
+## switch's name or word goes no further. A click that comes up elsewhere, on another switch's
+## name, or between two rows, switches nothing.
+func _click_a_switch_by_its_name(button: InputEventMouseButton) -> void:
+	if button == null or button.button_index != MOUSE_BUTTON_LEFT:
+		return
+	var switch: CheckButton = _switch_named_at(_pointer_at)
+	if button.pressed:
+		_clicked_switch = switch
+	else:
+		var clicked: CheckButton = _clicked_switch
+		_clicked_switch = null
+		if switch != null and switch == clicked:
+			switch.button_pressed = not switch.button_pressed
+			switch.pressed.emit()
+	if switch != null:
+		get_viewport().set_input_as_handled()
+
+
+## The switch on the shown page whose name or word is at at, in global coordinates; null if none, or
+## while the pointer may not act on the rows. A switch's name is the cell before it in its
+## grid's row.
+func _switch_named_at(at: Vector2) -> CheckButton:
+	if not _pointer_acts_on_rows():
+		return null
+	for switch: CheckButton in _switch_texts:
+		if not switch.is_visible_in_tree():
+			continue
+		var name_text: Control = switch.get_parent().get_child(switch.get_index() - 1) as Control
+		if (name_text.get_global_rect().has_point(at)
+				or _switch_texts[switch].get_global_rect().has_point(at)):
+			return switch
+	return null
+
+
+## The control whose row is at at, in global coordinates, among the shown page's rows: within the
+## band's width across, or only the control's own for the tabs, Reset and Back, which sit side by
+## side, and Pointer Reach up and down; the nearest where two reach; null on no row. A tab counts
+## only while it holds the focus, so pointing at one never selects it.
+func _row_under(at: Vector2) -> Control:
+	var nearest: Control = null
+	var nearest_distance: float = INF
+	var focused: Control = get_viewport().gui_get_focus_owner()
+	for control: Control in _pointer_rows[_pages[_selected_tab]]:
+		if not control.is_visible_in_tree() or control.focus_mode == Control.FOCUS_NONE:
+			continue
+		if control is Button and _pages.has(control) and control != focused:
+			continue
+		var row: Rect2 = _row_rect(control)
+		var across: float = highlight_margin.x if _pages_box.is_ancestor_of(control) else 0.0
+		var reach: Rect2 = row.grow_individual(across, pointer_reach, across, pointer_reach)
+		if not reach.has_point(at):
+			continue
+		var distance: float = at.distance_to(at.clamp(row.position, row.end))
+		if distance < nearest_distance:
+			nearest = control
+			nearest_distance = distance
+	return nearest
+
+
+## The rows the pointer picks from on page: its controls that can take the focus, then the tabs,
+## Reset and Back.
+func _pointable_in(page: Control) -> Array[Control]:
+	var rows: Array[Control] = []
+	for node: Node in page.find_children("*", "Control", true, false):
+		var control: Control = node as Control
+		if control.focus_mode != Control.FOCUS_NONE:
+			rows.append(control)
+	for tab: Button in _pages:
+		rows.append(tab)
+	rows.append(_reset_button)
+	rows.append(_back_button)
+	return rows
+
+
+## Out of the window, the pointer is on no row, and the band goes.
+func _on_pointer_left_window() -> void:
+	_pointer_in_window = false
+
+
+## The keys and the controller have the band again: it marks the focus until the mouse is clicked or
+## travels Pointer Wake px.
+func _hand_band_to_keys() -> void:
+	_pointing = false
+	_pointer_travel = 0.0
+
+
 func _hide_highlight() -> void:
 	_highlighted = null
 	_highlight_rect = Rect2()
+	_left_cross.hide()
+	_right_cross.hide()
 	queue_redraw()
+
+
+## The crosses on each side of the selected row, level with its middle, Cross Gap px off it and
+## Cross Height px tall, the right one mirrored, as the main menu marks an option; they jump with
+## the band.
+func _place_crosses() -> void:
+	var row: Rect2 = _cross_row(_highlighted)
+	var texture: Texture2D = MenuCrosses.CROSS
+	var cross_size: Vector2 = Vector2(texture.get_width(), texture.get_height()) \
+			* (cross_height / texture.get_height())
+	var top: float = row.get_center().y - cross_size.y / 2.0
+	_left_cross.size = cross_size
+	_right_cross.size = cross_size
+	_left_cross.global_position = Vector2(row.position.x - cross_gap - cross_size.x, top)
+	_right_cross.global_position = Vector2(row.end.x + cross_gap, top)
+	_left_cross.show()
+	_right_cross.show()
+
+
+## What the crosses stand beside for control, in global coordinates: on a tab, all the tabs, from
+## the first to the last, as the selected tab, the white one, is the one with the focus; on Reset or
+## Back, its prompt, the key and the word, so no cross covers the key; otherwise the band's row.
+## The tabs' own rects count, not their box's, which may be wider than they are.
+func _cross_row(control: Control) -> Rect2:
+	var parts: Array[Control] = []
+	if control is Button and _pages.has(control as Button):
+		parts.assign(_pages.keys())
+	elif control == _reset_button or control == _back_button:
+		for part: Node in control.get_parent().get_children():
+			if part is Control and (part as Control).visible:
+				parts.append(part as Control)
+	else:
+		return _row_rect(control)
+	var row: Rect2 = control.get_global_rect()
+	for part: Control in parts:
+		row = row.merge(part.get_global_rect())
+	return row
 
 
 ## The rect the band covers for control, in global coordinates: a grid's whole row, the Controls
@@ -662,13 +959,14 @@ func _line_up_titles() -> void:
 		title.custom_minimum_size.x = widest
 
 
-## A slider from 0 to 1, as wide as the others.
+## A slider from 0 to 1, as wide as the others and as tall as its row, so a click anywhere up the
+## row takes it; Godot still draws its track across its middle.
 func _new_slider(step: float) -> HSlider:
 	var slider: HSlider = HSlider.new()
 	slider.max_value = 1.0
 	slider.step = step
 	slider.custom_minimum_size.x = SLIDER_WIDTH
-	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	slider.size_flags_vertical = Control.SIZE_FILL
 	return slider
 
 
@@ -851,6 +1149,10 @@ func _go_back() -> void:
 func _end_question() -> void:
 	_keep_timer.stop()
 	_show_display()
+	# The answer may have come from the keys, which the question's window takes, and the window may
+	# have changed size, so the pointer's last spot no longer says anything: the band goes back to
+	# the focus.
+	_hand_band_to_keys()
 	if _asked_from != null:
 		_asked_from.grab_focus()
 

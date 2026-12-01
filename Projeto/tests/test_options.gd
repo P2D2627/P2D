@@ -3,19 +3,29 @@
 # selected, with Audio's page, and Enter goes onto the first volume, writing nothing. Left and right
 # on the tabs go round them, the D-pad too, each showing its page and only it, with the screen
 # standing still; down goes into the page and up from its first row back to the tab. A band marks
-# the selection, a tab, a row or a button, jumping to it at once, and its line shows under a row or
-# a button but not under a tab, which has its own; the menu's crosses stay away, and the main menu's,
-# which always jump, still do with Reduce motion on. The mouse over a tab leaves the page alone; a
-# click selects the tab and keeps the focus on it, and Enter then goes into the page. The line under
-# the pages says what the selected option does. The screen shows what Settings holds. Each control
-# changes Settings: the arrows move a volume, the display mode list tries a mode, Enter turns V-Sync
-# on and off, and the frame rate list picks a cap. Display offers the three modes, the window sizes
-# that fit the screen, disabled in full screen, and the display's rate among the caps. A new mode
-# or size asks whether to keep it, with Go back selected: Enter there, Esc or B go back to the mode
-# kept before, and Keep keeps it; with no key for 10 s it goes back too, and each key starts the
-# 10 s again; the focus then returns to the row. The Controls tab opens on its options (#340):
-# Crucifix, which says Hold or Toggle, Hold To Escape, Vibration and Constant vibration, and down
-# from the last goes on to the profile list; with them the screen still fits the viewport.
+# the selection, a tab, a row or a button, jumping to it at once, with two crosses of the screen's
+# own, one on each side of its row, or of the row of tabs, inside the screen, Cross Height tall, the
+# right one mirrored; the crosses, the screen's and the main menu's, read their picture from
+# its mipmaps, made on import, and every px of it, at every level, stays white. The selected
+# tab stands apart by its white text alone, and no white line shows: the band's line, with Band
+# Line Shown on, shows under a row or a button but not under a tab, and the tab's underline, with
+# Tab Underline Shown on, thickens with the focus. The main menu's crosses stay away, and they,
+# which always jump, still do with Reduce motion on. The mouse over a tab leaves the page alone;
+# a click selects the tab and keeps the focus on it, and Enter then goes into the page. The mouse
+# over any part of a row, or the gap to the next, selects it, with the band on it; off the rows,
+# or out of the window, the band goes, and the first key after only brings it back; a nudge of the
+# mouse leaves the band with the keys; a slider dragged keeps it, an action waiting for a key keeps
+# the focus, and each slider is as tall as its row. A click on a switch's name or word switches it,
+# once. The line under the pages says what the selected option does. The screen shows what Settings
+# holds. Each control changes Settings: the arrows move a volume, the display mode list tries a
+# mode, Enter turns V-Sync on and off, and the frame rate list picks a cap. Display offers the
+# three modes, the window sizes that fit the screen, disabled in full screen, and the display's
+# rate among the caps. A new mode or size asks whether to keep it, with Go back selected: Enter
+# there, Esc or B go back to the mode kept before, and Keep keeps it; with no key for 10 s it goes
+# back too, and each key starts the 10 s again; the focus then returns to the row. The Controls
+# tab opens on its options (#340): Crucifix, which says Hold or Toggle, Hold To Escape, Vibration
+# and Constant vibration, and down from the last goes on to the profile list; with them the screen
+# still fits the viewport.
 # Accessibility opens on Show Hidden, its only row, and the D-pad goes on from it to Reset. Enter,
 # the controller's A, the arrows and the mouse switch them. Under the pages, a bar of prompts: on
 # the left, R's key and Reset, which says RESET and the tab's name; on the right, Esc's key and
@@ -60,6 +70,9 @@ const KEEP_SECONDS: int = 10
 ## The display mode list's items, in their order, and the modes they stand for.
 const MODE_TITLES: Array[String] = ["Fullscreen", "Borderless", "Windowed"]
 
+## Where the test's mouse was last moved to, so each move carries its travel, as a real one does.
+var _mouse_at: Vector2 = Vector2.ZERO
+
 
 func _initialize() -> void:
 	var results: Array[bool] = []
@@ -68,6 +81,12 @@ func _initialize() -> void:
 	results.append(await _the_tabs_go_round_each_showing_its_page_with_the_screen_still())
 	results.append(await _a_band_marks_the_selection_and_the_crosses_stay_away())
 	results.append(await _the_mouse_over_a_tab_leaves_the_page_alone_and_a_click_selects_it())
+	results.append(await _the_mouse_anywhere_on_a_row_selects_it_and_off_the_rows_the_band_goes())
+	results.append(await _after_the_mouse_left_the_rows_a_first_key_only_shows_the_focus())
+	results.append(await _a_slider_dragged_off_its_row_keeps_the_band())
+	results.append(await _while_an_action_waits_for_a_key_the_mouse_moves_no_focus())
+	results.append(await _each_slider_is_as_tall_as_its_row())
+	results.append(await _a_click_on_a_switch_s_name_or_word_switches_it_once())
 	results.append(await _the_line_says_what_the_selected_option_does())
 	results.append(await _the_screen_shows_what_settings_holds())
 	results.append(await _each_control_changes_settings())
@@ -94,6 +113,10 @@ func _initialize() -> void:
 	results.append(await _each_tab_s_reset_brings_back_its_new_options())
 	results.append(await _the_band_jumps_and_with_reduce_motion_so_do_the_crosses())
 	results.append(await _a_tab_with_the_focus_thickens_its_underline())
+	results.append(await _crosses_mark_the_selection_and_no_white_line_shows())
+	results.append(await _the_crosses_read_their_picture_from_its_mipmaps())
+	results.append(_the_cross_stays_white_in_every_mipmap())
+	results.append(await _the_selected_tab_stands_apart_by_its_text())
 	results.append(await _back_esc_and_b_close_the_screen_onto_options())
 	results.append(await _in_the_pause_esc_and_b_go_back_to_the_pause())
 	results.append(await _a_pause_left_from_the_options_opens_on_its_own_panel())
@@ -189,9 +212,10 @@ func _the_tabs_go_round_each_showing_its_page_with_the_screen_still() -> bool:
 ## The band appears in place, on the Audio tab, as the screen opens, and covers the selection and
 ## no more: the Audio tab, not the next tab; the first volume's whole row, its title and value too,
 ## after Down, not the next row; Reset after going down past the Audio grid's last row, a switch's
-## under the volumes; and Back, right of it. Its line shows under each of them but the tab, which
-## has its own underline. The menu's crosses, which show on the main menu, never show on the
-## screen, not even on the buttons.
+## under the volumes; and Back, right of it. With Band Line Shown on (off by default, see
+## _crosses_mark_the_selection_and_no_white_line_shows), its line shows under each of them but the
+## tab. The main menu's crosses, which show on the main menu, never show on the screen, not even on
+## the buttons.
 func _a_band_marks_the_selection_and_the_crosses_stay_away() -> bool:
 	var main: Node = await _new_main_with_defaults()
 	await _settle()
@@ -204,6 +228,7 @@ func _a_band_marks_the_selection_and_the_crosses_stay_away() -> bool:
 	var lines: Array[bool] = []
 	var crosses_on_the_screen: bool = false
 	if band != null and volumes != null:
+		band.band_line_shown = true
 		covers.append(_band_covers(band, [options.get_node(^"%AudioTab")]))
 		await _settle()
 		covers.append(_band_covers(band, [options.get_node(^"%AudioTab")])
@@ -265,6 +290,272 @@ func _the_mouse_over_a_tab_leaves_the_page_alone_and_a_click_selects_it() -> boo
 	return report(steps == expected,
 			"Pointed at Display, at Back, a click on Accessibility, then Enter: %s (%s)"
 			% [steps, expected])
+
+
+## A nudge of the mouse shorter than Pointer Wake leaves the band with the keys. The mouse over any
+## part of an option's row, its title, its control or its value, selects the option and puts the
+## band on its row, on every tab, and so does the middle of the widest gap between two rows, the
+## Controls tab's 20 px between its options and the profile; the control takes the focus without
+## its own focus look, as the band is the mark, and the line under the pages says what it does. A
+## tab with the focus holds the band only over itself, not over the next tab's edge. Off every row,
+## over the heading or out of the window, the band and the line go, and the focus stays on the last
+## row, for the keys to go on from.
+func _the_mouse_anywhere_on_a_row_selects_it_and_off_the_rows_the_band_goes() -> bool:
+	var main: Node = await _new_main_with_defaults()
+	await _open_options_in_the_main_menu(main)
+	var band: OptionsMenu = _options_in_the_main_menu(main) as OptionsMenu
+	var misses: Array[String] = []
+	var rows: int = 0
+	var steps: Array[String] = []
+	var gap: float = 0.0
+	if band != null:
+		var audio_tab: Control = band.get_node(^"%AudioTab") as Control
+		_mouse_at = (band.get_node(^"Heading") as Control).get_global_rect().get_center()
+		await _move_mouse_to(_mouse_at + Vector2(band.pointer_wake / 2.0, 0.0))
+		steps.append("nudge: kept" if _band_covers(band, [audio_tab]) else "nudge: taken")
+		for tab_name: String in PAGES:
+			await _click_on(band.get_node(NodePath("%" + tab_name + "Tab")) as Control)
+			for control: Control in _focusable_in(band.get_node(PAGES[tab_name]) as Control):
+				rows += 1
+				for part: Control in _row_parts(control):
+					await _point_at(part)
+					if not (has_focus(control) and _band_covers(band, [control])
+							and not control.has_focus(true)):
+						misses.append("%s by %s" % [control.name, part.name])
+		await _click_on(band.get_node(^"%ControlsTab") as Control)
+		var options_grid: GridContainer = band.get_node(CONTROL_OPTIONS) as GridContainer
+		var last_option: Control = options_grid.get_child(
+				options_grid.get_child_count() - 2) as Control
+		var profile: Control = band.get_node(^"%ControlsMenu/%ProfileOption") as Control
+		var gap_top: float = options_grid.get_global_rect().end.y
+		var gap_bottom: float = (profile.get_parent() as Control).get_global_rect().position.y
+		gap = gap_bottom - gap_top
+		await _move_mouse_to(Vector2(options_grid.get_global_rect().get_center().x,
+				(gap_top + gap_bottom) / 2.0))
+		steps.append("gap: band" if _band_covers(band, [last_option])
+				or _band_covers(band, [profile]) else "gap: no band")
+		await _click_on(audio_tab)
+		var display_tab: Rect2 = (band.get_node(^"%DisplayTab") as Control).get_global_rect()
+		await _move_mouse_to(Vector2(display_tab.position.x + 2.0, display_tab.get_center().y))
+		steps.append("next tab: band" if band.highlight_rect().has_area() else "next tab: no band")
+		var volumes: GridContainer = band.get_node(^"%Volumes") as GridContainer
+		var second: Control = volumes.get_child(volumes.columns + 1) as Control
+		var line: Label = band.get_node(^"%Description") as Label
+		await _point_at(second)
+		steps.append("row: line" if not line.text.is_empty() else "row: no line")
+		await _point_at(band.get_node(^"Heading") as Control)
+		steps.append("heading: band" if band.highlight_rect().has_area() else "heading: no band")
+		steps.append("heading: line" if not line.text.is_empty() else "heading: no line")
+		steps.append("focus kept" if has_focus(second) else "focus lost")
+		await _point_at(second)
+		root.mouse_exited.emit()
+		await process_frame
+		steps.append("out: band" if band.highlight_rect().has_area() else "out: no band")
+	await remove_main(main)
+	var expected: Array[String] = ["nudge: kept", "gap: band", "next tab: no band", "row: line",
+			"heading: no band", "heading: no line", "focus kept", "out: no band"]
+	return report(rows > 0 and misses.is_empty() and steps == expected,
+			("Rows the pointer missed, by the part pointed at, of %d: %s; then %s (%s); "
+			+ "the gap %.0f px") % [rows, misses, steps, expected, gap])
+
+
+## Once the mouse has left the rows, the band shows nowhere, so no key acts on a row the player
+## cannot see: the first Enter, arrow or D-pad press only brings the band back onto the row the
+## focus is on, with the control's focus look, and the next one acts or moves on, as always.
+func _after_the_mouse_left_the_rows_a_first_key_only_shows_the_focus() -> bool:
+	var main: Node = await _new_main_with_defaults()
+	await _open_options_in_the_main_menu(main)
+	var band: OptionsMenu = _options_in_the_main_menu(main) as OptionsMenu
+	var steps: Array[String] = []
+	if band != null:
+		await _click_on(band.get_node(^"%EffectsTab") as Control)
+		var heading: Control = band.get_node(^"Heading") as Control
+		var blur: Control = _control_titled(band, ^"%Effects", OptionsMenu.MOTION_BLUR_TITLE)
+		var reduce: Control = _control_titled(band, ^"%Effects", OptionsMenu.REDUCE_MOTION_TITLE)
+		var blur_on: bool = settings.is_motion_blur_on()
+		await _point_at(blur)
+		await _point_at(heading)
+		await tap(KEY_ENTER)
+		steps.append(_shown_and_kept(band, blur, settings.is_motion_blur_on() == blur_on))
+		await tap(KEY_ENTER)
+		steps.append("Enter switched" if settings.is_motion_blur_on() != blur_on
+				else "Enter did not switch")
+		await _point_at(blur)
+		await _point_at(heading)
+		await tap(KEY_DOWN)
+		steps.append(_shown_and_kept(band, blur, true))
+		await tap(KEY_DOWN)
+		steps.append("Down moved" if has_focus(reduce) else "Down did not move")
+		await _point_at(blur)
+		await _point_at(heading)
+		await tap_joypad(JOY_BUTTON_DPAD_DOWN)
+		steps.append(_shown_and_kept(band, blur, true))
+		await tap_joypad(JOY_BUTTON_DPAD_DOWN)
+		steps.append("D-pad moved" if has_focus(reduce) else "D-pad did not move")
+		await _point_at(blur)
+		await _point_at(heading)
+		await tap(KEY_ESCAPE)
+		steps.append("Esc closed" if not band.is_visible_in_tree() else "Esc left it open")
+		await _open_options_in_the_main_menu(main)
+		steps.append("reopened on Audio" if _band_covers(band, [band.get_node(^"%AudioTab")])
+				else "reopened without the band")
+	await remove_main(main)
+	var expected: Array[String] = ["shown, kept", "Enter switched", "shown, kept", "Down moved",
+			"shown, kept", "D-pad moved", "Esc closed", "reopened on Audio"]
+	return report(steps == expected,
+			("Pointed at Motion blur, then off the rows, then Enter twice, Down twice, "
+			+ "D-pad twice, Esc, and the screen opened again by keys: %s (%s)")
+			% [steps, expected])
+
+
+## While an action of the Controls tab waits for a key, the mouse moves the focus nowhere: the
+## pointer over another row leaves the focus on the action's button.
+func _while_an_action_waits_for_a_key_the_mouse_moves_no_focus() -> bool:
+	var main: Node = await _new_main_with_defaults()
+	settings.set_input_profile(InputProfiles.CUSTOM)
+	await _open_options_in_the_main_menu(main)
+	var band: OptionsMenu = _options_in_the_main_menu(main) as OptionsMenu
+	var waiting: bool = false
+	var kept: bool = false
+	if band != null:
+		# By the keys, so the band follows the focus: Enter on the action starts the wait.
+		(band.get_node(^"%ControlsTab") as Control).grab_focus()
+		var jump: Control = band.get_node(^"%ControlsMenu").find_child("JumpButton", true, false)
+		jump.grab_focus()
+		await tap(KEY_ENTER)
+		var controls: ControlsMenu = band.get_node(^"%ControlsMenu") as ControlsMenu
+		waiting = controls.is_waiting_for_a_key()
+		await _point_at(band.get_node(^"%ControlsMenu/%ProfileOption") as Control)
+		kept = has_focus(jump)
+		await tap(KEY_ESCAPE)
+	settings.set_input_profile(InputProfiles.DEFAULT_PROFILE)
+	await remove_main(main)
+	return report(waiting and kept,
+			("Waiting for a key %s; the focus kept on the action's button with the mouse on the "
+			+ "profile %s") % [waiting, kept])
+
+
+## A slider dragged with the mouse keeps the band on its row while the button is down, wherever the
+## pointer goes; let go off the rows, the band goes.
+func _a_slider_dragged_off_its_row_keeps_the_band() -> bool:
+	var main: Node = await _new_main_with_defaults()
+	await _open_options_in_the_main_menu(main)
+	var band: OptionsMenu = _options_in_the_main_menu(main) as OptionsMenu
+	var steps: Array[String] = []
+	if band != null:
+		var slider: HSlider = _sliders(band)[0]
+		var away: Vector2 = (band.get_node(^"Heading") as Control).get_global_rect().get_center()
+		await _point_at(slider)
+		root.push_input(mouse_event(MOUSE_BUTTON_LEFT, true, slider.get_global_rect().get_center()),
+				true)
+		await process_frame
+		await _move_mouse_to(away, MOUSE_BUTTON_MASK_LEFT)
+		steps.append("held: band" if _band_covers(band, [slider]) else "held: no band")
+		root.push_input(mouse_event(MOUSE_BUTTON_LEFT, false, away), true)
+		await _move_mouse_to(away)
+		steps.append("let go: band" if band.highlight_rect().has_area() else "let go: no band")
+	await remove_main(main)
+	var expected: Array[String] = ["held: band", "let go: no band"]
+	return report(steps == expected,
+			"A volume dragged up to the heading, then let go there: %s (%s)" % [steps, expected])
+
+
+## Each slider is as tall as its row, so a click anywhere up the row, not only on its thin track,
+## takes it.
+func _each_slider_is_as_tall_as_its_row() -> bool:
+	var main: Node = await _new_main_with_defaults()
+	await _open_options_in_the_main_menu(main)
+	var band: OptionsMenu = _options_in_the_main_menu(main) as OptionsMenu
+	var short: Array[String] = []
+	var sliders: int = 0
+	if band != null:
+		for tab_name: String in PAGES:
+			await _click_on(band.get_node(NodePath("%" + tab_name + "Tab")) as Control)
+			for control: Control in _focusable_in(band.get_node(PAGES[tab_name]) as Control):
+				if not control is HSlider:
+					continue
+				sliders += 1
+				var row_height: float = 0.0
+				for part: Control in _row_parts(control):
+					row_height = maxf(row_height, part.size.y)
+				if control.size.y < row_height - 0.5:
+					short.append("%s: %.0f of %.0f px" % [control.name, control.size.y, row_height])
+	await remove_main(main)
+	return report(sliders > 0 and short.is_empty(),
+			"Sliders shorter than their rows, of %d: %s" % [sliders, short])
+
+
+## A click on a switch's name or on its word (‹ On ›) switches it, as a click on the switch does:
+## once each, and pressed as by a click, so it sounds as a switch (MenuFeedback listens to pressed).
+## A click that goes down on the name and comes up off it, or the other way round, or comes up on
+## the next switch's name, switches neither; nor does one between two rows. A switch the scene
+## makes, V-Sync's, switches by its name too, as the switches the screen adds.
+func _a_click_on_a_switch_s_name_or_word_switches_it_once() -> bool:
+	var main: Node = await _new_main_with_defaults()
+	await _open_options_in_the_main_menu(main)
+	var options: Control = _options_in_the_main_menu(main)
+	var mono: CheckButton = _control_titled(options, ^"%Volumes",
+			OptionsMenu.MONO_TITLE) as CheckButton
+	var steps: Array[String] = []
+	var presses: Array[int] = [0]
+	var count: Callable = func() -> void: presses[0] += 1
+	if mono != null:
+		var grid: GridContainer = mono.get_parent() as GridContainer
+		var title_rect: Rect2 = _cell_rect(grid, mono.get_index() - 1)
+		var title: Vector2 = title_rect.get_center()
+		var word: Vector2 = _cell_rect(grid, mono.get_index() + 1).get_center()
+		var next_title: Rect2 = _cell_rect(grid, mono.get_index() + 2)
+		var next_switch: CheckButton = grid.get_child(mono.get_index() + 3) as CheckButton
+		var next_was: String = _on_or_off(next_switch)
+		mono.pressed.connect(count)
+		next_switch.pressed.connect(count)
+		var heading_rect: Rect2 = (options.get_node(^"Heading") as Control).get_global_rect()
+		var heading: Vector2 = heading_rect.get_center()
+		await _move_mouse_to(heading)
+		await _move_mouse_to(title)
+		for part: Array in [["name", title], ["word", word],
+				["switch", mono.get_global_rect().get_center()]]:
+			await _click_at(part[1])
+			steps.append("%s: %s, %d pressed" % [part[0], _on_or_off(mono), presses[0]])
+		for drag: Array in [["let go off it", title, heading], ["let go on it", heading, title],
+				["let go on the next", title, next_title.get_center()]]:
+			await _press_at(drag[1], true)
+			await _move_mouse_to(drag[2], MOUSE_BUTTON_MASK_LEFT)
+			await _press_at(drag[2], false)
+			steps.append("%s: %s, the next %s, %d pressed" % [drag[0], _on_or_off(mono),
+					"as it was" if _on_or_off(next_switch) == next_was else "switched", presses[0]])
+		await _click_at(Vector2(title.x, (title_rect.end.y + next_title.position.y) / 2.0))
+		steps.append("between rows: %s, %d pressed" % [_on_or_off(mono), presses[0]])
+		var vsync: CheckButton = options.get_node(^"%VSyncCheck") as CheckButton
+		var vsync_was: String = _on_or_off(vsync)
+		vsync.pressed.connect(count)
+		await press_on(options, ^"%DisplayTab", KEY_ENTER)
+		var vsync_title: Vector2 = _cell_rect(vsync.get_parent(),
+				vsync.get_index() - 1).get_center()
+		await _move_mouse_to(vsync_title)
+		await _click_at(vsync_title)
+		steps.append("V-Sync's name: %s, %d pressed"
+				% ["switched" if _on_or_off(vsync) != vsync_was else "as it was", presses[0]])
+	var held: bool = settings.is_mono_on()
+	await remove_main(main)
+	var expected: Array[String] = ["name: On, 1 pressed", "word: Off, 2 pressed",
+			"switch: On, 3 pressed", "let go off it: On, the next as it was, 3 pressed",
+			"let go on it: On, the next as it was, 3 pressed",
+			"let go on the next: On, the next as it was, 3 pressed", "between rows: On, 3 pressed",
+			"V-Sync's name: switched, 4 pressed"]
+	return report(steps == expected and held,
+			"Clicks on Mono's row: %s (expected %s); Settings holds Mono on %s"
+			% [steps, expected, held])
+
+
+## The rect of the cell at index of grid, in global coordinates.
+func _cell_rect(grid: Node, index: int) -> Rect2:
+	return (grid.get_child(index) as Control).get_global_rect()
+
+
+## On or Off, as switch is.
+func _on_or_off(switch: CheckButton) -> String:
+	return "On" if switch.button_pressed else "Off"
 
 
 ## The line under the pages says what the selected option does, changes with the selection, and
@@ -1343,22 +1634,71 @@ func _show_hidden_shown_and_held(switch: CheckButton) -> Array:
 
 ## The mouse moves onto the middle of control, with no button down.
 func _point_at(control: Control) -> void:
+	await _move_mouse_to(control.get_global_rect().get_center())
+
+
+## The mouse moves to at, on the screen, with the buttons in button_mask held down.
+func _move_mouse_to(at: Vector2, button_mask: int = 0) -> void:
 	var motion: InputEventMouseMotion = InputEventMouseMotion.new()
-	motion.position = control.get_global_rect().get_center()
-	motion.global_position = motion.position
+	motion.position = at
+	motion.global_position = at
+	motion.relative = at - _mouse_at
+	motion.button_mask = button_mask
+	_mouse_at = at
 	root.push_input(motion, true)
 	await process_frame
 	await process_frame
 
 
+## The controls under page that can take the focus, in the tree's order: its options.
+func _focusable_in(page: Control) -> Array[Control]:
+	var controls: Array[Control] = []
+	for node: Node in page.find_children("*", "Control", true, false):
+		var control: Control = node as Control
+		if control.focus_mode != Control.FOCUS_NONE and control.is_visible_in_tree():
+			controls.append(control)
+	return controls
+
+
+## The cells of control's row: its grid row's, its box's, or control alone.
+func _row_parts(control: Control) -> Array[Control]:
+	var parts: Array[Control] = []
+	var grid: GridContainer = control.get_parent() as GridContainer
+	if grid != null:
+		var first: int = control.get_index() - control.get_index() % grid.columns
+		for index: int in range(first, mini(first + grid.columns, grid.get_child_count())):
+			parts.append(grid.get_child(index) as Control)
+	elif control.get_parent() is HBoxContainer:
+		for child: Node in control.get_parent().get_children():
+			parts.append(child as Control)
+	else:
+		parts.append(control)
+	return parts
+
+
+## Whether the band shows on control's row, control holds the focus with its focus look, and kept.
+func _shown_and_kept(band: OptionsMenu, control: Control, kept: bool) -> String:
+	if not (has_focus(control) and _band_covers(band, [control]) and control.has_focus(true)):
+		return "not shown on %s" % control.name
+	return "shown, kept" if kept else "shown, but acted"
+
+
 ## A click of the left mouse button in the middle of control, handed to the screen where the control
 ## is drawn, as a real click lands.
 func _click_on(control: Control) -> void:
-	var at: Vector2 = control.get_global_rect().get_center()
+	await _click_at(control.get_global_rect().get_center())
+
+
+## A click of the left mouse button at at, on the screen.
+func _click_at(at: Vector2) -> void:
 	for pressed: bool in [true, false]:
-		var event: InputEventMouseButton = mouse_event(MOUSE_BUTTON_LEFT, pressed, at)
-		root.push_input(event, true)
-		await process_frame
+		await _press_at(at, pressed)
+
+
+## The left mouse button goes down, or comes up, at at, on the screen.
+func _press_at(at: Vector2, pressed: bool) -> void:
+	root.push_input(mouse_event(MOUSE_BUTTON_LEFT, pressed, at), true)
+	await process_frame
 
 
 ## The cap the frame rate list shows; empty if none.
@@ -1624,12 +1964,15 @@ func _each_tab_s_reset_brings_back_its_new_options() -> bool:
 			+ "defaults]: %s (expected %s)") % [steps, expected])
 
 
-## The selected tab keeps its underline while the focus is in its page; with the focus on it, the
-## underline thickens, in the same colour, so the focus on a tab shows apart from the selection.
+## With Tab Underline Shown on (off by default, see
+## _crosses_mark_the_selection_and_no_white_line_shows), the selected tab keeps its underline while
+## the focus is in its page; with the focus on it, the underline thickens, in the same colour, so
+## the focus on a tab shows apart from the selection.
 func _a_tab_with_the_focus_thickens_its_underline() -> bool:
 	var main: Node = await _new_main_with_defaults()
 	await _open_options_in_the_main_menu(main)
 	var options: Control = _options_in_the_main_menu(main)
+	(options as OptionsMenu).tab_underline_shown = true
 	var tab: Button = options.get_node(^"%AudioTab") as Button
 	var focused: bool = has_focus(tab)
 	var selected: StyleBoxFlat = tab.get_theme_stylebox(&"normal") as StyleBoxFlat
@@ -1642,6 +1985,204 @@ func _a_tab_with_the_focus_thickens_its_underline() -> bool:
 			"The focused tab: focus on Audio %s; underline %s px with the focus, %s px without"
 			% [focused, focus.border_width_bottom if focus != null else -1,
 			selected.border_width_bottom if selected != null else -1])
+
+
+## With keys or a controller, two crosses of the screen's own mark the selection, one on each side
+## of its row, outside it, level with its middle: on a tab, on each side of the row of tabs, as the
+## white tab is the selected one and so the one with the focus; on a row of a page, Reset or Back,
+## on each side of it. They jump with the band, at once, and on every row of every page they stay
+## inside the screen. No white line shows: neither the band's line nor the tab's underline
+## (Band Line Shown and Tab Underline Shown, off). With the mouse, they mark the row under
+## the pointer, and off the rows they go with the band.
+func _crosses_mark_the_selection_and_no_white_line_shows() -> bool:
+	var main: Node = await _new_main_with_defaults()
+	await _open_options_in_the_main_menu(main)
+	var band: OptionsMenu = _options_in_the_main_menu(main) as OptionsMenu
+	var steps: Array[String] = []
+	var misplaced: Array[String] = []
+	var rows: int = 0
+	if band != null:
+		var tabs: Control = band.get_node(^"%Tabs") as Control
+		var audio_tab: Button = band.get_node(^"%AudioTab") as Button
+		await wait_frames(2)
+		# The tabs themselves, from the first to the last, not their box, which may be wider.
+		steps.append(_crosses_flank(band, _merged_rect(tabs), "tabs"))
+		var tab_lined: bool = _band_line_shows(band) or _underline_shows(audio_tab)
+		steps.append("tab: line" if tab_lined else "tab: no line")
+		await _settle()
+		await tap_in_one_frame(KEY_DOWN)
+		steps.append(_crosses_flank(band, _band_row(band), "row at once"))
+		steps.append("row: line" if _band_line_shows(band) else "row: no line")
+		for tab_name: String in PAGES:
+			(band.get_node(NodePath("%" + tab_name + "Tab")) as Control).grab_focus()
+			await wait_frames(2)
+			var controls: Array = _focusable_in(band.get_node(PAGES[tab_name]) as Control)
+			controls.append_array([band.get_node(^"%ResetButton"), band.get_node(^"%BackButton")])
+			for control: Control in controls:
+				control.grab_focus()
+				await wait_frames(2)
+				rows += 1
+				# Reset and Back: their whole prompt, so no cross covers the key before the word.
+				var row: Rect2 = _band_row(band)
+				if control.name in [&"ResetButton", &"BackButton"]:
+					row = _merged_rect(control.get_parent())
+				var crossed: String = _crosses_flank(band, row, String(control.name))
+				if not crossed.ends_with(": crosses"):
+					misplaced.append(crossed)
+		var heading: Control = band.get_node(^"Heading") as Control
+		audio_tab.grab_focus()
+		await wait_frames(2)
+		await _point_at(heading)
+		await _point_at(_slider(band, GameSettings.BUSES[0]))
+		steps.append(_crosses_flank(band, _band_row(band), "pointed"))
+		await _point_at(heading)
+		steps.append("heading: crosses" if not band.cross_rects().is_empty()
+				else "heading: no crosses")
+	await remove_main(main)
+	var expected: Array[String] = ["tabs: crosses", "tab: no line", "row at once: crosses",
+			"row: no line", "pointed: crosses", "heading: no crosses"]
+	return report(steps == expected and rows > 0 and misplaced.is_empty(),
+			"The crosses and the lines: %s (expected %s); of %d rows, misplaced %s"
+			% [steps, expected, rows, misplaced])
+
+
+## The menus draw their crosses many times smaller than the picture, so each cross on screen, the
+## options screen's own pair and the main menu's, reads it from its mipmaps, filtering between
+## them, and the picture's import makes them.
+func _the_crosses_read_their_picture_from_its_mipmaps() -> bool:
+	var main: Node = await _new_main_with_defaults()
+	await _open_options_in_the_main_menu(main)
+	var options: Control = _options_in_the_main_menu(main)
+	var crosses: int = 0
+	var own: int = 0
+	var unfiltered: int = 0
+	for node: Node in main.find_children("*", "TextureRect", true, false):
+		var cross: TextureRect = node as TextureRect
+		if cross.texture != MenuCrosses.CROSS:
+			continue
+		crosses += 1
+		if options.is_ancestor_of(cross):
+			own += 1
+		if cross.texture_filter != CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS:
+			unfiltered += 1
+	await remove_main(main)
+	var import_file: ConfigFile = ConfigFile.new()
+	var loaded: Error = import_file.load(MenuCrosses.CROSS.resource_path + ".import")
+	var made: Variant = import_file.get_value("params", "mipmaps/generate", false)
+	return report(own >= 2 and crosses > own and unfiltered == 0 and loaded == OK and made == true,
+			("The crosses on screen: %d, %d of them the options screen's, %d not filtering with "
+			+ "mipmaps; their picture's import (%s) makes them %s")
+			% [crosses, own, unfiltered, error_string(loaded), made])
+
+
+## The cross is white, its shape in its alpha alone, and stays white in every mipmap the menus read
+## it from: a px of a mipmap is the mean of the px under it, so the clear px around the stroke, were
+## they black, would grey it, and the filter, which mixes each px with its neighbours, would grey
+## its edge. Every px, at every level, shown or clear, is white, as imported.
+func _the_cross_stays_white_in_every_mipmap() -> bool:
+	var image: Image = MenuCrosses.CROSS.get_image()
+	if image == null or image.get_format() != Image.FORMAT_RGBA8:
+		return report(false, "The cross's picture as imported: %s, not RGBA8 to read"
+				% [str(image.get_format()) if image != null else "none"])
+	var data: PackedByteArray = image.get_data()
+	var levels: int = image.get_mipmap_count()
+	var grey: Array[int] = []
+	var darkest: int = 255
+	for level: int in range(levels + 1):
+		var end: int = data.size() if level == levels else image.get_mipmap_offset(level + 1)
+		var count: int = 0
+		for at: int in range(image.get_mipmap_offset(level), end, 4):
+			var lowest: int = mini(data[at], mini(data[at + 1], data[at + 2]))
+			if lowest < 255:
+				count += 1
+				darkest = mini(darkest, lowest)
+		grey.append(count)
+	return report(levels > 0 and grey.max() == 0,
+			"The cross's %d mipmaps: px not white, by level from the picture, %s;"
+			% [levels, grey] + " the darkest channel %d of 255" % darkest)
+
+
+## With no underline, the selected tab stands apart from the others by its text alone: white
+## against their grey at 3:1 or more, by the WCAG's relative luminance. The mouse over another tab
+## lightens it, but it stays well apart from the selected tab's white, at 1.5:1 or more.
+func _the_selected_tab_stands_apart_by_its_text() -> bool:
+	var main: Node = await _new_main_with_defaults()
+	await _open_options_in_the_main_menu(main)
+	var options: Control = _options_in_the_main_menu(main)
+	var selected: Color = (options.get_node(^"%AudioTab") as Button).get_theme_color(&"font_color")
+	var other: Button = options.get_node(^"%DisplayTab") as Button
+	var unselected: Color = other.get_theme_color(&"font_color")
+	var hovered: Color = other.get_theme_color(&"font_hover_color")
+	await remove_main(main)
+	var ratio: float = _contrast(selected, unselected)
+	return report(ratio >= 3.0 and _contrast(selected, hovered) >= 1.5 and hovered != unselected,
+			("The selected tab's text %s against the others' %s: %.2f:1; "
+			+ "another tab under the mouse %s") % [selected, unselected, ratio, hovered])
+
+
+## "<what>: crosses" if the screen's two crosses show, the first left of row and the second right
+## of it, each Cross Gap off it, both level with its middle, Cross Height tall and inside the
+## screen, and only the right one mirrored; otherwise where they are. A px either way counts as on
+## the mark.
+func _crosses_flank(band: OptionsMenu, row: Rect2, what: String) -> String:
+	var crosses: Array[Rect2] = band.cross_rects()
+	var mirrored: Array[bool] = []
+	for child: Node in band.get_children(true):
+		if child is TextureRect and (child as TextureRect).texture == MenuCrosses.CROSS:
+			mirrored.append((child as TextureRect).flip_h)
+	var screen: Rect2 = root.get_visible_rect()
+	if (crosses.size() == 2
+			and absf(row.position.x - crosses[0].end.x - band.cross_gap) < 1.0
+			and absf(crosses[1].position.x - row.end.x - band.cross_gap) < 1.0
+			and absf(crosses[0].get_center().y - row.get_center().y) < 1.0
+			and absf(crosses[1].get_center().y - row.get_center().y) < 1.0
+			and absf(crosses[0].size.y - band.cross_height) < 1.0
+			and absf(crosses[1].size.y - band.cross_height) < 1.0
+			and mirrored == [false, true]
+			and screen.encloses(crosses[0]) and screen.encloses(crosses[1])):
+		return "%s: crosses" % what
+	return "%s: crosses %s, mirrored %s, by the row %s, in the screen %s" % [what, crosses,
+			mirrored, row, screen]
+
+
+## The rect around every control under node that shows, in global coordinates.
+func _merged_rect(node: Node) -> Rect2:
+	var merged: Rect2 = Rect2()
+	for child: Node in node.get_children():
+		if child is Control and (child as Control).visible:
+			var rect: Rect2 = (child as Control).get_global_rect()
+			merged = rect if not merged.has_area() else merged.merge(rect)
+	return merged
+
+
+## The row the band covers now, without the band's own margin.
+func _band_row(band: OptionsMenu) -> Rect2:
+	var margin: Vector2 = band.highlight_margin
+	return band.highlight_rect().grow_individual(-margin.x, -margin.y, -margin.x, -margin.y)
+
+
+## Whether tab draws a line under itself in any of its five looks: as it is, under the mouse,
+## pressed, pressed under the mouse or with the focus. Listed here, not taken from the screen's own
+## list, so a look the screen leaves out is still checked.
+func _underline_shows(tab: Button) -> bool:
+	for style: StringName in [&"normal", &"hover", &"pressed", &"hover_pressed", &"focus"]:
+		var box: StyleBoxFlat = tab.get_theme_stylebox(style) as StyleBoxFlat
+		if box != null and box.border_width_bottom > 0:
+			return true
+	return false
+
+
+## The WCAG's contrast ratio of two colours, the lighter's relative luminance over the darker's.
+func _contrast(a: Color, b: Color) -> float:
+	var lighter: float = maxf(_luminance(a), _luminance(b))
+	var darker: float = minf(_luminance(a), _luminance(b))
+	return (lighter + 0.05) / (darker + 0.05)
+
+
+## The WCAG's relative luminance of an sRGB colour.
+func _luminance(color: Color) -> float:
+	var linear: Color = color.srgb_to_linear()
+	return 0.2126 * linear.r + 0.7152 * linear.g + 0.0722 * linear.b
 
 
 ## The band jumps to a new selection at once: on the frames of a quick Down, it gets to the first

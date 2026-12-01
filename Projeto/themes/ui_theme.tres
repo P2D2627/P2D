@@ -12,15 +12,6 @@ content_margin_top = 4.0
 content_margin_right = 8.0
 content_margin_bottom = 10.0
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tab_selected"]
-content_margin_left = 8.0
-content_margin_top = 4.0
-content_margin_right = 8.0
-content_margin_bottom = 10.0
-draw_center = false
-border_width_bottom = 3
-border_color = Color(1, 1, 1, 1)
-
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tab_focus"]
 content_margin_left = 8.0
 content_margin_top = 4.0
@@ -28,6 +19,15 @@ content_margin_right = 8.0
 content_margin_bottom = 10.0
 draw_center = false
 border_width_bottom = 6
+border_color = Color(1, 1, 1, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tab_selected"]
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 10.0
+draw_center = false
+border_width_bottom = 3
 border_color = Color(1, 1, 1, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_prompt_key"]
@@ -98,6 +98,7 @@ OptionsPrompt/base_type = &"Button"
 OptionsPrompt/font_sizes/font_size = 30
 OptionsTab/base_type = &"Button"
 OptionsTab/colors/font_color = Color(0.55, 0.52, 0.5, 1)
+OptionsTab/colors/font_hover_color = Color(0.76, 0.73, 0.7, 1)
 OptionsTab/font_sizes/font_size = 40
 OptionsTab/styles/hover = SubResource("StyleBoxEmpty_tab")
 OptionsTab/styles/hover_pressed = SubResource("StyleBoxEmpty_tab")
