@@ -6,8 +6,9 @@ extends Node
 ## talks to him together. The shot is as close as Max Zoom, with their feet just over the bottom bar and their
 ## heads under the answers' wheel, so a taller demon gets a wider shot (TalkShot works it out from their drawn
 ## figures). A talker may ask for a closer shot for one talk, through get_talk_zoom(), as Asmodeus does for
-## her first meeting with the man: the camera goes to that zoom, with their heads under the wheel and the
-## bottom bar cutting their legs. The man takes no hits meanwhile: it closes his hurtbox if it was open, and opens it again at the
+## her first meeting with the man: the camera goes to that zoom, or less where the two would not fit whole
+## between the bars, with their feet over the bottom bar and their heads free to reach up past the wheel's
+## bottom. The man takes no hits meanwhile: it closes his hurtbox if it was open, and opens it again at the
 ## end unless a cutscene has the camera then; what holds him still is the talker's. Once the first shot has
 ## held Hold Time, the camera leans a little to whoever has the turn, and again each time the turn changes:
 ## the demon while she speaks, the man while he speaks and once the answers show. Each side holds at
@@ -58,7 +59,8 @@ const BARS_LAYER: int = 4
 ## Room between the figures' feet and the bottom bar, in px of the screen.
 @export_range(0.0, 200.0, 1.0, "suffix:px") var feet_gap: float = 16.0
 ## Room between the figures' heads and the bottom of the answers' wheel, in px of the screen: the answer
-## pointed at grows past that bottom by its platform's growing, 2.6 px (test_talk_framing).
+## pointed at grows past that bottom by its platform's growing, 2.6 px (test_talk_framing). In a close
+## shot, room between their heads and where the top bar ends.
 @export_range(0.0, 200.0, 1.0, "suffix:px") var head_gap: float = 8.0
 ## Room kept on each side of the screen, in px of the screen.
 @export_range(0.0, 600.0, 1.0, "suffix:px") var side_gap: float = 96.0
@@ -146,9 +148,10 @@ func _physics_process(delta: float) -> void:
 		return
 	_time += delta
 	var figures: Rect2 = _figures()
-	var room: Rect2 = _room()
 	var screen: Vector2 = _screen()
-	var level: float = _asked_zoom if _asked_zoom > 0.0 else TalkShot.zoom_to_fit(figures, room, max_zoom, min_zoom)
+	var close: bool = _asked_zoom > 0.0
+	var room: Rect2 = _room(close)
+	var level: float = TalkShot.zoom_to_fit(figures, room, _asked_zoom if close else max_zoom, min_zoom)
 	var centre: Vector2 = TalkShot.centre_for(figures, room, screen, level, _lean_side * lean_share * screen.x)
 	centre = camera.centre_to_show(Rect2(centre - screen / (2.0 * level), screen / level), level)
 	if _moving:
@@ -349,10 +352,11 @@ func _drawn_rect_of(figure: Node2D, stand_in: Node2D) -> Rect2:
 
 
 ## The part of the screen the figures may take: under the wheel by Head Gap, over where the bottom bar ends by
-## Feet Gap (whether or not the bars show, so the shot is the same), and Side Gap in from each side.
-func _room() -> Rect2:
+## Feet Gap (whether or not the bars show, so the shot is the same), and Side Gap in from each side. For a
+## close shot, under the top bar by Head Gap instead, so the figures may reach up past the wheel's bottom.
+func _room(close: bool) -> Rect2:
 	var screen: Vector2 = _screen()
-	var top: float = _balloon.get_answers_rect().end.y + head_gap
+	var top: float = (screen.y * bar_share if close else _balloon.get_answers_rect().end.y) + head_gap
 	var bottom: float = maxf(top + 1.0, screen.y * (1.0 - bar_share) - feet_gap)
 	return Rect2(side_gap, top, screen.x - 2.0 * side_gap, bottom - top)
 

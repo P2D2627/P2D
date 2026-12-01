@@ -18,6 +18,7 @@
 [ext_resource type="Texture2D" path="res://assets/ui/dialogue/portraits/player_portrait.tres" id="16_player"]
 [ext_resource type="PackedScene" path="res://scenes/screens/menu_feedback.tscn" id="17_feedback"]
 [ext_resource type="FontFile" path="res://assets/fonts/AtkinsonHyperlegibleNext-Variable.ttf" id="18_atkinson"]
+[ext_resource type="Shader" path="res://scenes/others/shaders/soft_shadow.gdshader" id="19_soft_shadow"]
 
 [sub_resource type="Theme" id="Theme_qq3yp"]
 default_font_size = 34
@@ -34,13 +35,6 @@ bg_color = Color(1, 1, 1, 0.15)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_skip_fill"]
 bg_color = Color(1, 1, 1, 0.85)
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_plate"]
-bg_color = Color(0, 0, 0, 0.7)
-corner_radius_top_left = 14
-corner_radius_top_right = 14
-corner_radius_bottom_right = 14
-corner_radius_bottom_left = 14
 
 [sub_resource type="Animation" id="Animation_nlsx6"]
 length = 0.001
@@ -136,7 +130,7 @@ art_material = SubResource("ShaderMaterial_highlight")
 max_font_size = 40
 min_font_size = 34
 answer_font = ExtResource("18_atkinson")
-plate_style = SubResource("StyleBoxFlat_plate")
+plate_shader = ExtResource("19_soft_shadow")
 
 [node name="Link1" type="TextureRect" parent="Balloon/Stage/Wheel"]
 layout_mode = 0

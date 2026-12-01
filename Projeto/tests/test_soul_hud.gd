@@ -1,8 +1,9 @@
 # Checks the soul bar (SoulHud) against a real player and his crucifix: the bar fills with his SP, from
 # 0 to the most; the aura moves at its frames per second; the cross is gold while the crucifix may go
 # up, blue with the seconds left while it cools down, and gold again once it is full; darkened, and not
-# ready, while something keeps the crucifix down, as the lesson does until it is taught; and once the
-# crucifix is lost, the placeholder takes its place.
+# ready, while something keeps the crucifix down, as the lesson does until it is taught; once the
+# crucifix is lost, the placeholder takes its place; and the bar, hidden by name, fades in only once
+# every name has let it go.
 # Run from the repository root; the exit code is 0 on pass and 1 on fail:
 # godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_soul_hud.gd
 extends "res://tests/support/player_test.gd"
@@ -42,6 +43,8 @@ func _initialize() -> void:
 	results.append(await _the_cross_shows_the_cooldown(hud, crucifix, put_a_stand_in(player)))
 	results.append(await _a_blocked_crucifix_darkens_the_cross(hud, crucifix))
 	results.append(await _a_refusal_while_blocked_pulses_the_cross(hud, crucifix))
+	# Before the crucifix is lost: the bar made in this case needs it whole.
+	results.append(await _it_fades_in_once_all_that_hide_it_let_go(hud, player, crucifix))
 	results.append(await _a_lost_crucifix_leaves_the_placeholder(hud, crucifix))
 	hud.queue_free()
 	await remove_player(player)
@@ -144,3 +147,46 @@ func _a_lost_crucifix_leaves_the_placeholder(hud: SoulHud, crucifix: Crucifix) -
 	return report(not before and hud.is_placeholder_shown() and not cross.visible,
 			"Lost crucifix: placeholder before %s, after %s, cross still shown %s"
 			% [before, hud.is_placeholder_shown(), cross.visible])
+
+
+## What hides the bar does so by name, and it fades in over Fade In Time only once every name has let it
+## go; a name never held changes nothing; a hold while it fades hides it again at once; with Fade In
+## Time at 0 it shows at once; and a hold let go before the bar is ready leaves it showing.
+func _it_fades_in_once_all_that_hide_it_let_go(hud: SoulHud, player: Player, crucifix: Crucifix) -> bool:
+	var fade_frames: int = roundi(hud.fade_in_time * Engine.physics_ticks_per_second)
+	hud.hold_hidden(&"first")
+	hud.hold_hidden(&"second")
+	hud.release_hidden(&"first")
+	hud.release_hidden(&"never_held")
+	await wait_frames(SETTLE_FRAMES)
+	var one_left: float = hud.get_opacity()
+	hud.release_hidden(&"second")
+	await wait_frames(floori(fade_frames / 2.0))
+	var half_way: float = hud.get_opacity()
+	hud.hold_hidden(&"first")
+	var held_again: float = hud.get_opacity()
+	hud.release_hidden(&"first")
+	await wait_frames(fade_frames + SETTLE_FRAMES)
+	var shown: float = hud.get_opacity()
+	var fade_time: float = hud.fade_in_time
+	hud.fade_in_time = 0.0
+	hud.hold_hidden(&"first")
+	hud.release_hidden(&"first")
+	await wait_frames(SETTLE_FRAMES)
+	var at_once: float = hud.get_opacity()
+	hud.fade_in_time = fade_time
+	var early: SoulHud = HUD_SCENE.instantiate() as SoulHud
+	early.player = player
+	early.crucifix = crucifix
+	early.hold_hidden(&"first")
+	early.release_hidden(&"first")
+	root.add_child(early)
+	await process_frame
+	var early_shown: float = early.get_opacity()
+	early.queue_free()
+	await process_frame
+	return report(fade_frames > 0 and one_left == 0.0 and half_way > 0.2 and half_way < 0.8
+			and held_again == 0.0 and shown >= 0.99 and at_once >= 0.99 and early_shown >= 0.99,
+			("Hidden by name: one name left %.2f; half way through the fade %.2f; held again %.2f; faded in"
+			+ " %.2f; with no fade %.2f; let go before ready %.2f") % [one_left, half_way, held_again, shown,
+			at_once, early_shown])

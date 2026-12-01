@@ -16,8 +16,8 @@ extends Control
 ## nothing is pointed at and Next Action does nothing, so a stray press never answers. Pointing:
 ## left or right alone picks the top row, down and a side the bottom one, and, with three answers,
 ## down alone or with either side the third, the only one below. The answer pointed at grows, about its centre, and its
-## platform and link show inverted, the link drawn over the other links, and a dark plate shows
-## behind its text. Its text keeps the white with a black outline of the others: inverted, black text
+## platform and link show inverted, the link drawn over the other links, and a soft dark shadow, with
+## no edge, shows behind its text. Its text keeps the white with a black outline of the others: inverted, black text
 ## read worse against the level behind. The whole wheel hangs behind the dialogue box. The wheel never
 ## suggests an answer. It only shows and says which was chosen; the balloon goes on from there.
 
@@ -63,10 +63,18 @@ const COLUMNS: int = 2
 ## Seconds an answer takes to grow when pointed at, or to shrink back.
 @export_range(0.0, 0.3, 0.01, "suffix:s") var grow_time: float = 0.08
 ## What shows behind the text of the answer pointed at, hugging its lines: a sign besides the growing,
-## which also lifts the text off the level behind.
-@export var plate_style: StyleBox
+## which also lifts the text off the level behind. A soft shadow with no edge, drawn by this shader
+## (soft_shadow.gdshader): dark over the plate, fading out Plate Feather past it. With none, the plate is
+## a plain box, Plate Darkness all over.
+@export var plate_shader: Shader
 ## Room the plate leaves around the text's lines, in pixels.
 @export var plate_padding: Vector2 = Vector2(18.0, 6.0)
+## How dark the plate is, all over it, under the text's lines and Plate Padding.
+@export_range(0.0, 1.0, 0.05) var plate_darkness: float = 0.7
+## How far past the plate its shadow fades out, in pixels: it has no edge, only this fade.
+@export_range(0.0, 100.0, 1.0, "suffix:px") var plate_feather: float = 28.0
+## How round the plate's dark core is at its corners, in pixels.
+@export_range(0.0, 64.0, 1.0, "suffix:px") var plate_corner: float = 14.0
 @export_group("Parts")
 ## The four places, in answer order; each holds a Platform and a Text.
 @export var slots: Array[Control] = []
@@ -98,7 +106,7 @@ var _count: int = 0
 var _growths: Dictionary[Control, Tween] = {}
 var _grow_targets: Dictionary[Control, float] = {}
 ## Each place's plate, in the places' order.
-var _plates: Array[Panel] = []
+var _plates: Array[Control] = []
 ## Where each place sits in the scene, in the places' order: its own place, as with four answers.
 var _own_places: Array[Vector2] = []
 
@@ -277,13 +285,20 @@ static func _breaks_of(label: Label) -> int:
 	return breaks
 
 
-## A hidden plate on slot, drawn behind its platform and its text.
-func _add_plate(slot: Control) -> Panel:
-	var plate: Panel = Panel.new()
+## A hidden plate on slot, behind its platform and its text. The plate holds the text's lines and
+## draws nothing itself; its Shadow, Plate Feather bigger on every side, draws it.
+func _add_plate(slot: Control) -> Control:
+	var plate: Control = Control.new()
 	plate.name = "Plate"
 	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if plate_style != null:
-		plate.add_theme_stylebox_override(&"panel", plate_style)
+	var shadow: ColorRect = ColorRect.new()
+	shadow.name = "Shadow"
+	shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if plate_shader != null:
+		var material: ShaderMaterial = ShaderMaterial.new()
+		material.shader = plate_shader
+		shadow.material = material
+	plate.add_child(shadow)
 	plate.hide()
 	slot.add_child(plate)
 	slot.move_child(plate, 0)
@@ -301,14 +316,27 @@ func _text_block(label: Label, font_size: int) -> Vector2:
 
 
 ## Puts plate behind label's lines at font_size, Plate Padding around them, where the label's
-## alignment puts them.
-func _fit_plate(plate: Panel, label: Label, font_size: int) -> void:
+## alignment puts them, and its shadow Plate Feather past it on every side, with the plate settings as
+## they are now, so a value tuned in Remote moves the rect and the fade together. With no shader, the
+## shadow is a plain box over the plate alone, never the ColorRect's own white.
+func _fit_plate(plate: Control, label: Label, font_size: int) -> void:
 	var lines: Vector2 = _text_block(label, font_size)
 	var top: float = label.position.y
 	if label.vertical_alignment == VERTICAL_ALIGNMENT_BOTTOM:
 		top += label.size.y - lines.y
 	plate.position = Vector2(label.position.x + (label.size.x - lines.x) / 2.0, top) - plate_padding
 	plate.size = lines + plate_padding * 2.0
+	var shadow: ColorRect = plate.get_node(^"Shadow") as ColorRect
+	var material: ShaderMaterial = shadow.material as ShaderMaterial
+	var feather: float = plate_feather if material != null else 0.0
+	shadow.position = -Vector2.ONE * feather
+	shadow.size = plate.size + Vector2.ONE * feather * 2.0
+	shadow.color = Color(Color.BLACK, plate_darkness)
+	if material != null:
+		material.set_shader_parameter(&"size", shadow.size)
+		material.set_shader_parameter(&"feather", plate_feather)
+		material.set_shader_parameter(&"darkness", plate_darkness)
+		material.set_shader_parameter(&"corner", plate_corner)
 
 
 ## Whether the drawing part shows lit, as the wheel shows it now.

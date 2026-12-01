@@ -16800,9 +16800,10 @@ band = NodePath("../PromptBand")
 [node name="WakePoint" type="Marker2D" parent="Tutorial" unique_id=815974862]
 position = Vector2(216, 960)
 
-[node name="Opening" parent="Tutorial" node_paths=PackedStringArray("player", "crucifix") instance=ExtResource("opening_scene")]
+[node name="Opening" parent="Tutorial" node_paths=PackedStringArray("player", "crucifix", "hud") instance=ExtResource("opening_scene")]
 player = NodePath("../../Player")
 crucifix = NodePath("../../Player/Crucifix")
+hud = NodePath("../../SoulHud")
 dialogue_resource = ExtResource("lust_dialogue")
 
 [node name="Move" type="Node2D" parent="Tutorial" unique_id=233153457]

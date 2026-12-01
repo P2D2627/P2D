@@ -4,7 +4,8 @@
 # man held (no walk, no crucifix) and the tutorial's band hidden; then he talks to himself,
 # "opening", alone, in the bars with the camera on him, held only while his balloon is open. Then he
 # walks, the bars go, the band comes back, and so does the crucifix once the crucifix's lesson is
-# done (until then the lesson keeps it down), and it says finished once. When he reaches Velvet,
+# done (until then the lesson keeps it down), and it says finished once. The soul bar stays hidden
+# from the black to his last line and fades in once he is free. When he reaches Velvet,
 # her first talk wakes him, "waking"; the
 # name screen opens after her last line there, only once Jump, which closed it, is up, and her talk
 # stays open behind it, bars and all. Done with nothing has her ask again, "name_empty", and the
@@ -61,6 +62,7 @@ func _initialize() -> void:
 	results.append(await _outside_a_new_game_he_starts_free())
 	results.append(await _a_new_game_fades_in_with_him_held_and_the_band_hidden())
 	results.append(await _he_talks_alone_in_the_bars_and_then_walks())
+	results.append(await _the_soul_bar_waits_out_the_opening_and_fades_in())
 	results.append(await _velvet_asks_his_name_and_the_screen_waits_for_jump_up())
 	results.append(await _done_with_nothing_has_her_ask_again_each_time())
 	results.append(await _a_name_is_kept_said_and_her_talk_goes_on())
@@ -178,6 +180,55 @@ func _he_talks_alone_in_the_bars_and_then_walks() -> bool:
 			+ " %s, still due %s, playing %s, finished %d times; the name asked %s, Velvet still waiting %s,"
 			+ " the name \"%s\"") % [speakers, expected, bars, on_him, moved_in_talk, walked, bars_gone,
 			band_back, free_crucifix, due, playing, _finished_count, asked, she_waits, name_now])
+
+
+## The soul bar shows nothing of the opening: hidden from the black to his last line, as the band is,
+## and in with the soul bar's Fade In Time once he is free. Outside a new game it is there at once.
+func _the_soul_bar_waits_out_the_opening_and_fades_in() -> bool:
+	var free_level: Level = await _start_level(false)
+	var at_once: float = _hud_of(free_level).get_opacity()
+	await _drop(free_level)
+	var level: Level = await _start_level(true, true)
+	var opening: Opening = _opening_of(level)
+	if opening == null:
+		await _drop(level)
+		return report(false, "Soul bar: level 1 has no opening at %s" % OPENING_PATH)
+	var hud: SoulHud = _hud_of(level)
+	var fade_frames: int = roundi(opening.fade_time * Engine.physics_ticks_per_second)
+	var most_in_opening: float = hud.get_opacity()
+	var frames: int = 0
+	while _balloon_of(opening) == null and frames < fade_frames * 2:
+		await process_frame
+		frames += 1
+		most_in_opening = maxf(most_in_opening, hud.get_opacity())
+	for _tap: int in MOST_TAPS:
+		if _balloon_of(opening) == null:
+			break
+		for pressed: bool in [true, false]:
+			await _press_jump(pressed)
+			if opening.is_playing():
+				most_in_opening = maxf(most_in_opening, hud.get_opacity())
+	frames = 0
+	while opening.is_playing() and frames < SETTLE_FRAMES:
+		most_in_opening = maxf(most_in_opening, hud.get_opacity())
+		await process_frame
+		frames += 1
+	var fade_in_frames: int = roundi(hud.fade_in_time * Engine.physics_ticks_per_second)
+	var first: float = hud.get_opacity()
+	var half_way: float = -1.0
+	frames = 0
+	while hud.get_opacity() < 0.99 and frames < fade_in_frames * 2 + SETTLE_FRAMES:
+		await process_frame
+		frames += 1
+		if frames == floori(fade_in_frames / 2.0):
+			half_way = hud.get_opacity()
+	var full: bool = hud.get_opacity() >= 0.99
+	await _drop(level)
+	return report(at_once >= 0.99 and most_in_opening == 0.0 and first < 0.2 and half_way > 0.2
+			and half_way < 0.8 and full and absi(frames - fade_in_frames) <= FADE_TOLERANCE,
+			("Soul bar: there at once outside a new game %.2f; in the opening at most %.2f (0 expected); once"
+			+ " he is free %.2f, half way %.2f, full %s after %d frames (%d expected)") % [at_once,
+			most_in_opening, first, half_way, full, frames, fade_in_frames])
 
 
 func _velvet_asks_his_name_and_the_screen_waits_for_jump_up() -> bool:
@@ -469,6 +520,10 @@ func _key_on(entry: Entry, text: String) -> Button:
 		if (key as Button).text == text:
 			return key as Button
 	return null
+
+
+func _hud_of(level: Node) -> SoulHud:
+	return level.get_node(^"SoulHud") as SoulHud
 
 
 func _velvet_of(level: Node) -> TutorialDemon:

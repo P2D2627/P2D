@@ -8,7 +8,8 @@ extends CanvasLayer
 ## pulse at each press it refuses then. Once it
 ## is lost, after the first upgrade, a
 ## placeholder holds its place until the upgrades have their own art. It only shows: it reads the
-## SoulPoints and the Crucifix and changes neither.
+## SoulPoints and the Crucifix and changes neither. A talk hides it while the balloon is open; a
+## level's opening keeps it hidden from the black to the man's last line, and it fades in after.
 
 ## The art's own size, in px: every piece of it is drawn on a canvas of this size, in place.
 const ART_SIZE: Vector2 = Vector2(1024.0, 512.0)
@@ -58,6 +59,9 @@ const ART_USED: Rect2 = Rect2(38.0, 60.0, 867.0, 395.0)
 @export_range(1.0, 1.5, 0.01) var refuse_pulse_scale: float = 1.15
 ## Seconds the pulse takes, out and back.
 @export_range(0.05, 1.0, 0.01, "suffix:s") var refuse_pulse_time: float = 0.18
+## Seconds the bar takes to fade in when the last thing hiding it lets it show, as a level's opening
+## when the man is free: about as long as the talk bars take to slide out, so the two read as one.
+@export_range(0.0, 2.0, 0.05, "suffix:s") var fade_in_time: float = 0.5
 
 var _aura_time: float = 0.0
 var _aura_index: int = 0
@@ -68,6 +72,9 @@ var _kept_down: bool = false
 ## The cross's own scale, the one the pulse starts from and comes back to.
 var _cross_rest_scale: Vector2 = Vector2.ONE
 var _pulse: Tween
+## What keeps the bar hidden, by name, as a level's opening; it fades in once none is left.
+var _hidden_by: Dictionary[StringName, bool] = {}
+var _fade: Tween
 
 @onready var _art: Control = %Art
 @onready var _back: ColorRect = %BarBack
@@ -90,6 +97,8 @@ func _ready() -> void:
 	_cross_rest_scale = _cross.scale
 	if is_instance_valid(crucifix):
 		crucifix.refused.connect(_on_refused)
+	if not _hidden_by.is_empty():
+		_art.modulate.a = 0.0
 	_update_power()
 
 
@@ -117,6 +126,29 @@ func is_placeholder_shown() -> bool:
 	return _placeholder.visible
 
 
+## How much of the bar shows, from 0 to 1: none while hidden, as in a talk, else its art's opacity.
+func get_opacity() -> float:
+	return _art.modulate.a if visible else 0.0
+
+
+## Keeps the bar hidden until release_hidden(source), even while a talk would show it. It may come
+## before the bar is ready, as a level's opening asks for it in its own _ready.
+func hold_hidden(source: StringName) -> void:
+	_hidden_by[source] = true
+	if is_node_ready():
+		_stop_fade()
+		_art.modulate.a = 0.0
+
+
+## Lets the bar show again: once nothing else keeps it hidden, it fades in over Fade In Time.
+func release_hidden(source: StringName) -> void:
+	if not _hidden_by.erase(source) or not _hidden_by.is_empty() or not is_node_ready():
+		return
+	_stop_fade()
+	_fade = create_tween()
+	_fade.tween_property(_art, ^"modulate:a", 1.0, fade_in_time)
+
+
 ## Scales the art's canvas so its used part is Width wide and puts that part Margin from the corner.
 func _lay_out() -> void:
 	if not is_node_ready():
@@ -125,6 +157,11 @@ func _lay_out() -> void:
 	_art.size = ART_SIZE
 	_art.scale = Vector2.ONE * fit
 	_art.position = margin - ART_USED.position * fit
+
+
+func _stop_fade() -> void:
+	if is_instance_valid(_fade):
+		_fade.kill()
 
 
 func _step_aura(delta: float) -> void:

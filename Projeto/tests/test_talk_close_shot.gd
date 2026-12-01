@@ -1,9 +1,9 @@
 # Checks the close shot of Asmodeus's first meeting with the man. TalkShot alone: figures taller than the room
 # at the shot's zoom have their heads on the room's top, under the answers' wheel, and their feet past its
 # bottom, where the bottom bar cuts their legs; figures that fit still stand on the room's bottom. Then, in a
-# small world with the camera's TalkFraming: Asmodeus's talk from a Close Cue, her first meeting, takes the
-# camera to her Close Zoom, with both heads under the wheel and the feet behind the bottom bar; a talk from any
-# other cue keeps the shot that fits both whole, under Close Zoom.
+# small world with the camera's TalkFraming: Asmodeus's talk from a Close Cue, her first meeting, shows both
+# whole between the bars, at the closest zoom up to her Close Zoom at which they fit there; a talk from any
+# other cue keeps the shot that fits both whole under the wheel, under Close Zoom.
 # Run from the repository root; the exit code is 0 on pass and 1 on fail:
 # godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_talk_close_shot.gd
 extends "res://tests/support/player_test.gd"
@@ -51,7 +51,7 @@ func _initialize() -> void:
 	_framing = _camera.get_node(^"TalkFraming") as TalkFraming
 	await physics_frame
 	put_a_stand_in(player)
-	results.append(await _her_first_meeting_is_shot_close(player))
+	results.append(await _her_first_meeting_shows_both_whole_between_the_bars(player))
 	results.append(await _her_other_talks_fit_both_whole(player))
 	finish(results)
 
@@ -70,24 +70,29 @@ func _too_tall_for_the_room_the_heads_go_on_its_top() -> bool:
 			short_feet, Vector2(ROOM.get_center().x, ROOM.end.y)])
 
 
-## Her first meeting: the camera at her Close Zoom, both heads under the wheel by Head Gap and their feet
-## past the room's bottom, behind the bottom bar.
-func _her_first_meeting_is_shot_close(player: Player) -> bool:
+## Her first meeting against the bars: the closest shot, up to her Close Zoom, that shows both whole
+## between the bars, their heads at least Head Gap under the top one and their feet Feet Gap over the
+## bottom one; still closer than the shot that keeps them under the wheel, as her other talks have.
+func _her_first_meeting_shows_both_whole_between_the_bars(player: Player) -> bool:
 	var asmodeus: Asmodeus = _add_asmodeus(player, player.global_position.x + ASMODEUS_AT)
-	var close_zoom: float = asmodeus.close_zoom
-	var listed: bool = FIRST_CUE in asmodeus.close_cues
 	asmodeus.talk(FIRST_CUE)
 	var balloon: DialogueBalloon = _balloon_of(asmodeus)
 	await wait_frames(_frames(_framing.enter_time))
 	var zoom: float = _camera.zoom.x
-	var top: float = balloon.get_answers_rect().end.y + _framing.head_gap
+	var top: float = SCREEN.y * _framing.bar_share + _framing.head_gap
 	var bottom: float = SCREEN.y * (1.0 - _framing.bar_share) - _framing.feet_gap
+	var in_level: Rect2 = TalkFraming.drawn_rect(player.get_node(^"Sprite") as Node2D).merge(
+			TalkFraming.drawn_rect(asmodeus.get_figure()))
+	var across: float = SCREEN.x - 2.0 * _framing.side_gap
+	var expected: float = minf(asmodeus.close_zoom, minf((bottom - top) / in_level.size.y,
+			across / in_level.size.x))
+	var under_the_wheel: float = (bottom - balloon.get_answers_rect().end.y - _framing.head_gap) / in_level.size.y
 	var figures: Rect2 = _on_screen(player.get_node(^"Sprite") as Node2D).merge(_on_screen(asmodeus.get_figure()))
 	await _end_talk(asmodeus)
-	return report(listed and absf(zoom - close_zoom) < TOLERANCE and absf(figures.position.y - top) <= SCREEN_TOLERANCE
-			and figures.end.y > bottom + SCREEN_TOLERANCE,
-			("Her first meeting, %s in Close Cues %s: zoom %.3f (%.2f); the heads at y %.1f (%.1f, under the wheel),"
-			+ " the feet at y %.1f, past the room's bottom %.1f") % [FIRST_CUE, listed, zoom, close_zoom,
+	return report(absf(zoom - expected) < TOLERANCE and figures.position.y >= top - SCREEN_TOLERANCE
+			and absf(figures.end.y - bottom) <= SCREEN_TOLERANCE and zoom > under_the_wheel + TOLERANCE,
+			("Her first meeting, whole between the bars: zoom %.3f (%.3f, closer than %.3f under the wheel);"
+			+ " the heads at y %.1f (from %.1f), the feet at y %.1f (%.1f)") % [zoom, expected, under_the_wheel,
 			figures.position.y, top, figures.end.y, bottom])
 
 

@@ -21,8 +21,8 @@ static func zoom_to_fit(figures: Rect2, room: Rect2, max_zoom: float, min_zoom: 
 ## Where the camera's centre goes, in the level, for a screen of screen size at zoom level: the figures' feet
 ## on the room's bottom and their middle across on the room's middle, with the camera moved lean px of the
 ## screen to the right (to the left below 0). The lean is cut short where it would push them out of the room.
-## Figures taller than the room at level, as in a close shot, have their heads on the room's top instead, so
-## the bottom bar cuts their legs and never their faces.
+## Figures taller than the room at level, as when even Min Zoom is too close for them, have their heads on the
+## room's top instead, so the bottom bar cuts their legs and never their faces.
 static func centre_for(figures: Rect2, room: Rect2, screen: Vector2, level: float, lean: float) -> Vector2:
 	var spare: float = maxf(0.0, (room.size.x - figures.size.x * level) / 2.0)
 	var across: float = room.get_center().x - clampf(lean, -spare, spare)

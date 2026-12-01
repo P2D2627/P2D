@@ -4,8 +4,9 @@ extends Node
 ## A level's opening, played once, at the start of a new game, and the level's name screen. The
 ## screen comes out of black in Fade Time, with the man standing still where he woke and the talk
 ## bars already in; then he talks to himself, from Opening Cue, alone, with the camera on him. When
-## his last line goes the bars slide out, he can move, the opening is no longer due, and it says
-## finished, so Main saves. While it plays he can't walk, jump or raise the crucifix.
+## his last line goes the bars slide out, he can move, the soul bar fades in, the opening is no
+## longer due, and it says finished, so Main saves. While it plays he can't walk, jump or raise the
+## crucifix, and the soul bar stays hidden, black and lines alike.
 ## The name screen is for the lines to open: a talk that has this node among its game states can call
 ## ask_name(), which opens it once Next Action is up and waits for the answer, and read Name Given. A
 ## name goes to GameState; Done with nothing leaves Name Given false, for the lines to ask again.
@@ -40,6 +41,9 @@ const SOURCE: StringName = &"level_opening"
 @export var player: Player
 ## The man's crucifix, kept down while it plays.
 @export var crucifix: Crucifix
+## The soul bar, kept hidden while it plays, to fade in once he is free. With none, as with F6, the
+## opening plays the same.
+@export var hud: SoulHud
 @export var dialogue_resource: DialogueResource
 ## The balloon the lines show in.
 @export var balloon_scene: PackedScene
@@ -126,6 +130,8 @@ func is_asking_name() -> bool:
 func _begin() -> void:
 	_stage = Stage.FADING
 	_solo.hold(true)
+	if is_instance_valid(hud):
+		hud.hold_hidden(SOURCE)
 	_cover.color.a = 1.0
 	_cover.show()
 	var tween: Tween = create_tween()
@@ -145,6 +151,8 @@ func _talk() -> void:
 func _end() -> void:
 	if not await _solo.let_go():
 		return
+	if is_instance_valid(hud):
+		hud.release_hidden(SOURCE)
 	_progress.opening_due = false
 	_stage = Stage.DONE
 	finished.emit()
