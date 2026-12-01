@@ -14,9 +14,11 @@ extends Node
 ## the demon while she speaks, the man while he speaks and once the answers are due. Each side holds at
 ## least Min Side Time, so lines skipped fast do not swing it to and fro. In a close shot the heads reach
 ## the wheel's bottom row, so the answers wait for the lean to the man, which starts at once, mid-move or
-## not. When the balloon goes, the bars slide out and the camera eases back, in Return Time and with
-## the curve it came in with, to where it was on the man before the talk, moved as far as he moved since; he
-## moves again at once, and only then is the camera given back. A cutscene may take the camera meanwhile
+## not. A move started mid-move goes on from the speed the camera has and slows it down, so it never stops
+## dead or turns in one frame. When the balloon goes, the bars slide out and the camera eases back, in
+## Return Time and with the curve it came in with, to where it was on the man before the talk, moved as far
+## as he moved since; he moves again at once, and only then is the camera given back. A cutscene may take
+## the camera meanwhile
 ## (GameCamera.let_be_taken()): the way back stops, and the cutscene comes back to where the camera was on
 ## the man before the talk. With Reduce Motion the camera stays with the man, with no zoom and no
 ## lean, and the bars fade in and out at full height; with Show Bars off there are no bars. Both are set here
@@ -107,6 +109,12 @@ var _time: float = 0.0
 var _move_time: float = 1.0
 var _from_centre: Vector2 = Vector2.ZERO
 var _from_zoom: float = 1.0
+## How fast the camera went at its last step, in px of the level and in zoom's log a second, and how fast
+## it went as the move under way started: that move carries this speed and lets it die out.
+var _velocity: Vector2 = Vector2.ZERO
+var _zoom_rate: float = 0.0
+var _from_velocity: Vector2 = Vector2.ZERO
+var _from_zoom_rate: float = 0.0
 ## The side the camera leans to: 1 right, -1 left, 0 neither.
 var _lean_side: float = 0.0
 ## How far in the bars are, from 0 to 1.
@@ -148,6 +156,13 @@ func _physics_process(delta: float) -> void:
 	if not is_instance_valid(_balloon) or not is_instance_valid(_talker):
 		_end_talk()
 		return
+	var side: float = _turn_side()
+	var answers_due: bool = _balloon.are_answers_due()
+	# Answers that come due mid-move do not wait for it to end: the lean to the man starts from here, at
+	# the camera's speed, and takes its first step this frame, so the camera never stands still for one.
+	if _moving and answers_due and side != _lean_side:
+		_lean_side = side
+		_start_move(lean_time)
 	_time += delta
 	var figures: Rect2 = _figures()
 	var screen: Vector2 = _screen()
@@ -156,22 +171,13 @@ func _physics_process(delta: float) -> void:
 	var level: float = TalkShot.zoom_to_fit(figures, room, _asked_zoom if close else max_zoom, min_zoom)
 	var centre: Vector2 = TalkShot.centre_for(figures, room, screen, level, _lean_side * lean_share * screen.x)
 	centre = camera.centre_to_show(Rect2(centre - screen / (2.0 * level), screen / level), level)
-	var side: float = _turn_side()
-	var answers_due: bool = _balloon.are_answers_due()
-	# Answers that come due mid-move do not wait for it to end: the lean to the man starts from here.
-	if _moving and answers_due and side != _lean_side:
-		_lean_side = side
-		_start_move(lean_time)
 	if _moving:
-		var eased: float = TalkShot.ease_along(_time / _move_time)
-		camera.zoom = Vector2.ONE * TalkShot.zoom_along(_from_zoom, level, eased)
-		camera.global_position = _from_centre.lerp(centre, eased)
+		_step_move(centre, level, delta)
 		if _time >= _move_time:
 			_moving = false
 			_time = 0.0
 		return
-	camera.zoom = Vector2.ONE * level
-	camera.global_position = centre
+	_place(centre, level, delta)
 	# Answers held back for room show once the camera has leaned to the man.
 	if answers_due and _lean_side == side:
 		_balloon.show_answers()
@@ -213,10 +219,13 @@ func talk_began(balloon: DialogueBalloon, talker: Node) -> void:
 	balloon.answers_wait = _asked_zoom > 0.0
 	# Taken on from a way back, the camera's home is still the one from before the last talk, with the man
 	# where he was then: kept, so the man's walk since counts on the way back from this one.
+	# Taken from the man's camera, the shot starts from rest; from a way back, at the speed it had.
 	if not was_returning:
 		_home_centre = camera.get_home_centre()
 		_home_zoom = camera.get_home_zoom()
 		_man_at_home = camera.player.global_position
+		_velocity = Vector2.ZERO
+		_zoom_rate = 0.0
 	camera.direct()
 	_framing = true
 	_lean_side = 0.0
@@ -331,12 +340,10 @@ func _ease_back(delta: float) -> void:
 		set_physics_process(false)
 		return
 	_time += delta
-	var eased: float = TalkShot.ease_along(_time / _move_time)
 	var screen: Vector2 = _screen()
 	var home: Vector2 = _home_centre + camera.player.global_position - _man_at_home
 	home = camera.centre_to_show(Rect2(home - screen / (2.0 * _home_zoom), screen / _home_zoom), _home_zoom)
-	camera.zoom = Vector2.ONE * TalkShot.zoom_along(_from_zoom, _home_zoom, eased)
-	camera.global_position = _from_centre.lerp(home, eased)
+	_step_move(home, _home_zoom, delta)
 	if _time >= _move_time:
 		_returning = false
 		set_physics_process(false)
@@ -350,12 +357,35 @@ func _on_camera_taken() -> void:
 		set_physics_process(false)
 
 
+## Starts a move of time seconds from where the camera is, at the speed it has: from rest, as a lean
+## after a shot held, or mid-move, as the lean to the man when answers come due or the way back when the
+## talk ends, so the camera never stops dead or turns in one frame.
 func _start_move(time: float) -> void:
 	_moving = true
 	_time = 0.0
 	_move_time = time
 	_from_centre = camera.global_position
 	_from_zoom = camera.zoom.x
+	_from_velocity = _velocity
+	_from_zoom_rate = _zoom_rate
+
+
+## One step of the move under way, to centre at zoom level: eased from where it started, with the speed it
+## started at carried and let die out, so it ends at rest on them.
+func _step_move(centre: Vector2, level: float, delta: float) -> void:
+	var done: float = _time / _move_time
+	var eased: float = TalkShot.ease_along(done)
+	var carried: float = TalkShot.carry_along(done) * _move_time
+	_place(_from_centre.lerp(centre, eased) + _from_velocity * carried,
+			TalkShot.zoom_along(_from_zoom, level, eased) * exp(_from_zoom_rate * carried), delta)
+
+
+## Puts the camera at centre and zoom level, keeping how fast it went there for the next move to start at.
+func _place(centre: Vector2, level: float, delta: float) -> void:
+	_velocity = (centre - camera.global_position) / delta
+	_zoom_rate = log(level / camera.zoom.x) / delta
+	camera.global_position = centre
+	camera.zoom = Vector2.ONE * level
 
 
 ## The man and who talks to him, as one rect in the level. A talker with no get_figure() counts as where

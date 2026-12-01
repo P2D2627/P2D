@@ -41,6 +41,15 @@ static func ease_along(done: float) -> float:
 	return 0.5 - 0.5 * cos(PI * clampf(done, 0.0, 1.0))
 
 
+## How far the speed a move started with still takes it when done of its time went by, in seconds of that
+## speed per second of the move's time: done × (1 - done)², the Hermite curve that leaves at that speed and
+## ends at rest. Added to the ease, a move started mid-move goes on from the speed the camera had, slows
+## and turns without a jolt, and still ends at rest where it goes; from rest it adds nothing.
+static func carry_along(done: float) -> float:
+	var along: float = clampf(done, 0.0, 1.0)
+	return along * (1.0 - along) * (1.0 - along)
+
+
 ## The zoom eased of the way from one level to another, evenly in scale, as the cutscenes', so a zoom in does
 ## not rush at the end.
 static func zoom_along(from: float, to: float, eased: float) -> float:
