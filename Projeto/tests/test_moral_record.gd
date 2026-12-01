@@ -11,7 +11,8 @@
 # listening adds nothing within the grace, then points per second, up to the most an offer can
 # add; the same offer heard again keeps only its longest time, and
 # negative, infinite and nan seconds change nothing. stage_changed says each new stage once, in
-# order, and nothing when the stage stays. A total that lands on a threshold reaches it, though
+# order, and nothing when the stage stays, down as well as up: a humble answer that takes him
+# below a stage says the lower one. A total that lands on a threshold reaches it, though
 # sums like 0.7 + 0.1 come out a hair short; with Stage 2 Points below Stage 1 Points, stage 2
 # starts at Stage 1 Points. Values tuned in the stats and in an offer count at once. reset()
 # empties the record and says stage 0 once, and nothing if it was already there. Seven warnings are
@@ -61,6 +62,7 @@ func _initialize() -> void:
 	results.append(_the_same_offer_keeps_its_longest_time())
 	results.append(_bad_listening_times_change_nothing())
 	results.append(_each_new_stage_is_said_once_in_order())
+	results.append(_a_humble_answer_that_lowers_the_stage_says_it())
 	results.append(_a_total_on_a_threshold_reaches_it_despite_rounding())
 	results.append(_stage_2_below_stage_1_starts_with_stage_1())
 	results.append(_tuned_values_count_at_once())
@@ -275,6 +277,27 @@ func _each_new_stage_is_said_once_in_order() -> bool:
 			"stage_changed: %d before stage 1, %s up to %s points, %s in all; stage %d"
 			% [before_any, at_one, SHORTCUT_POINTS + TOLL_POINTS + ARROGANT_POINTS, said,
 			record.stage()])
+
+
+## Arrogant answers alone up to stage 1, then a humble one that takes him back below it: the stage
+## goes down and says so, and the next arrogant answer, back up, says stage 1 again. A humble answer
+## that leaves the stage where it is says nothing.
+func _a_humble_answer_that_lowers_the_stage_says_it() -> bool:
+	var record: MoralRecord = MoralRecord.new(_test_stats(), _test_catalog())
+	var said: Array[int] = []
+	record.stage_changed.connect(func(stage: int) -> void: said.append(stage))
+	for answer: int in roundi(STAGE_1_POINTS / ARROGANT_POINTS):
+		record.record_tone(MoralRecord.ARROGANT)
+	var up: int = record.stage()
+	record.record_tone(MoralRecord.HUMBLE)
+	var down: int = record.stage()
+	record.record_tone(MoralRecord.ARROGANT)
+	record.record_tone(MoralRecord.HUMBLE)
+	var down_and_up: Array[int] = [1, 0, 1]
+	return report(up == 1 and down == 0 and record.stage() == 1 and said == down_and_up,
+			("stage_changed: arrogant answers to stage %d, a humble one to %d, then one of each "
+			+ "at stage %d (%s points); said %s, expected %s")
+			% [up, down, record.stage(), record.get_points(), said, down_and_up])
 
 
 func _a_total_on_a_threshold_reaches_it_despite_rounding() -> bool:

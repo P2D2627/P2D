@@ -13,7 +13,8 @@ extends RefCounted
 ## puts back what he had then, since what he did after it counts as not done. Nothing here is ever
 ## shown on screen.
 
-## The stage went up after something he did, or back to 0 on reset().
+## The stage changed after something he did: up, or down when a humble answer makes up for enough
+## pride (ADR 0081); or as a loaded save puts it, or back to 0 on reset().
 signal stage_changed(stage: int)
 
 const HUMBLE: StringName = &"humble"
@@ -80,10 +81,11 @@ func record_tone(tone: StringName) -> void:
 			_humble_answers += 1
 		ARROGANT:
 			_arrogant_answers += 1
-			_update_stage()
 		_:
 			push_warning("MoralRecord: tone %s is neither humble nor arrogant, so it was left out."
 					% tone)
+			return
+	_update_stage()
 
 
 ## He refused offer_id after listening to it for seconds. Heard again, as after a restart, only the

@@ -1466,6 +1466,12 @@ uma íris que fecha sobre o corpo e abre sobre a personagem. Testes: `test_level
 Na primeira abertura, o Godot gera a pasta `Projeto/.godot/` com a cache de importação. Esta pasta
 não é versionada e pode ser apagada sem perda de trabalho.
 
+Um ficheiro `.dialogue` alterado com o editor fechado, ou trazido por um pull, só chega ao jogo
+depois de o editor o importar outra vez: até lá, o jogo e os testes que o carregam leem as falas
+antigas. O `test_dialogue_imported.gd` compila o texto de cada ficheiro e compara-o com a
+importação, e falha com as linhas que diferem. Abrir o projeto no editor resolve, desde que o texto
+compile: com erros, o editor mantém a importação antiga (o `test_dialogue_compiles.gd` indica onde).
+
 ### Testes e medidas
 
 Os scripts de `Projeto/tests/` correm a partir da raiz do repositório e, exceto os lançadores, sem
@@ -1565,6 +1571,8 @@ godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_run_rec
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_deaths_log.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_level_run_stats.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_dialogue_skip.gd
+godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_dialogue_imported.gd
+godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_wheel_overflow.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_death_offer_pacer.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_asmodeus_deaths.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_asmodeus.gd
@@ -1584,9 +1592,9 @@ godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_soul_hu
 
 O `test_input_profiles.gd` escreve seis ERROR, das tentativas de atribuir teclas inválidas, todos
 esperados. O `test_soul_points.gd` escreve quatro ERROR, das quantidades de dano e de cura
-inválidas, também esperados. O `test_moral_record.gd` escreve seis WARNING, de uma tentação
-desconhecida (aceite e consultada), de um tom desconhecido e de três tempos de escuta inválidos,
-igualmente esperados. O `test_run_record.gd` escreve três WARNING, de mortes sem nível, sem zona e
+inválidas, também esperados. O `test_moral_record.gd` escreve sete WARNING, de uma tentação
+desconhecida (aceite e consultada), de um tom desconhecido, de três tempos de escuta inválidos e
+de uma recusa sem proposta, igualmente esperados. O `test_run_record.gd` escreve três WARNING, de mortes sem nível, sem zona e
 na fase 0, também esperados. O `test_save_game.gd`, o `test_save_slots.gd` e o
 `test_save_slots_menu.gd` criam de propósito gravações danificadas, de uma versão futura e com
 campos do tipo errado: cada leitura de um ficheiro danificado dá um ERROR de leitura do Godot, e
@@ -3716,7 +3724,9 @@ soberba. Depois, a humildade passou a abater apenas a soberba: no nível 1, as d
 tom vêm antes da primeira oferta, e duas respostas humildes apagavam o atalho, o que deixava trocar
 palavras por uma tentação; nos níveis 2 e 3, uma portagem aceite com a resposta humilde chegava a
 baixar o total. O abate é um saldo e não depende da ordem: respostas humildes dadas antes abatem as
-arrogantes que vierem depois. A soma única foi preferida a contar apenas as tentações, que
+arrogantes que vierem depois. Uma resposta humilde que leva o total abaixo de um limiar faz descer
+o estádio, e o registo avisa a descida (`stage_changed`) como avisa a subida. A soma única foi
+preferida a contar apenas as tentações, que
 ignoraria a soberba nas respostas, e a ter um limiar por categoria, que daria seis valores difíceis
 de afinar e de explicar.
 
@@ -3839,6 +3849,10 @@ respostas a mais com um aviso; a regra na roda serve qualquer conversa com uma s
 quatro perguntas feitas, o homem pede a saída sem escolher. O
 `test_dialogue_intents.gd` verifica as duas formas de resposta, o `test_dialogue_wheel.gd` a roda
 com cinco e seis respostas e o `test_dialogue_lines.gd` a roda com as respostas da Velvet. O
+`test_wheel_overflow.gd` garante que nenhuma resposta fica cortada: em cada bloco do nível 1 com
+mais de quatro respostas, enquanto houver respostas escondidas, cada resposta à vista, menos a
+saída, escolhida na roda, volta ao bloco sem ela; um bloco novo nestas condições faz o teste falhar
+até ser acrescentado. O
 `test_lust_script.gd` verifica o
 guião do nível 1: a saída sempre na roda, ninguém diz o nome da Asmodeus antes de o homem perguntar
 quem «ela» é, as ofertas só com recusar e aceitar, o tom registado só na conversa, o dom que só fala
