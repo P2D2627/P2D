@@ -108,6 +108,10 @@ const DEFAULT_CONSTANT_VIBRATION: bool = true
 ## Whether holding Jump breaks the man free of a grab, instead of pressing it again and again
 ## (GrabEscape). Off, since the presses are the grab as designed; on, for those who can't press fast.
 const DEFAULT_HOLD_TO_ESCAPE: bool = false
+## Whether a tap of Crucifix raises the crucifix and the next tap lowers it (Crucifix), instead of
+## holding it up. Off, since holding is the crucifix as designed; on, for those who can't hold a
+## button down. Its charge, cooldown and every time stay the same.
+const DEFAULT_CRUCIFIX_TOGGLE: bool = false
 ## Whether the demons and the spikes are drawn even where the man does not see them (SightReveal).
 ## Off, since not seeing them is the game as designed; on, for those who cannot play it that way.
 const DEFAULT_SHOW_HIDDEN: bool = false
@@ -139,9 +143,8 @@ const SECTION_BINDINGS: String = "bindings"
 const SECTION_META: String = "meta"
 ## Every option but the custom bindings, by section and key as the file keeps them, each with its
 ## default and what it accepts. A new option is a row here, plus its getter, its setter and, if it
-## has one, its apply. A section is a tab of the options menu, but its Accessibility tab also shows
-## the vibration, the constant vibration and Hold To Escape, kept here among the controls; each tab's
-## Reset names its options to reset_options.
+## has one, its apply. A section is a tab of the options menu; each tab's Reset names its options to
+## reset_options.
 const OPTIONS: Dictionary[String, Dictionary] = {
 	SECTION_AUDIO: {
 		"Master": {"default": DEFAULT_VOLUME, "accepts": Accepts.UNIT},
@@ -178,6 +181,7 @@ const OPTIONS: Dictionary[String, Dictionary] = {
 		"vibration": {"default": DEFAULT_VIBRATION, "accepts": Accepts.UNIT},
 		"constant_vibration": {"default": DEFAULT_CONSTANT_VIBRATION, "accepts": Accepts.BOOL},
 		"hold_to_escape": {"default": DEFAULT_HOLD_TO_ESCAPE, "accepts": Accepts.BOOL},
+		"crucifix_toggle": {"default": DEFAULT_CRUCIFIX_TOGGLE, "accepts": Accepts.BOOL},
 	},
 	SECTION_ACCESSIBILITY: {
 		"show_hidden": {"default": DEFAULT_SHOW_HIDDEN, "accepts": Accepts.BOOL},
@@ -481,6 +485,15 @@ func set_hold_to_escape(on: bool) -> void:
 	_choose(SECTION_CONTROLS, "hold_to_escape", on)
 
 
+func is_crucifix_toggle_on() -> bool:
+	return _value(SECTION_CONTROLS, "crucifix_toggle")
+
+
+## Nothing to apply: the crucifix reads the option on each physics frame.
+func set_crucifix_toggle(on: bool) -> void:
+	_choose(SECTION_CONTROLS, "crucifix_toggle", on)
+
+
 func is_show_hidden_on() -> bool:
 	return _value(SECTION_ACCESSIBILITY, "show_hidden")
 
@@ -546,7 +559,9 @@ func set_custom_binding(action: StringName, binding: String) -> void:
 	save_to_file()
 
 
-## The custom profile goes back to a copy of the default one.
+## The custom profile goes back to a copy of the default one, and nothing else changes. No menu
+## offers it on its own since the Controls tab's Reset also puts back the profile and the gamepad's
+## buttons (#340); the tests use it to undo their remaps.
 func reset_custom_bindings() -> void:
 	_erase_custom_bindings()
 	_apply_input()

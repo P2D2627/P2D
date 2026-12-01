@@ -91,6 +91,7 @@ func _initialize() -> void:
 	results.append(await _mono_mixes_the_master_bus_into_one_channel_and_off_takes_it_away())
 	results.append(await _without_the_sound_in_the_background_losing_the_focus_mutes_the_game())
 	results.append(await _the_gamepad_buttons_are_saved_read_back_and_put_right())
+	results.append(await _the_crucifix_toggle_is_off_saved_read_back_and_put_right())
 	results.append(await _reset_brings_back_the_defaults_and_saves_them())
 	results.append(await _reset_brings_back_the_controls_too())
 	results.append(await _a_reset_of_some_options_leaves_the_rest_and_only_tries_the_window())
@@ -540,6 +541,33 @@ func _the_switches_are_saved_read_back_and_put_right() -> bool:
 			("Show Hidden and Hold To Escape turned on, read back by a new settings node: %s "
 			+ "(expected [true, true]); \"yes\" and 1 in the file read as %s (expected [false, false])")
 			% [read_back, put_right])
+
+
+## The crucifix's toggle (#340): off by default, since holding is the crucifix as designed. On is
+## what must survive a save, a wrong type in the file must not turn it on, and a reset of the
+## Controls tab's options turns it back off.
+func _the_crucifix_toggle_is_off_saved_read_back_and_put_right() -> bool:
+	_delete_test_file()
+	var settings: GameSettings = await _new_settings()
+	var by_default: bool = settings.is_crucifix_toggle_on()
+	settings.set_crucifix_toggle(true)
+	settings.queue_free()
+	var again: GameSettings = await _new_settings()
+	var read_back: bool = again.is_crucifix_toggle_on()
+	again.reset_options({GameSettings.SECTION_CONTROLS: PackedStringArray(["crucifix_toggle"])})
+	var after_reset: bool = again.is_crucifix_toggle_on()
+	again.queue_free()
+	var file: ConfigFile = ConfigFile.new()
+	file.set_value("meta", "version", GameSettings.FILE_VERSION)
+	file.set_value(GameSettings.SECTION_CONTROLS, "crucifix_toggle", 1)
+	file.save(TEST_PATH)
+	var wrong: GameSettings = await _new_settings()
+	var put_right: bool = wrong.is_crucifix_toggle_on()
+	wrong.queue_free()
+	return report(not by_default and read_back and not after_reset and not put_right,
+			("Crucifix toggle: on by default %s (expected false); turned on, read back %s; after a "
+			+ "reset %s; 1 in the file reads as %s (expected false)")
+			% [by_default, read_back, after_reset, put_right])
 
 
 ## The flashes, the five effects switches, mono, the sound in the background and the pause when the

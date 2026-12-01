@@ -6,8 +6,9 @@ extends VBoxContainer
 ## time, so the player never sees every option at once: Audio a volume slider for each audio bus,
 ## Mono and Sound in background; Display the display mode, the window's size, V-Sync, the frame rate
 ## limit and Pause when unfocused; Effects the screen shake, the flashes, Motion blur, Reduce motion,
-## Cinematic bars, Background motion and Fewer particles; Controls the controls (ControlsMenu);
-## Accessibility the vibration, the constant vibration, Hold To Escape and Show Hidden. It opens on Audio with its tab selected; left and right on the tabs
+## Cinematic bars, Background motion and Fewer particles; Controls the crucifix's Hold or Toggle,
+## Hold To Escape, the vibration and the constant vibration, over the controls (ControlsMenu);
+## Accessibility Show Hidden. It opens on Audio with its tab selected; left and right on the tabs
 ## scroll through them, round from the last to the first, and the page follows at once; down or Enter
 ## go into the page, and up from its first row goes back to the tabs. The selection, a row, a tab or a
 ## button, has a still shadow of the menu's smoke behind it, with a thin warm line at its foot
@@ -22,7 +23,8 @@ extends VBoxContainer
 ## every option, the controls' profile, the gamepad's buttons and the custom bindings too. The focus
 ## then goes back to the Reset that asked. The grids' titles all take
 ## the widest one's width, so the pages' sliders and switches sit in the same column. Each switch
-## says On or Off in the value's column, so its state reads at a glance. Each change of the Vibration
+## says its state in the value's column, On or Off, or Hold or Toggle for the crucifix's, so it reads
+## at a glance. Each change of the Vibration
 ## slider plays a hit's pulse on the controller in use, so the player feels the strength they pick; a
 ## drag with the mouse plays it once, as it ends. It shows what the autoload Settings holds and hands
 ## every change straight to it; Settings applies and saves. Back, Esc or B close the screen from any
@@ -99,6 +101,10 @@ const VIBRATION_TITLE: String = "Vibration"
 const VIBRATION_STEP: float = 0.1
 const CONSTANT_VIBRATION_TITLE: String = "Constant vibration"
 const HOLD_TO_ESCAPE_TITLE: String = "Hold to escape"
+## The crucifix's row says Hold or Toggle, as a switch says On or Off.
+const CRUCIFIX_TITLE: String = "Crucifix"
+const HOLD_TEXT: String = "Hold"
+const TOGGLE_TEXT: String = "Toggle"
 const SHOW_HIDDEN_TITLE: String = "Show hidden dangers"
 ## The game's pulses: the Vibration slider plays a hit's, the blow the player feels most often.
 const RUMBLE_STATS: RumbleStats = preload("res://scenes/others/feedback/rumble_stats.tres")
@@ -118,10 +124,6 @@ const RESET_ALL_TEXT: String = "RESET ALL"
 const RESET_TAB_QUESTION: String = "Reset the %s tab to its defaults?"
 const RESET_ALL_QUESTION: String = "Reset every tab to its defaults?"
 const CUSTOM_CONTROLS_TOO: String = "\nYour custom controls are reset too."
-## The options Accessibility shows that Settings keeps among the controls', by key: Accessibility's
-## Reset brings them back, and Controls' leaves them.
-const ACCESSIBILITY_CONTROLS: PackedStringArray = ["vibration", "constant_vibration",
-		"hold_to_escape"]
 ## What each volume does, by bus; a bus missing here shows no line.
 const BUS_DESCRIPTIONS: Dictionary[StringName, String] = {
 	&"Master": "The volume of the whole game.",
@@ -155,6 +157,8 @@ const CONSTANT_VIBRATION_DESCRIPTION: String = ("The controller also vibrates wh
 		+ "such as a grab or the crucifix held up.")
 const HOLD_TO_ESCAPE_DESCRIPTION: String = ("Hold Jump to break free of a grab, instead of pressing "
 		+ "it again and again.")
+const CRUCIFIX_DESCRIPTION: String = ("Hold keeps the crucifix up while you hold its button. Toggle "
+		+ "raises it with a press and lowers it with the next.")
 const SHOW_HIDDEN_DESCRIPTION: String = "Demons and spikes show even out of sight."
 
 @export_group("Row highlight")
@@ -178,8 +182,10 @@ var _flashes_slider: HSlider
 var _flashes_text: Label
 var _vibration_slider: HSlider
 var _vibration_text: Label
-## The last switch of the Effects, Audio, Display and Accessibility pages, over Reset and Back.
+## The last switch of the Effects, Audio, Display and Accessibility pages, over Reset and Back, and
+## the Controls page's first, the crucifix's.
 var _fewer_particles_check: CheckButton
+var _crucifix_check: CheckButton
 var _background_sound_check: CheckButton
 var _pause_unfocused_check: CheckButton
 var _show_hidden_check: CheckButton
@@ -191,8 +197,9 @@ var _sample_rumble: ControllerRumble
 var _dragging_vibration: bool = false
 ## The titles of every slider's, switch's and display list's row, so they can take the same width.
 var _titles: Array[Label] = []
-## Each switch's value text, which says On or Off.
+## Each switch's value text, which says On or Off, and the words it says on and off.
 var _switch_texts: Dictionary[CheckButton, Label] = {}
+var _switch_words: Dictionary[CheckButton, PackedStringArray] = {}
 ## A picture of nothing, for the switches' toggle.
 var _no_icon: ImageTexture = ImageTexture.create_from_image(
 		Image.create_empty(1, 1, false, Image.FORMAT_RGBA8))
@@ -267,11 +274,15 @@ func _ready() -> void:
 			BACKGROUND_SOUND_DESCRIPTION, _settings.is_background_sound_on,
 			_settings.set_background_sound)
 	_add_effects_rows()
-	_add_vibration_row()
-	_add_switch_row(_accessibility, CONSTANT_VIBRATION_TITLE, CONSTANT_VIBRATION_DESCRIPTION,
-			_settings.is_constant_vibration_on, _settings.set_constant_vibration)
-	_add_switch_row(_accessibility, HOLD_TO_ESCAPE_TITLE, HOLD_TO_ESCAPE_DESCRIPTION,
+	var control_options: GridContainer = _controls_menu.options_grid()
+	_crucifix_check = _add_switch_row(control_options, CRUCIFIX_TITLE, CRUCIFIX_DESCRIPTION,
+			_settings.is_crucifix_toggle_on, _settings.set_crucifix_toggle, TOGGLE_TEXT, HOLD_TEXT)
+	_add_switch_row(control_options, HOLD_TO_ESCAPE_TITLE, HOLD_TO_ESCAPE_DESCRIPTION,
 			_settings.is_hold_to_escape_on, _settings.set_hold_to_escape)
+	_add_vibration_row(control_options)
+	_add_switch_row(control_options, CONSTANT_VIBRATION_TITLE, CONSTANT_VIBRATION_DESCRIPTION,
+			_settings.is_constant_vibration_on, _settings.set_constant_vibration)
+	_controls_menu.link_options()
 	_show_hidden_check = _add_switch_row(_accessibility, SHOW_HIDDEN_TITLE, SHOW_HIDDEN_DESCRIPTION,
 			_settings.is_show_hidden_on, _settings.set_show_hidden)
 	_say_on_or_off(_vsync_check, _vsync_text)
@@ -316,7 +327,7 @@ func _ready() -> void:
 			_controls_tab: _controls_menu, _accessibility_tab: _accessibility_page}
 	_first_controls = {_audio_page: _sliders[GameSettings.BUSES[0]],
 			_display_page: _window_mode_option, _effects_page: _screen_shake_slider,
-			_controls_menu: _controls_menu.first_control(), _accessibility_page: _vibration_slider}
+			_controls_menu: _crucifix_check, _accessibility_page: _show_hidden_check}
 	_last_controls = {_audio_page: _background_sound_check, _display_page: _pause_unfocused_check,
 			_effects_page: _fewer_particles_check, _controls_menu: _controls_menu.last_control(),
 			_accessibility_page: _show_hidden_check}
@@ -561,28 +572,29 @@ func _add_effects_rows() -> void:
 			_settings.set_reduced_particles)
 
 
-## The vibration's row, the accessibility grid's first: its name, its slider and its strength in %.
-func _add_vibration_row() -> void:
+## The vibration's row of grid, the Controls tab's options: its name, its slider and its strength
+## in %.
+func _add_vibration_row(grid: GridContainer) -> void:
 	_vibration_slider = _new_slider(VIBRATION_STEP)
 	_vibration_slider.value_changed.connect(_on_vibration_changed)
 	_vibration_slider.drag_started.connect(_on_vibration_drag_started)
 	_vibration_slider.drag_ended.connect(_on_vibration_drag_ended)
 	_vibration_slider.visibility_changed.connect(_on_vibration_visibility_changed)
 	_vibration_text = _new_row_text()
-	_add_row(_accessibility, VIBRATION_TITLE, VIBRATION_DESCRIPTION, _vibration_slider,
-			_vibration_text)
+	_add_row(grid, VIBRATION_TITLE, VIBRATION_DESCRIPTION, _vibration_slider, _vibration_text)
 
 
-## A switch's row of grid: its name, the switch and On or Off. The switch hands each change to
-## setter, and shows what getter returns whenever the screen shows what Settings holds.
+## A switch's row of grid: its name, the switch and On or Off, or on_text or off_text where the
+## words say more, as the crucifix's Toggle and Hold. The switch hands each change to setter, and
+## shows what getter returns whenever the screen shows what Settings holds.
 func _add_switch_row(grid: GridContainer, title_text: String, description: String, getter: Callable,
-		setter: Callable) -> CheckButton:
+		setter: Callable, on_text: String = ON_TEXT, off_text: String = OFF_TEXT) -> CheckButton:
 	var switch: CheckButton = CheckButton.new()
 	switch.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	switch.toggled.connect(setter)
 	var value_text: Label = _new_row_text()
 	_add_row(grid, title_text, description, switch, value_text)
-	_say_on_or_off(switch, value_text)
+	_say_on_or_off(switch, value_text, on_text, off_text)
 	_switch_getters[switch] = getter
 	return switch
 
@@ -591,19 +603,22 @@ func _add_switch_row(grid: GridContainer, title_text: String, description: Strin
 ## the switch's only look: its toggle picture is hidden, and the switch is as wide as a slider, so
 ## the words line up with the other rows' values and a click where a slider would be switches it, as
 ## A or Enter on the row does. The word sits between arrows, as a choice, and left or right on the
-## row switches it too.
-func _say_on_or_off(switch: CheckButton, value_text: Label) -> void:
+## row switches it too. on_text and off_text are the words, On and Off unless the row says more.
+func _say_on_or_off(switch: CheckButton, value_text: Label, on_text: String = ON_TEXT,
+		off_text: String = OFF_TEXT) -> void:
 	for icon: StringName in SWITCH_ICONS:
 		switch.add_theme_icon_override(icon, _no_icon)
 	switch.custom_minimum_size.x = SLIDER_WIDTH
 	_switch_texts[switch] = value_text
+	_switch_words[switch] = PackedStringArray([on_text, off_text])
 	switch.toggled.connect(_show_switch.bind(switch).unbind(1))
 	switch.gui_input.connect(_on_switch_input.bind(switch))
 
 
 func _show_switch(switch: CheckButton) -> void:
 	var value_text: Label = _switch_texts[switch]
-	value_text.text = SWITCH_TEXT % (ON_TEXT if switch.button_pressed else OFF_TEXT)
+	var words: PackedStringArray = _switch_words[switch]
+	value_text.text = SWITCH_TEXT % (words[0] if switch.button_pressed else words[1])
 
 
 ## Left or right on a switch's row switches it, as on a choice between two words; the focus stays.
@@ -883,18 +898,10 @@ func _window_looks_new(mode_before: StringName, size_before: Vector2i) -> bool:
 			or (not _settings.is_fullscreen() and _settings.get_fitted_window_size() != size_before))
 
 
-## The options page shows, by Settings' section and key: those of its section, but Controls leaves
-## to Accessibility the ones it shows, Accessibility Controls.
+## The options page shows, by Settings' section and key: every one of its section, as each tab
+## shows its section's options and only them.
 func _options_on(page: Control) -> Dictionary[String, PackedStringArray]:
 	var section: String = _sections[page]
 	var shown: Dictionary[String, PackedStringArray] = {}
 	shown[section] = PackedStringArray(GameSettings.OPTIONS[section].keys())
-	if section == GameSettings.SECTION_CONTROLS:
-		var only_controls: PackedStringArray = []
-		for key: String in shown[section]:
-			if key not in ACCESSIBILITY_CONTROLS:
-				only_controls.append(key)
-		shown[section] = only_controls
-	elif section == GameSettings.SECTION_ACCESSIBILITY:
-		shown[GameSettings.SECTION_CONTROLS] = ACCESSIBILITY_CONTROLS
 	return shown

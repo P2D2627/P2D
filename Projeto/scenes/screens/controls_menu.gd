@@ -1,9 +1,11 @@
 class_name ControlsMenu
 extends VBoxContainer
 
-## The options screen's Controls tab: the profile list, a row for each action with its keys and
-## mouse buttons, the list that picks how the prompts draw the gamepad's buttons (Automatic, Xbox or
-## PlayStation), and the custom profile's Reset. The fixed profiles only show their bindings. In the
+## The options screen's Controls tab: a grid on top that the options screen fills with the controls'
+## options (options_grid()), the profile list, a row for each action with its keys and mouse
+## buttons, and the list that picks how the prompts draw the gamepad's buttons (Automatic, Xbox or
+## PlayStation). The screen's Reset, under the page, brings the profile and the custom bindings
+## back, so the tab has none of its own. The fixed profiles only show their bindings. In the
 ## custom one, pressing an action's button waits for the next key or mouse button and remaps the
 ## action to it, and says so with rebound. A modifier (Shift, Ctrl, Alt) binds only as it is let go,
 ## with nothing pressed meanwhile and the game still in focus: held, it may start a shortcut, as Alt
@@ -70,7 +72,7 @@ var _pad_buttons_option: OptionButton
 @onready var _settings: GameSettings = get_node(SETTINGS_PATH) as GameSettings
 @onready var _profile_option: OptionButton = %ProfileOption
 @onready var _bindings: GridContainer = %Bindings
-@onready var _reset_button: Button = %ControlsResetButton
+@onready var _options: GridContainer = %ControlOptions
 
 
 ## The profile list has the profiles in the order of InputProfiles.PROFILES, so an item's index is
@@ -82,7 +84,6 @@ func _ready() -> void:
 		_add_binding_row(action)
 	_add_pad_buttons_row()
 	_profile_option.item_selected.connect(_on_profile_selected)
-	_reset_button.pressed.connect(_on_reset_pressed)
 
 
 ## While an action waits, the next key or mouse button press is its new binding, and nothing else
@@ -146,14 +147,30 @@ func is_waiting_for_a_key() -> bool:
 	return _waiting_action != &""
 
 
-## The control the focus goes to as the tab is entered: the profile list.
-func first_control() -> Control:
-	return _profile_option
+## The grid over the profile list where the options screen puts the controls' options, the
+## crucifix's and the vibration's among them, so they line up with its other pages' rows.
+func options_grid() -> GridContainer:
+	return _options
 
 
-## The tab's last control, over the options screen's Reset and Back.
+## Down from the options grid's last control goes on to the profile list, and up from the list
+## comes back to it. Both ways are set, as Godot's pick by position does not reach the list from
+## there. The options screen calls it once it has filled the grid.
+func link_options() -> void:
+	var last: Control = null
+	for child: Node in _options.get_children():
+		var control: Control = child as Control
+		if control != null and control.focus_mode != Control.FOCUS_NONE:
+			last = control
+	if last == null:
+		return
+	last.focus_neighbor_bottom = last.get_path_to(_profile_option)
+	_profile_option.focus_neighbor_top = _profile_option.get_path_to(last)
+
+
+## The tab's last control, over the options screen's Reset and Back: the gamepad buttons' list.
 func last_control() -> Control:
-	return _reset_button
+	return _pad_buttons_option
 
 
 ## A row of the bindings grid: the action's name and the button with its bindings.
@@ -192,8 +209,7 @@ func _add_pad_buttons_row() -> void:
 	move_child(row, _bindings.get_index() + 1)
 
 
-## Sets every control to what Settings holds. The actions' buttons only press in the custom profile,
-## and so does Reset, which resets that profile.
+## Sets every control to what Settings holds. The actions' buttons only press in the custom profile.
 func _show_settings() -> void:
 	var profile: StringName = _settings.get_input_profile()
 	_profile_option.select(InputProfiles.PROFILES.keys().find(profile))
@@ -203,7 +219,6 @@ func _show_settings() -> void:
 		var button: Button = _binding_buttons[action]
 		button.disabled = not custom
 		button.text = _bindings_text(action) if action != _waiting_action else _waiting_text()
-	_reset_button.disabled = not custom
 
 
 ## What the waiting action's button says: the held modifier, else the last refusal, else the waiting
@@ -291,8 +306,3 @@ func _on_profile_selected(index: int) -> void:
 
 func _on_pad_buttons_selected(index: int) -> void:
 	_settings.set_pad_buttons(GameSettings.PAD_BUTTONS.keys()[index])
-
-
-func _on_reset_pressed() -> void:
-	_settings.reset_custom_bindings()
-	_show_settings()

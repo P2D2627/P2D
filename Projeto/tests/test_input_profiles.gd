@@ -262,21 +262,21 @@ func _every_key_and_mouse_button_reads_back_from_its_name() -> bool:
 			% [KEYS_TO_READ_BACK.size(), InputProfiles.MOUSE_BUTTONS.size(), wrong])
 
 
-## Only the resets that cover the controls touch the custom profile, as the Input Map shows: the
-## options menu's Accessibility Reset (its options, three of them kept among the controls') leaves
-## the custom profile and J on Jump; Reset custom brings Space back, the profile still custom; the
-## full reset brings back the default profile, with Space.
+## Only the resets that cover the controls touch the custom profile, as the Input Map shows: a reset
+## of some options only, three of the controls' (the vibrations and Hold to escape) and
+## Accessibility's, leaves the custom profile and J on Jump; reset_custom_bindings() brings Space
+## back, the profile still custom; the full reset brings back the default profile, with Space.
 func _resets_bring_custom_back_only_when_they_cover_the_controls() -> bool:
 	_delete_test_file()
 	var settings: GameSettings = await _new_settings()
 	settings.set_input_profile(InputProfiles.CUSTOM)
 	settings.set_custom_binding(&"jump", InputProfiles.key(KEY_J))
-	var accessibility: Dictionary[String, PackedStringArray] = {
+	var some_options: Dictionary[String, PackedStringArray] = {
 		GameSettings.SECTION_CONTROLS: PackedStringArray(["vibration", "constant_vibration",
 				"hold_to_escape"]),
 		GameSettings.SECTION_ACCESSIBILITY: PackedStringArray(["show_hidden"]),
 	}
-	settings.reset_options(accessibility)
+	settings.reset_options(some_options)
 	var left: PackedStringArray = _differences({&"jump": [KEY_J]})
 	var custom_left: bool = settings.get_input_profile() == InputProfiles.CUSTOM
 	settings.reset_custom_bindings()
@@ -289,8 +289,8 @@ func _resets_bring_custom_back_only_when_they_cover_the_controls() -> bool:
 	settings.queue_free()
 	return report(left.is_empty() and custom_left and custom_back.is_empty() and still_custom
 			and all_back.is_empty() and default_profile,
-			("Resets: Accessibility's leaves custom %s and its bindings (differs in %s); Reset custom "
-			+ "brings back the default bindings (differs in %s), still custom %s; the full reset "
+			("Resets: some options' leaves custom %s and its bindings (differs in %s); "
+			+ "reset_custom_bindings() brings back the default bindings (differs in %s), still custom %s; the full reset "
 			+ "brings back the default profile %s, with its bindings (differs in %s)")
 			% [custom_left, left, custom_back, still_custom, default_profile, all_back])
 

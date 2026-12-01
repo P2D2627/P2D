@@ -1,5 +1,5 @@
 # Checks the controls screen, through the main scene. The options screen's Controls tab shows it,
-# and down from the tab selects the profile list; Esc there closes the options onto Settings. A fixed
+# and down from the tab selects Crucifix's row; Esc there closes the options onto Settings. A fixed
 # profile shows its bindings on buttons that do not press. Picking Custom from the list makes them
 # press: Enter on an action's button waits, and the next key or mouse button remaps the action, on
 # the screen and in Settings. A key another action had swaps over, on the screen too, and Reset
@@ -54,15 +54,17 @@ func _the_controls_tab_shows_the_controls_and_esc_closes_the_options() -> bool:
 	var options: Control = await _open_controls_in_the_main_menu(main) as Control
 	var controls: Control = _controls(options)
 	var shown: bool = controls != null and controls.is_visible_in_tree()
-	var list_selected: bool = controls != null and has_focus(
-			controls.get_node_or_null(^"%ProfileOption"))
+	# The options grid's first row is the crucifix's: its title, its switch and its value.
+	var grid: Node = controls.get_node_or_null(^"%ControlOptions") if controls != null else null
+	var crucifix_selected: bool = (grid != null and grid.get_child_count() > 1
+			and has_focus(grid.get_child(1)))
 	await tap(KEY_ESCAPE)
 	var closed: bool = options != null and not options.is_visible_in_tree()
 	var on_settings: bool = has_focus(main_menu_node(main, ^"%OptionsButton"))
 	await remove_main(main)
-	return report(shown and list_selected and closed and on_settings,
-			"Controls: shown %s, profile list selected %s; Esc closes the options %s, onto Settings %s"
-			% [shown, list_selected, closed, on_settings])
+	return report(shown and crucifix_selected and closed and on_settings,
+			"Controls: shown %s, Crucifix selected %s; Esc closes the options %s, onto Settings %s"
+			% [shown, crucifix_selected, closed, on_settings])
 
 
 func _a_fixed_profile_shows_its_bindings_on_buttons_that_do_not_press() -> bool:
@@ -127,23 +129,34 @@ func _a_key_another_action_had_swaps_over_on_the_screen() -> bool:
 			"A swap on the screen: Jump and Interact show %s" % [texts])
 
 
-## In Custom, Jump goes to J; Reset, pressed on the screen, brings Space back, on the screen and in
-## Settings.
+## In Custom, Jump goes to J; the screen's Reset under the page, on the Controls tab and said yes
+## to, brings Space back, on the screen and in Settings, with the default profile. The tab has no
+## Reset of its own (#340): one under the page is enough.
 func _reset_brings_the_custom_profile_back_to_the_default() -> bool:
 	var main: Node = await _new_main_with_default_controls()
-	var controls: Control = _controls(await _open_controls_in_the_main_menu(main))
+	var options: Control = await _open_controls_in_the_main_menu(main)
+	var controls: Control = _controls(options)
 	await _pick_profile(controls, InputProfiles.CUSTOM)
 	await _remap(controls, &"jump", KEY_J)
 	var remapped: bool = _binding_button(controls, &"jump").text == "J"
-	await press_on(controls, ^"%ControlsResetButton", KEY_ENTER)
+	var own_reset: bool = controls.get_node_or_null(^"%ControlsResetButton") != null
+	await press_on(options, ^"%ResetButton", KEY_ENTER)
+	var dialog: ConfirmationDialog = options.get_node_or_null(^"%ResetDialog") as ConfirmationDialog
+	var asked: bool = dialog != null and dialog.visible
+	if asked:
+		dialog.get_ok_button().pressed.emit()
+		await process_frame
 	var text: String = _binding_button(controls, &"jump").text
 	var in_settings: bool = settings.get_bindings(&"jump") == PackedStringArray(
 			[InputProfiles.key(KEY_SPACE)])
+	var profile: StringName = settings.get_input_profile()
 	await _back_to_default_controls()
 	await remove_main(main)
-	return report(remapped and text == "Space" and in_settings,
-			"Reset: Jump remapped to J first %s; after Reset it shows '%s', Space in Settings %s"
-			% [remapped, text, in_settings])
+	return report(remapped and not own_reset and asked and text == "Space" and in_settings
+			and profile == InputProfiles.DEFAULT_PROFILE,
+			("Reset: Jump remapped to J first %s; the tab's own Reset gone %s; asked %s; after "
+			+ "Reset it shows '%s', Space in Settings %s, profile %s")
+			% [remapped, not own_reset, asked, text, in_settings, profile])
 
 
 ## While Jump waits for a key, F3, reserved for the debug overlay, is refused: Jump's button says F3

@@ -12,9 +12,11 @@
 # that fit the screen, disabled in full screen, and the display's rate among the caps. A new mode
 # or size asks whether to keep it, with Go back selected: Enter there, Esc or B go back to the mode
 # kept before, and Keep keeps it; with no key for 10 s it goes back too, and each key starts the
-# 10 s again; the focus then returns to the row. Hold To Escape is the accessibility grid's row before the last and
-# Show Hidden its last; the down arrow and the D-pad reach each and go on to Reset, and Enter, the
-# controller's A and the mouse each switch them. Under the pages, the tab's Reset says RESET and the
+# 10 s again; the focus then returns to the row. The Controls tab opens on its options (#340):
+# Crucifix, which says Hold or Toggle, Hold To Escape, Vibration and Constant vibration, and down
+# from the last goes on to the profile list; with them the screen still fits the viewport.
+# Accessibility opens on Show Hidden, its only row, and the D-pad goes on from it to Reset. Enter,
+# the controller's A, the arrows and the mouse switch them. Under the pages, the tab's Reset says RESET and the
 # tab's name, at one width on every tab, then RESET ALL, then Back. Each asks first, with CANCEL
 # selected and no time limit: CANCEL, Esc and B change nothing. The tab's Reset brings back the
 # rows the tab shows and no others; one that changes the window's mode asks next whether to keep
@@ -42,6 +44,8 @@ const PAGES: Dictionary[String, NodePath] = {
 	"Controls": ^"%ControlsMenu",
 	"Accessibility": ^"%AccessibilityPage",
 }
+## The Controls tab's grid of options, over the profile and the bindings.
+const CONTROL_OPTIONS: NodePath = ^"%ControlsMenu/%ControlOptions"
 ## How long the band gets to stop gliding: 0.75 s, about 13 of its time constants at the default
 ## sharpness.
 const SETTLE_FRAMES: int = 45
@@ -68,10 +72,12 @@ func _initialize() -> void:
 	results.append(await _esc_and_b_go_back_and_keep_keeps())
 	results.append(await _a_new_window_size_asks_to_keep_it_too())
 	results.append(await _with_no_key_the_question_goes_back_after_10_s_and_a_key_restarts_them())
+	results.append(await _the_crucifix_row_switches_between_hold_and_toggle())
 	results.append(await _hold_to_escape_switches_with_keys_controller_and_mouse())
-	results.append(await _the_down_arrow_and_the_d_pad_reach_hold_to_escape_and_go_on())
+	results.append(await _the_down_arrow_and_the_d_pad_go_down_the_controls_options_into_the_profile())
+	results.append(await _the_screen_fits_the_viewport_with_its_tallest_page())
 	results.append(await _show_hidden_switches_with_keys_controller_and_mouse())
-	results.append(await _the_down_arrow_and_the_d_pad_reach_show_hidden_and_go_on())
+	results.append(await _the_accessibility_tab_opens_on_show_hidden_and_the_d_pad_goes_on_to_reset())
 	results.append(await _the_reset_names_the_tab_at_one_width_before_reset_all_and_back())
 	results.append(await _a_reset_asks_first_with_cancel_selected_and_cancel_changes_nothing())
 	results.append(await _each_tab_s_reset_brings_back_only_the_rows_it_shows())
@@ -263,7 +269,7 @@ func _the_line_says_what_the_selected_option_does() -> bool:
 	# In full screen, the default, the window's size is disabled, and its line says why.
 	var expected: Array[String] = ["", OptionsMenu.WINDOW_MODE_DESCRIPTION,
 			OptionsMenu.WINDOW_SIZE_IN_FULLSCREEN_DESCRIPTION, OptionsMenu.SCREEN_SHAKE_DESCRIPTION,
-			OptionsMenu.VIBRATION_DESCRIPTION]
+			OptionsMenu.SHOW_HIDDEN_DESCRIPTION]
 	return report(said == expected,
 			"Descriptions on the Audio tab, on Display, after Down, on Effects, on Accessibility: %s (%s)"
 			% [said, expected])
@@ -486,21 +492,59 @@ func _with_no_key_the_question_goes_back_after_10_s_and_a_key_restarts_them() ->
 	return report(steps == expected, "The question's time: %s (%s)" % [steps, expected])
 
 
-## Hold To Escape's switch is in the accessibility grid's row before the last, after its title, and
-## shows the option off, as Settings holds it. With the focus on it, Enter turns the option on, the
-## controller's A off again and a click of the mouse on again; each time the switch shows what
-## Settings holds. Reset, under the page, with the option on, turns both off.
-func _hold_to_escape_switches_with_keys_controller_and_mouse() -> bool:
+## Crucifix's row is the first of the Controls tab's options (#340), and its switch says Hold, as
+## Settings holds it. With the focus on it, Enter switches it to Toggle, the right arrow back to Hold
+## and a click of the mouse to Toggle again; each time the row says what Settings holds. Controls'
+## Reset, under the page, said yes to, brings Hold back.
+func _the_crucifix_row_switches_between_hold_and_toggle() -> bool:
 	var main: Node = await _new_main_with_defaults()
-	var options: Control = await _open_accessibility_in_the_main_menu(main)
-	var switch: CheckButton = _accessibility_switch_titled(options, OptionsMenu.HOLD_TO_ESCAPE_TITLE)
+	var options: Control = await _open_controls_in_the_main_menu(main)
+	var switch: CheckButton = _control_titled(options, CONTROL_OPTIONS,
+			OptionsMenu.CRUCIFIX_TITLE) as CheckButton
 	# Noted now: once the main scene is freed, the switch compares equal to null.
 	var found: bool = switch != null
-	var row_before_last: bool = false
+	var first_row: bool = false
 	var steps: Array = []
 	if found:
-		# Three cells a row: the last row's switch is second from the end, this one three before.
-		row_before_last = switch.get_index() == switch.get_parent().get_child_count() - 5
+		first_row = switch.get_index() == 1
+		steps.append(_crucifix_shown_and_held(switch))
+		switch.grab_focus()
+		await tap(KEY_ENTER)
+		steps.append(_crucifix_shown_and_held(switch))
+		await tap(KEY_RIGHT)
+		steps.append(_crucifix_shown_and_held(switch))
+		await _click_on(switch)
+		steps.append(_crucifix_shown_and_held(switch))
+		await _reset_through_the_question(options, ^"%ResetButton")
+		steps.append(_crucifix_shown_and_held(switch))
+	settings.set_input_profile(InputProfiles.DEFAULT_PROFILE)
+	await remove_main(main)
+	var hold: String = OptionsMenu.SWITCH_TEXT % OptionsMenu.HOLD_TEXT
+	var toggle: String = OptionsMenu.SWITCH_TEXT % OptionsMenu.TOGGLE_TEXT
+	var expected: Array = [[hold, false], [toggle, true], [hold, false], [toggle, true],
+			[hold, false]]
+	return report(found and first_row and steps == expected,
+			("Crucifix: a switch titled %s %s, in the first row %s; shown and in Settings at the "
+			+ "start, after Enter, right, a click and Reset: %s (%s)")
+			% [OptionsMenu.CRUCIFIX_TITLE, found, first_row, steps, expected])
+
+
+## Hold To Escape's switch is in the Controls tab (#340), in the row under Crucifix's, and shows the
+## option off, as Settings holds it. With the focus on it, Enter turns the option on, the
+## controller's A off again and a click of the mouse on again; each time the switch shows what
+## Settings holds. Controls' Reset, under the page, with the option on, turns both off.
+func _hold_to_escape_switches_with_keys_controller_and_mouse() -> bool:
+	var main: Node = await _new_main_with_defaults()
+	var options: Control = await _open_controls_in_the_main_menu(main)
+	var switch: CheckButton = _control_titled(options, CONTROL_OPTIONS,
+			OptionsMenu.HOLD_TO_ESCAPE_TITLE) as CheckButton
+	# Noted now: once the main scene is freed, the switch compares equal to null.
+	var found: bool = switch != null
+	var second_row: bool = false
+	var steps: Array = []
+	if found:
+		# Three cells a row: the second row's switch is the fifth cell.
+		second_row = switch.get_index() == 4
 		steps.append(_hold_to_escape_shown_and_held(switch))
 		switch.grab_focus()
 		await tap(KEY_ENTER)
@@ -511,37 +555,66 @@ func _hold_to_escape_switches_with_keys_controller_and_mouse() -> bool:
 		steps.append(_hold_to_escape_shown_and_held(switch))
 		await _reset_through_the_question(options, ^"%ResetButton")
 		steps.append(_hold_to_escape_shown_and_held(switch))
+	settings.set_input_profile(InputProfiles.DEFAULT_PROFILE)
 	await remove_main(main)
 	var expected: Array = [[false, false], [true, true], [false, false], [true, true], [false, false]]
-	return report(found and row_before_last and steps == expected,
-			("Hold To Escape: a switch titled %s %s, in the row before the last %s; shown and in "
+	return report(found and second_row and steps == expected,
+			("Hold To Escape: a switch titled %s %s, in the second row %s; shown and in "
 			+ "Settings at the start, after Enter, A, a click and Reset: %s (%s)")
-			% [OptionsMenu.HOLD_TO_ESCAPE_TITLE, found, row_before_last, steps, expected])
+			% [OptionsMenu.HOLD_TO_ESCAPE_TITLE, found, second_row, steps, expected])
 
 
-## Without the mouse: from Constant Vibration's switch, the down arrow selects Hold To Escape's, the
-## row under it, and the controller's D-pad down goes on to Show Hidden's, the row under that.
-func _the_down_arrow_and_the_d_pad_reach_hold_to_escape_and_go_on() -> bool:
+## Without the mouse, down the Controls tab's options (#340): Enter on the tab selects Crucifix's
+## switch, the down arrow Hold To Escape's, the controller's D-pad down the vibration's slider, and
+## the down arrow from Constant Vibration's switch, the last of them, goes on to the profile list.
+func _the_down_arrow_and_the_d_pad_go_down_the_controls_options_into_the_profile() -> bool:
 	var main: Node = await _new_main_with_defaults()
-	var options: Control = await _open_accessibility_in_the_main_menu(main)
-	var constant: CheckButton = _accessibility_switch_titled(options,
+	var options: Control = await _open_controls_in_the_main_menu(main)
+	var crucifix: Control = _control_titled(options, CONTROL_OPTIONS, OptionsMenu.CRUCIFIX_TITLE)
+	var hold: Control = _control_titled(options, CONTROL_OPTIONS, OptionsMenu.HOLD_TO_ESCAPE_TITLE)
+	var vibration: Control = _control_titled(options, CONTROL_OPTIONS, OptionsMenu.VIBRATION_TITLE)
+	var constant: Control = _control_titled(options, CONTROL_OPTIONS,
 			OptionsMenu.CONSTANT_VIBRATION_TITLE)
-	var switch: CheckButton = _accessibility_switch_titled(options, OptionsMenu.HOLD_TO_ESCAPE_TITLE)
-	var next: CheckButton = _accessibility_switch_titled(options, OptionsMenu.SHOW_HIDDEN_TITLE)
-	var found: bool = constant != null and switch != null and next != null
-	var reached: bool = false
-	var went_on: bool = false
+	var controls: Node = options.get_node_or_null(^"%ControlsMenu") if options != null else null
+	var profile: Control = (controls.get_node_or_null(^"%ProfileOption") as Control
+			if controls != null else null)
+	var found: bool = (crucifix != null and hold != null and vibration != null and constant != null
+			and profile != null)
+	var steps: Array[bool] = []
 	if found:
+		steps.append(has_focus(crucifix))
+		await tap(KEY_DOWN)
+		steps.append(has_focus(hold))
+		await tap_joypad(JOY_BUTTON_DPAD_DOWN)
+		steps.append(has_focus(vibration))
 		constant.grab_focus()
 		await tap(KEY_DOWN)
-		reached = has_focus(switch)
-		await tap_joypad(JOY_BUTTON_DPAD_DOWN)
-		went_on = has_focus(next)
+		steps.append(has_focus(profile))
 	await remove_main(main)
-	return report(found and reached and went_on,
-			("Without the mouse: the three switches found %s; the down arrow from Constant vibration "
-			+ "selects Hold to escape %s; the D-pad down from it selects Show hidden dangers %s")
-			% [found, reached, went_on])
+	return report(found and steps == [true, true, true, true],
+			("Without the mouse: the four rows and the profile list found %s; Crucifix selected on "
+			+ "entering, then Hold to escape, Vibration, and the profile list after Constant "
+			+ "vibration: %s") % [found, steps])
+
+
+## The screen fits the viewport with its tallest page, Controls since it took the controls' options
+## (#340): from the heading to the prompts, it is inside the viewport's 1920 × 1080 px.
+func _the_screen_fits_the_viewport_with_its_tallest_page() -> bool:
+	var size_before: Vector2i = root.size
+	var main: Node = await _new_main_with_defaults()
+	var options: Control = await _open_controls_in_the_main_menu(main)
+	var viewport_size: Vector2i = Vector2i(
+			ProjectSettings.get_setting("display/window/size/viewport_width"),
+			ProjectSettings.get_setting("display/window/size/viewport_height"))
+	# Without a window the root is a square: it takes the viewport's size, and the layout follows.
+	root.size = viewport_size
+	await _settle()
+	var rect: Rect2 = options.get_global_rect() if options != null else Rect2()
+	var fits: bool = options != null and Rect2(Vector2.ZERO, viewport_size).encloses(rect)
+	root.size = size_before
+	await remove_main(main)
+	return report(fits, "The screen on Controls, from %s to %s, inside %s: %s"
+			% [rect.position, rect.end, viewport_size, fits])
 
 
 ## Show Hidden's switch is the accessibility grid's last row, after its title, and shows the option
@@ -576,27 +649,24 @@ func _show_hidden_switches_with_keys_controller_and_mouse() -> bool:
 			found, last_row, steps, expected])
 
 
-## Without the mouse: from Hold To Escape's switch, the down arrow selects Show Hidden's, the row
-## under it, and the controller's D-pad down goes on to Reset, under the page.
-func _the_down_arrow_and_the_d_pad_reach_show_hidden_and_go_on() -> bool:
+## Without the mouse: Enter on the Accessibility tab selects Show Hidden's switch, its page's only
+## row since the controls' options went to Controls (#340), and the controller's D-pad down goes on
+## to Reset, under the page.
+func _the_accessibility_tab_opens_on_show_hidden_and_the_d_pad_goes_on_to_reset() -> bool:
 	var main: Node = await _new_main_with_defaults()
 	var options: Control = await _open_accessibility_in_the_main_menu(main)
-	var hold: CheckButton = _accessibility_switch_titled(options, OptionsMenu.HOLD_TO_ESCAPE_TITLE)
 	var switch: CheckButton = _accessibility_switch_titled(options, OptionsMenu.SHOW_HIDDEN_TITLE)
-	var found: bool = hold != null and switch != null
-	var reached: bool = false
+	var only_row: bool = switch != null and switch.get_parent().get_child_count() == 3
+	var selected: bool = false
 	var went_on: bool = false
-	if found:
-		hold.grab_focus()
-		await tap(KEY_DOWN)
-		reached = has_focus(switch)
+	if switch != null:
+		selected = has_focus(switch)
 		await tap_joypad(JOY_BUTTON_DPAD_DOWN)
 		went_on = has_focus(options.get_node_or_null(^"%ResetButton"))
 	await remove_main(main)
-	return report(found and reached and went_on,
-			("Without the mouse: both switches found %s; the down arrow from Hold to escape selects "
-			+ "Show hidden dangers %s; the D-pad down from it selects Reset %s")
-			% [found, reached, went_on])
+	return report(only_row and selected and went_on,
+			("Without the mouse: Show hidden dangers the only row %s, selected on entering %s; the "
+			+ "D-pad down from it selects Reset %s") % [only_row, selected, went_on])
 
 
 ## Under the pages, the tab's Reset says RESET and the tab's name on each tab, at one width, the
@@ -1041,6 +1111,15 @@ func _open_accessibility_in_the_main_menu(main: Node) -> Control:
 	return options
 
 
+## Opens the options from the main menu and goes into Controls' page with Enter on its tab, as the
+## player does; hands back the options screen.
+func _open_controls_in_the_main_menu(main: Node) -> Control:
+	await _open_options_in_the_main_menu(main)
+	var options: Control = _options_in_the_main_menu(main)
+	await press_on(options, ^"%ControlsTab", KEY_ENTER)
+	return options
+
+
 ## The text on the line under the pages.
 func _description(options: Node) -> String:
 	var line: Label = options.get_node_or_null(^"%Description") as Label
@@ -1073,7 +1152,7 @@ func _tab_and_page_shown(options: Node) -> String:
 ## The first control of the page of the tab named tab_name, where Down from the tab goes.
 func _first_row_control(options: Node, tab_name: String) -> Control:
 	if tab_name == "Controls":
-		return options.get_node_or_null(^"%ControlsMenu/%ProfileOption") as Control
+		return _control_titled(options as Control, CONTROL_OPTIONS, OptionsMenu.CRUCIFIX_TITLE)
 	return _slider(options, GameSettings.BUSES[0])
 
 
@@ -1160,6 +1239,12 @@ func _accessibility_switch_titled(options: Control, title: String) -> CheckButto
 ## expected steps are.
 func _hold_to_escape_shown_and_held(switch: CheckButton) -> Array:
 	return [switch.button_pressed, settings.is_hold_to_escape_on()]
+
+
+## The word the crucifix's row shows, and whether Settings holds the toggle on. Untyped, as the
+## case's expected steps are.
+func _crucifix_shown_and_held(switch: CheckButton) -> Array:
+	return [_word_after(switch), settings.is_crucifix_toggle_on()]
 
 
 ## Whether the switch shows Show Hidden on, and whether Settings holds it on, as above.
@@ -1253,8 +1338,10 @@ func _reset_through_the_question(options: Control, path: NodePath) -> bool:
 
 ## Moves a row of each tab off its default, the window aside: Music at 30%, V-Sync off, a 120 FPS
 ## cap, the screen shake at 40%, the custom profile with Jump on J and the Xbox buttons, the
-## vibration at 50%, Constant vibration off, and Hold to escape and Show hidden dangers on.
+## vibration at 50%, Constant vibration off, Hold to escape on, the crucifix on Toggle and Show
+## hidden dangers on.
 func _move_every_row_off_its_default() -> void:
+	settings.set_crucifix_toggle(true)
 	settings.set_volume(&"Music", 0.3)
 	settings.set_vsync(false)
 	settings.set_fps_cap(&"120")
@@ -1287,6 +1374,7 @@ func _rows_at_default() -> Array[String]:
 		"Constant vibration": (settings.is_constant_vibration_on()
 				== GameSettings.DEFAULT_CONSTANT_VIBRATION),
 		"Hold to escape": settings.is_hold_to_escape_on() == GameSettings.DEFAULT_HOLD_TO_ESCAPE,
+		"Crucifix": settings.is_crucifix_toggle_on() == GameSettings.DEFAULT_CRUCIFIX_TOGGLE,
 		"Show hidden": settings.is_show_hidden_on() == GameSettings.DEFAULT_SHOW_HIDDEN,
 	}
 	var at_default: Array[String] = []
@@ -1306,9 +1394,10 @@ func _rows_of(tab_name: String) -> Array[String]:
 		"Effects":
 			return ["Screen shake"]
 		"Controls":
-			return ["Profile", "Gamepad buttons", "Custom bindings"]
+			return ["Profile", "Gamepad buttons", "Custom bindings", "Vibration",
+					"Constant vibration", "Hold to escape", "Crucifix"]
 		"Accessibility":
-			return ["Vibration", "Constant vibration", "Hold to escape", "Show hidden"]
+			return ["Show hidden"]
 	return []
 
 

@@ -9,7 +9,11 @@ extends Node2D
 ## pause or the cooldown raises nothing until it is pressed again. Letting go or leaving the floor
 ## lowers it with the rest of its charge, and it stays down at least Min Down Time, so quick taps
 ## never flash its light; running the charge out lowers it and locks it, the cooldown, until the
-## charge is full again. Something else, such as the grab, can keep it down with block(), without
+## charge is full again. Set to toggle in the options, a press raises it and the next press lowers
+## it, instead of holding Crucifix; the charge, the cooldown and every time stay the same, and
+## leaving the floor or running the charge out lowers it all the same, until a fresh press. The
+## press that lowers it is not kept, so it never raises it again once Min Down Time is over.
+## Something else, such as the grab, can keep it down with block(), without
 ## the crucifix knowing what it is. While up, it slows the player down, stops it from jumping,
 ## pushes every Repellable inside its radius out of it, saying struck as something it pushes comes
 ## in, heals and lights up its radius. For the last Warning Time of its charge, the light
@@ -55,6 +59,9 @@ enum Phase { READY, RAISED, COOLDOWN }
 const MODIFIER_SOURCE: StringName = &"crucifix"
 ## No physics frame yet.
 const NO_FRAME: int = -1
+## Where the project loads the autoload Settings, looked up there so this script compiles before it
+## exists.
+const SETTINGS_PATH: NodePath = ^"/root/Settings"
 
 ## Movement, timing, repel and heal values. Every crucifix that uses the same file shares them. A
 ## change to the radius or the slowdown takes effect at once, also while the game runs.
@@ -94,6 +101,9 @@ var _modifier: MovementModifier = MovementModifier.new(1.0, 1.0, true)
 var _light_energy: float = 1.0
 ## The physics frame struck was last said on, so it is said once a frame.
 var _struck_frame: int = NO_FRAME
+## The autoload Settings, whose toggle option says whether a press or a hold keeps it up; null
+## without it, as in a scene run alone, which holds.
+var _settings: GameSettings
 
 @onready var _repel_area: Area2D = %RepelArea
 @onready var _repel_shape: CollisionShape2D = %RepelShape
@@ -105,6 +115,7 @@ func _ready() -> void:
 	assert(stats != null, "Crucifix: assign a CrucifixStats resource to Stats.")
 	assert(player != null, "Crucifix: assign the player that holds it to Player.")
 	_light_energy = _light.energy
+	_settings = get_node_or_null(SETTINGS_PATH) as GameSettings
 	_repel_area.area_entered.connect(_on_repel_area_entered)
 	_spent_per_frame = _spend_per_frame()
 	_charge = _full_charge()
@@ -128,12 +139,16 @@ func _physics_process(delta: float) -> void:
 		_charge = roundi(float(_charge) * spend / _spent_per_frame)
 		_spent_per_frame = spend
 	_charge = mini(_charge, _full_charge())
-	if player.input.is_crucifix_just_pressed() and not is_blocked():
+	var pressed: bool = player.input.is_crucifix_just_pressed()
+	var toggles: bool = _toggles()
+	# Set to toggle, a press while it is up lowers it, and is not kept to raise it again.
+	var lowers: bool = toggles and pressed and _phase == Phase.RAISED
+	if pressed and not lowers and not is_blocked():
 		# One frame for the press itself, then Raise Buffer Time's frames.
 		_raise_buffer_frames_left = stats.get_raise_buffer_frames() + 1
 		if _phase == Phase.COOLDOWN and _cooldown_outlasts_a_press():
 			refused.emit()
-	var held: bool = player.input.is_crucifix_held()
+	var held: bool = not lowers if toggles else player.input.is_crucifix_held()
 	match _phase:
 		Phase.READY:
 			_physics_ready(held)
@@ -235,8 +250,9 @@ func lose() -> void:
 	queue_free()
 
 
-## Fills the charge, and goes up with a kept press, on the floor, while Crucifix is still held, once
-## Min Down Time is over. A press made during it is kept: its Raise Buffer Time only starts then.
+## Fills the charge, and goes up with a kept press, on the floor, while Crucifix is still held (or
+## at once, set to toggle), once Min Down Time is over. A press made during it is kept: its Raise
+## Buffer Time only starts then.
 func _physics_ready(held: bool) -> void:
 	_fill()
 	if _down_frames_left > 0:
@@ -249,7 +265,8 @@ func _physics_ready(held: bool) -> void:
 		_raise()
 
 
-## Spends a frame of the charge; letting go or leaving the floor lowers it with the rest, and running
+## Spends a frame of the charge; letting go (or, set to toggle, a press) or leaving the floor lowers
+## it with the rest, and running
 ## the charge out lowers it and starts the cooldown. Otherwise it repels and heals.
 func _physics_raised(delta: float, held: bool) -> void:
 	_charge = maxi(_charge - _spend_per_frame(), 0)
@@ -272,6 +289,14 @@ func _physics_cooldown() -> void:
 	if _charge >= _full_charge():
 		_phase = Phase.READY
 		cooldown_finished.emit()
+
+
+## True if the player chose in the options to toggle the crucifix instead of holding it; false, the
+## hold, also without Settings. Read on each physics frame, so a change in the pause counts at once.
+func _toggles() -> bool:
+	if _settings == null:
+		return GameSettings.DEFAULT_CRUCIFIX_TOGGLE
+	return _settings.is_crucifix_toggle_on()
 
 
 ## True while the cooldown lasts longer than a press made now is kept, so that press will not raise

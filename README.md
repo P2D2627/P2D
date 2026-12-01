@@ -73,7 +73,7 @@ quando se usa o outro aparelho, quando se liga um comando e quando se desliga o 
 | Saltar | Espaço | Espaço | A / Cross |
 | Deslizar numa parede | no ar, A / D ou setas contra a parede | no ar, setas contra a parede | stick esquerdo ou D-pad contra a parede |
 | Saltar de uma parede | no ar, Espaço encostado à parede | no ar, Espaço encostado à parede | A / Cross encostado à parede |
-| Erguer o crucifixo | premir Shift no chão; fica erguido enquanto premido | premir Q no chão; fica erguido enquanto premido | premir RT / R2 no chão; fica erguido enquanto premido |
+| Erguer o crucifixo | premir Shift no chão; fica erguido enquanto premido; com Crucifix em Toggle, até ao toque seguinte | premir Q no chão; fica erguido enquanto premido; com Crucifix em Toggle, até ao toque seguinte | premir RT / R2 no chão; fica erguido enquanto premido; com Crucifix em Toggle, até ao toque seguinte |
 | Soltar-se de um demónio | premir Espaço repetidamente; com Hold to escape, mantê-lo premido | premir Espaço repetidamente; com Hold to escape, mantê-lo premido | premir A / Cross repetidamente; com Hold to escape, mantê-lo premido |
 | Interagir | E | Ctrl | X / Square |
 
@@ -223,6 +223,15 @@ menu principal ou da pausa, não o ergue até ser largado e premido outra vez. A
 decide sempre o momento e, se puser o crucifixo no botão esquerdo do rato no perfil Custom, o clique
 nos menus, que passa a ser o mesmo botão, nunca o ergue por engano. Durante a pausa, o tempo de uso
 para.
+
+Para quem não consegue manter um botão premido, a linha Crucifix do separador Controls (#340)
+troca Hold, o predefinido, por Toggle: um toque ergue o crucifixo e o seguinte baixa-o. A carga, o
+bloqueio e todos os tempos ficam iguais, e o crucifixo continua a baixar sozinho quando a carga
+acaba ou quando a personagem sai do chão; para o erguer outra vez é preciso um toque novo. O toque
+que o baixa não fica guardado como pedido para o erguer, senão voltaria a subir passados os 0,35 s
+em baixo. A linha diz Hold ou Toggle, e não On ou Off, porque o nome da escolha explica o que faz.
+A alternativa segue as Game Accessibility Guidelines (s.d.-a), que pedem uma alternativa a manter
+botões premidos.
 
 Erguido, o crucifixo:
 
@@ -491,8 +500,8 @@ separarem; enquanto se sobrepõem, o demónio não ataca.
 Os valores estão em `scenes/characters/player/grab_stats.tres` (o agarrão), no ficheiro de dados dos demónios (o dano
 e os arremessos) e na cena da personagem (a invulnerabilidade), e são provisórios.
 
-Para quem não consegue premir depressa, a opção Hold to escape (ecrã Options, por baixo de Constant
-vibration) troca os toques por manter o salto premido: 1,2 s com um demónio, mais 0,9 s com o
+Para quem não consegue premir depressa, a opção Hold to escape (separador Controls, por baixo de
+Crucifix) troca os toques por manter o salto premido: 1,2 s com um demónio, mais 0,9 s com o
 segundo, o que cabe nos 3 s do agarrão. Só conta a partir de um toque dado já durante o agarrão,
 para que um salto que vinha premido de antes não solte a personagem sozinho, e o texto passa de
 "Break free!" a "Hold to break free". O texto não escreve o nome da ação: ao lado aparece a tecla do
@@ -3407,16 +3416,16 @@ o jogo numa janela à parte ou numa exportação.
 O `settings.cfg`, na versão 2 (ADR 0082), guarda apenas as opções cujo valor escolhido difere do
 predefinido, como o `project.godot`. Uma tabela no `settings.gd` (`OPTIONS`) indica, para cada
 opção, a secção, a chave, o valor predefinido e os valores aceites, e conduz a leitura, a gravação,
-a reposição e a migração. Cada secção corresponde a um separador do menu de opções, exceto três
-chaves de `controls` (`vibration`, `constant_vibration` e `hold_to_escape`), que aparecem no
-separador Accessibility:
+a reposição e a migração. Cada secção corresponde a um separador do menu de opções (desde a #340,
+sem exceções: a vibração, a vibração contínua e o Hold to escape passaram do Accessibility para o
+Controls, que já os guardava):
 
 | Secção | Chaves |
 |---|---|
 | `audio` | o volume de cada bus (`Master`, `Music`, `SFX`, `Ambience`, `UI`), de 0 a 1; `mono`, `background_sound` |
 | `display` | `window_mode` (`exclusive`, `borderless` ou `windowed`), `window_size`, `vsync`, `fps_cap` (`none`, `display_rate`, `30`, `60`, `120` ou `240`), `pause_on_focus_loss` |
 | `effects` | `screen_shake` e `flashes`, de 0 a 1; `motion_blur`, `reduce_motion`, `cinematic_bars`, `background_motion`, `reduced_particles` |
-| `controls` | `profile`, `pad_buttons`, `vibration`, `constant_vibration`, `hold_to_escape` |
+| `controls` | `profile`, `pad_buttons`, `vibration`, `constant_vibration`, `hold_to_escape`, `crucifix_toggle` |
 | `accessibility` | `show_hidden` |
 | `bindings` | as teclas do perfil Custom, por ação |
 | `meta` | `version` |
@@ -3572,8 +3581,7 @@ primeiro (`MenuDialog`), com CANCEL selecionado e sem limite de tempo, para que 
 apague escolhas; o Esc e o B cancelam. Quando a reposição muda o modo ou o tamanho da janela,
 segue-se a pergunta sobre manter o ecrã, com os mesmos 10 s da escolha na lista, porque o modo
 predefinido pode não se ver no monitor do jogador. Respondidas as perguntas, a seleção volta ao botão
-que perguntou. Cada separador repõe as linhas que mostra: o Reset do Accessibility repõe também as
-três chaves de `controls` que lá aparecem, e o do Controls deixa-as como estão
+que perguntou. Cada separador repõe as linhas que mostra, todas da sua secção do ficheiro
 (`test_options.gd`, `test_settings.gd`).
 
 - **Fundo partilhado** (`scenes/screens/menu_backdrop.tscn`): o preto (Background Alpha), os raios
@@ -3690,8 +3698,7 @@ e remapeamento por captura da tecla seguinte.
   à mão, acrescentar ou reordenar perfis não troca o perfil de quem já o tinha escolhido, e um
   ficheiro alterado à mão não cria objetos arbitrários. Um perfil ou uma tecla inválidos dão os
   valores predefinidos. O Reset do separador Controls e o RESET ALL das opções repõem o perfil, a
-  família de botões do comando e as teclas do perfil Custom; o Reset dentro do separador Controls
-  repõe só as teclas do perfil Custom.
+  família de botões do comando e as teclas do perfil Custom.
 - O `Settings` só altera uma ação no Input Map quando as teclas mudam: retirar uma tecla a uma ação
   solta essa ação, o que largaria uma tecla que o jogador estivesse a premir.
 - Nos testes, o `Settings` guarda as opções só em memória e não lê nem escreve o ficheiro do
