@@ -5,7 +5,8 @@
 # flash's side, at a pitch inside Random Pitch, with each wait between flashes inside Min Gap and
 # Max Gap; stop() holds the flashes but not a thunder still to come, and the pause holds both. The
 # lightning flash lights from the strike's side, as bright as the strike's flash at each moment,
-# last in the backdrop, and goes out when the flash ends. An ambience layer with Side Pan pans each
+# last in the backdrop, and goes out when the flash ends; the Flashes option dims it, and at 0 it
+# draws nothing while the layer still strikes. An ambience layer with Side Pan pans each
 # unpanned sound to a side, inside the range, and says it travels to the other. Level 1's two
 # strikes flash no more than three times in any one second (the WCAG rule), and its three thunder
 # layers have the gaps, the files, the buses and the pans asked for, with gaps long enough that two
@@ -56,6 +57,8 @@ const EXIT_DELAY_MS: int = 200
 ## a tenth or more of the brightest light.
 const FLASH_LIMIT: int = 3
 const FLASH_CHANGE: float = 0.1
+## The Flashes option's strength a case dims the light to.
+const DIMMED_FLASHES: float = 0.4
 ## Level 1's thunder: the gaps, in s, the sound files, by name, and the pans.
 const BACKLAYER_GAPS: Vector2 = Vector2(32.0, 48.0)
 const BACKGROUND_GAPS: Vector2 = Vector2(9.0, 15.0)
@@ -101,6 +104,7 @@ func _initialize() -> void:
 	results.append(await _stop_holds_the_flashes_but_not_a_coming_thunder())
 	results.append(await _the_pause_holds_the_thunder())
 	results.append(await _the_light_follows_the_strike_from_its_side())
+	results.append(await _the_flashes_option_dims_the_light_and_zero_draws_none())
 	results.append(await _side_pan_pans_each_unpanned_sound_to_a_side())
 	results.append(_level1_strikes_flash_at_most_three_times_a_second())
 	results.append(_level1_has_the_thunder_layers())
@@ -250,6 +254,48 @@ func _the_light_follows_the_strike_from_its_side() -> bool:
 			% [left, right] + "the strike's brightest (%.2f) and follows its flash (off: %s), and "
 			% [at_start, ", ".join(off)] + "goes out when it ends, after %.3f s %s"
 			% [flash_time, ended])
+
+
+## The Flashes option of the autoload Settings dims the light: at Dimmed Flashes a strike starts at
+## that share of its brightest, and stays at it as the flash fades; at 0 nothing is drawn and the
+## light is not flashing, though the layer still strikes. The option goes back to its default.
+func _the_flashes_option_dims_the_light_and_zero_draws_none() -> bool:
+	var settings: GameSettings = root.get_node_or_null(^"Settings") as GameSettings
+	if settings == null:
+		return _report(false, "Flashes: the autoload Settings is missing")
+	var strike: ThunderStrike = _test_strike()
+	var layer: ThunderLayer = _new_thunder_layer([strike], false)
+	var light: LightningFlash = _flash_scene.instantiate() as LightningFlash
+	light.thunder_layer = layer
+	root.add_child(light)
+	await _wait_frames(2)
+	var full: float = light.brightness
+	var expected_start: float = strike.brightness_at(0.0) * full * DIMMED_FLASHES
+	settings.set_flashes(DIMMED_FLASHES)
+	layer.strike_now(-1)
+	var dimmed_start: float = light.get_intensity()
+	await _wait_frames(3)
+	var dimmed_later: float = light.get_intensity()
+	var expected_later: float = strike.brightness_at(3 * FRAME_TIME) * full * DIMMED_FLASHES
+	await _wait_frames(int(TEST_FLASH_LENGTH / FRAME_TIME) + 5)
+	settings.set_flashes(0.0)
+	var struck: Array[bool] = [false]
+	layer.lightning_struck.connect(func(_strike: ThunderStrike, _side: int) -> void: struck[0] = true)
+	layer.strike_now(1)
+	var rect: CanvasItem = light.get_node_or_null(^"Flash") as CanvasItem
+	var dark: bool = (struck[0] and light.get_intensity() == 0.0 and not light.is_flashing()
+			and rect != null and not rect.visible)
+	await _wait_frames(2)
+	dark = dark and light.get_intensity() == 0.0 and not rect.visible
+	settings.set_flashes(GameSettings.DEFAULT_FLASHES)
+	light.queue_free()
+	layer.queue_free()
+	await process_frame
+	return _report(is_equal_approx(dimmed_start, expected_start)
+			and absf(dimmed_later - expected_later) <= LIGHT_TOLERANCE * full and dark,
+			"Flashes at %.0f%%: the light starts at %.2f (%.2f) and later is %.2f (%.2f); at 0 the "
+			% [DIMMED_FLASHES * 100.0, dimmed_start, expected_start, dimmed_later, expected_later]
+			+ "layer strikes %s and the light stays dark %s" % [struck[0], dark])
 
 
 ## An ambience layer with Side Pan pans each unpanned sound to a side picked at random, inside the

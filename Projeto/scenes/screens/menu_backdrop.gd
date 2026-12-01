@@ -25,6 +25,10 @@ extends Control
 ## front more, so the scene reads deep. The menu's text sits inside the scene too: the layers behind
 ## him draw under it and he, the near smoke, the near embers and the rays draw over it (z index 1).
 ## His painting is cut at its left edge, so it fades into the dark there (Left Fade).
+## With the autoload Settings' Background motion off, the scene holds still: its clock stops, so he,
+## the fire's light and the rays hold where they are; the smoke, the fire's glow and the rays stop on
+## their shaders' clocks, which shows each as it is at their start; and the embers and the ash hide.
+## He still steps back as a screen opens over him, since that answers the player.
 
 ## The noises reach about this far each way; each waver is scaled to it.
 const NOISE_REACH: float = 0.6
@@ -32,6 +36,14 @@ const NOISE_REACH: float = 0.6
 const NOISE_FREQUENCY: float = 1.0
 ## How far along the fire's noise the fast flicker reads, so it never follows the slow waver.
 const FLICKER_NOISE_OFFSET: float = 1000.0
+## Where the autoload Settings is in the tree. Looked up there instead of named in the code, as the
+## options screen does, so this script compiles before the autoloads exist.
+const SETTINGS_PATH: NodePath = ^"/root/Settings"
+## The shader parameters that set how fast, on their shaders' clocks, the smoke rises, the fire's
+## glow drifts and the rays sway.
+const SMOKE_SPEED: StringName = &"rise_speed"
+const GLOW_SPEED: StringName = &"drift"
+const RAYS_SPEED: StringName = &"sway_speed"
 const Embers := preload("res://scenes/screens/menu_embers.gd")
 
 ## How opaque the black background is: 1 on the main menu, less over the game when paused.
@@ -118,6 +130,13 @@ var _light_material: ShaderMaterial
 var _above_material: ShaderMaterial
 var _glow_material: ShaderMaterial
 var _smoke_materials: Array[ShaderMaterial] = []
+## How fast each smoke layer rises and the glow drifts as the scene gives them, kept to run them
+## again when Background motion comes back on; null where the material keeps none of its own and
+## its shader's default runs it.
+var _smoke_speeds: Array = []
+var _glow_speed: Variant
+## Whether the scene moves: Background motion as last fitted.
+var _moving: bool = true
 
 @onready var _background: ColorRect = $Background
 @onready var _fire_glow: ColorRect = $FireGlow
@@ -139,6 +158,8 @@ var _smoke_materials: Array[ShaderMaterial] = []
 	$EmbersBokeh: &"embers_bokeh_depth",
 }
 @onready var _rays: ColorRect = $Rays
+## The autoload Settings, for Background motion; null where there is none, as in the editor.
+@onready var _settings: GameSettings = get_node_or_null(SETTINGS_PATH) as GameSettings
 
 
 func _ready() -> void:
@@ -157,23 +178,31 @@ func _ready() -> void:
 	for painted: ShaderMaterial in [_own_material(_art), _light_material, _above_material]:
 		painted.set_shader_parameter(&"left_fade", left_fade)
 	_glow_material = _own_material(_fire_glow)
+	_glow_speed = _glow_material.get_shader_parameter(GLOW_SPEED)
 	for smoke: ColorRect in _smokes:
-		_smoke_materials.append(_own_material(smoke))
+		var smoke_material: ShaderMaterial = _own_material(smoke)
+		_smoke_materials.append(smoke_material)
+		_smoke_speeds.append(smoke_material.get_shader_parameter(SMOKE_SPEED))
 		smoke.resized.connect(_set_the_smoke_aspect.bind(smoke))
 		_set_the_smoke_aspect(smoke)
 	# The scene's material sets both, so the light breathes round what it shows in the editor.
 	_rays_strength = _rays_material.get_shader_parameter(&"strength")
 	_rays_glow = _rays_material.get_shader_parameter(&"glow")
-	_rays_material.set_shader_parameter(&"sway_speed", rays_sway_speed)
 	_art.resized.connect(_set_the_pivot)
 	_set_the_pivot()
+	_set_moving(_background_moves())
 
 
 ## Nothing moves while the menu is hidden: the pause's stays in the tree through the whole game.
+## Background motion is read each frame, from the Settings found once, and a change is fitted.
 func _process(delta: float) -> void:
 	if not is_visible_in_tree():
 		return
-	_time += delta
+	var moving: bool = _background_moves()
+	if moving != _moving:
+		_set_moving(moving)
+	if moving:
+		_time += delta
 	var inhale: float = 0.5 + 0.5 * sin(TAU * _time / breath_period)
 	var floated: float = 0.5 + 0.5 * sin(TAU * _time / float_period)
 	_art.position = Vector2(-receded_slide * _receded, float_depth * (1.0 - floated))
@@ -218,6 +247,24 @@ func recede(back: bool, instantly: bool = false) -> void:
 func _apply() -> void:
 	if is_node_ready():
 		_background.color = Color(0.0, 0.0, 0.0, background_alpha)
+
+
+## Whether the autoload Settings' Background motion is on; on without Settings.
+func _background_moves() -> bool:
+	return _settings == null or _settings.is_background_motion_on()
+
+
+## Off, the smoke, the fire's glow and the rays stop on their shaders' clocks and the embers and the
+## ash hide; on, each runs at the speed the scene gives it (a kept null runs the shader's default)
+## and they show.
+func _set_moving(on: bool) -> void:
+	_moving = on
+	for k: int in _smoke_materials.size():
+		_smoke_materials[k].set_shader_parameter(SMOKE_SPEED, _smoke_speeds[k] if on else 0.0)
+	_glow_material.set_shader_parameter(GLOW_SPEED, _glow_speed if on else 0.0)
+	_rays_material.set_shader_parameter(RAYS_SPEED, rays_sway_speed if on else 0.0)
+	for embers: Embers in _embers:
+		embers.visible = on
 
 
 ## The fire's layers go left with him, each by its depth. Through their offsets, which stay

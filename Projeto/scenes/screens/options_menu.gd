@@ -3,10 +3,11 @@ extends VBoxContainer
 
 ## The options screen, the same in the main menu and in the pause, titled Settings as the button that
 ## opens it. A row of tabs (Audio, Display, Effects, Controls, Accessibility) shows one page at a
-## time, so the player never sees every option at once: Audio a volume slider for each audio bus;
-## Display the display mode, the window's size, V-Sync and the frame rate limit; Effects the screen
-## shake; Controls the controls (ControlsMenu); Accessibility the vibration, the constant vibration,
-## Hold To Escape and Show Hidden. It opens on Audio with its tab selected; left and right on the tabs
+## time, so the player never sees every option at once: Audio a volume slider for each audio bus,
+## Mono and Sound in background; Display the display mode, the window's size, V-Sync, the frame rate
+## limit and Pause when unfocused; Effects the screen shake, the flashes, Motion blur, Reduce motion,
+## Cinematic bars, Background motion and Fewer particles; Controls the controls (ControlsMenu);
+## Accessibility the vibration, the constant vibration, Hold To Escape and Show Hidden. It opens on Audio with its tab selected; left and right on the tabs
 ## scroll through them, round from the last to the first, and the page follows at once; down or Enter
 ## go into the page, and up from its first row goes back to the tabs. The selection, a row, a tab or a
 ## button, has a still shadow of the menu's smoke behind it, with a thin warm line at its foot
@@ -82,6 +83,17 @@ const SWITCH_ICONS: Array[StringName] = [&"checked", &"unchecked", &"checked_dis
 const SCREEN_SHAKE_TITLE: String = "Screen shake"
 ## How much one press of the left or right arrow moves the screen shake.
 const SCREEN_SHAKE_STEP: float = 0.1
+const FLASHES_TITLE: String = "Flashes"
+## How much one press of the left or right arrow moves the flashes.
+const FLASHES_STEP: float = 0.1
+const MOTION_BLUR_TITLE: String = "Motion blur"
+const REDUCE_MOTION_TITLE: String = "Reduce motion"
+const CINEMATIC_BARS_TITLE: String = "Cinematic bars"
+const BACKGROUND_MOTION_TITLE: String = "Background motion"
+const FEWER_PARTICLES_TITLE: String = "Fewer particles"
+const MONO_TITLE: String = "Mono"
+const BACKGROUND_SOUND_TITLE: String = "Sound in background"
+const PAUSE_UNFOCUSED_TITLE: String = "Pause when unfocused"
 const VIBRATION_TITLE: String = "Vibration"
 ## How much one press of the left or right arrow moves the vibration.
 const VIBRATION_STEP: float = 0.1
@@ -126,6 +138,18 @@ const WINDOW_SIZE_IN_FULLSCREEN_DESCRIPTION: String = ("The window's size. Choos
 const VSYNC_DESCRIPTION: String = "Draws each frame in step with the screen, so the picture never tears."
 const FPS_CAP_DESCRIPTION: String = "The most frames drawn each second. The game keeps its pace."
 const SCREEN_SHAKE_DESCRIPTION: String = "How strong the screen shake is. 0% turns it off."
+const FLASHES_DESCRIPTION: String = ("How bright the lightning and the flash on death are. 0% "
+		+ "turns them off.")
+const MOTION_BLUR_DESCRIPTION: String = "Blurs the camera's fast moves in the cutscenes."
+const REDUCE_MOTION_DESCRIPTION: String = ("The camera keeps still in conversations, and the "
+		+ "options' highlight jumps instead of gliding.")
+const CINEMATIC_BARS_DESCRIPTION: String = "Black bars above and below the screen in conversations."
+const BACKGROUND_MOTION_DESCRIPTION: String = ("Embers, dust, smoke and the menus' figure move on "
+		+ "their own. Off stills or hides them.")
+const FEWER_PARTICLES_DESCRIPTION: String = "Halves the dust and the embers in the levels."
+const MONO_DESCRIPTION: String = "Plays every sound alike in both ears."
+const BACKGROUND_SOUND_DESCRIPTION: String = "Keeps the sound on when you switch to another window."
+const PAUSE_UNFOCUSED_DESCRIPTION: String = "Pauses the game when you switch to another window."
 const VIBRATION_DESCRIPTION: String = "How strong the controller's vibration is. 0% turns it off."
 const CONSTANT_VIBRATION_DESCRIPTION: String = ("The controller also vibrates while a state lasts, "
 		+ "such as a grab or the crucifix held up.")
@@ -150,16 +174,22 @@ var _sliders: Dictionary[StringName, HSlider] = {}
 var _volume_texts: Dictionary[StringName, Label] = {}
 var _screen_shake_slider: HSlider
 var _screen_shake_text: Label
+var _flashes_slider: HSlider
+var _flashes_text: Label
 var _vibration_slider: HSlider
 var _vibration_text: Label
-var _constant_vibration_check: CheckButton
-var _hold_to_escape_check: CheckButton
+## The last switch of the Effects, Audio, Display and Accessibility pages, over Reset and Back.
+var _fewer_particles_check: CheckButton
+var _background_sound_check: CheckButton
+var _pause_unfocused_check: CheckButton
 var _show_hidden_check: CheckButton
+## Each switch with the Settings getter it shows.
+var _switch_getters: Dictionary[CheckButton, Callable] = {}
 ## Plays the Vibration slider's sample, also in the pause.
 var _sample_rumble: ControllerRumble
 ## True while the mouse drags the Vibration slider: the sample waits for the drag to end.
 var _dragging_vibration: bool = false
-## The titles of the volumes and of the accessibility options, so they can take the same width.
+## The titles of every slider's, switch's and display list's row, so they can take the same width.
 var _titles: Array[Label] = []
 ## Each switch's value text, which says On or Off.
 var _switch_texts: Dictionary[CheckButton, Label] = {}
@@ -232,18 +262,29 @@ func _ready() -> void:
 		_window_mode_option.add_item(WINDOW_MODE_TITLES[mode])
 	for fps_cap: StringName in GameSettings.FPS_CAPS:
 		_fps_cap_option.add_item(_fps_cap_text(fps_cap))
-	_add_screen_shake_row()
+	_add_switch_row(_volumes, MONO_TITLE, MONO_DESCRIPTION, _settings.is_mono_on, _settings.set_mono)
+	_background_sound_check = _add_switch_row(_volumes, BACKGROUND_SOUND_TITLE,
+			BACKGROUND_SOUND_DESCRIPTION, _settings.is_background_sound_on,
+			_settings.set_background_sound)
+	_add_effects_rows()
 	_add_vibration_row()
-	_add_constant_vibration_row()
-	_add_hold_to_escape_row()
-	_add_show_hidden_row()
+	_add_switch_row(_accessibility, CONSTANT_VIBRATION_TITLE, CONSTANT_VIBRATION_DESCRIPTION,
+			_settings.is_constant_vibration_on, _settings.set_constant_vibration)
+	_add_switch_row(_accessibility, HOLD_TO_ESCAPE_TITLE, HOLD_TO_ESCAPE_DESCRIPTION,
+			_settings.is_hold_to_escape_on, _settings.set_hold_to_escape)
+	_show_hidden_check = _add_switch_row(_accessibility, SHOW_HIDDEN_TITLE, SHOW_HIDDEN_DESCRIPTION,
+			_settings.is_show_hidden_on, _settings.set_show_hidden)
 	_say_on_or_off(_vsync_check, _vsync_text)
+	_switch_getters[_vsync_check] = _settings.is_vsync_on
 	# As wide as a slider, so the display grid's values line up with the other grids' values.
 	for list: OptionButton in [_window_mode_option, _window_size_option, _fps_cap_option]:
 		list.custom_minimum_size.x = SLIDER_WIDTH
 	# The display grid's rows are in the scene: its titles are the first of each row.
 	for index: int in range(0, _display.get_child_count(), _display.columns):
 		_titles.append(_display.get_child(index) as Label)
+	_pause_unfocused_check = _add_switch_row(_display, PAUSE_UNFOCUSED_TITLE,
+			PAUSE_UNFOCUSED_DESCRIPTION, _settings.is_pause_on_focus_loss_on,
+			_settings.set_pause_on_focus_loss)
 	_line_up_titles()
 	_sample_rumble = ControllerRumble.new()
 	_sample_rumble.process_mode = Node.PROCESS_MODE_ALWAYS
@@ -276,8 +317,8 @@ func _ready() -> void:
 	_first_controls = {_audio_page: _sliders[GameSettings.BUSES[0]],
 			_display_page: _window_mode_option, _effects_page: _screen_shake_slider,
 			_controls_menu: _controls_menu.first_control(), _accessibility_page: _vibration_slider}
-	_last_controls = {_audio_page: _sliders[GameSettings.BUSES[-1]], _display_page: _fps_cap_option,
-			_effects_page: _screen_shake_slider, _controls_menu: _controls_menu.last_control(),
+	_last_controls = {_audio_page: _background_sound_check, _display_page: _pause_unfocused_check,
+			_effects_page: _fewer_particles_check, _controls_menu: _controls_menu.last_control(),
 			_accessibility_page: _show_hidden_check}
 	_sections = {_audio_page: GameSettings.SECTION_AUDIO, _display_page: GameSettings.SECTION_DISPLAY,
 			_effects_page: GameSettings.SECTION_EFFECTS, _controls_menu: GameSettings.SECTION_CONTROLS,
@@ -293,7 +334,8 @@ func _ready() -> void:
 	get_viewport().gui_focus_changed.connect(_on_focus_changed)
 
 
-## The band behind the selected row follows it, also as the layout moves.
+## The band behind the selected row follows it, also as the layout moves: gliding, or, with the
+## Reduce motion option on, in place at once.
 func _process(delta: float) -> void:
 	if _highlighted == null:
 		return
@@ -302,7 +344,8 @@ func _process(delta: float) -> void:
 		return
 	var target: Rect2 = _row_rect(_highlighted).grow_individual(highlight_margin.x,
 			highlight_margin.y, highlight_margin.x, highlight_margin.y)
-	var weight: float = 1.0 if _snap_highlight else 1.0 - exp(-highlight_sharpness * delta)
+	var jumps: bool = _snap_highlight or _settings.is_reduce_motion_on()
+	var weight: float = 1.0 if jumps else 1.0 - exp(-highlight_sharpness * delta)
 	_snap_highlight = false
 	_highlight_rect = Rect2(_highlight_rect.position.lerp(target.position, weight),
 			_highlight_rect.size.lerp(target.size, weight))
@@ -493,13 +536,29 @@ func _add_volume_row(bus: StringName) -> void:
 	_descriptions[slider] = BUS_DESCRIPTIONS.get(bus, "")
 
 
-## The screen shake's row: its name, its slider and its strength in %.
-func _add_screen_shake_row() -> void:
+## The effects' rows: the screen shake's and the flashes', each a slider and its strength in %, then
+## the switches.
+func _add_effects_rows() -> void:
 	_screen_shake_slider = _new_slider(SCREEN_SHAKE_STEP)
 	_screen_shake_slider.value_changed.connect(_on_screen_shake_changed)
 	_screen_shake_text = _new_row_text()
 	_add_row(_effects, SCREEN_SHAKE_TITLE, SCREEN_SHAKE_DESCRIPTION, _screen_shake_slider,
 			_screen_shake_text)
+	_flashes_slider = _new_slider(FLASHES_STEP)
+	_flashes_slider.value_changed.connect(_on_flashes_changed)
+	_flashes_text = _new_row_text()
+	_add_row(_effects, FLASHES_TITLE, FLASHES_DESCRIPTION, _flashes_slider, _flashes_text)
+	_add_switch_row(_effects, MOTION_BLUR_TITLE, MOTION_BLUR_DESCRIPTION, _settings.is_motion_blur_on,
+			_settings.set_motion_blur)
+	_add_switch_row(_effects, REDUCE_MOTION_TITLE, REDUCE_MOTION_DESCRIPTION,
+			_settings.is_reduce_motion_on, _settings.set_reduce_motion)
+	_add_switch_row(_effects, CINEMATIC_BARS_TITLE, CINEMATIC_BARS_DESCRIPTION,
+			_settings.is_cinematic_bars_on, _settings.set_cinematic_bars)
+	_add_switch_row(_effects, BACKGROUND_MOTION_TITLE, BACKGROUND_MOTION_DESCRIPTION,
+			_settings.is_background_motion_on, _settings.set_background_motion)
+	_fewer_particles_check = _add_switch_row(_effects, FEWER_PARTICLES_TITLE,
+			FEWER_PARTICLES_DESCRIPTION, _settings.is_reduced_particles_on,
+			_settings.set_reduced_particles)
 
 
 ## The vibration's row, the accessibility grid's first: its name, its slider and its strength in %.
@@ -514,39 +573,18 @@ func _add_vibration_row() -> void:
 			_vibration_text)
 
 
-## The constant vibration's row, under the vibration's: its name, a switch and On or Off.
-func _add_constant_vibration_row() -> void:
-	_constant_vibration_check = _new_switch()
-	_constant_vibration_check.toggled.connect(_settings.set_constant_vibration)
-	_add_switch_row(CONSTANT_VIBRATION_TITLE, CONSTANT_VIBRATION_DESCRIPTION,
-			_constant_vibration_check)
-
-
-## Hold To Escape's row: its name, a switch and On or Off.
-func _add_hold_to_escape_row() -> void:
-	_hold_to_escape_check = _new_switch()
-	_hold_to_escape_check.toggled.connect(_settings.set_hold_to_escape)
-	_add_switch_row(HOLD_TO_ESCAPE_TITLE, HOLD_TO_ESCAPE_DESCRIPTION, _hold_to_escape_check)
-
-
-## Show Hidden's row, the grid's last: its name, a switch and On or Off.
-func _add_show_hidden_row() -> void:
-	_show_hidden_check = _new_switch()
-	_show_hidden_check.toggled.connect(_settings.set_show_hidden)
-	_add_switch_row(SHOW_HIDDEN_TITLE, SHOW_HIDDEN_DESCRIPTION, _show_hidden_check)
-
-
-func _new_switch() -> CheckButton:
+## A switch's row of grid: its name, the switch and On or Off. The switch hands each change to
+## setter, and shows what getter returns whenever the screen shows what Settings holds.
+func _add_switch_row(grid: GridContainer, title_text: String, description: String, getter: Callable,
+		setter: Callable) -> CheckButton:
 	var switch: CheckButton = CheckButton.new()
 	switch.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	return switch
-
-
-## A switch's row of the accessibility grid, with its value text saying On or Off.
-func _add_switch_row(title_text: String, description: String, switch: CheckButton) -> void:
+	switch.toggled.connect(setter)
 	var value_text: Label = _new_row_text()
-	_add_row(_accessibility, title_text, description, switch, value_text)
+	_add_row(grid, title_text, description, switch, value_text)
 	_say_on_or_off(switch, value_text)
+	_switch_getters[switch] = getter
+	return switch
 
 
 ## From now on, value_text says whether switch is on, as the player switches it. The On or Off is
@@ -621,15 +659,14 @@ func _show_settings() -> void:
 		_sliders[bus].set_value_no_signal(_settings.get_volume(bus))
 		_show_volume(bus)
 	_show_display()
-	_vsync_check.set_pressed_no_signal(_settings.is_vsync_on())
 	_screen_shake_slider.set_value_no_signal(_settings.get_screen_shake())
 	_show_screen_shake()
+	_flashes_slider.set_value_no_signal(_settings.get_flashes())
+	_show_flashes()
 	_vibration_slider.set_value_no_signal(_settings.get_vibration())
 	_show_vibration()
-	_constant_vibration_check.set_pressed_no_signal(_settings.is_constant_vibration_on())
-	_hold_to_escape_check.set_pressed_no_signal(_settings.is_hold_to_escape_on())
-	_show_hidden_check.set_pressed_no_signal(_settings.is_show_hidden_on())
-	for switch: CheckButton in _switch_texts:
+	for switch: CheckButton in _switch_getters:
+		switch.set_pressed_no_signal(_switch_getters[switch].call())
 		_show_switch(switch)
 
 
@@ -669,6 +706,10 @@ func _show_screen_shake() -> void:
 	_screen_shake_text.text = _percent_text(_settings.get_screen_shake())
 
 
+func _show_flashes() -> void:
+	_flashes_text.text = _percent_text(_settings.get_flashes())
+
+
 func _show_vibration() -> void:
 	_vibration_text.text = _percent_text(_settings.get_vibration())
 
@@ -686,6 +727,11 @@ func _on_volume_changed(volume: float, bus: StringName) -> void:
 func _on_screen_shake_changed(strength: float) -> void:
 	_settings.set_screen_shake(strength)
 	_show_screen_shake()
+
+
+func _on_flashes_changed(strength: float) -> void:
+	_settings.set_flashes(strength)
+	_show_flashes()
 
 
 ## Hands the strength to Settings, shows it and, unless the mouse is still dragging, plays a hit's

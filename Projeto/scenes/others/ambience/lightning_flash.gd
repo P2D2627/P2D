@@ -9,9 +9,13 @@ extends Node2D
 ## shader with the same uniforms (see lightning_flash.gdshader) changes the look; another node that
 ## listens to lightning_struck replaces it all, with nothing to change in the sound.
 ## Between flashes nothing is drawn and nothing runs. It runs in its frame, so the pause holds it.
+## The Flashes option of the autoload Settings scales the light, and at 0 no flash is drawn.
 
 ## A level's backdrop, by its path from the level, as the lighting prototype and WindEmbers find it.
 const BACKDROP_PATH: NodePath = ^"Backdrop"
+## Where the autoload Settings is in the tree. Looked up there instead of named in the code, as the
+## options screen does, so this script compiles before the autoloads exist.
+const SETTINGS_PATH: NodePath = ^"/root/Settings"
 const DEFAULT_SHADER: Shader = preload("res://scenes/others/ambience/lightning_flash.gdshader")
 
 ## The thunder layer whose lightning this draws.
@@ -50,9 +54,11 @@ var _strike: ThunderStrike = null
 var _side: int = 0
 var _age: float = 0.0
 var _intensity: float = 0.0
+var _settings: GameSettings
 
 
 func _ready() -> void:
+	_settings = get_node_or_null(SETTINGS_PATH) as GameSettings
 	_rect = ColorRect.new()
 	_rect.name = "Flash"
 	_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -83,19 +89,23 @@ func _process(delta: float) -> void:
 	if _strike == null or _age > _strike.flash_length:
 		_end()
 		return
-	_intensity = _strike.brightness_at(_age) * brightness
+	_intensity = _strike.brightness_at(_age) * brightness * _flashes()
 	_draw_light()
 
 
 ## Lights the backdrop with strike's flash, from side: -1 the left of the screen, 1 the right. A
-## flash still lit gives way to it.
+## flash still lit gives way to it. With the Flashes option at 0, nothing lights.
 func flash(strike: ThunderStrike, side: int) -> void:
 	if strike == null:
+		return
+	if _flashes() <= 0.0:
+		if _strike != null:
+			_end()
 		return
 	_strike = strike
 	_side = signi(side)
 	_age = 0.0
-	_intensity = strike.brightness_at(0.0) * brightness
+	_intensity = strike.brightness_at(0.0) * brightness * _flashes()
 	_rect.visible = true
 	_draw_light()
 	set_process(true)
@@ -105,7 +115,8 @@ func is_flashing() -> bool:
 	return _strike != null
 
 
-## How bright the light is now: the strike's flash times Brightness; 0 between flashes.
+## How bright the light is now: the strike's flash times Brightness and the Flashes option; 0
+## between flashes.
 func get_intensity() -> float:
 	return _intensity
 
@@ -139,6 +150,11 @@ func _end() -> void:
 	_rect.visible = false
 	look.set_shader_parameter(&"intensity", 0.0)
 	set_process(false)
+
+
+## The Flashes option, from 0 (off) to 1 (the full light); 1 without Settings.
+func _flashes() -> float:
+	return _settings.get_flashes() if _settings != null else 1.0
 
 
 ## What the camera shows, in the world.

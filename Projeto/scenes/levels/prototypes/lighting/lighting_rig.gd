@@ -17,8 +17,9 @@ extends Node2D
 ## All: the level's fires on the floors past the start and in the background, with halos, sparks and
 ## embers (off); a gate statue's flame, once used, lights the cave as a fainter fire (mode A, #284); dust in the air that only shows where it is lit, blown by the storm's wind in gusts;
 ## the man's and the dogs' dust where they touch the floor or a wall (proto_contact_dust.gd); all the
-## particles drawn behind the rock; glow. A stone slab (#263) over each run of one-way tiles, whose tile
-## is then drawn clear, as is the collapsing platforms', which draw their own crumbling slab (#284).
+## particles drawn behind the rock; the autoload Settings' Background motion hides the air's dust,
+## and Fewer particles thins it and the contact dust; glow. A stone slab (#263) over each run of
+## one-way tiles, whose tile is then drawn clear, as is the collapsing platforms', which draw their own crumbling slab (#284).
 ## Depth (#261): a copy of the rock, nudged out of each face (proto_depth.gd), is drawn behind the
 ## man, the dogs, the spikes, the fires and the backdrop's near rocks, and the rock itself in front
 ## of them. Copies of some of the backdrop's near rocks, dark and out of focus, frame the screen from
@@ -246,6 +247,11 @@ const DUST_FINE_ALPHA: float = 0.5
 const DUST_BIG_AMOUNT: int = 10
 const DUST_BIG_SIZE := Vector2(10.0, 20.0)
 const DUST_BIG_ALPHA: float = 0.1
+## Each dust layer's motes, in the layers' order, before the autoload Settings' Fewer particles.
+const DUST_AMOUNTS: Array[int] = [DUST_FINE_AMOUNT, DUST_BIG_AMOUNT]
+## Where the autoload Settings is in the tree. Looked up there instead of named in the code, as the
+## options screen does, so this script compiles before the autoloads exist.
+const SETTINGS_PATH: NodePath = ^"/root/Settings"
 ## The storm's wind (prototype of the level's weather): one for the whole level, at Wind Speed px/s;
 ## played on 16/11, it blows to the right. Every Gust Gap seconds (min, max) a gust raises it to Gust
 ## Strength times as fast over Gust Rise seconds and lets it fall back over Gust Fall: it changes how
@@ -337,6 +343,11 @@ var _crucifix_fx: ProtoCrucifixFx
 var _contact_dust: ProtoContactDust
 var _dust: Node2D
 var _dust_layers: Array[CPUParticles2D] = []
+## Background motion and Fewer particles, as last fitted to the air's dust.
+var _dust_moving: bool = true
+var _dust_fewer: bool = false
+## The autoload Settings, for the dust's options; null where there is none.
+var _settings: GameSettings
 var _mote: GradientTexture2D
 var _wind_speed: float = WIND_SPEED
 var _gust_age: float = GUST_RISE + GUST_FALL
@@ -370,6 +381,7 @@ var _last_vision_usec: int = 0
 
 func _ready() -> void:
 	add_to_group(DebugOverlay.LIGHTING_GROUP)
+	_settings = get_node_or_null(SETTINGS_PATH) as GameSettings
 	_setup.call_deferred()
 
 
@@ -381,6 +393,7 @@ func _process(delta: float) -> void:
 		var sprite: Sprite2D = _parallax_fires[k]
 		sprite.frame = (int(_time / _parallax_frame_times[k]) + k * 3) % sprite.hframes
 	_update_wind(delta)
+	_fit_the_dust()
 	if mode == Mode.PROPAGATION:
 		_update_propagation(delta)
 	if vision != VISION_OFF and mode != Mode.CURRENT:
@@ -1184,6 +1197,29 @@ func _add_dust() -> void:
 		layer.anim_offset_max = 1.0
 		_dust.add_child(layer)
 	_until_gust = randf_range(GUST_GAP.x, GUST_GAP.y)
+	_fit_the_dust()
+
+
+## The air's dust follows the autoload Settings, read each frame from the Settings found once, and
+## only a change is fitted: Background motion off hides the dust and stops its emitters, and Fewer
+## particles thins each layer. A layer that starts again, or changes how many motes it has, starts
+## over full, as at the start (Preprocess).
+func _fit_the_dust() -> void:
+	if _settings == null:
+		return
+	var moving: bool = _settings.is_background_motion_on()
+	var fewer: bool = _settings.is_reduced_particles_on()
+	if moving == _dust_moving and fewer == _dust_fewer:
+		return
+	_dust_moving = moving
+	_dust_fewer = fewer
+	_dust.visible = moving and mode != Mode.CURRENT
+	for k: int in _dust_layers.size():
+		var layer: CPUParticles2D = _dust_layers[k]
+		layer.amount = _settings.particle_amount(DUST_AMOUNTS[k])
+		layer.emitting = moving
+		if moving:
+			layer.restart()
 
 
 ## The man's and the dogs' dust where they touch the floor or a wall (proto_contact_dust.gd), before
@@ -1639,7 +1675,7 @@ func _apply() -> void:
 	_composite_layer.visible = propagation
 	_composite.set_shader_parameter("ambient", Vector3(dark.r, dark.g, dark.b))
 	_aura_cell = Vector2i(NO_FLOOR, NO_FLOOR)
-	_dust.visible = mode != Mode.CURRENT
+	_dust.visible = mode != Mode.CURRENT and _dust_moving
 	# The current look keeps none of #261's shaders, for the A/B; the rim needs mode A's lights.
 	var styled: bool = mode != Mode.CURRENT
 	_environment.glow_enabled = glow_on and styled

@@ -20,9 +20,14 @@ extends CanvasLayer
 ## holds, so behind the rock, the man and all that follows it, and dimmed by the level's darkness
 ## there, which Backdrop Brightness makes up for. A fixed pool drawn in one pass: nothing is made while they fly, and nothing runs
 ## between gusts. It runs in its frame, so the pause holds it.
+## The autoload Settings' Background motion off blows no gust and puts out the embers flying, and
+## Fewer particles halves each gust's.
 
 ## The longest step the air takes, in s: a slow frame does not fling them.
 const MAX_STEP: float = 0.1
+## Where the autoload Settings is in the tree. Looked up there instead of named in the code, as the
+## options screen does, so this script compiles before the autoloads exist.
+const SETTINGS_PATH: NodePath = ^"/root/Settings"
 ## How long one takes to appear as it comes in: almost at once, and off the screen anyway.
 const APPEAR_TIME: float = 0.06
 ## A level's backdrop, by its path from the level, as the lighting prototype finds it.
@@ -137,6 +142,8 @@ const EDDY_CARRY: float = 0.6
 @export_range(0.0, 0.1, 0.001, "suffix:s") var shutter: float = 1.0 / 48.0
 
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+## The autoload Settings, for Background motion and Fewer particles; null where there is none.
+var _settings: GameSettings
 ## What the embers are drawn on, in the world's coordinates: on the layer, which follows the camera,
 ## or in the backdrop.
 var _canvas: Node2D
@@ -167,6 +174,7 @@ var _rates: PackedFloat32Array = PackedFloat32Array()
 
 
 func _ready() -> void:
+	_settings = get_node_or_null(SETTINGS_PATH) as GameSettings
 	_canvas = Node2D.new()
 	_canvas.name = "Canvas"
 	_canvas.material = EmberLook.light_material()
@@ -209,6 +217,9 @@ func _notification(what: int) -> void:
 
 
 func _process(delta: float) -> void:
+	if not _moves():
+		_put_out()
+		return
 	_step(minf(delta, MAX_STEP))
 	_canvas.queue_redraw()
 	if _arrivals.is_empty() and not is_blowing():
@@ -238,8 +249,10 @@ func is_in_backdrop() -> bool:
 
 ## Blows a gust across the screen, travelling as travel says: 1 from left to right, -1 from right
 ## to left, 0 either, at random. A gust still blowing gives way to it, and its embers ride the new
-## one.
+## one. With Background motion off, nothing blows.
 func blow(travel: int) -> void:
+	if not _moves():
+		return
 	var way: float = signf(travel)
 	if way == 0.0:
 		way = 1.0 if _rng.randf() < 0.5 else -1.0
@@ -249,7 +262,9 @@ func blow(travel: int) -> void:
 	_gust_speed = _rng.randf_range(minf(speed.x, speed.y), maxf(speed.x, speed.y))
 	_gust_age = 0.0
 	_arrivals.clear()
-	for _i: int in _rng.randi_range(mini(count.x, count.y), maxi(count.x, count.y)):
+	var fewest: int = _amount(mini(count.x, count.y))
+	var most: int = _amount(maxi(count.x, count.y))
+	for _i: int in _rng.randi_range(fewest, most):
 		_arrivals.append(delay + _rng.randf() * arrival)
 	_arrivals.sort()
 	set_process(true)
@@ -387,6 +402,24 @@ func _level_backdrop() -> Node2D:
 		if node.is_ancestor_of(self):
 			return node.get_node_or_null(BACKDROP_PATH) as Node2D
 	return null
+
+
+## Whether the autoload Settings' Background motion is on; on without Settings.
+func _moves() -> bool:
+	return _settings == null or _settings.is_background_motion_on()
+
+
+## How many embers of full fly with the autoload Settings' Fewer particles; full without Settings.
+func _amount(full: int) -> int:
+	return _settings.particle_amount(full) if _settings != null else full
+
+
+## Every ember goes out at once and none is still to come, and the node stops.
+func _put_out() -> void:
+	_arrivals.clear()
+	_lives.fill(0.0)
+	_canvas.queue_redraw()
+	set_process(false)
 
 
 ## A free place in the pool, or -1 when every ember flies.

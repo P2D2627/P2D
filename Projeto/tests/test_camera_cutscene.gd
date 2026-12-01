@@ -6,8 +6,8 @@
 # never plays again, also as another cutscene with the same Event. Skip Action does nothing before Skip Delay;
 # after it, it ends the cutscene at once, the shots not reached still say arrived, and the press does not make
 # the man jump. A shot with Keep Zoom is reached with no zoom at all; with Motion Blur the screen streaks while
-# the camera moves, no more than Max Blur, and not while it holds or after; and what the move is about to show
-# wakes before the camera comes. An unlocker with a cutscene opens its gates when the camera gets to the first
+# the camera moves, no more than Max Blur, and not while it holds or after, nor with the Motion blur option off;
+# and what the move is about to show wakes before the camera comes. An unlocker with a cutscene opens its gates when the camera gets to the first
 # shot, and at once when the cutscene was seen. In level 1, phase 1 has no cutscene; phase 2's, a quick look of
 # about 3 s, starts when Asmodeus's offer ends, not on walking in nor after another talk, shows gate B open, then
 # shut by the end, with no zoom and a streak, and hands the camera back. With the level started over in phase 2,
@@ -85,6 +85,7 @@ func _initialize() -> void:
 	results.append(await _with_its_event_seen_it_never_plays_again(player))
 	results.append(await _skip_waits_its_delay_then_ends_it_and_does_not_jump(player, stand_in))
 	results.append(await _keep_zoom_streaks_the_move_and_wakes_the_way(player))
+	results.append(_with_the_motion_blur_option_off_the_camera_never_streaks())
 	results.append(await _an_unlocker_opens_its_gates_when_the_camera_gets_there(player))
 	await remove_player(player)
 	_camera.queue_free()
@@ -239,6 +240,27 @@ func _keep_zoom_streaks_the_move_and_wakes_the_way(player: Player) -> bool:
 			("Keep Zoom: far thing asleep first %s, awake before the camera got there %s, zoom moved %.4f, centred on "
 			+ "A %s, widest streak moving %.1f px (max %.0f), streak holding %.1f, streak and way cleared after %s")
 			% [slept, woke_early, zoom_off[0], centred, widest[0], MAX_BLUR, widest[1], cleared])
+
+
+## With the Motion blur option of the autoload Settings off, a streak the camera is asked for never shows;
+## on again, the same streak shows. The option goes back to its default, and the streak to none.
+func _with_the_motion_blur_option_off_the_camera_never_streaks() -> bool:
+	var settings: GameSettings = root.get_node_or_null(^"Settings") as GameSettings
+	if settings == null:
+		return report(false, "Motion blur: the autoload Settings is missing")
+	var blur: MotionBlur = _camera.get_node(^"%MotionBlur") as MotionBlur
+	var streak: Vector2 = Vector2(MAX_BLUR, 0.0)
+	settings.set_motion_blur(false)
+	_camera.set_motion_blur(streak)
+	var off: Vector2 = blur.get_streak()
+	settings.set_motion_blur(true)
+	_camera.set_motion_blur(streak)
+	var on: Vector2 = blur.get_streak()
+	_camera.set_motion_blur(Vector2.ZERO)
+	settings.set_motion_blur(GameSettings.DEFAULT_MOTION_BLUR)
+	return report(off == Vector2.ZERO and on == streak,
+			"Motion blur: a streak of %s px asked for shows %s with the option off and %s with it on"
+			% [streak, off, on])
 
 
 func _an_unlocker_opens_its_gates_when_the_camera_gets_there(player: Player) -> bool:

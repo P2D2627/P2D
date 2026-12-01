@@ -13,14 +13,19 @@ extends Node
 ## moves again at once, and only then is the camera given back. A cutscene may take the camera meanwhile
 ## (GameCamera.let_be_taken()): the way back stops, and the cutscene comes back to where the camera was on
 ## the man before the talk. With Reduce Motion the camera stays with the man, with no zoom and no
-## lean, and the bars fade in and out at full height; with Show Bars off there are no bars. Both are set here
-## until the options screen has them. The balloon tells every node in its group TALK_WATCHERS, so a new talker
-## gets all this with nothing to wire in the level. A talk while a CameraCutscene has the camera leaves the
+## lean, and the bars fade in and out at full height; with Show Bars off there are no bars. The
+## player's Reduce motion option (autoload Settings) does the same as Reduce Motion on, and the
+## Cinematic bars option off as Show Bars off; the two here force them on this framing. The balloon
+## tells every node in its group TALK_WATCHERS, so a new talker gets all this with nothing to wire
+## in the level. A talk while a CameraCutscene has the camera leaves the
 ## camera and the man's hurtbox to the cutscene and only shows the bars. The soul bar hides through the
 ## balloon's own group.
 
 ## The bars' layer: over the level and the HUD (5), under the balloon (8) and the pause menu (10).
 const BARS_LAYER: int = 7
+## Where the autoload Settings is in the tree. Looked up there instead of named in the code, as the
+## options screen does, so this script compiles before the autoloads exist.
+const SETTINGS_PATH: NodePath = ^"/root/Settings"
 
 ## The camera it moves; its player is the man.
 @export var camera: GameCamera
@@ -95,6 +100,7 @@ var _bars_tween: Tween
 var _bars: CanvasLayer
 var _top_bar: ColorRect
 var _bottom_bar: ColorRect
+var _settings: GameSettings
 
 
 func _enter_tree() -> void:
@@ -103,6 +109,7 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	set_physics_process(false)
+	_settings = get_node_or_null(SETTINGS_PATH) as GameSettings
 	_bars = CanvasLayer.new()
 	_bars.name = "Bars"
 	_bars.layer = BARS_LAYER
@@ -163,7 +170,7 @@ func talk_began(balloon: DialogueBalloon, talker: Node) -> void:
 	if camera.is_directed():
 		return
 	_close_hurtbox()
-	if reduce_motion or _talker == null:
+	if _reduces_motion() or _talker == null:
 		if was_returning:
 			set_physics_process(false)
 			camera.release()
@@ -338,33 +345,39 @@ func _make_bar(preset: Control.LayoutPreset) -> ColorRect:
 
 
 func _bars_come_in() -> void:
-	if show_bars:
-		_tween_bars(1.0, bars_fade_time if reduce_motion else bars_in_time, Tween.EASE_OUT)
+	if show_bars and (_settings == null or _settings.is_cinematic_bars_on()):
+		_tween_bars(1.0, bars_fade_time if _reduces_motion() else bars_in_time, Tween.EASE_OUT)
 
 
 func _bars_go_out() -> void:
 	if _bars_in > 0.0:
-		_tween_bars(0.0, bars_fade_time if reduce_motion else bars_out_time, Tween.EASE_IN)
+		_tween_bars(0.0, bars_fade_time if _reduces_motion() else bars_out_time, Tween.EASE_IN)
 
 
 func _tween_bars(to: float, time: float, easing: Tween.EaseType) -> void:
 	if _bars_tween != null:
 		_bars_tween.kill()
 	_bars_tween = create_tween()
-	_bars_tween.set_trans(Tween.TRANS_LINEAR if reduce_motion else Tween.TRANS_CUBIC).set_ease(easing)
+	_bars_tween.set_trans(Tween.TRANS_LINEAR if _reduces_motion() else Tween.TRANS_CUBIC).set_ease(easing)
 	_bars_tween.tween_method(_set_bars_in, _bars_in, to, time)
+
+
+## Reduce Motion here, or the player's Reduce motion option.
+func _reduces_motion() -> bool:
+	return reduce_motion or (_settings != null and _settings.is_reduce_motion_on())
 
 
 ## Draws the bars amount of the way in: sliding, at that share of their height, or, with Reduce Motion, at
 ## their whole height and that opaque.
 func _set_bars_in(amount: float) -> void:
 	_bars_in = amount
-	var height: float = bar_share * _screen().y * (1.0 if reduce_motion else amount)
+	var reduced: bool = _reduces_motion()
+	var height: float = bar_share * _screen().y * (1.0 if reduced else amount)
 	_top_bar.offset_top = 0.0
 	_top_bar.offset_bottom = height
 	_bottom_bar.offset_top = -height
 	_bottom_bar.offset_bottom = 0.0
-	var alpha: float = amount if reduce_motion else 1.0
+	var alpha: float = amount if reduced else 1.0
 	_top_bar.modulate.a = alpha
 	_bottom_bar.modulate.a = alpha
 	_bars.visible = amount > 0.0

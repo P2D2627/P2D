@@ -22,7 +22,11 @@
 # accessibility switches Show Hidden and Hold To Escape, turned on, are saved and read back on, and
 # a value of the wrong type in the file gives their default, off. Reset brings
 # back the defaults, the controls too, and saves them. A reset of some options, as a tab of the
-# options asks for, leaves the rest, and only tries the window's mode and size. In the tests, a settings node on the player's file, the autoload
+# options asks for, leaves the rest, and only tries the window's mode and size. Fewer particles
+# halves an emitter and leaves it at least one. Mono puts one effect on the Master bus that mixes
+# both channels into one, a second settings node finds it there instead of adding another, and off
+# takes it away. Without the sound in the background, losing the window's focus mutes the Master
+# bus and getting it back brings the sound back. In the tests, a settings node on the player's file, the autoload
 # among them, keeps its options in memory: it neither reads nor writes that file. The tests use a
 # settings node of their own, with a file of their own, and never touch the player's file.
 # Run from the repository root; the exit code is 0 on pass and 1 on fail:
@@ -82,6 +86,10 @@ func _initialize() -> void:
 	results.append(await _a_broken_file_gives_the_defaults())
 	results.append(await _wrong_values_in_the_file_are_put_right())
 	results.append(await _the_switches_are_saved_read_back_and_put_right())
+	results.append(await _the_effects_audio_and_focus_options_start_at_defaults_and_are_read_back())
+	results.append(await _fewer_particles_halves_an_emitter_and_leaves_it_at_least_one())
+	results.append(await _mono_mixes_the_master_bus_into_one_channel_and_off_takes_it_away())
+	results.append(await _without_the_sound_in_the_background_losing_the_focus_mutes_the_game())
 	results.append(await _the_gamepad_buttons_are_saved_read_back_and_put_right())
 	results.append(await _reset_brings_back_the_defaults_and_saves_them())
 	results.append(await _reset_brings_back_the_controls_too())
@@ -532,6 +540,142 @@ func _the_switches_are_saved_read_back_and_put_right() -> bool:
 			("Show Hidden and Hold To Escape turned on, read back by a new settings node: %s "
 			+ "(expected [true, true]); \"yes\" and 1 in the file read as %s (expected [false, false])")
 			% [read_back, put_right])
+
+
+## The flashes, the five effects switches, mono, the sound in the background and the pause when the
+## window loses the focus start at their defaults; each, moved off it, is read back by a new
+## settings node.
+func _the_effects_audio_and_focus_options_start_at_defaults_and_are_read_back() -> bool:
+	_delete_test_file()
+	var settings: GameSettings = await _new_settings()
+	var defaults: Array = _effects_audio_and_focus_options(settings)
+	settings.set_flashes(0.25)
+	settings.set_motion_blur(false)
+	settings.set_reduce_motion(true)
+	settings.set_cinematic_bars(false)
+	settings.set_background_motion(false)
+	settings.set_reduced_particles(true)
+	settings.set_mono(true)
+	settings.set_background_sound(false)
+	settings.set_pause_on_focus_loss(false)
+	settings.queue_free()
+	var again: GameSettings = await _new_settings()
+	var read_back: Array = _effects_audio_and_focus_options(again)
+	again.reset_to_defaults()
+	again.queue_free()
+	var expected_defaults: Array = [1.0, true, false, true, true, false, false, true, true]
+	var expected_back: Array = [0.25, false, true, false, false, true, true, false, false]
+	return report(defaults == expected_defaults and read_back == expected_back,
+			("Flashes, motion blur, reduce motion, cinematic bars, background motion, fewer "
+			+ "particles, mono, sound in the background and pause when unfocused: at the start %s "
+			+ "(expected %s), read back %s (expected %s)")
+			% [defaults, expected_defaults, read_back, expected_back])
+
+
+func _effects_audio_and_focus_options(settings: GameSettings) -> Array:
+	return [settings.get_flashes(), settings.is_motion_blur_on(), settings.is_reduce_motion_on(),
+			settings.is_cinematic_bars_on(), settings.is_background_motion_on(),
+			settings.is_reduced_particles_on(), settings.is_mono_on(),
+			settings.is_background_sound_on(), settings.is_pause_on_focus_loss_on()]
+
+
+## Off, Fewer particles leaves each emitter all its particles; on, it gives each half of them,
+## rounded, and never fewer than one. An emitter of none stays at none.
+func _fewer_particles_halves_an_emitter_and_leaves_it_at_least_one() -> bool:
+	_delete_test_file()
+	var settings: GameSettings = await _new_settings()
+	var fulls: Array[int] = [70, 10, 3, 1, 0]
+	var off: Array[int] = []
+	var on: Array[int] = []
+	for full: int in fulls:
+		off.append(settings.particle_amount(full))
+	settings.set_reduced_particles(true)
+	for full: int in fulls:
+		on.append(settings.particle_amount(full))
+	settings.reset_to_defaults()
+	settings.queue_free()
+	var expected_on: Array[int] = [35, 5, 2, 1, 0]
+	return report(off == fulls and on == expected_on,
+			"Fewer particles: emitters of %s give %s off and %s on (expected %s)"
+			% [fulls, off, on, expected_on])
+
+
+## Off, the Master bus has no mono effect. On, it has one, a stereo enhance with no pan pullout,
+## which mixes both channels into one, enabled; a new settings node that reads mono back finds it
+## there and adds no other; off again, it is gone.
+func _mono_mixes_the_master_bus_into_one_channel_and_off_takes_it_away() -> bool:
+	_delete_test_file()
+	var settings: GameSettings = await _new_settings()
+	var off: Array[AudioEffectStereoEnhance] = _master_mono_effects()
+	settings.set_mono(true)
+	var on: Array[AudioEffectStereoEnhance] = _master_mono_effects()
+	var pullout: float = on[0].pan_pullout if on.size() == 1 else -1.0
+	var enabled: bool = (on.size() == 1
+			and AudioServer.is_bus_effect_enabled(_master(), _effect_index(on[0])))
+	settings.queue_free()
+	var again: GameSettings = await _new_settings()
+	var read_back: Array[AudioEffectStereoEnhance] = _master_mono_effects()
+	again.set_mono(false)
+	var off_again: Array[AudioEffectStereoEnhance] = _master_mono_effects()
+	again.reset_to_defaults()
+	again.queue_free()
+	return report(off.is_empty() and on.size() == 1 and pullout == 0.0 and enabled
+			and read_back == on and off_again.is_empty(),
+			("Mono: the Master bus has %d mono effects off, %d on (pan pullout %.2f, enabled %s), "
+			+ "the same one for a new settings node %s, and %d off again")
+			% [off.size(), on.size(), pullout, enabled, read_back == on, off_again.size()])
+
+
+## With the sound in the background on, losing the focus leaves the Master bus playing. Off, losing
+## it mutes the bus and getting it back unmutes it; and turned on while the focus is lost, the bus
+## plays at once.
+func _without_the_sound_in_the_background_losing_the_focus_mutes_the_game() -> bool:
+	_delete_test_file()
+	var settings: GameSettings = await _new_settings()
+	settings.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	var on_unfocused: bool = AudioServer.is_bus_mute(_master())
+	settings.notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+	settings.set_background_sound(false)
+	var off_focused: bool = AudioServer.is_bus_mute(_master())
+	settings.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	var off_unfocused: bool = AudioServer.is_bus_mute(_master())
+	settings.notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+	var off_refocused: bool = AudioServer.is_bus_mute(_master())
+	settings.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	settings.set_background_sound(true)
+	var turned_on_unfocused: bool = AudioServer.is_bus_mute(_master())
+	settings.notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+	settings.reset_to_defaults()
+	settings.queue_free()
+	return report(not on_unfocused and not off_focused and off_unfocused and not off_refocused
+			and not turned_on_unfocused,
+			("Sound in the background: the Master bus is muted with it on and the focus lost %s; "
+			+ "with it off, focused %s, the focus lost %s, back %s; turned on with the focus "
+			+ "lost %s") % [on_unfocused, off_focused, off_unfocused, off_refocused,
+			turned_on_unfocused])
+
+
+func _master() -> int:
+	return AudioServer.get_bus_index(&"Master")
+
+
+## The stereo enhance effects on the Master bus, in its order.
+func _master_mono_effects() -> Array[AudioEffectStereoEnhance]:
+	var effects: Array[AudioEffectStereoEnhance] = []
+	for index: int in AudioServer.get_bus_effect_count(_master()):
+		var effect: AudioEffectStereoEnhance = (AudioServer.get_bus_effect(_master(), index)
+				as AudioEffectStereoEnhance)
+		if effect != null:
+			effects.append(effect)
+	return effects
+
+
+## Where effect is on the Master bus; -1 if it is not there.
+func _effect_index(effect: AudioEffect) -> int:
+	for index: int in AudioServer.get_bus_effect_count(_master()):
+		if AudioServer.get_bus_effect(_master(), index) == effect:
+			return index
+	return -1
 
 
 ## Gamepad buttons starts on Automatic, PlayStation is read back by a new settings node, and an id

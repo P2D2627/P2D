@@ -31,6 +31,9 @@ const PLACED_DISTANCE: float = 200.0
 ## player before it was directed: a cutscene that starts as a talk ends (play_after_talk) starts one frame
 ## later, and comes back to the man as he was framed, not to the talk's shot.
 const HOME_KEPT_FRAMES: int = 2
+## Where the autoload Settings is in the tree. Looked up there instead of named in the code, as the
+## options screen does, so this script compiles before the autoloads exist.
+const SETTINGS_PATH: NodePath = ^"/root/Settings"
 
 ## The player the camera follows. Without one, the camera stays where it is.
 @export var player: Player
@@ -94,6 +97,8 @@ var _brain: CameraBrain = null
 ## Optional children: what keeps the world near the screen awake, and the streak of a fast move.
 @onready var _activity: ActivityTracker = get_node_or_null(^"%ActivityTracker") as ActivityTracker
 @onready var _motion_blur: MotionBlur = get_node_or_null(^"%MotionBlur") as MotionBlur
+## The autoload Settings, for the Motion blur option; null where there is none.
+@onready var _settings: GameSettings = get_node_or_null(SETTINGS_PATH) as GameSettings
 
 
 func _ready() -> void:
@@ -277,10 +282,13 @@ func get_framing_name() -> String:
 	return String(_brain.name) if _brain != null else OWN_FRAMING_NAME
 
 
-## Streaks the screen along streak, in px of the screen, through its MotionBlur child, if it has one.
+## Streaks the screen along streak, in px of the screen, through its MotionBlur child, if it has one,
+## unless the Motion blur option of the autoload Settings is off.
 func set_motion_blur(streak: Vector2) -> void:
-	if _motion_blur != null:
-		_motion_blur.set_streak(streak)
+	if _motion_blur == null:
+		return
+	var blurs: bool = _settings == null or _settings.is_motion_blur_on()
+	_motion_blur.set_streak(streak if blurs else Vector2.ZERO)
 
 
 ## The screens a cutscene's move is about to show, in the level: its ActivityTracker, if it has one,

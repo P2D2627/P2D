@@ -4,7 +4,8 @@
 # on the tabs go round them, the D-pad too, each showing its page and only it, with the screen
 # standing still; down goes into the page and up from its first row back to the tab. A band marks
 # the selection, a tab, a row or a button, appearing in place, and the menu's crosses stay away;
-# the mouse over a tab leaves the page alone, and a click selects the tab. The line under the
+# with Reduce motion on, the band jumps to a new selection instead of gliding, and the main menu's
+# crosses, which always jump, still do; the mouse over a tab leaves the page alone, and a click selects the tab. The line under the
 # pages says what the selected option does. The screen shows what Settings holds. Each control
 # changes Settings: the arrows move a volume, the display mode list tries a mode, Enter turns V-Sync
 # on and off, and the frame rate list picks a cap. Display offers the three modes, the window sizes
@@ -77,6 +78,9 @@ func _initialize() -> void:
 	results.append(await _a_reset_that_changes_the_window_asks_to_keep_it())
 	results.append(await _a_reset_the_screen_does_not_show_asks_nothing())
 	results.append(await _reset_all_brings_back_every_default_the_controls_too())
+	results.append(await _the_new_rows_sit_in_their_tabs_and_each_changes_settings())
+	results.append(await _each_tab_s_reset_brings_back_its_new_options())
+	results.append(await _with_reduce_motion_the_crosses_and_the_band_jump())
 	results.append(await _back_esc_and_b_close_the_screen_onto_options())
 	results.append(await _in_the_pause_esc_and_b_go_back_to_the_pause())
 	results.append(await _a_pause_left_from_the_options_opens_on_its_own_panel())
@@ -172,7 +176,8 @@ func _the_tabs_go_round_each_showing_its_page_with_the_screen_still() -> bool:
 ## The band appears in place, on the Audio tab, as the screen opens, with no glide from elsewhere.
 ## Once it stops gliding, it covers the selection and no more: the Audio tab, not the next tab; the
 ## first volume's whole row, its title and value too, after Down, not the next row; Reset after
-## going down past the last volume; RESET ALL, right of it; and Back, right of that. The menu's
+## going down past the Audio grid's last row, a switch's under the volumes; RESET ALL, right of it;
+## and Back, right of that. The menu's
 ## crosses, which show on the main menu, never show on the screen, not even on the buttons.
 func _a_band_marks_the_selection_and_the_crosses_stay_away() -> bool:
 	var main: Node = await _new_main_with_defaults()
@@ -193,7 +198,9 @@ func _a_band_marks_the_selection_and_the_crosses_stay_away() -> bool:
 		await _settle()
 		covers.append(_band_covers(band, [volumes.get_child(0), volumes.get_child(1),
 				volumes.get_child(2)]) and not _band_covers(band, [volumes.get_child(4)]))
-		for _row: int in GameSettings.BUSES.size():
+		# One Down per row of the Audio grid: the menu counts its rows the same way.
+		var volumes_grid: GridContainer = volumes as GridContainer
+		for _row: int in range(0, volumes_grid.get_child_count(), volumes_grid.columns):
 			await tap(KEY_DOWN)
 		await _settle()
 		covers.append(has_focus(options.get_node(^"%ResetButton"))
@@ -1313,6 +1320,199 @@ func _tabs_at_default() -> Array[String]:
 		if _rows_of(tab_name).all(func(row: String) -> bool: return row in rows):
 			at_default.append(tab_name)
 	return at_default
+
+
+## Effects holds its seven rows in order; Audio ends with Mono and Sound in background, and Display
+## with Pause when unfocused. Left on Flashes takes it to 90%, and Enter on each new switch turns
+## its option over in Settings and in the row's word.
+func _the_new_rows_sit_in_their_tabs_and_each_changes_settings() -> bool:
+	var main: Node = await _new_main_with_defaults()
+	await _open_options_in_the_main_menu(main)
+	var options: Control = _options_in_the_main_menu(main)
+	var titles: Array = [_row_titles(options, ^"%Effects"),
+			_row_titles(options, ^"%Volumes").slice(-2), _row_titles(options, ^"%Display").slice(-1)]
+	var expected_titles: Array = [[OptionsMenu.SCREEN_SHAKE_TITLE, OptionsMenu.FLASHES_TITLE,
+			OptionsMenu.MOTION_BLUR_TITLE, OptionsMenu.REDUCE_MOTION_TITLE,
+			OptionsMenu.CINEMATIC_BARS_TITLE, OptionsMenu.BACKGROUND_MOTION_TITLE,
+			OptionsMenu.FEWER_PARTICLES_TITLE],
+			[OptionsMenu.MONO_TITLE, OptionsMenu.BACKGROUND_SOUND_TITLE],
+			[OptionsMenu.PAUSE_UNFOCUSED_TITLE]]
+	await press_on(options, ^"%EffectsTab", KEY_ENTER)
+	var flashes: Control = _control_titled(options, ^"%Effects", OptionsMenu.FLASHES_TITLE)
+	var flashes_lowered: bool = false
+	if flashes is HSlider:
+		flashes.grab_focus()
+		await tap(KEY_LEFT)
+		flashes_lowered = (is_equal_approx(settings.get_flashes(), 0.9)
+				and _value_label(flashes as HSlider) == "90%")
+	var switched: Array = []
+	var expected_switched: Array = []
+	for row: Array in _new_switch_rows():
+		await press_on(options, NodePath("%" + row[0] + "Tab"), KEY_ENTER)
+		var switch: CheckButton = _control_titled(options, row[1], row[2]) as CheckButton
+		var before: bool = (row[3] as Callable).call()
+		if switch != null:
+			switch.grab_focus()
+			await tap(KEY_ENTER)
+		var word: String = _word_after(switch)
+		switched.append([row[2], (row[3] as Callable).call(), word])
+		expected_switched.append([row[2], not before, "‹ %s ›" % ("Off" if before else "On")])
+	settings.reset_to_defaults()
+	await remove_main(main)
+	return report(titles == expected_titles and flashes_lowered and switched == expected_switched,
+			("The rows: %s (expected %s); Left on Flashes to 90%% %s; Enter on each new switch, "
+			+ "[title, in Settings, shown]: %s (expected %s)")
+			% [titles, expected_titles, flashes_lowered, switched, expected_switched])
+
+
+## With every new option off its default, each tab's Reset brings back those it shows: Effects the
+## flashes and its five switches, Audio mono and the sound in the background, Display the pause when
+## unfocused, and none of another tab's.
+func _each_tab_s_reset_brings_back_its_new_options() -> bool:
+	var main: Node = await _new_main_with_defaults()
+	settings.set_flashes(0.3)
+	settings.set_motion_blur(false)
+	settings.set_reduce_motion(true)
+	settings.set_cinematic_bars(false)
+	settings.set_background_motion(false)
+	settings.set_reduced_particles(true)
+	settings.set_mono(true)
+	settings.set_background_sound(false)
+	settings.set_pause_on_focus_loss(false)
+	await _open_options_in_the_main_menu(main)
+	var options: Control = _options_in_the_main_menu(main)
+	var steps: Array = []
+	for tab_name: String in ["Effects", "Audio", "Display"]:
+		await press_on(options, NodePath("%" + tab_name + "Tab"), KEY_ENTER)
+		await _reset_through_the_question(options, ^"%ResetButton")
+		steps.append([tab_name, _new_options_at_default()])
+	settings.reset_to_defaults()
+	await remove_main(main)
+	var expected: Array = [
+		["Effects", [true, true, true, true, true, true, false, false, false]],
+		["Audio", [true, true, true, true, true, true, true, true, false]],
+		["Display", [true, true, true, true, true, true, true, true, true]],
+	]
+	return report(steps == expected, ("Tab by tab, [tab, flashes, motion blur, reduce motion, bars, "
+			+ "background motion, particles, mono, background sound, pause unfocused at their "
+			+ "defaults]: %s (expected %s)") % [steps, expected])
+
+
+## With Reduce motion on, the marks jump: on the frames of a quick Down, the main menu's crosses get
+## to Settings, and the options screen's band to the first volume's row, where they stay once
+## settled. With it off the band would still be gliding; the crosses jump to a new option either
+## way (menu_crosses.gd), so their half only guards that. The option goes back to its default.
+func _with_reduce_motion_the_crosses_and_the_band_jump() -> bool:
+	var main: Node = await _new_main_with_defaults()
+	settings.set_reduce_motion(true)
+	await _settle()
+	var crosses: Node = main_menu_node(main, ^"Crosses")
+	await tap_in_one_frame(KEY_DOWN)
+	var crosses_at_once: Array[Vector2] = _cross_places(crosses)
+	await _settle()
+	var crosses_settled: Array[Vector2] = _cross_places(crosses)
+	var crosses_jumped: bool = (has_focus(main_menu_node(main, ^"%OptionsButton"))
+			and crosses_at_once.size() == 2 and _same_places(crosses_at_once, crosses_settled))
+	await _open_options_in_the_main_menu(main)
+	var band: OptionsMenu = _options_in_the_main_menu(main) as OptionsMenu
+	var band_jumped: bool = false
+	var band_at_once: Rect2 = Rect2()
+	var band_settled: Rect2 = Rect2()
+	if band != null:
+		await _settle()
+		await tap_in_one_frame(KEY_DOWN)
+		band_at_once = band.highlight_rect()
+		await _settle()
+		band_settled = band.highlight_rect()
+		band_jumped = (has_focus(_slider(band, GameSettings.BUSES[0])) and band_at_once.has_area()
+				and band_at_once.is_equal_approx(band_settled))
+	settings.set_reduce_motion(GameSettings.DEFAULT_REDUCE_MOTION)
+	await remove_main(main)
+	return report(crosses_jumped and band_jumped,
+			("Reduce motion: the crosses right after Down %s, settled %s, jumped %s; the band right "
+			+ "after Down %s, settled %s, jumped %s")
+			% [crosses_at_once, crosses_settled, crosses_jumped, band_at_once, band_settled,
+			band_jumped])
+
+
+## Where the crosses under crosses that show are, in global coordinates.
+func _cross_places(crosses: Node) -> Array[Vector2]:
+	var places: Array[Vector2] = []
+	if crosses != null:
+		for cross: Node in crosses.get_children():
+			if cross is Control and (cross as Control).visible:
+				places.append((cross as Control).global_position)
+	return places
+
+
+func _same_places(these: Array[Vector2], those: Array[Vector2]) -> bool:
+	if these.size() != those.size():
+		return false
+	for index: int in these.size():
+		if not these[index].is_equal_approx(those[index]):
+			return false
+	return true
+
+
+## The new switches, as [tab, grid, title, Settings' getter], in the tabs' order.
+func _new_switch_rows() -> Array:
+	return [
+		["Effects", ^"%Effects", OptionsMenu.MOTION_BLUR_TITLE, settings.is_motion_blur_on],
+		["Effects", ^"%Effects", OptionsMenu.REDUCE_MOTION_TITLE, settings.is_reduce_motion_on],
+		["Effects", ^"%Effects", OptionsMenu.CINEMATIC_BARS_TITLE, settings.is_cinematic_bars_on],
+		["Effects", ^"%Effects", OptionsMenu.BACKGROUND_MOTION_TITLE,
+				settings.is_background_motion_on],
+		["Effects", ^"%Effects", OptionsMenu.FEWER_PARTICLES_TITLE,
+				settings.is_reduced_particles_on],
+		["Audio", ^"%Volumes", OptionsMenu.MONO_TITLE, settings.is_mono_on],
+		["Audio", ^"%Volumes", OptionsMenu.BACKGROUND_SOUND_TITLE, settings.is_background_sound_on],
+		["Display", ^"%Display", OptionsMenu.PAUSE_UNFOCUSED_TITLE,
+				settings.is_pause_on_focus_loss_on],
+	]
+
+
+func _new_options_at_default() -> Array[bool]:
+	return [settings.get_flashes() == GameSettings.DEFAULT_FLASHES,
+			settings.is_motion_blur_on() == GameSettings.DEFAULT_MOTION_BLUR,
+			settings.is_reduce_motion_on() == GameSettings.DEFAULT_REDUCE_MOTION,
+			settings.is_cinematic_bars_on() == GameSettings.DEFAULT_CINEMATIC_BARS,
+			settings.is_background_motion_on() == GameSettings.DEFAULT_BACKGROUND_MOTION,
+			settings.is_reduced_particles_on() == GameSettings.DEFAULT_REDUCED_PARTICLES,
+			settings.is_mono_on() == GameSettings.DEFAULT_MONO,
+			settings.is_background_sound_on() == GameSettings.DEFAULT_BACKGROUND_SOUND,
+			settings.is_pause_on_focus_loss_on() == GameSettings.DEFAULT_PAUSE_ON_FOCUS_LOSS]
+
+
+## The titles of grid's rows, in order: each row's first cell.
+func _row_titles(options: Control, grid_path: NodePath) -> Array[String]:
+	var titles: Array[String] = []
+	var grid: GridContainer = options.get_node_or_null(grid_path) as GridContainer if options else null
+	if grid == null:
+		return titles
+	for index: int in range(0, grid.get_child_count(), grid.columns):
+		var title: Label = grid.get_child(index) as Label
+		titles.append(title.text if title != null else "")
+	return titles
+
+
+## The text of the label after control in its row: a switch's On or Off.
+func _word_after(control: Control) -> String:
+	if control == null or control.get_index() + 1 >= control.get_parent().get_child_count():
+		return ""
+	var after: Node = control.get_parent().get_child(control.get_index() + 1)
+	return (after as Label).text if after is Label else ""
+
+
+## The control in the row of grid titled title, or null.
+func _control_titled(options: Control, grid_path: NodePath, title: String) -> Control:
+	var grid: Node = options.get_node_or_null(grid_path) if options != null else null
+	if grid == null:
+		return null
+	for child: Node in grid.get_children():
+		var titled: bool = child is Label and (child as Label).text == title
+		if titled and child.get_index() + 1 < grid.get_child_count():
+			return grid.get_child(child.get_index() + 1) as Control
+	return null
 
 
 ## As the player does: Display's tab, Enter on the mode list, the arrows to mode and Enter.
