@@ -7,8 +7,10 @@
 # most, whether they come due mid-move or while the first shot holds; with Reduce Motion they do not wait,
 # and answers still waiting as the camera stops framing the talk show then. A move that starts mid-move, to
 # the man as the answers come due or back to him as the talk ends, starts at the camera's speed: the
-# figures' speed on the screen never jumps from one frame to the next. A talk from any other cue keeps
-# the shot that fits both whole under the wheel, under Close Zoom, and shows its answers as they come due.
+# figures' speed on the screen never jumps from one frame to the next, and the camera goes on the
+# way it went only as far as its own braking curve takes it, from a first lean or from one twice as
+# fast, side to side. A talk from any other cue keeps the shot that fits both whole under the wheel,
+# under Close Zoom, and shows its answers as they come due.
 # Run from the repository root; the exit code is 0 on pass and 1 on fail:
 # godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_talk_close_shot.gd
 extends "res://tests/support/player_test.gd"
@@ -36,7 +38,8 @@ const SLACK_FRAMES: int = 6
 ## threshold between a dead stop, all of it in one frame, and a turn from that speed, about a fifth of
 ## it (braking it over a Lean Time takes 4 / (Lean Time × 60) of it a frame, and the new move's start
 ## π × its distance / (the lean × Lean Time × 60), 0.11 from mid-lean to the man's side). It holds for a
-## first lean, from the middle; a lean from side to side goes twice as fast.
+## first lean, from the middle; a lean from side to side goes twice as fast, and a lean
+## turned halfway takes it of that lean's own top speed.
 const MOST_SPEED_CHANGE: float = 0.25
 ## How far a move started mid-move may go on the way the camera was going, as a share of a lean in px
 ## of the level: braking the top speed of a lean from the middle (π/2 × the lean / Lean Time) to rest
@@ -45,6 +48,8 @@ const MOST_SPEED_CHANGE: float = 0.25
 const BRAKING_REACH: float = 2.0 * PI / 27.0
 ## Frames tracked before a move starts mid-move, so the speed it had counts.
 const TRACKED_BEFORE: int = 3
+## How many leans' way a lean from one side to the other goes, in the same Lean Time.
+const SIDE_TO_SIDE_SPAN: float = 2.0
 
 var _camera: GameCamera
 var _framing: TalkFraming
@@ -88,6 +93,9 @@ func _initialize() -> void:
 			"answers due leaning to her", false))
 	results.append(await _a_move_started_mid_move_keeps_the_speed(player, mid_lean,
 			"the talk ending leaning to her", true))
+	results.append(await _a_lean_turned_mid_way(player, true, false, "her answers due"))
+	results.append(await _a_lean_turned_mid_way(player, true, true, "the talk ending"))
+	results.append(await _a_lean_turned_mid_way(player, false, true, "the talk ending"))
 	results.append(await _with_reduce_motion_her_answers_show_at_once(player))
 	results.append(await _answers_waiting_as_the_talk_ends_show(player))
 	results.append(await _her_other_talks_fit_both_whole(player))
@@ -255,6 +263,88 @@ func _a_move_started_mid_move_keeps_the_speed(player: Player, seconds: float, mo
 	return report(mid_move and change <= MOST_SPEED_CHANGE * top, ("A move started mid-move, %s (%s):"
 			+ " the figures' speed on the screen changed by up to %.2f px a frame in one frame (at most"
 			+ " %.2f)") % [moment, mid_move, change, MOST_SPEED_CHANGE * top])
+
+
+## Halfway through a lean to her, where it goes fastest, the worst case for both bounds:
+## from the middle or, with side_to_side, from the man's side after his line. A new move
+## turns the camera: to the man as her answers come due or, with ends, home to him as the
+## talk ends. The bounds are a first lean's, scaled to the lean turned and to the new move:
+## a lean from side to side goes twice as far in the same Lean Time, so twice as fast, and
+## the way back carries the speed over Return Time. From a few frames before the turn to
+## the new move's end, the figures' speed on the screen changes from one frame to the next
+## by at most Most Speed Change of the turned lean's top speed. The camera goes on towards
+## her, past where it was at the turn, at most the peak of the carry at that top speed over
+## the new move's time (Braking Reach of that lean, by the new move's time over Lean Time),
+## in px of the level: a guard against a speed or a time gone wrong, not a bound on comfort.
+## Held to a first lean's 1.80 px a frame, braking a lean from side to side takes at least
+## about 25 px of the level at 60 frames a second, past a first lean's Braking Reach: so the
+## bounds scale.
+func _a_lean_turned_mid_way(player: Player, side_to_side: bool, ends: bool, moment: String) -> bool:
+	var asmodeus: Asmodeus = _add_asmodeus(player, player.global_position.x + ASMODEUS_AT)
+	asmodeus.talk(FIRST_CUE)
+	var balloon: DialogueBalloon = _balloon_of(asmodeus)
+	var towards_her: float = signf(asmodeus.global_position.x - player.global_position.x)
+	var to_a_lean: int = _frames(_framing.hold_time + _framing.lean_time)
+	# Leaning counts only past his lean, where there is one.
+	var to_him: bool = true
+	await wait_frames(_frames(_framing.enter_time))
+	if side_to_side:
+		# Her first line leans the camera to her; his line to him, where it holds Min Side Time; her
+		# next line leans it back, from his side to hers.
+		await wait_frames(to_a_lean)
+		balloon.next(balloon.dialogue_line.next_id)
+		to_him = await wait_until(_leaning_to.bind(-towards_her), to_a_lean)
+		await wait_frames(_frames(_framing.lean_time + _framing.min_side_time))
+		balloon.next(balloon.dialogue_line.next_id)
+	var leaning: bool = await wait_until(_leaning_to.bind(towards_her), to_a_lean) and to_him
+	var half: int = roundi(_framing.lean_time / 2.0 * Engine.physics_ticks_per_second)
+	# Less the frame the turn takes: the answers turn the camera on the next one, the talk's
+	# end on it.
+	await wait_frames(maxi(0, half - TRACKED_BEFORE - 1))
+	_track(TalkFraming.drawn_rect(player.get_node(^"Sprite") as Node2D).merge(
+			TalkFraming.drawn_rect(asmodeus.get_figure())))
+	await wait_frames(TRACKED_BEFORE)
+	# How far into the lean the turn is asked; the talk's end turns it one step later.
+	var done: float = float(_framing.get(&"_time")) / _framing.lean_time
+	var speed: float = absf((_framing.get(&"_velocity") as Vector2).x) * _camera.zoom.x \
+			/ Engine.physics_ticks_per_second
+	var zoom: float = _camera.zoom.x
+	var move_time: float = _framing.return_time if ends else _framing.lean_time
+	var turned: bool = false
+	if ends:
+		balloon.queue_free()
+		turned = await wait_until(_framing.is_returning, SLACK_FRAMES)
+	else:
+		await _skip_to_the_answers_typed(balloon)
+		turned = balloon.are_answers_due()
+	# Where the camera was as the new move started from it, before the move's first step.
+	var x_at_turn: float = _camera.global_position.x
+	var on_towards_her: float = 0.0
+	for _frame: int in _frames(move_time):
+		await physics_frame
+		on_towards_her = maxf(on_towards_her, (_camera.global_position.x - x_at_turn) * towards_her)
+	if not ends:
+		turned = turned and _framing.get(&"_lean_side") == -towards_her
+	physics_frame.disconnect(_record)
+	var change: float = _largest_speed_change()
+	await _end_talk(asmodeus)
+	var span: float = SIDE_TO_SIDE_SPAN if side_to_side else 1.0
+	var top: float = span * PI / 2.0 * _framing.lean_share * SCREEN.x / _framing.lean_time \
+			/ Engine.physics_ticks_per_second
+	var reach: float = BRAKING_REACH * span * _framing.lean_share * SCREEN.x / zoom \
+			* move_time / _framing.lean_time
+	return report(leaning and turned and change <= MOST_SPEED_CHANGE * top
+			and on_towards_her <= reach, ("A lean to her %s, turned at %.2f of it by %s"
+			+ " (leaning %s, turned %s): going %.2f px a frame on the screen; the figures' speed"
+			+ " changed by up to %.2f px a frame in one frame (at most %.2f); on towards her by"
+			+ " %.1f px of the level (at most %.1f)") % [
+			"from his side" if side_to_side else "from the middle", done, moment, leaning,
+			turned, speed, change, MOST_SPEED_CHANGE * top, on_towards_her, reach])
+
+
+## Whether the camera is on its way to a lean to side.
+func _leaning_to(side: float) -> bool:
+	return bool(_framing.get(&"_moving")) and float(_framing.get(&"_lean_side")) == side
 
 
 ## With Reduce Motion the camera stays with the man and leans to no one, so in her first meeting, a

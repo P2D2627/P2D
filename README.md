@@ -3897,12 +3897,31 @@ Um movimento que começa a meio de outro (o desvio para a personagem quando as r
 regresso a ela quando a conversa acaba) parte da velocidade que a câmara leva e trava-a: à curva do seno
 soma-se o termo de Hermite `t(1 - t)²` (`TalkShot.carry_along`), que sai a essa velocidade e chega parado.
 Antes, a câmara parava num frame e invertia: a velocidade das figuras no ecrã mudava até 7,4 px por frame
-de um frame para o outro. Agora muda no máximo 1,5 px, abaixo do limite do teste (um quarto da velocidade
-máxima de um desvio, 1,8 px), medido nos cantos das figuras em três momentos (`test_talk_close_shot`).
-Ao inverter, a câmara avança ainda no sentido antigo enquanto trava: 5,8 px do nível no caso medido, o
-primeiro desvio para a Asmodeu, com o limite do teste em 22,3 px. O avanço cresce com a velocidade e com a
-duração do movimento novo, por isso o desvio de um lado para o outro e o regresso avançam mais; ainda não
-estão medidos. Com o Reduce Motion não há desvios, e nada disto se aplica.
+de um frame para o outro. No primeiro desvio muda agora no máximo 1,5 px, abaixo do limite do teste para ele
+(um quarto da sua velocidade máxima, 1,8 px), medido nos cantos das figuras em três momentos
+(`test_talk_close_shot`).
+Ao inverter, a câmara avança ainda no sentido antigo enquanto trava. O avanço cresce com a velocidade e com a
+duração do movimento novo. Medido perto do meio de cada desvio para a Asmodeu, entre 0,48 e 0,55 do seu
+tempo (`test_talk_close_shot`):
+
+| Desvio que se inverte | Porquê | Velocidade no ecrã | Maior mudança por frame | Avanço (px do nível) |
+|---|---|---|---|---|
+| Primeiro, do meio para ela | As respostas chegam | 7,1 px/frame | 1,50 px | 5,8 |
+| Primeiro, do meio para ela | A conversa acaba | 7,1 px/frame | 1,13 px | 17,4 |
+| De um lado para o outro | As respostas chegam | 14,3 px/frame | 1,81 px | 29,9 |
+| De um lado para o outro | A conversa acaba | 14,3 px/frame | 1,37 px | 52,2 |
+
+O desvio de um lado para o outro percorre o dobro no mesmo tempo, por isso vai ao dobro da velocidade. Com a
+mudança limitada a 1,8 px por frame, travá-lo exige pelo menos cerca de 25 px do nível (calculado com a
+velocidade medida, a 60 frames por segundo), acima dos 22,3 px que o teste aceita no primeiro desvio. Os
+limites do teste seguem, por isso, o desvio que se inverte e o movimento novo: a mudança fica abaixo de um
+quarto da velocidade máxima desse desvio (1,8 px por frame no primeiro, 3,6 no de um lado para o outro) e o
+avanço abaixo do pico do termo de Hermite a essa velocidade, no tempo do movimento novo (22,3 a 76,6 px). Este
+segundo limite é uma guarda contra regressões (uma velocidade ou um tempo errados), não um limiar de
+conforto, que se avalia a jogar. A curva ficou como
+está: travar em menos tempo reduz o avanço mas aumenta a mudança de velocidade, e cortar a velocidade herdada
+faria a câmara voltar a mudar de velocidade num só frame. Com o Reduce Motion não há desvios, e nada disto
+se aplica.
 
 #### Abertura do nível 1 e ecrã do nome
 
