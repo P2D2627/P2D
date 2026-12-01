@@ -647,6 +647,50 @@ O `test_biggest_dog_threat.gd` joga estes casos: a mordida mata (a de um cão no
 crucifixo não lhe chega, salta para a personagem numa plataforma 192 px acima, e falha quem saiu
 durante o aviso.
 
+### Vento: respiradouros
+
+O nível 2 (gula) traz o vento. A fonte é um respiradouro em forma de pequeno vulcão
+(`scenes/objects/wind/wind_vent.tscn`) que só deita ar. Sopra para onde aponta a sua boca, por isso
+basta rodá-lo no editor para mudar a direção.
+
+- **No ar**, o sopro leva a personagem à velocidade do vento. A direção contrária equilibra-o:
+  contra um vento tão rápido como a corrida (600 px/s), cai a direito. No comando, o analógico
+  doseia a força com que se inclina contra o vento. Fora do vento, a corrida mantém uma só
+  velocidade (ADR 0003).
+- **No chão**, o atrito segura 450 px/s do vento. Só o que passa disso a empurra, parada ou a
+  correr: um vento de 450 px/s não a mexe, um de 900 empurra-a a 450 px/s. Uma corrida contra o
+  vento perde ainda velocidade: um vento de 600 px/s deixa 52 % (nunca menos de 35 %), menos o
+  empurrão. Ao saltar, deixa de ter o atrito do chão, e o mesmo vento passa a levá-la por inteiro.
+- **Para cima**, o sopro luta contra o peso do corpo (400 px/s), com ou sem salto. Um vento mais
+  forte do que o peso levanta-a, também do chão, à velocidade que lhe sobra: 900 px/s fazem-na
+  subir a 500. Um vento mais fraco só abranda a queda: 300 px/s deixam-na cair a 100. Nunca trava
+  um salto mais rápido do que ele.
+- **A força depende da largura.** Um respiradouro largo dá uma coluna larga e fraca, e um estreito
+  uma coluna fina e forte: com 128 px de largura sopra a 600 px/s, com 64 px a 1200 e com 256 px a
+  300, entre 150 e 1500 px/s.
+- **O alcance não tem fim** (até 8000 px), mas a coluna divide-se em faixas de cerca de 16 px, e
+  cada uma para na primeira parede, plataforma ou demónio. Uma plataforma mais estreita do que a
+  coluna só tapa a parte de trás dela, e o vento passa pelos lados. Uma personagem só em parte na
+  coluna recebe só parte do sopro.
+- **O sopro é intermitente:** 2,5 s parado, 1 s de aviso e 2 s de sopro, que sobe e desce em
+  0,25 s. O aviso é de ambiente. Poeira e cinza são sugadas ao longo de toda a coluna, cada vez mais
+  depressa, e por isso veem-se em qualquer ponto dela, mesmo com o vulcão fora do ecrã. À volta da
+  boca, pedras saltitam e o cone treme. O início no ciclo (Start Offset) desfasa respiradouros
+  vizinhos, e Random Rest torna as pausas irregulares.
+
+A personagem não sabe que os respiradouros existem. Aceita ventos (`set_wind`), guardados pelo nome
+de quem os colocou e somados, como os modificadores de movimento do crucifixo. Os valores afinam-se
+no grupo Wind das Stats da personagem e no Inspector de cada respiradouro. O `test_wind.gd` verifica
+o comportamento da personagem e o `test_wind_vent.gd` o do respiradouro. A sala de testes tem quatro,
+para comparar as larguras:
+
+| Respiradouro | Largura | Força | Onde e para onde |
+|---|---|---|---|
+| SideVent | 192 px | 400 px/s (o chão segura) | na coluna da chaminé, para a direita |
+| UpVent | 160 px | 480 px/s (sobe a 80) | no chão, para cima, meio tapado pela plataforma de sentido único |
+| NarrowUpVent | 64 px | 1200 px/s (sobe a 800) | no chão em x = 2000, para cima |
+| NarrowSideVent | 64 px | 1200 px/s (empurra a 750 no chão) | no primeiro degrau, para a esquerda, rente ao chão |
+
 ### Linha de vista
 
 Os cães (o demónio normal, o grande e o maior) e os picos letais só se veem quando a personagem os

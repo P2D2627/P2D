@@ -55,6 +55,9 @@ const Snag := preload("res://scenes/characters/player/snag.gd")
 const BrambleDeath := preload("res://scenes/characters/player/bramble_death.gd")
 ## Noclip Speed until the debug overlay gives its own, in px/s: about twice his top run speed.
 const DEFAULT_NOCLIP_SPEED: float = 1200.0
+## A wind's speed up or down, or across, under this many px/s is none: a vent turned a quarter
+## leaves a crumb of rounding in the other axis, which would otherwise cut every jump short.
+const WIND_DEAD_ZONE: float = 1.0
 
 ## Movement values. Every player that uses the same file shares them.
 @export var stats: PlayerMovementStats
@@ -120,6 +123,10 @@ var _speed_multiplier: float = 1.0
 var _jump_height_multiplier: float = 1.0
 ## True while any modifier blocks jumping.
 var _jump_blocked: bool = false
+## The wind on him now, by who blows it, such as a vent's name, in px/s.
+var _winds: Dictionary[StringName, Vector2] = {}
+## Every wind in _winds added together; zero with none.
+var _wind: Vector2 = Vector2.ZERO
 ## Physics frames left of a hit's knockback, which landing ends sooner.
 var _knockback_frames_left: int = 0
 ## True from bounce() until he stops going up: the rise keeps the jump's own gravity, Jump held or
@@ -244,6 +251,28 @@ func remove_movement_modifier(source: StringName) -> void:
 			and modifier.changed.is_connected(_combine_movement_modifiers)):
 		modifier.changed.disconnect(_combine_movement_modifiers)
 	_combine_movement_modifiers()
+
+
+## Puts source's wind on the player, in px/s, replacing the one source had; a zero wind takes it
+## off. It stays until source changes or clears it. In the air it carries him, and he leans against
+## it with the run; on the floor it only slows a run against it (see Stats, Wind).
+func set_wind(source: StringName, wind: Vector2) -> void:
+	if wind == Vector2.ZERO:
+		clear_wind(source)
+		return
+	_winds[source] = wind
+	_add_up_winds()
+
+
+## Takes source's wind off; nothing happens if source has none on.
+func clear_wind(source: StringName) -> void:
+	if _winds.erase(source):
+		_add_up_winds()
+
+
+## Every wind on him, added together, in px/s.
+func get_wind() -> Vector2:
+	return _wind
 
 
 ## Share of the running speed kept by every modifier together: 1 with none.
@@ -546,7 +575,10 @@ func _physics_on_floor(delta: float) -> void:
 	_keep_jump_press()
 	if _jump_buffer_frames_left > 0:
 		_jump(delta, 0)
-	_apply_run(delta, 1.0)
+	elif _wind.y < 0.0:
+		# A wind blowing up stronger than his weight lifts him off the floor, jump or not.
+		_apply_vertical_wind(delta)
+	_apply_run(delta, 1.0, true)
 
 
 ## Gravity pulls. A kept press of Jump jumps off a wall the player touches, pushing into it or
@@ -556,6 +588,7 @@ func _physics_on_floor(delta: float) -> void:
 ## with no push, as the engine's touch alone lets him only near the origin (ADR 0058).
 func _physics_in_air(delta: float) -> void:
 	_apply_gravity(delta)
+	_apply_vertical_wind(delta)
 	_keep_jump_press()
 	_keep_wall_touch()
 	if _jump_buffer_frames_left > 0 and _wall_coyote_frames_left > 0:
@@ -578,6 +611,7 @@ func _physics_in_air(delta: float) -> void:
 ## the wall, so he stays on it with no push. The run keeps only the share in _air_control().
 func _physics_on_wall(delta: float) -> void:
 	_apply_gravity(delta)
+	_apply_vertical_wind(delta)
 	velocity.y = minf(velocity.y, stats.wall_slide_speed)
 	_keep_jump_press()
 	_keep_wall_touch()
@@ -771,16 +805,70 @@ func _air_control() -> float:
 
 ## Speeds up and slows down with the times in Stats, up to the top speed the modifiers leave.
 ## control is the share of the floor's acceleration and braking that is kept: 1 on the floor,
-## _air_control() off it.
-func _apply_run(delta: float, control: float) -> void:
+## _air_control() off it. A wind across changes the speed aimed at: see _wind_run_target().
+func _apply_run(delta: float, control: float, on_floor: bool = false) -> void:
 	var direction: float = input.get_run_direction()
 	var ramp_time: float = stats.time_to_max_speed if direction != 0.0 else stats.time_to_stop
 	var top_speed: float = _top_run_speed()
 	var target_speed: float = direction * top_speed
+	if _wind.x != 0.0:
+		target_speed = _wind_run_target(direction, top_speed, on_floor)
+		if not on_floor:
+			control = stats.wind_grip
 	var step: float = top_speed / ramp_time * control * delta
 	velocity.x = move_toward(velocity.x, target_speed, step)
 	if absf(velocity.x - target_speed) < step * RAMP_SNAP_SHARE:
 		velocity.x = target_speed
+
+
+## The speed across a run aims at in a wind across. On the floor, friction holds back Ground Friction
+## of the wind: only what it has over that pushes him, standing or running, and a run against it
+## also loses Ground Drag's share per px/s, down to Min Ground Share. In the air nothing holds him:
+## he is carried at the wind's speed plus his own lean, so leaning against a wind as fast as the run
+## falls straight, and a stick doses the lean. Through a wall jump's lock the lean is the jump's own
+## speed away from the wall.
+func _wind_run_target(direction: float, top_speed: float, on_floor: bool) -> float:
+	if on_floor:
+		var push: float = signf(_wind.x) * maxf(absf(_wind.x) - stats.ground_friction, 0.0)
+		var run: float = direction * top_speed
+		if direction * _wind.x < 0.0:
+			run *= maxf(stats.min_ground_share, 1.0 - absf(_wind.x) * stats.ground_drag)
+		return run + push
+	if _wall_jump_lock_frames_left > 0:
+		return _wind.x + _away_from_last_wall * top_speed
+	return _wind.x + _run_strength(direction) * top_speed
+
+
+## How hard the run leans, -1 to 1, on the side of direction: the input's strength, or direction
+## itself when the input gives none on that side, as a stand-in that only sets a direction.
+func _run_strength(direction: float) -> float:
+	var strength: float = clampf(input.get_run_strength(), -1.0, 1.0)
+	return strength if signf(strength) == direction else direction
+
+
+## A wind blowing up or down brings his speed up or down at Wind Lift Accel, on top of gravity, to
+## what it carries him at: the wind's own speed down, and up what it has over Body Weight, so a
+## strong one lifts him, off the floor too, and a weak one only slows his fall. It only acts while
+## he is slower than that, so it never slows a jump that rises faster than it carries.
+func _apply_vertical_wind(delta: float) -> void:
+	if _wind.y == 0.0:
+		return
+	var carried: float = _wind.y + stats.body_weight if _wind.y < 0.0 else _wind.y
+	if (velocity.y - carried) * signf(_wind.y) >= 0.0:
+		return
+	velocity.y = move_toward(velocity.y, carried, stats.wind_lift_accel * delta)
+
+
+## Adds every wind in _winds together, once per change instead of once per frame, and drops an axis
+## under Wind Dead Zone.
+func _add_up_winds() -> void:
+	_wind = Vector2.ZERO
+	for wind: Vector2 in _winds.values():
+		_wind += wind
+	if absf(_wind.x) < WIND_DEAD_ZONE:
+		_wind.x = 0.0
+	if absf(_wind.y) < WIND_DEAD_ZONE:
+		_wind.y = 0.0
 
 
 ## Max Run Speed, as the modifiers leave it.

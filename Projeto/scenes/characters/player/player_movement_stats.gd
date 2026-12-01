@@ -63,6 +63,26 @@ extends Resource
 ## the middle of a pack of three, close together, within a third of a second (ADR 0047).
 @export_range(1.0, 2000.0, 10.0, "suffix:px/s") var knock_off_speed: float = 720.0
 
+@export_group("Wind")
+## Share of the top speed taken off a run against the wind on the floor, per px/s of wind: with
+## 0.0008, a wind of 600 px/s leaves 52 %, on top of the push past Ground Friction.
+@export_range(0.0, 0.005, 0.0001, "suffix:/(px/s)") var ground_drag: float = 0.0008
+## How much wind across the floor holds back, in px/s: on the floor a wind only pushes him, standing
+## or running, by what it has over this. 450 holds him still in a wind of 450 and pushes him at 150
+## in one of 600; in the air there is no friction and the whole wind carries him.
+@export_range(0.0, 3000.0, 10.0, "suffix:px/s") var ground_friction: float = 450.0
+## His weight against a wind blowing up, in px/s: a wind stronger than it lifts him, off the floor
+## too, and rises him at what it has over it; a weaker one only slows his fall to what it lacks.
+@export_range(0.0, 3000.0, 10.0, "suffix:px/s") var body_weight: float = 400.0
+## The least share of the top speed a run against the wind on the floor keeps, however strong.
+@export_range(0.0, 1.0, 0.05) var min_ground_share: float = 0.35
+## Share of the floor's acceleration with which the wind takes him across in the air, in place of
+## Air Control, and through a wall jump's lock, which the wind does not wait for.
+@export_range(0.0, 2.0, 0.05) var wind_grip: float = 0.7
+## Acceleration, in px/s², with which a wind blowing up or down brings his speed up or down to its
+## own. Above Fall Gravity, so a wind blowing up stronger than Body Weight lifts him.
+@export_range(0.0, 30000.0, 100.0, "suffix:px/s²") var wind_lift_accel: float = 9000.0
+
 
 ## Upward speed when leaving the floor, in px/s. Comes from jump_height and time_to_peak.
 func get_jump_velocity() -> float:
