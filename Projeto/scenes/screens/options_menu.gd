@@ -11,17 +11,19 @@ extends VBoxContainer
 ## Accessibility Show Hidden. It opens on Audio with its tab selected; left and right on the tabs
 ## scroll through them, round from the last to the first, and the page follows at once; down or Enter
 ## go into the page, and up from its first row goes back to the tabs. The selection, a row, a tab or a
-## button, has a still shadow of the menu's smoke behind it, with a thin warm line at its foot
-## (menu_row_shadow.gdshader), drawn by the screen itself, that glides with it, in place of the
-## menu's crosses, and the line under the pages (Description) says what the selected option does.
-## The mouse over a tab does not select it, so a pointer on its way to the page leaves the page
-## alone; a click does.
-## Under everything sit the tab's Reset, which names the tab (RESET AUDIO) at the widest name's
-## width, so nothing beside it moves as the tabs change, RESET ALL, and Back with its keys beside it.
-## Each Reset asks first (MenuDialog), with Cancel selected and no time limit, so a press too many
-## never resets; said yes to, the tab's Reset brings back the options its page shows, and RESET ALL
-## every option, the controls' profile, the gamepad's buttons and the custom bindings too. The focus
-## then goes back to the Reset that asked. The grids' titles all take
+## button, has a still shadow of the menu's smoke behind it, which jumps to it at once, with a thin
+## bone line at its foot, but under a tab, whose selected look has its own underline
+## (menu_row_shadow.gdshader). The screen draws it itself, in place of the menu's crosses, and the
+## line under the pages (Description) says what the selected option does. The mouse over a tab does
+## not select it, so a pointer on its way to the page leaves the page alone; a click selects it and
+## keeps the focus on it, as the arrows do, and Enter or A go on into the page.
+## Under everything sits a bar of prompts: on the left the tab's Reset, which names the tab (RESET
+## AUDIO), after R's key or Y's button; on the right Back, after Esc's key or B's button. Reset, R or
+## Y, from anywhere on the screen, asks first (MenuDialog), with Cancel selected and no time limit,
+## so a press too many never resets, and offers the tab's RESET and RESET ALL, in that order away
+## from Cancel: the tab's brings back the options its page shows, and RESET ALL every option, the
+## controls' profile, the gamepad's buttons and the custom bindings too. The focus then goes back to
+## where it was when the question was asked. The grids' titles all take
 ## the widest one's width, so the pages' sliders and switches sit in the same column. Each switch
 ## says its state in the value's column, On or Off, or Hold or Toggle for the crucifix's, so it reads
 ## at a glance. Each change of the Vibration
@@ -116,14 +118,19 @@ const SELECTED_TAB: StringName = &"OptionsTabSelected"
 ## The pad's shoulder buttons step through the tabs, L1 back and R1 on.
 const PREVIOUS_TAB_ACTION: StringName = &"menu_previous_tab"
 const NEXT_TAB_ACTION: StringName = &"menu_next_tab"
-## What the tab's Reset says, with the tab's name, and what the Reset of every tab says.
+## What the tab's Reset and the question's answer for the tab say, with the tab's name, and what
+## the question's answer for every tab says.
 const RESET_TAB_TEXT: String = "RESET %s"
 const RESET_ALL_TEXT: String = "RESET ALL"
-## What the question before a reset asks, with the tab's name, or for every tab; a reset that takes
-## the custom bindings with it says so on a second line.
-const RESET_TAB_QUESTION: String = "Reset the %s tab to its defaults?"
-const RESET_ALL_QUESTION: String = "Reset every tab to its defaults?"
-const CUSTOM_CONTROLS_TOO: String = "\nYour custom controls are reset too."
+## R on the keyboard and Y on the controller ask to reset, from anywhere on the screen.
+const RESET_ACTION: StringName = &"menu_reset"
+## What the question's RESET ALL answers with (custom_action).
+const RESET_ALL_ANSWER: StringName = &"reset_all"
+## What the question before a reset asks, with the tab's name. A second line names the custom
+## bindings: RESET ALL always takes them, and on the Controls tab its own RESET does too.
+const RESET_QUESTION: String = "Reset the %s tab, or every tab, to its defaults?"
+const CUSTOM_CONTROLS_EITHER: String = "\nEither one resets your custom controls too."
+const CUSTOM_CONTROLS_WITH_ALL: String = "\nRESET ALL resets your custom controls too."
 ## What each volume does, by bus; a bus missing here shows no line.
 const BUS_DESCRIPTIONS: Dictionary[StringName, String] = {
 	&"Master": "The volume of the whole game.",
@@ -144,7 +151,7 @@ const FLASHES_DESCRIPTION: String = ("How bright the lightning and the flash on 
 		+ "turns them off.")
 const MOTION_BLUR_DESCRIPTION: String = "Blurs the camera's fast moves in the cutscenes."
 const REDUCE_MOTION_DESCRIPTION: String = ("The camera cuts instead of travelling and keeps still "
-		+ "in conversations; the options' highlight jumps.")
+		+ "in conversations.")
 const CINEMATIC_BARS_DESCRIPTION: String = "Black bars above and below the screen in conversations."
 const BACKGROUND_MOTION_DESCRIPTION: String = ("Embers, dust, smoke and the menus' figure move on "
 		+ "their own. Off stills or hides them.")
@@ -162,8 +169,6 @@ const CRUCIFIX_DESCRIPTION: String = ("Hold keeps the crucifix up while you hold
 const SHOW_HIDDEN_DESCRIPTION: String = "Demons and spikes show even out of sight."
 
 @export_group("Row highlight")
-## How fast the band behind the selected row glides to a new row: higher is quicker.
-@export_range(1.0, 60.0, 0.5) var highlight_sharpness: float = 18.0
 ## How far the band reaches past its row, each way, across (x) and up and down (y), in px: across,
 ## the room its ends fade out in; up and down, more than the shader's Ragged and Softness together,
 ## so its torn edges never bite into the row. The shader takes it as its Margin.
@@ -219,11 +224,9 @@ var _selected_tab: Button
 var _highlighted: Control
 ## Where the band is drawn now, in global coordinates; empty while it is hidden.
 var _highlight_rect: Rect2 = Rect2()
-## True from the band's appearing to its first frame, which puts it in place without gliding.
-var _snap_highlight: bool = false
 ## The window sizes the size list holds, in its order: those that fit the screen.
 var _window_sizes: Array[Vector2i] = []
-## The row or the Reset a question asks about, where the focus goes back once it is answered.
+## The control the focus was on when a question was asked, where it goes back once it is answered.
 var _asked_from: Control
 ## The seconds the question has left before it goes back.
 var _keep_seconds_left: int = 0
@@ -242,7 +245,6 @@ var _keep_timer: Timer
 @onready var _effects: GridContainer = %Effects
 @onready var _accessibility: GridContainer = %Accessibility
 @onready var _reset_button: Button = %ResetButton
-@onready var _reset_all_button: Button = %ResetAllButton
 @onready var _reset_dialog: ConfirmationDialog = %ResetDialog
 @onready var _back_button: Button = %BackButton
 @onready var _tabs: Container = %Tabs
@@ -315,7 +317,13 @@ func _ready() -> void:
 	_vsync_check.toggled.connect(_settings.set_vsync)
 	_fps_cap_option.item_selected.connect(_on_fps_cap_selected)
 	_reset_button.pressed.connect(_ask_to_reset.bind(_reset_button))
-	_reset_all_button.pressed.connect(_ask_to_reset.bind(_reset_all_button))
+	# RESET ALL goes on the side away from Cancel, so the answers run Cancel, the tab's RESET, RESET
+	# ALL: the further from Cancel, the more it resets. Cancel's side is read off the dialog itself,
+	# as it follows the platform or the project's setting.
+	var cancel_on_the_left: bool = (_reset_dialog.get_cancel_button().get_index()
+			< _reset_dialog.get_ok_button().get_index())
+	_reset_dialog.add_button(RESET_ALL_TEXT, cancel_on_the_left, RESET_ALL_ANSWER)
+	_reset_dialog.custom_action.connect(_on_reset_answer)
 	_reset_dialog.confirmed.connect(_on_reset_confirmed)
 	_reset_dialog.canceled.connect(_end_question)
 	_back_button.pressed.connect(_close)
@@ -336,50 +344,54 @@ func _ready() -> void:
 			_accessibility_page: GameSettings.SECTION_ACCESSIBILITY}
 	for tab: Button in _pages:
 		tab.focus_entered.connect(_select_tab.bind(tab))
+		# No mouse button presses a tab: a click only gives it the focus, which selects it, as the
+		# arrows do, and Enter or A press it to go into the page.
+		tab.button_mask = 0
 		tab.pressed.connect(_enter_page)
 	_link_the_tabs()
-	_reset_all_button.text = RESET_ALL_TEXT
-	_size_the_reset()
+	# Across the bar's gap, Godot's pick by position misses the other prompt.
+	_reset_button.focus_neighbor_right = _reset_button.get_path_to(_back_button)
+	_back_button.focus_neighbor_left = _back_button.get_path_to(_reset_button)
 	_description.custom_minimum_size.y = _description_room()
 	_size_the_pages()
 	get_viewport().gui_focus_changed.connect(_on_focus_changed)
 
 
-## The band behind the selected row follows it, also as the layout moves: gliding, or, with the
-## Reduce motion option on, in place at once.
-func _process(delta: float) -> void:
+## The band behind the selected row follows it, also as the layout moves, in place at once: it
+## disappears from the row the selection leaves and appears on the one it reaches.
+func _process(_delta: float) -> void:
 	if _highlighted == null:
 		return
 	if not is_instance_valid(_highlighted) or not _highlighted.is_visible_in_tree():
 		_hide_highlight()
 		return
-	var target: Rect2 = _row_rect(_highlighted).grow_individual(highlight_margin.x,
+	_highlight_rect = _row_rect(_highlighted).grow_individual(highlight_margin.x,
 			highlight_margin.y, highlight_margin.x, highlight_margin.y)
-	var jumps: bool = _snap_highlight or _settings.is_reduce_motion_on()
-	var weight: float = 1.0 if jumps else 1.0 - exp(-highlight_sharpness * delta)
-	_snap_highlight = false
-	_highlight_rect = Rect2(_highlight_rect.position.lerp(target.position, weight),
-			_highlight_rect.size.lerp(target.size, weight))
 	queue_redraw()
 
 
 ## The band, drawn by the screen itself: a container draws before its children, so the band sits
 ## behind the rows' text. The screen's material (menu_row_shadow.gdshader) gives it its look, and
 ## only to it: children do not take their parent's material. The shader is told the band's size and
-## margin, in px, to cut its edges and fade its ends the same however wide the row is.
+## margin, in px, to cut its edges and fade its ends the same however wide the row is, and whether
+## to draw the line at its foot: not under a tab, whose selected look has its own underline.
 func _draw() -> void:
 	if _highlighted == null:
 		return
 	var band: Rect2 = get_global_transform().affine_inverse() * _highlight_rect
 	_shadow.set_shader_parameter(&"size", band.size)
 	_shadow.set_shader_parameter(&"margin", highlight_margin)
+	var on_a_tab: bool = _highlighted is Button and _pages.has(_highlighted as Button)
+	_shadow.set_shader_parameter(&"line_shown", not on_a_tab)
 	draw_rect(band, Color.WHITE)
 
 
 ## Esc or B close the screen from any tab while it shows, and the event stops here: in the pause,
 ## that Esc goes back to the pause instead of resuming the game. L1 and R1 go to the tab before or
 ## after, from anywhere on the screen, round from the last to the first, with the focus on that tab.
-## An action waiting for a key in the Controls tab takes its own Esc, L1 and R1 first.
+## R and Y ask to reset the tab from anywhere on the screen, as its Reset does; with no focus, the
+## focus comes back to Reset after. An action waiting
+## for a key in the Controls tab takes every key and button first.
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_visible_in_tree():
 		return
@@ -391,6 +403,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(NEXT_TAB_ACTION):
 		_step_tab(1)
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed(RESET_ACTION):
+		var focused: Control = get_viewport().gui_get_focus_owner()
+		_ask_to_reset(focused if focused != null else _reset_button)
 		get_viewport().set_input_as_handled()
 
 
@@ -426,7 +442,7 @@ func _close() -> void:
 
 ## Shows tab's page, and only it, marks tab as the selected one, names it on the Reset, and points
 ## the way down from the tabs into the page, the way up from its first row back to tab, and the way
-## up from the Resets and Back to its last row.
+## up from Reset and Back to its last row.
 func _select_tab(tab: Button) -> void:
 	_selected_tab = tab
 	for other: Button in _pages:
@@ -447,7 +463,7 @@ func _select_tab(tab: Button) -> void:
 		other.focus_neighbor_bottom = other.get_path_to(first)
 	first.focus_neighbor_top = first.get_path_to(tab)
 	last.focus_neighbor_bottom = last.get_path_to(_reset_button)
-	for prompt: Button in [_reset_button, _reset_all_button, _back_button]:
+	for prompt: Button in [_reset_button, _back_button]:
 		prompt.focus_neighbor_top = prompt.get_path_to(last)
 	_reset_button.text = RESET_TAB_TEXT % tab.text
 	_description.text = ""
@@ -469,16 +485,6 @@ func _link_the_tabs() -> void:
 		tab.focus_neighbor_right = tab.get_path_to(_tabs.get_child((index + 1) % count))
 
 
-## The tab's Reset takes the width it has with the widest tab's name, so RESET ALL and Back beside it
-## never move as the tabs change.
-func _size_the_reset() -> void:
-	var widest: float = 0.0
-	for tab: Button in _pages:
-		_reset_button.text = RESET_TAB_TEXT % tab.text
-		widest = maxf(widest, _reset_button.get_minimum_size().x)
-	_reset_button.custom_minimum_size.x = widest
-
-
 ## The pages take the tallest one's height, so the screen never moves as the tabs change.
 func _size_the_pages() -> void:
 	var tallest: float = 0.0
@@ -496,13 +502,11 @@ func _description_room() -> float:
 
 
 ## The selected control's description, and the band behind it, the screen's one mark of the
-## selection (the menu's crosses stay out of it). The band appears in place and glides after.
+## selection (the menu's crosses stay out of it).
 func _on_focus_changed(control: Control) -> void:
 	if not is_ancestor_of(control):
 		return
 	_description.text = _descriptions.get(control, "")
-	if _highlighted == null:
-		_snap_highlight = true
 	_highlighted = control
 
 
@@ -843,7 +847,7 @@ func _go_back() -> void:
 
 
 ## Cancel, Esc or B on a reset's question, or a question about the window answered: the page shows
-## what the window has now, and the focus is back on the row or the Reset that asked.
+## what the window has now, and the focus is back where it was when the question was asked.
 func _end_question() -> void:
 	_keep_timer.stop()
 	_show_display()
@@ -851,28 +855,39 @@ func _end_question() -> void:
 		_asked_from.grab_focus()
 
 
-## Asks whether to reset what reset_button resets, the selected tab or every one, with Cancel
-## selected; the question has no time limit. A reset that takes the custom bindings says so.
-func _ask_to_reset(reset_button: Button) -> void:
-	_asked_from = reset_button
-	if reset_button == _reset_all_button:
-		_reset_dialog.dialog_text = RESET_ALL_QUESTION + CUSTOM_CONTROLS_TOO
-	else:
-		_reset_dialog.dialog_text = RESET_TAB_QUESTION % _selected_tab.text.capitalize()
-		if _pages[_selected_tab] == _controls_menu:
-			_reset_dialog.dialog_text += CUSTOM_CONTROLS_TOO
+## Asks whether to reset the selected tab, its RESET, or every tab, RESET ALL, with Cancel selected;
+## the question has no time limit. from, where the focus was, gets it back once it is answered.
+func _ask_to_reset(from: Control) -> void:
+	_asked_from = from
+	var custom_controls: String = (CUSTOM_CONTROLS_EITHER if _pages[_selected_tab] == _controls_menu
+			else CUSTOM_CONTROLS_WITH_ALL)
+	_reset_dialog.dialog_text = RESET_QUESTION % _selected_tab.text.capitalize() + custom_controls
+	_reset_dialog.ok_button_text = RESET_TAB_TEXT % _selected_tab.text
 	_reset_dialog.popup_centered()
 	_reset_dialog.get_cancel_button().grab_focus()
 
 
-## Reset said yes to: the tab's options, or every one, back to their defaults, the custom bindings
-## too with the controls, and shown. A display mode or window size it changes is only tried, and
-## asked about next, as one picked from its list is; one the screen does not show, as the size in
-## full screen, is kept at once, as no player could answer for it.
+## The question's RESET ALL: it shuts the question, as its other answers do, and resets every tab.
+func _on_reset_answer(answer: StringName) -> void:
+	if answer != RESET_ALL_ANSWER:
+		return
+	_reset_dialog.hide()
+	_reset(true)
+
+
+## The question's RESET for the tab.
 func _on_reset_confirmed() -> void:
+	_reset(false)
+
+
+## The selected tab's options, or every tab's, back to their defaults, the custom bindings too with
+## the controls, and shown. A display mode or window size it changes is only tried, and asked about
+## next, as one picked from its list is; one the screen does not show, as the size in full screen,
+## is kept at once, as no player could answer for it.
+func _reset(every_tab: bool) -> void:
 	var mode_before: StringName = _settings.get_window_mode()
 	var size_before: Vector2i = _settings.get_fitted_window_size()
-	if _asked_from == _reset_all_button:
+	if every_tab:
 		_settings.reset_options(GameSettings.all_options(), true)
 	else:
 		var page: Control = _pages[_selected_tab]

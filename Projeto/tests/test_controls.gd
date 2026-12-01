@@ -29,6 +29,7 @@ func _initialize() -> void:
 	results.append(await _the_controls_tab_shows_the_controls_and_esc_closes_the_options())
 	results.append(await _a_fixed_profile_shows_its_bindings_on_buttons_that_do_not_press())
 	results.append(await _in_custom_a_key_or_mouse_button_remaps_an_action())
+	results.append(await _while_waiting_r_remaps_and_asks_nothing())
 	results.append(await _a_key_another_action_had_swaps_over_on_the_screen())
 	results.append(await _reset_brings_the_custom_profile_back_to_the_default())
 	results.append(await _while_waiting_a_reserved_key_is_refused_and_b_stops())
@@ -112,6 +113,26 @@ func _in_custom_a_key_or_mouse_button_remaps_an_action() -> bool:
 			and crucifix_text == "Right mouse button" and bindings == expected and still_open,
 			"Custom: picked %s, buttons enabled %s, Enter waits %s; Jump shows '%s', Crucifix shows '%s', Settings %s, screen open %s"
 			% [custom, enabled, waiting, jump_text, crucifix_text, bindings, still_open])
+
+
+## R asks the options screen to reset the tab, but while an action waits for a key R is that key:
+## Jump goes to R and no question comes up.
+func _while_waiting_r_remaps_and_asks_nothing() -> bool:
+	var main: Node = await _new_main_with_default_controls()
+	var options: Node = await _open_controls_in_the_main_menu(main)
+	var controls: Control = _controls(options)
+	await _pick_profile(controls, InputProfiles.CUSTOM)
+	var jump: Button = _binding_button(controls, &"jump")
+	jump.grab_focus()
+	await tap(KEY_ENTER)
+	await tap(KEY_R)
+	var jump_text: String = jump.text
+	var dialog: Window = options.get_node_or_null(^"%ResetDialog") as Window
+	var asked: bool = dialog == null or dialog.visible
+	await _back_to_default_controls()
+	await remove_main(main)
+	return report(jump_text == "R" and not asked,
+			"R while waiting: Jump shows '%s', the reset's question asked %s" % [jump_text, asked])
 
 
 ## In Custom, Jump goes to E, Interact's key: the screen then shows E on Jump and Space, Jump's old

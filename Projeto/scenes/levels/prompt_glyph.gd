@@ -2,9 +2,10 @@ class_name PromptGlyph
 extends PanelContainer
 
 ## One action's prompt, drawn the same way in the tutorial's band at the bottom of the screen, in
-## the world over Velvet, in the grab's prompt and beside the options' Back: on the keyboard, the
-## action's first key or mouse button, as the controls screen names it, in a key of our own (a
-## reserved key, which the controls screen never offers, by its own name, as Escape for ui_cancel);
+## the world over Velvet, in the grab's prompt and beside the options' Reset and Back: on the
+## keyboard, the action's first key or mouse button, as the controls screen names it, in a key of
+## our own (a reserved key, which the controls screen never offers, by its own name, as Escape for
+## ui_cancel);
 ## once a pad is the device used last (the autoload LastDevice), the pad's button, stick or trigger
 ## for the action, as printed on a pad of the family LastDevice gives (Xbox, PlayStation, Nintendo
 ## Switch or Steam Deck): its picture from Kenney's Input Prompts, tinted in the interface's bone

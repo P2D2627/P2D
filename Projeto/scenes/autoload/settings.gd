@@ -81,8 +81,8 @@ const DEFAULT_SCREEN_SHAKE: float = 1.0
 const DEFAULT_FLASHES: float = 1.0
 ## Whether the camera's moves in the cutscenes blur.
 const DEFAULT_MOTION_BLUR: bool = true
-## Whether the camera keeps still in a conversation, the bars fade in instead of sliding, and the
-## menus' marks jump to a new row instead of gliding. Off, since the moves are the game as designed.
+## Whether the camera keeps still in a conversation and the bars fade in instead of sliding. Off,
+## since the moves are the game as designed.
 const DEFAULT_REDUCE_MOTION: bool = false
 ## Whether black bars frame a conversation.
 const DEFAULT_CINEMATIC_BARS: bool = true

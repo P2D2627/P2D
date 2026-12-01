@@ -1721,6 +1721,17 @@ godot --path Projeto --script res://tests/measures/measure_brambles.gd
 godot --path Projeto --script res://tests/measures/measure_restart.gd
 ```
 
+O `measure_options_highlight.gd` também corre com janela e não verifica resultados. Abre as opções
+do menu principal numa janela de 1600 × 900 e fotografa a faixa da seleção num separador, na
+primeira linha de cada separador, no Reset e no Back, três vezes com um segundo de intervalo, e
+ainda a pergunta da reposição. Em cada imagem com linha mede, coluna a coluna, o contraste da linha
+contra a sombra 3 px abaixo dela e dá a pior coluna. As imagens vão para a pasta indicada depois
+do `--`. Os números estão em "Aspeto dos menus".
+
+```
+godot --path Projeto --resolution 1600x900 --script res://tests/measures/measure_options_highlight.gd -- <pasta>
+```
+
 O `measure_joypads.gd` precisa de um comando ligado e também corre sem `--headless`, porque
 sem janela o Godot não lê comandos. Lista os comandos que o motor vê, faz vibrar cada motor e, durante
 20 s, escreve cada ação e cada botão premidos, com a janela em foco. Sai com o código 1 se não houver
@@ -1915,6 +1926,7 @@ teclado, e não pela letra impressa, pelo que o WASD se mantém num teclado AZER
 | `ui_accept` | Enter, Espaço | A / Cross |
 | `ui_cancel` | Escape | B / Circle |
 | `menu_previous_tab` / `menu_next_tab` | — | LB / L1, RB / R1 (separadores das opções) |
+| `menu_reset` | R | Y / Triangle (repor o separador das opções) |
 
 O `ui_accept` e o `ui_cancel` são ações que o Godot já traz para os menus; acrescentou-se-lhes o A e o
 B do comando, que não tinham.
@@ -3510,7 +3522,7 @@ corre, ou num teste sem ele, tudo funciona como antes das opções.
 |---|---|---|
 | Flashes (Effects) | 100 % | multiplica a luz dos relâmpagos (`lightning_flash.gd`) e o branco da morte (`bramble_death.gd`); a 0 % nenhum acende, e a paragem do golpe mantém-se |
 | Motion blur (Effects) | ligado | o rasto das deslocações rápidas da câmara nas cenas de câmara (`GameCamera.set_motion_blur`) |
-| Reduce motion (Effects) | desligado | as cenas de câmara cortam para cada plano e de volta à personagem, sem viagem nem rasto, e cada plano fica o mesmo tempo (`camera_cutscene.gd`); na conversa, a câmara não se desloca e as barras entram por fade; nas opções, a faixa da seleção salta em vez de deslizar |
+| Reduce motion (Effects) | desligado | as cenas de câmara cortam para cada plano e de volta à personagem, sem viagem nem rasto, e cada plano fica o mesmo tempo (`camera_cutscene.gd`); na conversa, a câmara não se desloca e as barras entram por fade |
 | Cinematic bars (Effects) | ligado | as barras pretas das conversas |
 | Background motion (Effects) | ligado | desligado, imobiliza o fumo, o brilho, os raios e a respiração da personagem no fundo dos menus e esconde as brasas; no nível, o vento e o fogo deixam de lançar brasas, as que estão no ar apagam-se e a poeira do ar esconde-se. A poeira de contacto mantém-se, porque responde à personagem e aos cães |
 | Fewer particles (Effects) | desligado | metade das partículas, arredondada e com pelo menos uma (`GameSettings.particle_amount`): poeira do ar e de contacto, brasas do vento e do fogo; as brasas do fundo dos menus não mudam |
@@ -3554,34 +3566,46 @@ todas as opções de uma vez. As setas ou o D-pad percorrem os separadores, que 
 ao primeiro, e a página muda de imediato; a seta para baixo, ou o Enter, entra na página. O
 separador escolhido fica a branco e sublinhado, e a área das páginas tem a altura da maior, para o
 ecrã não saltar ao trocar de separador. A seleção é marcada por uma faixa atrás da linha, do
-separador ou do botão, que desliza para a nova seleção: uma sombra parada do fumo do menu, quase
-preta, com as margens recortadas pelo mesmo ruído do `menu_smoke.gdshader` e as pontas a esbater, e
-uma linha quente de 2 px ao fundo da linha (`scenes/others/shaders/menu_row_shadow.gdshader`). A
-sombra só se nota onde o fundo tem luz; sobre o preto, a marca é a linha. O contraste da linha
-calcula-se com a luminância relativa das WCAG contra a sombra que a rodeia. No pior caso, sobre branco
-puro e onde o fumo é mais ralo (68 % de opacidade), dá 3,3:1. Medido em seis capturas do menu
-principal a 1600 × 900 (uma linha de cada separador, um separador e o Reset), em três gravações, o
-pior píxel da sombra logo abaixo da linha deu 7,8:1; o valor varia porque o fumo do fundo se move. A linha cumpre assim o contraste de 3:1 que o critério 1.4.11 das
+separador ou do botão, que desaparece da seleção antiga e aparece na nova, sem deslizar: uma sombra
+parada do fumo do menu, quase preta, com as margens recortadas pelo mesmo ruído do
+`menu_smoke.gdshader` e as pontas a esbater, e uma linha de 2 px ao fundo da linha, na cor de osso
+do texto da interface (`scenes/others/shaders/menu_row_shadow.gdshader`). Num separador a faixa não
+tem linha, porque o separador escolhido já é sublinhado a branco; com o foco, o sublinhado engrossa
+de 3 para 6 px (`themes/ui_theme.tres`), para o foco num separador se distinguir da escolha que fica
+enquanto o foco está na página. A sombra só se nota onde o fundo
+tem luz; sobre o preto, a marca é a linha. O contraste da linha calcula-se com a luminância relativa
+das WCAG contra a sombra por cima dela. No pior caso, sobre branco puro e onde o fumo é mais ralo
+(68 % de opacidade), dá 5,7:1. Por baixo da linha a faixa é mais estreita e, onde o fumo é ralo,
+deixa ver o fundo, por isso aí o cálculo não vale e conta a medida no menu real. Medido com o
+`tests/measures/measure_options_highlight.gd` em capturas do menu principal a 1600 × 900 (a
+primeira linha de cada separador, o Reset e o Back, três vezes com um segundo de intervalo), o pior
+píxel 3 px abaixo do meio da linha, da sombra ou do fundo, deu 6,9:1, 7,1:1 e 5,6:1 em três
+corridas. O valor varia porque o fumo e os raios de luz do fundo se movem. A linha
+cumpre assim o contraste de 3:1 que o critério 1.4.11 das
 WCAG 2.2 (nível AA) pede aos indicadores de foco. O critério 2.4.13 (nível AAA), que pede também uma
 área mínima à volta do elemento, não foi o objetivo. Neste ecrã a faixa substitui as cruzes do
 menu principal, para haver uma só marca de seleção, também nas linhas de três colunas. O rato por
-cima de um separador não o escolhe, para não trocar de página a caminho de uma opção; o separador
-escolhe-se com um clique. Por baixo das
-páginas, uma linha explica a opção selecionada. Os dois botões de reposição e o Back ficam numa barra
-à parte, em baixo e em letra mais pequena, com a tecla do Back à frente, a do aparelho usado por último
-(Escape no teclado, B no comando; `test_options_back_key.gd`). O Escape é uma tecla reservada, que
+cima de um separador não o escolhe, para não trocar de página a caminho de uma opção. Um clique
+escolhe-o e deixa a seleção no separador, como as setas; o Enter ou o A entram depois na página. Por
+baixo das páginas, uma linha explica a opção selecionada. O Reset e o Back ficam numa barra à parte,
+em baixo e em letra mais pequena, o Reset à esquerda e o Back à direita, cada um com a sua tecla à
+frente, a do aparelho usado por último (R e Escape no teclado, Y e B no comando; `test_options.gd`,
+`test_options_back_key.gd`). O Escape é uma tecla reservada, que
 o ecrã dos controlos não oferece, e por isso a tecla mostra-o pelo nome dele. O Esc ou o B fecham as
 opções a partir de qualquer separador.
 
-Reposição. O primeiro botão da barra repõe o separador aberto e diz qual (RESET AUDIO, RESET
-DISPLAY…), sempre com a largura do nome mais longo, para o RESET ALL e o Back, ao lado, não mudarem
-de sítio ao trocar de separador. O RESET ALL repõe todos os separadores, incluindo o perfil de
-controlos, a família de botões do comando e as teclas do perfil Custom. Cada reposição pergunta
-primeiro (`MenuDialog`), com CANCEL selecionado e sem limite de tempo, para que um toque a mais não
-apague escolhas; o Esc e o B cancelam. Quando a reposição muda o modo ou o tamanho da janela,
-segue-se a pergunta sobre manter o ecrã, com os mesmos 10 s da escolha na lista, porque o modo
-predefinido pode não se ver no monitor do jogador. Respondidas as perguntas, a seleção volta ao botão
-que perguntou. Cada separador repõe as linhas que mostra, todas da sua secção do ficheiro
+Reposição. O Reset da barra diz qual é o separador aberto (RESET AUDIO, RESET DISPLAY…); o R ou o
+Y fazem o mesmo a partir de qualquer ponto do ecrã. Antes de repor, pergunta (`MenuDialog`), com
+CANCEL selecionado e sem limite de tempo, para que um toque a mais não apague escolhas, e oferece
+duas respostas, por esta ordem a partir do CANCEL: a do separador (RESET AUDIO) e o RESET ALL, que
+repõe todos os separadores, incluindo o perfil de controlos, a família de botões do comando e as
+teclas do perfil Custom. Quanto mais longe do CANCEL, mais a resposta repõe. O CANCEL fica do lado
+que cada sistema lhe dá (à direita no Windows). O Esc e o B cancelam. A pergunta tem pelo menos
+1360 px de largura, para que as cruzes ao lado da resposta selecionada não tapem a do lado, mesmo
+com o nome de separador mais longo. Quando a reposição muda o modo ou o tamanho da janela, segue-se
+a pergunta sobre manter o ecrã, com os mesmos 10 s da escolha na lista, porque o modo predefinido
+pode não se ver no monitor do jogador. Respondidas as perguntas, a seleção volta para onde estava.
+Cada separador repõe as linhas que mostra, todas da sua secção do ficheiro
 (`test_options.gd`, `test_settings.gd`).
 
 - **Fundo partilhado** (`scenes/screens/menu_backdrop.tscn`): o preto (Background Alpha), os raios

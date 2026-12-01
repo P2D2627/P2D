@@ -3,10 +3,11 @@
 # selected, with Audio's page, and Enter goes onto the first volume, writing nothing. Left and right
 # on the tabs go round them, the D-pad too, each showing its page and only it, with the screen
 # standing still; down goes into the page and up from its first row back to the tab. A band marks
-# the selection, a tab, a row or a button, appearing in place, and the menu's crosses stay away;
-# with Reduce motion on, the band jumps to a new selection instead of gliding, and the main menu's
-# crosses, which always jump, still do; the mouse over a tab leaves the page alone, and a click selects the tab. The line under the
-# pages says what the selected option does. The screen shows what Settings holds. Each control
+# the selection, a tab, a row or a button, jumping to it at once, and its line shows under a row or
+# a button but not under a tab, which has its own; the menu's crosses stay away, and the main menu's,
+# which always jump, still do with Reduce motion on. The mouse over a tab leaves the page alone; a
+# click selects the tab and keeps the focus on it, and Enter then goes into the page. The line under
+# the pages says what the selected option does. The screen shows what Settings holds. Each control
 # changes Settings: the arrows move a volume, the display mode list tries a mode, Enter turns V-Sync
 # on and off, and the frame rate list picks a cap. Display offers the three modes, the window sizes
 # that fit the screen, disabled in full screen, and the display's rate among the caps. A new mode
@@ -16,11 +17,14 @@
 # Crucifix, which says Hold or Toggle, Hold To Escape, Vibration and Constant vibration, and down
 # from the last goes on to the profile list; with them the screen still fits the viewport.
 # Accessibility opens on Show Hidden, its only row, and the D-pad goes on from it to Reset. Enter,
-# the controller's A, the arrows and the mouse switch them. Under the pages, the tab's Reset says RESET and the
-# tab's name, at one width on every tab, then RESET ALL, then Back. Each asks first, with CANCEL
-# selected and no time limit: CANCEL, Esc and B change nothing. The tab's Reset brings back the
-# rows the tab shows and no others; one that changes the window's mode asks next whether to keep
-# it. RESET ALL brings back every default, the controls too, on the screen and in Settings. Back,
+# the controller's A, the arrows and the mouse switch them. Under the pages, a bar of prompts: on
+# the left, R's key and Reset, which says RESET and the tab's name; on the right, Esc's key and
+# Back, which stays put. Reset, R or the controller's Y, from anywhere on the screen, asks first,
+# with CANCEL selected and no time limit, and offers the tab's RESET and RESET ALL, in that order
+# away from CANCEL: CANCEL, Esc and B change nothing, and the focus goes back where it was. The
+# tab's reset brings back the rows the tab shows and no others; one that changes the window's mode
+# asks next whether to keep it. RESET ALL brings back every default, the controls too, on the
+# screen and in Settings. Back,
 # and Esc and B from a tab or a page, close the screen onto the Options button,
 # and that Esc goes no further. In the pause, the same screen opens; Esc and B go back to the pause,
 # still paused, and Esc there resumes. A pause left from the options opens again on its own panel.
@@ -46,8 +50,8 @@ const PAGES: Dictionary[String, NodePath] = {
 }
 ## The Controls tab's grid of options, over the profile and the bindings.
 const CONTROL_OPTIONS: NodePath = ^"%ControlsMenu/%ControlOptions"
-## How long the band gets to stop gliding: 0.75 s, about 13 of its time constants at the default
-## sharpness.
+## How long the main menu's crosses and the layout get to settle after a move: 0.75 s. The band
+## itself jumps at once, so a band still moving after it would be a fault.
 const SETTLE_FRAMES: int = 45
 ## Frames a second, as the tests run (--fixed-fps 60): the question's 10 s are 600 frames.
 const FRAMES_A_SECOND: int = 60
@@ -78,15 +82,18 @@ func _initialize() -> void:
 	results.append(await _the_screen_fits_the_viewport_with_its_tallest_page())
 	results.append(await _show_hidden_switches_with_keys_controller_and_mouse())
 	results.append(await _the_accessibility_tab_opens_on_show_hidden_and_the_d_pad_goes_on_to_reset())
-	results.append(await _the_reset_names_the_tab_at_one_width_before_reset_all_and_back())
+	results.append(await _the_prompt_bar_has_reset_naming_the_tab_left_and_back_right())
 	results.append(await _a_reset_asks_first_with_cancel_selected_and_cancel_changes_nothing())
+	results.append(await _r_or_y_asks_to_reset_from_anywhere_and_the_focus_comes_back())
+	results.append(await _the_question_s_crosses_never_cover_another_answer())
 	results.append(await _each_tab_s_reset_brings_back_only_the_rows_it_shows())
 	results.append(await _a_reset_that_changes_the_window_asks_to_keep_it())
 	results.append(await _a_reset_the_screen_does_not_show_asks_nothing())
 	results.append(await _reset_all_brings_back_every_default_the_controls_too())
 	results.append(await _the_new_rows_sit_in_their_tabs_and_each_changes_settings())
 	results.append(await _each_tab_s_reset_brings_back_its_new_options())
-	results.append(await _with_reduce_motion_the_crosses_and_the_band_jump())
+	results.append(await _the_band_jumps_and_with_reduce_motion_so_do_the_crosses())
+	results.append(await _a_tab_with_the_focus_thickens_its_underline())
 	results.append(await _back_esc_and_b_close_the_screen_onto_options())
 	results.append(await _in_the_pause_esc_and_b_go_back_to_the_pause())
 	results.append(await _a_pause_left_from_the_options_opens_on_its_own_panel())
@@ -179,12 +186,12 @@ func _the_tabs_go_round_each_showing_its_page_with_the_screen_still() -> bool:
 			+ "back to the tab %s") % [steps, expected, still, in_and_out])
 
 
-## The band appears in place, on the Audio tab, as the screen opens, with no glide from elsewhere.
-## Once it stops gliding, it covers the selection and no more: the Audio tab, not the next tab; the
-## first volume's whole row, its title and value too, after Down, not the next row; Reset after
-## going down past the Audio grid's last row, a switch's under the volumes; RESET ALL, right of it;
-## and Back, right of that. The menu's
-## crosses, which show on the main menu, never show on the screen, not even on the buttons.
+## The band appears in place, on the Audio tab, as the screen opens, and covers the selection and
+## no more: the Audio tab, not the next tab; the first volume's whole row, its title and value too,
+## after Down, not the next row; Reset after going down past the Audio grid's last row, a switch's
+## under the volumes; and Back, right of it. Its line shows under each of them but the tab, which
+## has its own underline. The menu's crosses, which show on the main menu, never show on the
+## screen, not even on the buttons.
 func _a_band_marks_the_selection_and_the_crosses_stay_away() -> bool:
 	var main: Node = await _new_main_with_defaults()
 	await _settle()
@@ -194,16 +201,19 @@ func _a_band_marks_the_selection_and_the_crosses_stay_away() -> bool:
 	var options: Control = band
 	var volumes: Node = options.get_node_or_null(^"%Volumes") if options else null
 	var covers: Array[bool] = []
+	var lines: Array[bool] = []
 	var crosses_on_the_screen: bool = false
 	if band != null and volumes != null:
 		covers.append(_band_covers(band, [options.get_node(^"%AudioTab")]))
 		await _settle()
 		covers.append(_band_covers(band, [options.get_node(^"%AudioTab")])
 				and not _band_covers(band, [options.get_node(^"%DisplayTab")]))
+		lines.append(_band_line_shows(band))
 		await tap(KEY_DOWN)
 		await _settle()
 		covers.append(_band_covers(band, [volumes.get_child(0), volumes.get_child(1),
 				volumes.get_child(2)]) and not _band_covers(band, [volumes.get_child(4)]))
+		lines.append(_band_line_shows(band))
 		# One Down per row of the Audio grid: the menu counts its rows the same way.
 		var volumes_grid: GridContainer = volumes as GridContainer
 		for _row: int in range(0, volumes_grid.get_child_count(), volumes_grid.columns):
@@ -211,24 +221,27 @@ func _a_band_marks_the_selection_and_the_crosses_stay_away() -> bool:
 		await _settle()
 		covers.append(has_focus(options.get_node(^"%ResetButton"))
 				and _band_covers(band, [options.get_node(^"%ResetButton")]))
+		lines.append(_band_line_shows(band))
 		crosses_on_the_screen = _crosses_show(main)
-		for button: NodePath in [^"%ResetAllButton", ^"%BackButton"]:
-			await tap(KEY_RIGHT)
-			await _settle()
-			covers.append(has_focus(options.get_node_or_null(button))
-					and _band_covers(band, [options.get_node_or_null(button)]))
-			crosses_on_the_screen = crosses_on_the_screen or _crosses_show(main)
+		await tap(KEY_RIGHT)
+		await _settle()
+		covers.append(has_focus(options.get_node_or_null(^"%BackButton"))
+				and _band_covers(band, [options.get_node_or_null(^"%BackButton")]))
+		lines.append(_band_line_shows(band))
+		crosses_on_the_screen = crosses_on_the_screen or _crosses_show(main)
 	await remove_main(main)
-	return report(crosses_on_the_menu and covers == [true, true, true, true, true, true]
-			and not crosses_on_the_screen,
-			("The band on the Audio tab at once, then settled on it, the first volume's row, Reset, "
-			+ "RESET ALL and Back: %s; the crosses on the main menu %s, on the screen %s")
-			% [covers, crosses_on_the_menu, crosses_on_the_screen])
+	return report(crosses_on_the_menu and covers == [true, true, true, true, true]
+			and lines == [false, true, true, true] and not crosses_on_the_screen,
+			("The band on the Audio tab at once, then settled on it, the first volume's row, Reset "
+			+ "and Back: %s; its line on the tab, the row, Reset and Back %s; the crosses on the "
+			+ "main menu %s, on the screen %s")
+			% [covers, lines, crosses_on_the_menu, crosses_on_the_screen])
 
 
 ## The mouse over a tab leaves the page and the selection alone: the pointer crosses the tabs on its
 ## way to a page. Over Back it selects Back, so the mouse's moves do reach the screen; a click on a
-## tab then shows its page.
+## tab then shows its page and keeps the focus on the tab, as the arrows do, and Enter goes on into
+## the page.
 func _the_mouse_over_a_tab_leaves_the_page_alone_and_a_click_selects_it() -> bool:
 	var main: Node = await _new_main_with_defaults()
 	await _open_options_in_the_main_menu(main)
@@ -239,13 +252,19 @@ func _the_mouse_over_a_tab_leaves_the_page_alone_and_a_click_selects_it() -> boo
 		steps.append(_tab_and_page_shown(options))
 		await _point_at(options.get_node(^"%BackButton") as Control)
 		steps.append("Back" if has_focus(options.get_node(^"%BackButton")) else "(not Back)")
-		await _click_on(options.get_node(^"%AccessibilityTab") as Control)
+		var tab: Control = options.get_node(^"%AccessibilityTab") as Control
+		await _click_on(tab)
 		var page: Control = options.get_node(^"%AccessibilityPage") as Control
 		steps.append("Accessibility" if page.is_visible_in_tree() else "(not Accessibility)")
+		steps.append("on the tab" if has_focus(tab) else "(not on the tab)")
+		await tap(KEY_ENTER)
+		var show_hidden: Control = _accessibility_switch_titled(options, OptionsMenu.SHOW_HIDDEN_TITLE)
+		steps.append("Show hidden" if has_focus(show_hidden) else "(not Show hidden)")
 	await remove_main(main)
-	var expected: Array[String] = ["Audio", "Back", "Accessibility"]
+	var expected: Array[String] = ["Audio", "Back", "Accessibility", "on the tab", "Show hidden"]
 	return report(steps == expected,
-			"Pointed at Display, at Back, then a click on Accessibility: %s (%s)" % [steps, expected])
+			"Pointed at Display, at Back, a click on Accessibility, then Enter: %s (%s)"
+			% [steps, expected])
 
 
 ## The line under the pages says what the selected option does, changes with the selection, and
@@ -669,41 +688,40 @@ func _the_accessibility_tab_opens_on_show_hidden_and_the_d_pad_goes_on_to_reset(
 			+ "D-pad down from it selects Reset %s") % [only_row, selected, went_on])
 
 
-## Under the pages, the tab's Reset says RESET and the tab's name on each tab, at one width, the
-## widest name's, so RESET ALL, right after it in the same row, never moves; Back's row comes after.
-func _the_reset_names_the_tab_at_one_width_before_reset_all_and_back() -> bool:
+## Under the pages, a bar of prompts: Reset on the left, after R's key, says RESET and the tab's name
+## on each tab; Back on the right, after Esc's key, stays put as the tabs change. RESET ALL is not in
+## the bar: the reset's question offers it.
+func _the_prompt_bar_has_reset_naming_the_tab_left_and_back_right() -> bool:
 	var main: Node = await _new_main_with_defaults()
 	await _open_options_in_the_main_menu(main)
 	var options: Control = _options_in_the_main_menu(main)
 	var reset: Button = options.get_node_or_null(^"%ResetButton") as Button if options else null
-	var reset_all: Button = options.get_node_or_null(^"%ResetAllButton") as Button if options else null
 	var back: Button = options.get_node_or_null(^"%BackButton") as Button if options else null
+	var keys: Array[String] = []
 	var texts: Array[String] = []
 	var expected: Array[String] = []
-	var widths: Array[float] = []
-	var all_at: Array[float] = []
-	var in_order: bool = false
-	if reset != null and reset_all != null and back != null:
-		in_order = (reset.get_parent() == reset_all.get_parent()
-				and reset_all.get_index() == reset.get_index() + 1
-				and back.global_position.x > reset_all.global_position.x
-				and reset_all.text == OptionsMenu.RESET_ALL_TEXT)
+	var back_at: Array[float] = []
+	var sides: bool = false
+	if reset != null and back != null:
+		var middle: float = options.get_global_rect().get_center().x
+		sides = (reset.get_global_rect().end.x < middle and back.global_position.x > middle
+				and options.get_node_or_null(^"%ResetAllButton") == null)
+		for prompt: Button in [reset, back]:
+			var glyph: PromptGlyph = prompt.get_parent().get_child(0) as PromptGlyph
+			keys.append(glyph.get_text() if glyph != null else "(no key)")
 		for tab_name: String in PAGES:
 			var tab: Button = options.get_node(NodePath("%" + tab_name + "Tab")) as Button
 			tab.grab_focus()
 			await wait_frames(2)
 			texts.append(reset.text)
 			expected.append("RESET " + tab.text)
-			widths.append(reset.size.x)
-			all_at.append(reset_all.global_position.x)
+			back_at.append(back.global_position.x)
 	await remove_main(main)
-	var one_width: bool = not widths.is_empty() and widths.all(
-			func(width: float) -> bool: return is_equal_approx(width, widths[0]))
-	var still: bool = not all_at.is_empty() and all_at.all(
-			func(x: float) -> bool: return is_equal_approx(x, all_at[0]))
-	return report(in_order and texts == expected and one_width and still,
-			("RESET, RESET ALL and Back in that order %s; the Reset's texts %s (%s); its widths %s; "
-			+ "RESET ALL stays put %s") % [in_order, texts, expected, widths, still])
+	var still: bool = not back_at.is_empty() and back_at.all(
+			func(x: float) -> bool: return is_equal_approx(x, back_at[0]))
+	return report(sides and keys == ["R", "Escape"] and texts == expected and still,
+			("Reset on the left and Back on the right, no RESET ALL %s; their keys %s; the Reset's "
+			+ "texts %s (%s); Back stays put %s") % [sides, keys, texts, expected, still])
 
 
 ## Reset asks first, with CANCEL selected, so a press too many never resets: the question shows,
@@ -745,11 +763,81 @@ func _a_reset_asks_first_with_cancel_selected_and_cancel_changes_nothing() -> bo
 	return report(steps == expected, "Reset's question: %s (%s)" % [steps, expected])
 
 
+## R, or the controller's Y, asks to reset the tab from anywhere on the screen, as Reset does: from
+## the first volume's row, the question offers RESET AUDIO, R again while it asks changes nothing,
+## and Esc puts the focus back on the row;
+## from the Display tab, Y has it offer RESET DISPLAY, and B puts the focus back on the tab.
+func _r_or_y_asks_to_reset_from_anywhere_and_the_focus_comes_back() -> bool:
+	var main: Node = await _new_main_with_defaults()
+	await _open_options_in_the_main_menu(main)
+	var options: Control = _options_in_the_main_menu(main)
+	var dialog: ConfirmationDialog = _reset_dialog(options)
+	var steps: Array[String] = []
+	if dialog != null:
+		await tap(KEY_DOWN)
+		var row: Control = _slider(options, GameSettings.BUSES[0])
+		await tap(KEY_R)
+		steps.append("R: %s" % _asked_about(dialog))
+		await tap(KEY_R)
+		steps.append("R again: %s" % _asked_about(dialog))
+		await tap(KEY_ESCAPE)
+		await wait_frames(2)
+		steps.append("Esc: back on the row %s" % has_focus(row))
+		var tab: Control = options.get_node(^"%DisplayTab") as Control
+		tab.grab_focus()
+		await wait_frames(2)
+		await tap_joypad(JOY_BUTTON_Y)
+		steps.append("Y: %s" % _asked_about(dialog))
+		await tap_joypad(JOY_BUTTON_B)
+		await wait_frames(2)
+		steps.append("B: back on the tab %s" % has_focus(tab))
+	await remove_main(main)
+	var expected: Array[String] = ["R: RESET AUDIO, CANCEL selected",
+			"R again: RESET AUDIO, CANCEL selected", "Esc: back on the row true",
+			"Y: RESET DISPLAY, CANCEL selected", "B: back on the tab true"]
+	return report(steps == expected, "R and Y: %s (%s)" % [steps, expected])
+
+
+## The reset's question leaves room for the crosses beside each answer: with the longest tab's name,
+## Accessibility's, the two crosses beside each answer, selected in turn, cover no other answer.
+func _the_question_s_crosses_never_cover_another_answer() -> bool:
+	var main: Node = await _new_main_with_defaults()
+	var options: Control = await _open_accessibility_in_the_main_menu(main)
+	var dialog: ConfirmationDialog = _reset_dialog(options)
+	var clear: Array[String] = []
+	if dialog != null:
+		await press_on(options, ^"%ResetButton", KEY_ENTER)
+		var answers: Array[Button] = []
+		for child: Node in dialog.get_ok_button().get_parent().get_children():
+			if child is Button:
+				answers.append(child as Button)
+		for answer: Button in answers:
+			answer.grab_focus()
+			await wait_frames(2)
+			var crosses: Array[Rect2] = []
+			for cross: Node in dialog.get_node(^"Crosses").get_children():
+				if cross is Control and (cross as Control).visible:
+					crosses.append((cross as Control).get_global_rect())
+			var covered: Array[String] = []
+			for other: Button in answers:
+				for cross: Rect2 in crosses:
+					if other != answer and cross.intersects(other.get_global_rect()):
+						covered.append(other.text)
+			clear.append("%s: %d crosses, covering %s" % [answer.text, crosses.size(), covered])
+		await tap(KEY_ESCAPE)
+	await remove_main(main)
+	var expected: Array[String] = []
+	for answer: String in clear:
+		expected.append(answer.get_slice(":", 0) + ": 2 crosses, covering []")
+	return report(clear.size() == 3 and clear == expected,
+			"The question's answers, each selected: %s (%s)" % [clear, expected])
+
+
 ## Each tab's Reset, said yes to, brings back the rows the tab shows and no others, and the focus
 ## stays on Reset. Every row starts away from its default; then, tab by tab, the rows back at their
-## defaults are those of the tabs reset so far, row by row. Vibration, Constant vibration and Hold
-## to escape show on Accessibility, so Controls' Reset leaves them, and Accessibility's leaves the
-## profile, the gamepad's buttons and the custom bindings.
+## defaults are those of the tabs reset so far, row by row. Controls' Reset brings back its options
+## with the profile, the gamepad's buttons and the custom bindings; Accessibility's, only Show hidden
+## dangers.
 func _each_tab_s_reset_brings_back_only_the_rows_it_shows() -> bool:
 	var main: Node = await _new_main_with_defaults()
 	_move_every_row_off_its_default()
@@ -844,9 +932,10 @@ func _a_reset_the_screen_does_not_show_asks_nothing() -> bool:
 			"A reset of the size in full screen: asked first %s; %s (%s)" % [asked, outcome, expected])
 
 
-## RESET ALL, said yes to, brings back every default, the controls too, in Settings and on the
-## screen: the profile, the gamepad's buttons and the custom bindings. The mode it changes is asked
-## about next, and Keep keeps it; the focus is then on RESET ALL.
+## RESET ALL, in the question Reset asks, said yes to, brings back every default, the controls too,
+## in Settings and on the screen: the profile, the gamepad's buttons and the custom bindings. The
+## question offers, away from CANCEL, the tab's RESET and then RESET ALL. The mode it changes is
+## asked about next, and Keep keeps it; the focus is then back on Reset.
 func _reset_all_brings_back_every_default_the_controls_too() -> bool:
 	var main: Node = await _new_main_with_defaults()
 	_move_every_row_off_its_default()
@@ -855,7 +944,7 @@ func _reset_all_brings_back_every_default_the_controls_too() -> bool:
 	await _open_options_in_the_main_menu(main)
 	var options: Control = _options_in_the_main_menu(main)
 	var keep: ConfirmationDialog = _keep_dialog(options)
-	var asked: bool = await _reset_through_the_question(options, ^"%ResetAllButton")
+	var asked: bool = await _reset_all_through_the_question(options)
 	var keep_asked: bool = keep != null and keep.visible
 	if keep_asked:
 		var ok: Button = keep.get_ok_button()
@@ -874,13 +963,13 @@ func _reset_all_brings_back_every_default_the_controls_too() -> bool:
 			and _fps_cap_shown(options) == GameSettings.DEFAULT_FPS_CAP
 			and profiles != null and profiles.selected
 					== InputProfiles.PROFILES.keys().find(InputProfiles.DEFAULT_PROFILE))
-	var focus_back: bool = has_focus(options.get_node_or_null(^"%ResetAllButton"))
+	var focus_back: bool = has_focus(options.get_node_or_null(^"%ResetButton"))
 	settings.reset_custom_bindings()
 	settings.set_input_profile(InputProfiles.DEFAULT_PROFILE)
 	await remove_main(main)
 	return report(asked and keep_asked and in_settings and on_screen and focus_back,
-			("RESET ALL: asked with CANCEL selected %s, then to keep the mode %s; the defaults in "
-			+ "Settings %s, on the screen %s; the focus on RESET ALL %s")
+			("RESET ALL: asked with CANCEL selected and the answers in order %s, then to keep the "
+			+ "mode %s; the defaults in Settings %s, on the screen %s; the focus on Reset %s")
 			% [asked, keep_asked, in_settings, on_screen, focus_back])
 
 
@@ -1156,7 +1245,7 @@ func _first_row_control(options: Node, tab_name: String) -> Control:
 	return _slider(options, GameSettings.BUSES[0])
 
 
-## Waits for the band to stop gliding: SETTLE_FRAMES frames, many times its time constant.
+## Waits SETTLE_FRAMES frames, for the main menu's crosses and the layout to settle.
 func _settle() -> void:
 	for _frame: int in SETTLE_FRAMES:
 		await process_frame
@@ -1336,6 +1425,54 @@ func _reset_through_the_question(options: Control, path: NodePath) -> bool:
 	return on_cancel
 
 
+## As the player does: Enter on Reset, then the arrow twice, past the tab's RESET, to RESET ALL and
+## Enter. Hands back whether the question showed with CANCEL selected, its three answers in order
+## away from it (CANCEL, the tab's RESET, RESET ALL) and RESET ALL selected before Enter.
+func _reset_all_through_the_question(options: Control) -> bool:
+	await press_on(options, ^"%ResetButton", KEY_ENTER)
+	var dialog: ConfirmationDialog = _reset_dialog(options)
+	if dialog == null or not dialog.visible:
+		return false
+	var on_cancel: bool = dialog.gui_get_focus_owner() == dialog.get_cancel_button()
+	var reset_all: Button = _dialog_button(dialog, OptionsMenu.RESET_ALL_TEXT)
+	if reset_all == null:
+		return false
+	var cancel_x: float = dialog.get_cancel_button().global_position.x
+	var tab_x: float = dialog.get_ok_button().global_position.x
+	var all_x: float = reset_all.global_position.x
+	var in_order: bool = (cancel_x < tab_x and tab_x < all_x) or (cancel_x > tab_x and tab_x > all_x)
+	var away: Key = KEY_LEFT if all_x < cancel_x else KEY_RIGHT
+	await tap(away)
+	await tap(away)
+	var on_all: bool = dialog.gui_get_focus_owner() == reset_all
+	await tap(KEY_ENTER)
+	await wait_frames(2)
+	return on_cancel and in_order and on_all
+
+
+## The question's button that says text; null if it has none.
+func _dialog_button(dialog: ConfirmationDialog, text: String) -> Button:
+	for child: Node in dialog.get_ok_button().get_parent().get_children():
+		if child is Button and (child as Button).text == text:
+			return child as Button
+	return null
+
+
+## What the reset's question offers and whether CANCEL is selected, as "RESET AUDIO, CANCEL
+## selected"; "(no question)" while it does not show.
+func _asked_about(dialog: ConfirmationDialog) -> String:
+	if not dialog.visible:
+		return "(no question)"
+	var on_cancel: bool = dialog.gui_get_focus_owner() == dialog.get_cancel_button()
+	return "%s, CANCEL %s" % [dialog.get_ok_button().text, "selected" if on_cancel else "not selected"]
+
+
+## Whether the band's shader draws its line under the selection now.
+func _band_line_shows(options: OptionsMenu) -> bool:
+	var shadow: ShaderMaterial = options.material as ShaderMaterial
+	return shadow != null and shadow.get_shader_parameter(&"line_shown") == true
+
+
 ## Moves a row of each tab off its default, the window aside: Music at 30%, V-Sync off, a 120 FPS
 ## cap, the screen shake at 40%, the custom profile with Jump on J and the Xbox buttons, the
 ## vibration at 50%, Constant vibration off, Hold to escape on, the crucifix on Toggle and Show
@@ -1487,11 +1624,32 @@ func _each_tab_s_reset_brings_back_its_new_options() -> bool:
 			+ "defaults]: %s (expected %s)") % [steps, expected])
 
 
-## With Reduce motion on, the marks jump: on the frames of a quick Down, the main menu's crosses get
-## to Settings, and the options screen's band to the first volume's row, where they stay once
-## settled. With it off the band would still be gliding; the crosses jump to a new option either
-## way (menu_crosses.gd), so their half only guards that. The option goes back to its default.
-func _with_reduce_motion_the_crosses_and_the_band_jump() -> bool:
+## The selected tab keeps its underline while the focus is in its page; with the focus on it, the
+## underline thickens, in the same colour, so the focus on a tab shows apart from the selection.
+func _a_tab_with_the_focus_thickens_its_underline() -> bool:
+	var main: Node = await _new_main_with_defaults()
+	await _open_options_in_the_main_menu(main)
+	var options: Control = _options_in_the_main_menu(main)
+	var tab: Button = options.get_node(^"%AudioTab") as Button
+	var focused: bool = has_focus(tab)
+	var selected: StyleBoxFlat = tab.get_theme_stylebox(&"normal") as StyleBoxFlat
+	var focus: StyleBoxFlat = tab.get_theme_stylebox(&"focus") as StyleBoxFlat
+	var thicker: bool = (selected != null and focus != null
+			and focus.border_width_bottom > selected.border_width_bottom
+			and focus.border_color == selected.border_color and not focus.draw_center)
+	await remove_main(main)
+	return report(focused and thicker,
+			"The focused tab: focus on Audio %s; underline %s px with the focus, %s px without"
+			% [focused, focus.border_width_bottom if focus != null else -1,
+			selected.border_width_bottom if selected != null else -1])
+
+
+## The band jumps to a new selection at once: on the frames of a quick Down, it gets to the first
+## volume's row, where it stays once settled, with Reduce motion off, the default. With Reduce
+## motion on, the main menu's crosses get to Settings on the frames of a quick Down too; they jump to
+## a new option either way (menu_crosses.gd), so that half only guards it. The option goes back to
+## its default before the screen opens.
+func _the_band_jumps_and_with_reduce_motion_so_do_the_crosses() -> bool:
 	var main: Node = await _new_main_with_defaults()
 	settings.set_reduce_motion(true)
 	await _settle()
@@ -1502,6 +1660,7 @@ func _with_reduce_motion_the_crosses_and_the_band_jump() -> bool:
 	var crosses_settled: Array[Vector2] = _cross_places(crosses)
 	var crosses_jumped: bool = (has_focus(main_menu_node(main, ^"%OptionsButton"))
 			and crosses_at_once.size() == 2 and _same_places(crosses_at_once, crosses_settled))
+	settings.set_reduce_motion(GameSettings.DEFAULT_REDUCE_MOTION)
 	await _open_options_in_the_main_menu(main)
 	var band: OptionsMenu = _options_in_the_main_menu(main) as OptionsMenu
 	var band_jumped: bool = false
@@ -1515,11 +1674,10 @@ func _with_reduce_motion_the_crosses_and_the_band_jump() -> bool:
 		band_settled = band.highlight_rect()
 		band_jumped = (has_focus(_slider(band, GameSettings.BUSES[0])) and band_at_once.has_area()
 				and band_at_once.is_equal_approx(band_settled))
-	settings.set_reduce_motion(GameSettings.DEFAULT_REDUCE_MOTION)
 	await remove_main(main)
 	return report(crosses_jumped and band_jumped,
-			("Reduce motion: the crosses right after Down %s, settled %s, jumped %s; the band right "
-			+ "after Down %s, settled %s, jumped %s")
+			("With Reduce motion, the crosses right after Down %s, settled %s, jumped %s; without, "
+			+ "the band right after Down %s, settled %s, jumped %s")
 			% [crosses_at_once, crosses_settled, crosses_jumped, band_at_once, band_settled,
 			band_jumped])
 

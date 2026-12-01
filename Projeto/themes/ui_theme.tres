@@ -21,6 +21,15 @@ draw_center = false
 border_width_bottom = 3
 border_color = Color(1, 1, 1, 1)
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tab_focus"]
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 10.0
+draw_center = false
+border_width_bottom = 6
+border_color = Color(1, 1, 1, 1)
+
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_prompt_key"]
 content_margin_left = 14.0
 content_margin_top = 0.0
@@ -97,6 +106,7 @@ OptionsTab/styles/pressed = SubResource("StyleBoxEmpty_tab")
 OptionsTabSelected/base_type = &"Button"
 OptionsTabSelected/colors/font_color = Color(1, 1, 1, 1)
 OptionsTabSelected/font_sizes/font_size = 40
+OptionsTabSelected/styles/focus = SubResource("StyleBoxFlat_tab_focus")
 OptionsTabSelected/styles/hover = SubResource("StyleBoxFlat_tab_selected")
 OptionsTabSelected/styles/hover_pressed = SubResource("StyleBoxFlat_tab_selected")
 OptionsTabSelected/styles/normal = SubResource("StyleBoxFlat_tab_selected")

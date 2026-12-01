@@ -195,19 +195,22 @@ autowrap_mode = 3
 
 [node name="Prompts" type="HBoxContainer" parent="."]
 layout_mode = 2
-alignment = 1
 
-[node name="ResetButton" type="Button" parent="Prompts"]
+[node name="ResetRow" type="HBoxContainer" parent="Prompts"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"PromptRow"
+
+[node name="ResetGlyph" parent="Prompts/ResetRow" instance=ExtResource("3_glyph")]
+layout_mode = 2
+size_flags_vertical = 4
+action = &"menu_reset"
+
+[node name="ResetButton" type="Button" parent="Prompts/ResetRow"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"OptionsPrompt"
 text = "RESET AUDIO"
-
-[node name="ResetAllButton" type="Button" parent="Prompts"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"OptionsPrompt"
-text = "RESET ALL"
 
 [node name="BackRow" type="HBoxContainer" parent="Prompts"]
 layout_mode = 2
@@ -241,6 +244,7 @@ blur = NodePath("../Blur")
 [node name="ResetDialog" parent="." node_paths=PackedStringArray("blur") instance=ExtResource("4_dialog")]
 unique_name_in_owner = true
 title = "RESET"
+min_size = Vector2i(1360, 380)
 ok_button_text = "RESET"
 cancel_button_text = "CANCEL"
 blur = NodePath("../Blur")
