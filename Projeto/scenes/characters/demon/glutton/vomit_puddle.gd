@@ -53,7 +53,7 @@ func _ready() -> void:
 	super()
 	assert(stats != null, "VomitPuddle: set its Stats before it goes in the tree.")
 	sp_per_second = stats.puddle_sp_per_second
-	_surfaces = _bits_of(SURFACE_LAYERS)
+	_surfaces = bits_of(SURFACE_LAYERS)
 	if width <= 0.0:
 		width = stats.puddle_width
 	_rect = _floor_rect() if is_on_a_floor() else _wall_rect()
@@ -154,8 +154,9 @@ func _ray(space: PhysicsDirectSpaceState2D, from: Vector2, to: Vector2) -> Dicti
 	return space.intersect_ray(PhysicsRayQueryParameters2D.create(from, to, _surfaces))
 
 
-## The bits of the physics layers named names, as Project Settings ▸ Layer Names has them.
-func _bits_of(names: Array[String]) -> int:
+## The bits of the physics layers named names, as Project Settings ▸ Layer Names has them. The spit
+## and the pour find the crucifix's shield with it too.
+static func bits_of(names: Array[String]) -> int:
 	var bits: int = 0
 	for layer: int in range(1, PHYSICS_LAYERS + 1):
 		if ProjectSettings.get_setting("layer_names/2d_physics/layer_%d" % layer, "") in names:

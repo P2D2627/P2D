@@ -26,9 +26,11 @@ const WAIT_FRAMES: int = 180
 const SHELF_HALF_WIDTH: float = 150.0
 const SHELF_TOP: float = -300.0
 const SHELF_THICKNESS: float = 24.0
-## Where the man jumps from under the shelf: beside the glutton, inside its pad's reach, and right
+## Where the man jumps from under the shelf: beside the glutton, his side inside its pad's reach at
+## the top of his jump but outside its body's (from -73.5 to -69.7 px: the pad is 5 px wider than the
+## body each side, both their bottoms on the glutton's feet), and right
 ## under it.
-const BESIDE_X: float = -75.0
+const BESIDE_X: float = -72.0
 const UNDER_X: float = 0.0
 ## How far across, in px, his run takes him at least on the way up the throw: with air control he
 ## goes on at about his run's speed for the half second of the rise.

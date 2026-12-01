@@ -1999,6 +1999,7 @@ sempre o nome, e nunca o número no código.
 | 4 | `player_hitbox` | 9 | `one_way_platform` |
 | 5 | `enemy_hitbox` | 10 | `camera_bounds` |
 | | | 11 | `repellable` |
+| | | 12 | `shield` |
 
 A separação entre *hitbox* (o que causa dano) e *hurtbox* (o que recebe dano) permite que um ataque
 atravesse um inimigo sem o empurrar e, se for desejado, que os inimigos se atinjam entre si. Hoje, a
@@ -2015,6 +2016,12 @@ geometria, e a camada serve para as identificar e desenhar no editor.
 A camada `repellable` é a da cena `scenes/characters/components/repellable.tscn`, que se coloca em tudo o que o
 crucifixo afasta. A camada está definida na cena, no Inspector, e não no código. O crucifixo procura
 apenas nessa camada, pelo que um demónio ou uma alma só é afastado se tiver o componente.
+
+A camada `shield` é a do escudo do crucifixo: um corpo estático (`Shield`), com o mesmo círculo da
+área de afastamento, ligado apenas com o crucifixo erguido. Só o vómito dos gulosos procura nesta
+camada. O jorro pousa no escudo como num chão, e o cuspo escorre por ele e cai no chão, fora do
+raio, onde faz a poça. Nenhum outro corpo colide com o escudo, pelo que a personagem e os demónios o
+atravessam.
 
 A camada `enemy` é a do corpo dos demónios, que colide com `world`, `one_way_platform` e `player`.
 Os corpos dos demónios atravessam-se uns aos outros, para que não tremam nem se bloqueiem; parados
@@ -2070,6 +2077,15 @@ indústria:
   100 px da personagem só se afastava 16 px em 2 s, e um demónio por baixo dela não se movia
   (medido). A opção fica desligada por omissão, para as almas, que voam. Nos demónios, o primeiro
   `repelled` desencadeia também o arremesso (ver "Afastamento pelo crucifixo").
+- **Peso (Weight).** O empurrão é dividido pelo peso do que é empurrado. Os cães e as almas pesam 1
+  e são levados a 1500 px/s. O guloso pesa 25, e o empurrão move-o apenas a 60 px/s: em direção ao
+  crucifixo, anda a 30 px/s em vez de 90; a afastar-se, a 150 px/s; parado, escorrega para fora do
+  raio a 60 px/s (medido no `test_glutton.gd`). Não é atirado. Com a opção Keeps To Floor, ligada no
+  guloso, o empurrão pára quando o meio do corpo chega à borda do chão onde está, para que nunca
+  caia. Preferiu-se um peso no componente, comum a todos, a um comportamento à parte só para o
+  guloso: um demónio pesado futuro precisa apenas de um valor no Inspector.
+- **Escudo.** Erguido, o raio do crucifixo protege do vómito dos gulosos (ver a camada `shield`).
+  As poças que já estão no chão continuam a tirar SP.
 - **Valores afináveis com o jogo a correr.** O `CrucifixStats` avisa quando o raio ou o
   abrandamento mudam, e o crucifixo aplica-os de imediato: o raio à área de afastamento e ao alcance
   da luz, que assim mostra sempre a área onde o crucifixo atua, e o abrandamento ao seu

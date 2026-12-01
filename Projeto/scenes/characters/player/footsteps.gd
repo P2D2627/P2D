@@ -27,6 +27,10 @@ const NOT_WALKING: int = -1
 ## widest strides of the 12-frame walk, one per foot. Read on every frame, so it can be changed
 ## while the game runs (Remote tab).
 @export var step_frames: Array[int] = [3, 9]
+## The walk with the crucifix up, and its frames where a step plays: 1 and 5 are the widest strides
+## of its 9 frames, one per foot. Read on every frame, as Step Frames.
+@export var crucifix_walk_animation: StringName = &"crucifix_walk"
+@export var crucifix_step_frames: Array[int] = [1, 5]
 
 @export_group("Sounds")
 ## On: the double steps, the front of the foot and then the heel on the floor (the _d files). Off:
@@ -42,8 +46,10 @@ const NOT_WALKING: int = -1
 ## speed, so two overlap; a step past Voices is not heard.
 @export_range(1, 8, 1) var voices: int = 4
 
-## The walk frame shown on the last frame, NOT_WALKING while the walk was not playing.
+## The walk frame shown on the last frame, NOT_WALKING while no walk was playing.
 var _last_frame: int = NOT_WALKING
+## The walk that frame was of, so a change from one walk to the other counts afresh.
+var _last_walk: StringName = &""
 ## The voices of the AudioStreamPolyphonic this node plays, null while it is stopped.
 var _playback: AudioStreamPlaybackPolyphonic
 ## Seconds since the last step.
@@ -71,12 +77,21 @@ func _process(delta: float) -> void:
 	if _playback != null and _since_last_step > _longest_file / (1.0 - pitch_variation):
 		stop()
 		_playback = null
-	if sprite.animation != walk_animation or not sprite.is_playing():
+	var walk: StringName = sprite.animation
+	var steps: Array[int] = step_frames
+	if walk == crucifix_walk_animation:
+		steps = crucifix_step_frames
+	elif walk != walk_animation:
 		_last_frame = NOT_WALKING
 		return
+	if not sprite.is_playing():
+		_last_frame = NOT_WALKING
+		return
+	if walk != _last_walk:
+		_last_frame = NOT_WALKING
+		_last_walk = walk
 	var frame: int = sprite.frame
-	if reached_step_frame(_last_frame, frame, sprite.sprite_frames.get_frame_count(walk_animation),
-			step_frames):
+	if reached_step_frame(_last_frame, frame, sprite.sprite_frames.get_frame_count(walk), steps):
 		play_step()
 	_last_frame = frame
 

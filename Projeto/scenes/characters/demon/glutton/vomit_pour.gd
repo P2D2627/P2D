@@ -11,7 +11,9 @@ extends SpDrainArea
 ## what it rests on go, as the man stepping out from under it, it falls on from there, from no speed
 ## again. Once stop() is called, as the glutton stops pouring, its tail leaves the mouth and runs the
 ## same way, so the last drop makes the whole trip, and the stream is gone once the tail is down,
-## on the floor or on the man. Only what lies between its tail and its front takes Pour SP Per Second
+## on the floor or on the man. The man's raised crucifix is a shield it lands on as on a floor, so
+## it never gets to him under it; with the end of its foot inside the shield, it has no fall at all.
+## Only what lies between its tail and its front takes Pour SP Per Second
 ## from the man in it. It goes in the world, by the glutton, as the spit does, so it falls on
 ## whatever the glutton does next. Its origin is the mouth; only its own physics frames count, so the
 ## pause never shortens it.
@@ -20,6 +22,8 @@ extends SpDrainArea
 const CONTACT_DEPTH: float = 6.0
 ## How long, in px, the second, close look for what the stream lands on is.
 const CLOSE_LOOK: float = 128.0
+## The physics layer of the crucifix's shield.
+const SHIELD_LAYER: String = "shield"
 
 ## On, it draws over its art the pieces that take SP, to see where the stream hurts; off for the
 ## game once the art is tuned to them.
@@ -42,6 +46,8 @@ var _stopped_at: float = -1.0
 var _front: float = 0.0
 var _rested_at: float = -1.0
 var _rested_since: float = 0.0
+## The bit of SHIELD_LAYER, found as it comes in.
+var _shield: int = 0
 
 ## The stream's two pieces: the foot of the L, ahead of the mouth, and its fall.
 @onready var _foot: CollisionShape2D = $Foot
@@ -66,6 +72,7 @@ static func distance_at(t: float, speed: float, gravity: float, reach: float) ->
 
 func _ready() -> void:
 	super()
+	_shield = VomitPuddle.bits_of([SHIELD_LAYER])
 	_foot.shape = RectangleShape2D.new()
 	_drop.shape = RectangleShape2D.new()
 	_landing.shape = RectangleShape2D.new()
@@ -173,9 +180,13 @@ func _draw() -> void:
 
 
 ## How far the fall goes now: down to the first thing Landing finds under the end of the foot, and
-## CONTACT_DEPTH into it, or the fall's limit with nothing there. A long cast finds its contact only
-## roughly, so a second one, CLOSE_LOOK px long, looks again round where the first stopped.
+## CONTACT_DEPTH into it, or the fall's limit with nothing there; none with the end of the foot
+## inside the crucifix's shield. A long cast finds its contact only roughly, so a second one,
+## CLOSE_LOOK px long, looks again round where the first stopped.
 func _find_what_it_falls_on() -> void:
+	if _is_in_a_shield(global_position + Vector2(_way * _reach, 0.0)):
+		_fall = 0.0
+		return
 	var limit: float = _stats.get_pour_fall_limit()
 	_fall = limit
 	if not _cast(0.0, limit):
@@ -188,6 +199,14 @@ func _find_what_it_falls_on() -> void:
 	for index: int in _landing.get_collision_count():
 		top = minf(top, _landing.get_collision_point(index).y)
 	_fall = maxf(top - global_position.y + CONTACT_DEPTH, 1.0)
+
+
+## True when point, in the world, is inside a raised crucifix's shield.
+func _is_in_a_shield(point: Vector2) -> bool:
+	var query: PhysicsPointQueryParameters2D = PhysicsPointQueryParameters2D.new()
+	query.position = point
+	query.collision_mask = _shield
+	return not get_world_2d().direct_space_state.intersect_point(query, 1).is_empty()
 
 
 ## Casts Landing down from from px under the end of the foot, length px long; true if it hits.

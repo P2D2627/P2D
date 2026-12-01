@@ -36,9 +36,9 @@ func get_half_size() -> Vector2:
 	return _half_size
 
 
-## For the Charm (S3.13), the upgrade that freezes the demons near the man for some seconds, longer
-## than the crucifix stops them. Empty, and to stay empty until that upgrade is made: for now a
-## charmed demon does nothing new. Each kind of demon then fills in its own.
+## For the Charm (S3.13), the upgrade that freezes the demons near the man for some seconds. Empty,
+## and to stay empty until that upgrade is made: for now a charmed demon does nothing new. Each kind
+## of demon then fills in its own.
 func charm(_seconds: float) -> void:
 	pass
 

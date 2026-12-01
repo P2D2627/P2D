@@ -3,7 +3,7 @@ extends GluttonState
 
 ## POUR: for Pour Time a stream runs from the glutton's mouth down to the floor below it
 ## (VomitPour), taking SP from the man in it, and then it walks on. Leaving it any other way, as
-## when the crucifix reaches it, cuts the stream at once.
+## when the glutton leaves the tree, stops its mouth, and the stream falls on by itself.
 
 ## Physics frames left of the stream.
 var _frames_left: int = 0

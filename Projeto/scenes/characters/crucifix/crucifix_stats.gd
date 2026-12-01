@@ -42,8 +42,8 @@ extends Resource
 @export_range(0.0, 1.0, 0.05) var warning_dim_depth: float = 0.6
 
 @export_group("Repel")
-## Distance from the crucifix, in px, inside which demons and lost souls are pushed out. The light
-## shows it.
+## Distance from the crucifix, in px, inside which demons and lost souls are pushed out and the
+## gluttons' vomit is kept off, by its shield. The light shows it.
 @export_range(10.0, 1000.0, 10.0, "suffix:px") var repel_radius: float = 200.0:
 	set(value):
 		repel_radius = value

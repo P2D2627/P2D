@@ -10,7 +10,9 @@
 # Steps Per Loop × Step Length, so the feet keep to the ground; landing while running, the walk
 # starts from its first frame, with the legs together. Sliding down a wall he shows wall_slide,
 # turned to the wall: the art, drawn with the wall on his right, is stored turned over, so the
-# Sprite, flipped when he faces right, shows it as drawn against a wall on his right.
+# Sprite, flipped when he faces right, shows it as drawn against a wall on his right. With the
+# crucifix up, he stands and walks holding it, the walk at its own Crucifix Step Length, and with
+# no such art he falls back to idle and the walk.
 # Run from the repository root; the exit code is 0 on pass and 1 on fail:
 # godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_player_animation.gd
 extends "res://tests/support/player_test.gd"
@@ -61,7 +63,74 @@ func _initialize() -> void:
 	results.append(await _landing_while_running_starts_the_walk_from_its_first_frame())
 	results.append(await _down_a_wall_he_slides_turned_to_it(1.0))
 	results.append(await _down_a_wall_he_slides_turned_to_it(-1.0))
+	results.append(_with_the_crucifix_up_he_holds_it_or_falls_back())
+	results.append(await _in_the_scene_he_stands_and_walks_holding_the_crucifix())
 	finish(results)
+
+
+## With the crucifix up, idle and walk become crucifix_idle and crucifix_walk, the rest stay; with no
+## crucifix art, crucifix_walk falls back to the walk and crucifix_idle to idle.
+func _with_the_crucifix_up_he_holds_it_or_falls_back() -> bool:
+	var cases: Array[Array] = [
+		[PlayerAnimation.IDLE, PlayerAnimation.CRUCIFIX_IDLE],
+		[PlayerAnimation.WALK, PlayerAnimation.CRUCIFIX_WALK],
+		[PlayerAnimation.HURT, PlayerAnimation.HURT],
+		[PlayerAnimation.JUMP, PlayerAnimation.JUMP],
+	]
+	var wrong: Array[String] = []
+	for case: Array in cases:
+		var got: StringName = PlayerAnimation.holding_crucifix(case[0])
+		if got != case[1]:
+			wrong.append("%s: %s, not %s" % [case[0], got, case[1]])
+	var plain: SpriteFrames = SpriteFrames.new()
+	plain.rename_animation(&"default", PlayerAnimation.IDLE)
+	plain.add_animation(PlayerAnimation.WALK)
+	var walk_back: StringName = PlayerAnimation.shown_animation(PlayerAnimation.CRUCIFIX_WALK, plain)
+	var idle_back: StringName = PlayerAnimation.shown_animation(PlayerAnimation.CRUCIFIX_IDLE, plain)
+	if walk_back != PlayerAnimation.WALK or idle_back != PlayerAnimation.IDLE:
+		wrong.append("without the art: %s and %s" % [walk_back, idle_back])
+	return report(wrong.is_empty(), "Holding the crucifix, %d cases and the fallbacks%s"
+			% [cases.size(), "" if wrong.is_empty() else ": " + "; ".join(wrong)])
+
+
+## In player.tscn, the crucifix raised: standing he shows crucifix_idle; running, crucifix_walk, at
+## one step every Crucifix Step Length; let down, idle again.
+func _in_the_scene_he_stands_and_walks_holding_the_crucifix() -> bool:
+	var player: Player = await spawn_on_floor(START)
+	if player == null:
+		return report(false, "With the crucifix: the player never landed")
+	var stand_in: StandInInput = put_a_stand_in(player)
+	var animation: PlayerAnimation = player.get_node(^"PlayerAnimation") as PlayerAnimation
+	var sprite: AnimatedSprite2D = player.get_node(^"Sprite") as AnimatedSprite2D
+	var crucifix: Crucifix = player.get_node(^"Crucifix") as Crucifix
+	await wait_frames(SETTLE_FRAMES)
+	stand_in.crucifix_held = true
+	await wait_until(crucifix.is_raised, SETTLE_FRAMES)
+	await process_frame
+	var standing: StringName = sprite.animation
+	stand_in.run_direction = 1.0
+	var walked: bool = await wait_until(
+			func() -> bool: return sprite.animation == PlayerAnimation.CRUCIFIX_WALK)
+	await wait_frames(SETTLE_FRAMES)
+	await process_frame
+	var frames: SpriteFrames = sprite.sprite_frames
+	var expected: float = absf(player.velocity.x) / animation.crucifix_step_length \
+			* frames.get_frame_count(PlayerAnimation.CRUCIFIX_WALK) \
+			/ animation.crucifix_steps_per_loop \
+			/ frames.get_animation_speed(PlayerAnimation.CRUCIFIX_WALK)
+	var speed_scale: float = sprite.speed_scale
+	var paced: bool = expected > 0.0 and absf(speed_scale - expected) <= 0.01 * expected
+	stand_in.run_direction = 0.0
+	stand_in.crucifix_held = false
+	await wait_until(func() -> bool: return not crucifix.is_raised(), SETTLE_FRAMES)
+	await wait_frames(SETTLE_FRAMES)
+	await process_frame
+	var after: StringName = sprite.animation
+	await remove_player(player)
+	return report(standing == PlayerAnimation.CRUCIFIX_IDLE and walked and paced
+			and after == PlayerAnimation.IDLE,
+			"With the crucifix: standing %s, walked holding it %s, paced %s (speed scale %.3f, %.3f expected), let down %s"
+			% [standing, walked, paced, speed_scale, expected, after])
 
 
 func _each_state_and_velocity_gives_its_animation() -> bool:

@@ -43,6 +43,8 @@
 [ext_resource type="AudioStream" uid="uid://bvys8jgo4savk" path="res://assets/audio/sfx/footstep_d_5.wav" id="36_step_d_5"]
 [ext_resource type="AudioStream" uid="uid://3cyxk2laasuc" path="res://assets/audio/sfx/footstep_d_6.wav" id="37_step_d_6"]
 [ext_resource type="Texture2D" path="res://assets/sprites/player/main_character_wall_slide_384.png" id="21_wall_slide"]
+[ext_resource type="Texture2D" path="res://assets/sprites/player/main_character_crucifix_idle_384.png" id="38_crucifix_idle"]
+[ext_resource type="Texture2D" path="res://assets/sprites/player/main_character_crucifix_walk_384.png" id="39_crucifix_walk"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_player"]
 size = Vector2(48, 96)
@@ -155,6 +157,58 @@ region = Rect2(0, 0, 384, 384)
 atlas = ExtResource("21_wall_slide")
 region = Rect2(384, 0, 384, 384)
 
+[sub_resource type="AtlasTexture" id="AtlasTexture_crucifix_idle0"]
+atlas = ExtResource("38_crucifix_idle")
+region = Rect2(0, 0, 384, 384)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_crucifix_idle1"]
+atlas = ExtResource("38_crucifix_idle")
+region = Rect2(384, 0, 384, 384)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_crucifix_idle2"]
+atlas = ExtResource("38_crucifix_idle")
+region = Rect2(768, 0, 384, 384)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_crucifix_idle3"]
+atlas = ExtResource("38_crucifix_idle")
+region = Rect2(1152, 0, 384, 384)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_crucifix_walk0"]
+atlas = ExtResource("39_crucifix_walk")
+region = Rect2(0, 0, 384, 384)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_crucifix_walk1"]
+atlas = ExtResource("39_crucifix_walk")
+region = Rect2(384, 0, 384, 384)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_crucifix_walk2"]
+atlas = ExtResource("39_crucifix_walk")
+region = Rect2(768, 0, 384, 384)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_crucifix_walk3"]
+atlas = ExtResource("39_crucifix_walk")
+region = Rect2(1152, 0, 384, 384)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_crucifix_walk4"]
+atlas = ExtResource("39_crucifix_walk")
+region = Rect2(1536, 0, 384, 384)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_crucifix_walk5"]
+atlas = ExtResource("39_crucifix_walk")
+region = Rect2(1920, 0, 384, 384)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_crucifix_walk6"]
+atlas = ExtResource("39_crucifix_walk")
+region = Rect2(2304, 0, 384, 384)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_crucifix_walk7"]
+atlas = ExtResource("39_crucifix_walk")
+region = Rect2(2688, 0, 384, 384)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_crucifix_walk8"]
+atlas = ExtResource("39_crucifix_walk")
+region = Rect2(3072, 0, 384, 384)
+
 [sub_resource type="SpriteFrames" id="SpriteFrames_g4v7s"]
 animations = [{
 "frames": [{
@@ -262,6 +316,55 @@ animations = [{
 "loop": true,
 "name": &"wall_slide",
 "speed": 6.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_crucifix_idle0")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_crucifix_idle1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_crucifix_idle2")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_crucifix_idle3")
+}],
+"loop": true,
+"name": &"crucifix_idle",
+"speed": 4.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_crucifix_walk0")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_crucifix_walk1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_crucifix_walk2")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_crucifix_walk3")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_crucifix_walk4")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_crucifix_walk5")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_crucifix_walk6")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_crucifix_walk7")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_crucifix_walk8")
+}],
+"loop": true,
+"name": &"crucifix_walk",
+"speed": 9.0
 }]
 
 [node name="Player" type="CharacterBody2D" unique_id=1108148048 node_paths=PackedStringArray("input", "soul_points")]
@@ -286,10 +389,11 @@ animation = &"idle"
 autoplay = "idle"
 offset = Vector2(0, -176)
 
-[node name="PlayerAnimation" type="Node" parent="." unique_id=2088915922 node_paths=PackedStringArray("player", "sprite")]
+[node name="PlayerAnimation" type="Node" parent="." unique_id=2088915922 node_paths=PackedStringArray("player", "sprite", "crucifix")]
 script = ExtResource("14_animation")
 player = NodePath("..")
 sprite = NodePath("../Sprite")
+crucifix = NodePath("../Crucifix")
 
 [node name="PlayerInput" type="Node" parent="." unique_id=142086524]
 script = ExtResource("3_input")
@@ -331,6 +435,7 @@ bus = &"PlayerFootsteps"
 script = ExtResource("25_footsteps")
 sprite = NodePath("../Sprite")
 double_layer = true
+crucifix_step_frames = Array[int]([1, 5])
 single_sounds = Array[AudioStream]([ExtResource("26_step_1"), ExtResource("27_step_2"), ExtResource("28_step_3"), ExtResource("29_step_4"), ExtResource("30_step_5"), ExtResource("31_step_6")])
 double_sounds = Array[AudioStream]([ExtResource("32_step_d_1"), ExtResource("33_step_d_2"), ExtResource("34_step_d_3"), ExtResource("35_step_d_4"), ExtResource("36_step_d_5"), ExtResource("37_step_d_6")])
 

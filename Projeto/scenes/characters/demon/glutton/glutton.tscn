@@ -3,7 +3,7 @@
 [ext_resource type="Script" uid="uid://cyn8iag4wfks0" path="res://scenes/characters/demon/glutton/glutton.gd" id="1_script"]
 [ext_resource type="Resource" path="res://scenes/characters/demon/glutton/glutton_stats.tres" id="2_stats"]
 [ext_resource type="Script" uid="uid://c1fg2126vrw2d" path="res://scenes/characters/demon/glutton/glutton_animation.gd" id="3_animation"]
-[ext_resource type="Script" uid="uid://cxdoc0osm13bt" path="res://scenes/characters/components/crucifix_sensor.gd" id="4_sensor"]
+[ext_resource type="PackedScene" path="res://scenes/characters/components/repellable.tscn" id="4_repellable"]
 [ext_resource type="Script" uid="uid://bib8asbfdwnnp" path="res://scenes/characters/demon/glutton/bounce_pad.gd" id="5_bounce"]
 [ext_resource type="Texture2D" uid="uid://dwca1bnjhhs2j" path="res://assets/sprites/demon_gluttony/glutton_walk_sheet.png" id="6_walk"]
 
@@ -117,14 +117,15 @@ enabled = false
 target_position = Vector2(0, 25)
 collision_mask = 257
 
-[node name="CrucifixSensor" type="Area2D" parent="." unique_id=1307314813]
+[node name="Repellable" parent="." unique_id=1307314813 node_paths=PackedStringArray("target") instance=ExtResource("4_repellable")]
 unique_name_in_owner = true
-collision_layer = 1024
-collision_mask = 0
-monitoring = false
-script = ExtResource("4_sensor")
+editor_description = "The crucifix pushes the glutton as it pushes the dogs, but Weight 25 times less far: 60 px/s from its 1500. Keeps To Floor stops the push at the end of its floor."
+target = NodePath("..")
+along_floor = true
+weight = 25.0
+keeps_to_floor = true
 
-[node name="CrucifixSensorShape" type="CollisionShape2D" parent="CrucifixSensor" unique_id=656282548]
+[node name="RepellableShape" type="CollisionShape2D" parent="Repellable" unique_id=656282548]
 position = Vector2(0, -59)
 shape = SubResource("CapsuleShape2D_g4v7s")
 
@@ -138,7 +139,7 @@ script = ExtResource("5_bounce")
 
 [node name="BounceShape" type="CollisionShape2D" parent="BouncePad" unique_id=100194856]
 editor_description = "The body's capsule, 8 px wider each side and 24 px taller, its bottom on the glutton's feet."
-position = Vector2(0, -67)
+position = Vector2(0, -74)
 shape = SubResource("CapsuleShape2D_yf5fn")
 
 [node name="Mouth" type="Marker2D" parent="." unique_id=1149654915]

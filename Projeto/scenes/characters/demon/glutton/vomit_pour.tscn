@@ -17,10 +17,10 @@ editor_description = "The foot of the L, ahead of the mouth; the script makes it
 editor_description = "The fall of the L, down to the floor; the script makes its shape and lays it between the stream's tail and front."
 
 [node name="Landing" type="ShapeCast2D" parent="."]
-editor_description = "Looks down from the end of the foot, as wide as the stream, for what it lands on: the world, one-way platforms and the man's body. The script gives it its shape and its length."
+editor_description = "Looks down from the end of the foot, as wide as the stream, for what it lands on: the world, one-way platforms, the man's body and the crucifix's shield. The script gives it its shape and its length."
 enabled = false
 target_position = Vector2(0, 1200)
-collision_mask = 259
+collision_mask = 2307
 
 [node name="Art" type="Node2D" parent="." node_paths=PackedStringArray("pour", "head", "body", "splash")]
 editor_description = "glutton_pour_sheet.png: 15 frames of 132 x 136, cut from the artist's GIF, drawn facing left at twice the size, so the script sets Scale to 0.5, mirrored going right. Each frame is drawn in three bands: Head at the mouth, Body stretched down the fall, Splash where it lands."

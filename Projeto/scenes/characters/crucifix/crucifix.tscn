@@ -35,18 +35,22 @@ monitorable = false
 [node name="RepelShape" type="CollisionShape2D" parent="RepelArea"]
 unique_name_in_owner = true
 
+[node name="Shield" type="StaticBody2D" parent="."]
+unique_name_in_owner = true
+editor_description = "The shield: the repel radius, on the shield layer, which only the gluttons' vomit looks on. Its shape is RepelShape's own circle, set by the code, on only while the crucifix is up."
+collision_layer = 2048
+collision_mask = 0
+
+[node name="ShieldShape" type="CollisionShape2D" parent="Shield"]
+unique_name_in_owner = true
+disabled = true
+
 [node name="Light" type="PointLight2D" parent="."]
 unique_name_in_owner = true
 enabled = false
 color = Color(1, 0.92, 0.7, 1)
 energy = 1.2
 texture = SubResource("GradientTexture2D_light")
-
-[node name="Placeholder" type="Polygon2D" parent="."]
-unique_name_in_owner = true
-visible = false
-color = Color(0.95, 0.85, 0.45, 1)
-polygon = PackedVector2Array(-3, -20, 3, -20, 3, -12, 10, -12, 10, -6, 3, -6, 3, 14, -3, 14, -3, -6, -10, -6, -10, -12, -3, -12)
 
 [node name="CrucifixSounds" type="Node2D" parent="." node_paths=PackedStringArray("crucifix", "cue", "hold")]
 script = ExtResource("3_sounds")

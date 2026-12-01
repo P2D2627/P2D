@@ -7,6 +7,10 @@ extends CharacterBody2D
 ## clinging to the wall, and is gone; a ceiling only stops it. As a puddle's spill (spill_from), it
 ## is what was left of a puddle past an edge, a thick drop that falls off it: it hurts no one, slides
 ## down a wall it meets, never sticking to it, and on a floor makes a puddle as wide as what was left.
+## Meeting the man's raised crucifix's shield, a spit or a spill turns to a drip: it hurts no one,
+## runs down the shield's curve no faster than Shield Slide Speed, drips off its side and makes a
+## puddle of Puddle Width on the floor, outside the shield; one inside the shield as it goes up is
+## put out of it by the physics engine first, and runs down it from there.
 ## It moves with move_and_collide, so a one-way platform lets it up through and stops it coming
 ## down, and it is on no layer, so nothing stops on it. It goes in the glutton's parent, so it flies
 ## on whatever the glutton does next.
@@ -23,6 +27,8 @@ const MAX_FLIGHT_TIME: float = 5.0
 ## Speed, in px/s, at which a spill leaves the edge it falls off: enough to clear it, as thick vomit
 ## flows off rather than leaping.
 const SPILL_SPEED: float = 120.0
+## The physics layer of the crucifix's shield.
+const SHIELD_LAYER: String = "shield"
 
 ## The glutton's Stats: its gravity, its damage and the puddle it leaves.
 var _stats: GluttonStats
@@ -32,6 +38,8 @@ var _spill_width: float = 0.0
 var _frames_left: int = 0
 ## True once it has hit something, so it hits once.
 var _done: bool = false
+## The bit of SHIELD_LAYER, found as it comes in.
+var _shield: int = 0
 
 @onready var _hit_area: Area2D = $HitArea
 ## The spit's body, whose edge, not its middle, comes down on the floor.
@@ -53,6 +61,7 @@ static func get_launch_velocity(from: Vector2, to: Vector2, arc_height: float,
 
 
 func _ready() -> void:
+	_shield = VomitPuddle.bits_of([SHIELD_LAYER])
 	_hit_area.body_entered.connect(_on_hit_area_body_entered)
 
 
@@ -97,6 +106,9 @@ func _physics_process(delta: float) -> void:
 	var hit: KinematicCollision2D = move_and_collide(velocity * delta)
 	if hit == null:
 		return
+	if _is_the_shield(hit.get_collider()):
+		_run_down_the_shield(hit)
+		return
 	var surface: Vector2 = hit.get_normal()
 	if surface.y <= -FLOOR_NORMAL_UP:
 		_leave_puddle(hit.get_position(), Vector2.UP)
@@ -119,6 +131,25 @@ func _leave_puddle(at: Vector2, facing: Vector2) -> void:
 	var parent: Node2D = get_parent() as Node2D
 	puddle.position = parent.to_local(at) if parent != null else at
 	add_sibling(puddle)
+
+
+## True for the crucifix's shield.
+func _is_the_shield(collider: Object) -> bool:
+	var body: CollisionObject2D = collider as CollisionObject2D
+	return body != null and body.collision_layer & _shield != 0
+
+
+## On the shield, it is a drip from now on, as wide a puddle as a spit's: its speed into the shield
+## goes, the rest of this frame's move runs along the curve, and it never runs faster than Shield
+## Slide Speed. Gravity, on the next frames, takes it down the curve and off its side.
+func _run_down_the_shield(hit: KinematicCollision2D) -> void:
+	if not is_spill():
+		_spill_width = _stats.puddle_width
+	var normal: Vector2 = hit.get_normal()
+	velocity = velocity.slide(normal).limit_length(_stats.shield_slide_speed)
+	var rest: KinematicCollision2D = move_and_collide(hit.get_remainder().slide(normal))
+	if rest != null and _is_the_shield(rest.get_collider()):
+		velocity = velocity.slide(rest.get_normal())
 
 
 func _end() -> void:

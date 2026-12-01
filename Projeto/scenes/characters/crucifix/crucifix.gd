@@ -12,9 +12,10 @@ extends Node2D
 ## charge is full again. Something else, such as the grab, can keep it down with block(), without
 ## the crucifix knowing what it is. While up, it slows the player down, stops it from jumping,
 ## pushes every Repellable inside its radius out of it, saying struck as something it pushes comes
-## in, heals and lights up its radius. For the last Warning Time of its charge, the light
-## pulses, deeper as the end comes, to warn that it is about to come down; the vibration and the
-## sound read the same warning. _process() only runs while it is up.
+## in, heals and lights up its radius. Its radius is then also a shield, Shield, a body on the
+## shield layer: the gluttons' pour lands on it and their spit runs off it. For the last Warning
+## Time of its charge, the light pulses, deeper as the end comes, to warn that it is about to come
+## down; the vibration and the sound read the same warning. _process() only runs while it is up.
 ## Lost for good, it leaves the game. It goes as a child of the player and reads the player's own
 ## PlayerInput, so an AI, a cutscene or a test drives it too. The player does not know it exists:
 ## the crucifix changes it through a MovementModifier.
@@ -97,8 +98,8 @@ var _struck_frame: int = NO_FRAME
 
 @onready var _repel_area: Area2D = %RepelArea
 @onready var _repel_shape: CollisionShape2D = %RepelShape
+@onready var _shield_shape: CollisionShape2D = %ShieldShape
 @onready var _light: PointLight2D = %Light
-@onready var _placeholder: Polygon2D = %Placeholder
 
 
 func _ready() -> void:
@@ -322,6 +323,8 @@ func _apply_stats() -> void:
 		shape = CircleShape2D.new()
 		_repel_shape.shape = shape
 	shape.radius = stats.repel_radius
+	# The shield is the same circle, so the radius moves both.
+	_shield_shape.shape = shape
 	# The light's texture fades out at its edge, half its width from the middle.
 	_light.texture_scale = 2.0 * stats.repel_radius / _light.texture.get_width()
 	_modifier.speed_multiplier = stats.speed_multiplier
@@ -357,9 +360,11 @@ func _start_cooldown() -> void:
 	cooldown_started.emit(stats.cooldown_time)
 
 
+## Lights it up and puts up its shield, or takes both down. The shield changes at the end of the
+## frame, as the crucifix may go down during the physics engine's own work, such as the grab.
 func _show(value: bool) -> void:
 	_light.enabled = value
-	_placeholder.visible = value
+	_shield_shape.set_deferred(&"disabled", not value)
 
 
 ## Pushes every Repellable inside the radius away from the crucifix, at repel_speed, until it is

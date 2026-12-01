@@ -7,9 +7,11 @@ extends DemonBase
 ## Sight Distance that hits him for Spit Damage or leaves a puddle where it falls (VomitSpit); and
 ## the pour, a stream that leaves its mouth and falls off the edge of its floor (VomitPour), when it
 ## pauses there facing off it, whether the man is about or not. The man who comes down on it is
-## thrown up, as on a trampoline (BouncePad), but not one who comes from below. The crucifix stops it
-## where it is, and cuts its warning or its pour short, while it reaches it and for Stun Time after:
-## it is a CrucifixSensor, which the crucifix reaches and never pushes. What it does in each State
+## thrown up, as on a trampoline (BouncePad), but not one who comes from below. The crucifix pushes
+## it as it pushes the dogs, through its Repellable, but it is heavy (Weight): the push only slows it
+## as it walks toward the crucifix, hurries it away and slides it off slowly as it stands, never past
+## the end of its floor, and never throws it; it goes on with what it does, vomit and all. The
+## crucifix's shield keeps its vomit off the man (VomitSpit, VomitPour). What it does in each State
 ## is that state's own GluttonState, in states/, as with the dogs (ADR 0034): it makes one of each in
 ## _ready, changes between them only through change_state, and says so with state_changed, for the
 ## art, the sounds and the tests. When it spits and pours next is drawn in _draw_next_spit and
@@ -22,7 +24,7 @@ signal state_changed(previous: State, current: State)
 
 ## What the glutton is doing. Each has its own GluttonState in states/, whose doc says when it
 ## starts and how long it lasts.
-enum State { IDLE, PATROL, WARNING, SPIT, POUR, STUNNED }
+enum State { IDLE, PATROL, WARNING, SPIT, POUR }
 ## The two ways the glutton vomits.
 enum Vomit { SPIT, POUR }
 
@@ -65,8 +67,6 @@ var _stream: VomitPour = null
 ## Finds the man inside Sight Distance.
 @onready var _sight_area: Area2D = %SightArea
 @onready var _sight_shape: CollisionShape2D = %SightShape
-## The crucifix reaches it here, and never moves it.
-@onready var _crucifix_sensor: CrucifixSensor = %CrucifixSensor
 ## Says when the man comes down on it.
 @onready var _bounce_pad: BouncePad = %BouncePad
 
@@ -85,7 +85,6 @@ func _ready() -> void:
 	_make_states()
 	_sight_area.body_entered.connect(_on_sight_area_body_entered)
 	_sight_area.body_exited.connect(_on_sight_area_body_exited)
-	_crucifix_sensor.repelled.connect(_on_crucifix_sensor_repelled)
 	_bounce_pad.touched.connect(_on_bounce_pad_touched)
 	_bounce_pad.lowest_feet_height = 2.0 * _half_size.y * stats.bounce_from_share
 	stats.changed.connect(_apply_stats)
@@ -134,7 +133,7 @@ func random_share() -> float:
 	return _rng.randf()
 
 
-## For the states that stop it: walks its patrol again (PATROL), or with no Patrol Width stands where
+## For the states that stop it to vomit: walks its patrol again (PATROL), or with no Patrol Width stands where
 ## it is (IDLE), so a glutton that only stands keeps facing the way it faced.
 func walk_on() -> void:
 	change_state(State.PATROL if stats.patrol_width > 0.0 else State.IDLE)
@@ -222,7 +221,6 @@ func _make_states() -> void:
 	_states[State.WARNING] = GluttonWarningState.new(self)
 	_states[State.SPIT] = GluttonSpitState.new(self)
 	_states[State.POUR] = GluttonPourState.new(self)
-	_states[State.STUNNED] = GluttonStunnedState.new(self)
 	assert(not _states.has(null), "Glutton: every State needs its object in _make_states.")
 	_current = _states[_state]
 
@@ -283,15 +281,6 @@ func _on_sight_area_body_entered(body: Node2D) -> void:
 func _on_sight_area_body_exited(body: Node2D) -> void:
 	if body == _man:
 		_man = null
-
-
-## The crucifix reaches the glutton on this physics frame: it stops where it is, or stays stopped
-## for Stun Time from now.
-func _on_crucifix_sensor_repelled(_origin: Vector2) -> void:
-	if _state == State.STUNNED:
-		(_states[State.STUNNED] as GluttonStunnedState).refresh()
-	else:
-		change_state(State.STUNNED)
 
 
 ## The man came down on it: it bounces him (Player.bounce) Bounce Jump Share times
