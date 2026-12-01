@@ -2,9 +2,10 @@
 # leads into the phase's start hall with no cut. Each key drawn on the background shows the key the Input Map has for its action, Interact's E included, and reads it
 # again when the game comes back from the pause, where the controls are changed. Velvet, the
 # tutorial's demon, talks on her own the first time the man walks in, and only that once: he stands
-# still, with no jump and no crucifix, until the balloon goes. Then her key shows, and Interact talks
-# again, also from the gamepad's X and the keyboard's E as the devices send them; a state that says
-# they met keeps her from starting over. The demon in the corridor attacks as a demon does but takes no SP: its lunge only throws
+# still, with no jump and no crucifix, until the balloon goes; a press of the crucifix in her talk
+# is not refused, and with the crucifix lost she talks all the same. Then her key shows, and
+# Interact talks again, also from the gamepad's X and the keyboard's E as the devices send them; a
+# state that says they met keeps her from starting over. The demon in the corridor attacks as a demon does but takes no SP: its lunge only throws
 # the man back, and the crucifix throws it into the pit at the corridor's end.
 # Run from the repository root; the exit code is 0 on pass and 1 on fail:
 # godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_tutorial_room.gd
@@ -31,6 +32,9 @@ const CHIMNEY_FOOT: Vector2 = OFFSET + Vector2(2424.0, 960.0)
 const CLIMB_TOP_Y: float = OFFSET.y + 432.0
 ## Physics frames the man walks at the corridor's demon without the crucifix.
 const WALK_FRAMES: int = 300
+## Presses of Crucifix made in her talk, and the physics frames each is held, then let go.
+const PRESSES: int = 3
+const PRESS_FRAMES: int = 4
 ## Inside the phase's start hall, past the opening in its left wall.
 const IN_THE_HALL_X: float = 192.0
 
@@ -45,6 +49,8 @@ func _initialize() -> void:
 	results.append(await _a_key_changed_in_the_pause_shows_once_it_ends())
 	results.append(await _with_a_gamepad_the_keys_show_its_buttons())
 	results.append(await _velvet_talks_once_on_her_own_and_holds_the_man())
+	results.append(await _a_press_in_her_talk_is_not_refused())
+	results.append(await _with_the_crucifix_lost_she_talks_all_the_same())
 	results.append(await _after_the_first_talk_interact_talks_again())
 	results.append(await _the_x_button_and_e_talk_to_her_again())
 	results.append(await _with_the_talk_in_the_state_she_does_not_start_over())
@@ -190,6 +196,59 @@ func _velvet_talks_once_on_her_own_and_holds_the_man() -> bool:
 			("Velvet: waits %s, talks on her own %s, holds the man %s, key hidden %s; after the "
 			+ "balloon, idle %s and the man free %s; walking in again, %d arrival(s) and no talk %s")
 			% [waits, talks, held, key_hidden, idle, free, arrivals[0], once])
+
+
+## Her talk keeps the crucifix down silently: no press of Crucifix in it is refused.
+func _a_press_in_her_talk_is_not_refused() -> bool:
+	var room: Node2D = await _new_room()
+	var velvet: TutorialDemon = room.get_node(^"Tutorial/TutorialDemon") as TutorialDemon
+	var player: Player = room.get_node(^"Player") as Player
+	var crucifix: Crucifix = player.get_node(^"Crucifix") as Crucifix
+	var refusals: Array[int] = [0]
+	crucifix.refused.connect(func() -> void: refusals[0] += 1)
+	var stand_in: StandInInput = put_a_stand_in(player)
+	player.global_position = AT_VELVET
+	var talks: bool = await wait_until(
+			func() -> bool: return velvet.get_state() == TutorialDemon.State.TALKING)
+	for _press: int in PRESSES:
+		stand_in.crucifix_held = true
+		await wait_frames(PRESS_FRAMES)
+		stand_in.crucifix_held = false
+		await wait_frames(PRESS_FRAMES)
+	var still_talks: bool = velvet.get_state() == TutorialDemon.State.TALKING
+	var in_talk: int = refusals[0]
+	if _balloon(velvet) != null:
+		_balloon(velvet).queue_free()
+	await wait_until(func() -> bool: return velvet.get_state() == TutorialDemon.State.IDLE)
+	await _remove_room(room)
+	return report(talks and still_talks and in_talk == 0,
+			"A press in Velvet's talk: she talks %s, still %s, %d presses refused %d time(s) (expected 0)"
+			% [talks, still_talks, PRESSES, in_talk])
+
+
+## The crucifix lost before her talk, as after the first upgrade accepted: she still opens her
+## balloon and holds the man, and lets him go after.
+func _with_the_crucifix_lost_she_talks_all_the_same() -> bool:
+	var room: Node2D = await _new_room()
+	var velvet: TutorialDemon = room.get_node(^"Tutorial/TutorialDemon") as TutorialDemon
+	var player: Player = room.get_node(^"Player") as Player
+	(player.get_node(^"Crucifix") as Crucifix).lose()
+	await physics_frame
+	player.global_position = AT_VELVET
+	var talks: bool = await wait_until(
+			func() -> bool: return velvet.get_state() == TutorialDemon.State.TALKING)
+	var balloon: DialogueBalloon = _balloon(velvet)
+	var opened: bool = balloon != null
+	var held: bool = player.is_jump_blocked()
+	if opened:
+		balloon.queue_free()
+	var idle: bool = await wait_until(
+			func() -> bool: return velvet.get_state() == TutorialDemon.State.IDLE)
+	var free: bool = not player.is_jump_blocked()
+	await _remove_room(room)
+	return report(talks and opened and held and idle and free,
+			("With the crucifix lost: she talks %s, her balloon %s, the man held %s; after it, idle %s"
+			+ " and the man free %s") % [talks, opened, held, idle, free])
 
 
 func _after_the_first_talk_interact_talks_again() -> bool:

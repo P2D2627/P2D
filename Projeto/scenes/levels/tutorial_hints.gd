@@ -11,9 +11,12 @@ extends Node2D
 ## stays at least Min Show Time, even once he is past it, so a quick run does not flash it, and the
 ## band empties when no hint is on screen. While Velvet talks the band hides, so it never sits under
 ## her balloon, and so it does through the level's opening, a child too, from the fade to the end of
-## his lines.
+## his lines. A crucifix's lesson, a child as well, that is still to play keeps its hint, the
+## crucifix's, out of the band until it waits for the crucifix; then the band shows that hint alone,
+## passed or not, and after the lesson, never again. Through the lesson it hides while he talks.
 
 const Opening = preload("res://scenes/levels/opening/level_opening.gd")
+const Lesson = preload("res://scenes/levels/crucifix_lesson/crucifix_lesson.gd")
 
 ## The man whose position it follows.
 @export var player: Node2D
@@ -34,6 +37,10 @@ var _first_keys: Dictionary[Node2D, KeyPrompt] = {}
 var _band_hint: Node2D = null
 ## Seconds the band has shown its hint.
 var _band_time: float = 0.0
+## The hint the crucifix's lesson keeps in the band while it waits; null with none.
+var _pinned: Node2D = null
+## The hint a crucifix's lesson still to play keeps out of the band, though not passed; null with none.
+var _kept_out: Node2D = null
 
 
 func _ready() -> void:
@@ -58,6 +65,12 @@ func _ready() -> void:
 			if opening != null and opening.is_playing():
 				band.set_held(true)
 				opening.finished.connect(band.set_held.bind(false))
+			# The lesson is ready by now too, so it knows whether it plays.
+			var lesson: Lesson = child as Lesson
+			if lesson != null:
+				lesson.stage_changed.connect(_on_lesson_stage_changed.bind(lesson))
+				if lesson.get_stage() != Lesson.Stage.DONE:
+					_kept_out = lesson.hint
 	set_physics_process(player != null and not _shown.is_empty())
 
 
@@ -78,8 +91,11 @@ func get_shown() -> Array[Node2D]:
 	return _shown.duplicate()
 
 
-## Puts in the band the leftmost hint on screen, once the one there has had Min Show Time.
+## Puts in the band the leftmost hint on screen, once the one there has had Min Show Time. A hint the
+## lesson keeps there stays.
 func _update_band(delta: float) -> void:
+	if _pinned != null:
+		return
 	_band_time += delta
 	var next: Node2D = _first_on_screen()
 	if next == _band_hint or (_band_hint != null and _band_time < min_show_time):
@@ -92,11 +108,12 @@ func _update_band(delta: float) -> void:
 		band.show_hint(_actions_of(next), _caption_of(next))
 
 
-## The leftmost hint not passed whose first key is inside the camera's view; null with none.
+## The leftmost hint not passed whose first key is inside the camera's view, but the one a lesson keeps
+## out; null with none.
 func _first_on_screen() -> Node2D:
 	var view: Rect2 = get_canvas_transform().affine_inverse() * get_viewport_rect()
 	for hint: Node2D in _shown:
-		if view.has_point(_first_keys[hint].global_position):
+		if hint != _kept_out and view.has_point(_first_keys[hint].global_position):
 			return hint
 	return null
 
@@ -108,6 +125,26 @@ func _hide(hint: Node2D) -> void:
 	var tween: Tween = hint.create_tween()
 	tween.tween_property(hint, ^"modulate:a", 0.0, fade_time)
 	tween.tween_callback(hint.hide)
+
+
+## While the lesson waits, its hint alone; held while he talks. Once it waits no more, the band empties
+## and goes back to the hints on screen.
+func _on_lesson_stage_changed(stage: Lesson.Stage, lesson: Lesson) -> void:
+	if stage == Lesson.Stage.WAITING:
+		_pinned = lesson.hint
+		_band_hint = _pinned
+		_band_time = 0.0
+		band.show_hint(_actions_of(_pinned), _caption_of(_pinned))
+	elif _pinned != null:
+		_pinned = null
+		_band_hint = null
+		band.clear()
+		set_physics_process(player != null and not _shown.is_empty())
+	# Over, the lesson's hint never shows again in this run.
+	if stage == Lesson.Stage.DONE:
+		_shown.erase(lesson.hint)
+		_kept_out = null
+	band.set_held(stage == Lesson.Stage.BLOCKED or stage == Lesson.Stage.CLEARED)
 
 
 static func _has_key_prompt(node: Node) -> bool:

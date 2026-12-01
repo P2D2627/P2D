@@ -22,6 +22,7 @@ extends Node
 ## has a file, and otherwise in the slot picked. Every write goes to the slot being played.
 
 const Opening = preload("res://scenes/levels/opening/level_opening.gd")
+const Lesson = preload("res://scenes/levels/crucifix_lesson/crucifix_lesson.gd")
 
 ## The levels the main menu offers, in this order: each one a title and a scene. One left empty, or
 ## with no scene, stays out of the menu, with a warning; one with In Menu off, as the rooms made for
@@ -424,6 +425,9 @@ func _add_level(level: Node) -> void:
 	for node: Node in get_tree().get_nodes_in_group(Opening.GROUP):
 		if level.is_ancestor_of(node):
 			(node as Opening).finished.connect(_on_cutscene_seen)
+	for node: Node in get_tree().get_nodes_in_group(Lesson.GROUP):
+		if level.is_ancestor_of(node):
+			(node as Lesson).finished.connect(_on_cutscene_seen)
 	for node: Node in get_tree().get_nodes_in_group(TutorialDemon.GROUP):
 		if level.is_ancestor_of(node):
 			(node as TutorialDemon).met.connect(_on_cutscene_seen)

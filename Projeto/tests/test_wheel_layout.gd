@@ -14,6 +14,7 @@
 extends "res://tests/support/player_test.gd"
 
 const ScriptAnswers = preload("res://tests/support/script_answers.gd")
+const LinkArt = preload("res://tests/support/link_art.gd")
 const BALLOON_SCENE: PackedScene = preload("res://scenes/screens/dialogue_balloon.tscn")
 ## Four answers two lines long at the wheel's size, taken from level 1's lines; the check of the
 ## answers pointed at runs over the lines as they are now.
@@ -39,6 +40,9 @@ const MORE_LINES: int = 3
 
 ## Each drawing's image, read once.
 var _images: Dictionary[Texture2D, Image] = {}
+## Each link's image as it shows, as LinkArt lays it out, by the link's name: every balloon's links are
+## the scene's.
+var _shown: Dictionary[StringName, Image] = {}
 
 
 func _initialize() -> void:
@@ -131,7 +135,7 @@ func _texts_keep_clear_of_the_rest_of_the_wheel(texts: Array) -> bool:
 			if other > index and text.grow(MIN_GAP / 2.0).intersects(_text_rect(wheel, other).grow(MIN_GAP / 2.0)):
 				clashes.append("texts %d and %d under %.0f px apart" % [index + 1, other + 1, MIN_GAP])
 		for part: Control in _links_shown(wheel):
-			if text.intersects(Rect2(part.position, part.size)):
+			if text.intersects(LinkArt.box_of(part)):
 				clashes.append("text %d on %s" % [index + 1, part.name])
 	balloon.queue_free()
 	await wait_frames(2)
@@ -180,7 +184,7 @@ func _every_answer_pointed_at_keeps_clear(count: int) -> bool:
 					clashes.append("%s on text %d" % [place, other + 1])
 			var own_parts: Array[Rect2] = [_pointed_lines(wheel, index),
 					wheel.slots[index].get_transform() * Rect2(Vector2.ZERO, wheel.slots[index].size)]
-			for link: TextureRect in _links_shown(wheel):
+			for link: Control in _links_shown(wheel):
 				var own: bool = link == wheel.link_of(index)
 				var parts: Array[Rect2] = own_parts.duplicate() if own else ([area] as Array[Rect2])
 				for part: Rect2 in parts:
@@ -335,11 +339,11 @@ func _aim_at(wheel: DialogueWheel, index: int) -> Vector2:
 	return Vector2.DOWN if index == DialogueWheel.COLUMNS and not wheel.slots[3].visible else aims[index]
 
 
-func _links_shown(wheel: DialogueWheel) -> Array[TextureRect]:
-	var shown: Array[TextureRect] = []
+func _links_shown(wheel: DialogueWheel) -> Array[Control]:
+	var shown: Array[Control] = []
 	for link: CanvasItem in wheel.links + [wheel.link_3_alone]:
 		if link.visible:
-			shown.append(link as TextureRect)
+			shown.append(link as Control)
 	return shown
 
 
@@ -352,15 +356,19 @@ func _drawn_rect(part: TextureRect) -> Rect2:
 	return Rect2(part.position + used.position * to_box, used.size * to_box)
 
 
-## How many of the image's drawn pixels part shows under area, both in the wheel's pixels.
-func _drawn_pixels_under(area: Rect2, part: TextureRect) -> int:
-	var overlap: Rect2 = Rect2(part.position, part.size).intersection(area)
+## How many of the drawn pixels link shows under area, both in the wheel's pixels, as it draws them:
+## flipped, stretched and scaled.
+func _drawn_pixels_under(area: Rect2, link: Control) -> int:
+	var box: Rect2 = LinkArt.box_of(link)
+	var overlap: Rect2 = box.intersection(area)
 	if not overlap.has_area():
 		return 0
-	var image: Image = _image_of(part)
-	var to_image: Vector2 = Vector2(image.get_size()) / part.size
-	var first: Vector2i = Vector2i(((overlap.position - part.position) * to_image).floor())
-	var last: Vector2i = Vector2i(((overlap.end - part.position) * to_image).ceil()).min(image.get_size())
+	if not _shown.has(link.name):
+		_shown[link.name] = LinkArt.shown_image(link)
+	var image: Image = _shown[link.name]
+	var to_image: Vector2 = Vector2(image.get_size()) / box.size
+	var first: Vector2i = Vector2i(((overlap.position - box.position) * to_image).floor())
+	var last: Vector2i = Vector2i(((overlap.end - box.position) * to_image).ceil()).min(image.get_size())
 	var count: int = 0
 	for y: int in range(first.y, last.y):
 		for x: int in range(first.x, last.x):

@@ -137,6 +137,8 @@ var _state: State = State.IDLE
 ## demon is in.
 var _states: Array[DemonState] = []
 var _current: DemonState = null
+## What keeps the demon from noticing the man, by source, as a tutorial's lesson does.
+var _kept_from_noticing_by: Array[StringName] = []
 ## The man while the demon chases him, and what it remembers of him once he is hidden (ADR 0037).
 var _target: DemonTarget = DemonTarget.new()
 ## The other demons inside the pack area: about on this one's floor, near enough to keep apart from.
@@ -397,13 +399,33 @@ func random_share() -> float:
 	return _rng.randf()
 
 
+## Keeps the demon from noticing the man for source, until let_notice() with the same source, as a
+## tutorial's lesson does with the dog in its way: it does what it does with no man in sight, and the
+## crucifix still throws it off. Keeping it twice for the same source is the same as once.
+func keep_from_noticing(source: StringName) -> void:
+	if source not in _kept_from_noticing_by:
+		_kept_from_noticing_by.append(source)
+
+
+## Lets the demon notice the man again for source. It still won't while another source keeps it.
+func let_notice(source: StringName) -> void:
+	_kept_from_noticing_by.erase(source)
+
+
+## True while any source keeps the demon from noticing the man.
+func is_kept_from_noticing() -> bool:
+	return not _kept_from_noticing_by.is_empty()
+
+
 ## For its states: starts the chase when the man is inside the sight area and the demon notices
 ## him: sees him, and he is not further behind it than Sight Behind Share of Sight Distance. With
 ## Chases Only On Screen, only while it is on the screen. With Alert Time, the chase starts with the
 ## alert (ADR 0035). Without Hesitates Before First Attack, its first attack waits neither what is
-## left of an earlier bite's Recover Time nor a draw of Max Hesitation (ADR 0051). True when it
-## started.
+## left of an earlier bite's Recover Time nor a draw of Max Hesitation (ADR 0051). Kept from noticing
+## him, it never does. True when it started.
 func chase_if_it_notices_the_man() -> bool:
+	if is_kept_from_noticing():
+		return false
 	var man: Node2D = _senses.get_man_in_sight_area()
 	if man == null or not may_chase_from_here() or not _senses.can_notice(
 			man, _facing, stats.sight_distance * stats.sight_behind_share):

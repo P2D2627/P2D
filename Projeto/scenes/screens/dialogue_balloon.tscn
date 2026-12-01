@@ -178,15 +178,17 @@ mouse_filter = 2
 texture = ExtResource("11_link4w3")
 expand_mode = 1
 
-[node name="Link3Alone" type="TextureRect" parent="Balloon/Stage/Wheel"]
+[node name="Link3Alone" type="NinePatchRect" parent="Balloon/Stage/Wheel"]
 layout_mode = 0
-offset_left = 875.0
-offset_top = 433.0
-offset_right = 972.0
-offset_bottom = 609.0
+offset_left = 949.0
+offset_top = 609.0
+offset_right = 993.0
+offset_bottom = 961.0
+scale = Vector2(0.5, -0.5)
 mouse_filter = 2
 texture = ExtResource("12_link3")
-expand_mode = 1
+region_rect = Rect2(146, 4, 44, 144)
+patch_margin_top = 48
 
 [node name="Slot1" type="Control" parent="Balloon/Stage/Wheel"]
 layout_mode = 0

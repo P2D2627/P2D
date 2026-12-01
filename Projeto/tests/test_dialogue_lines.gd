@@ -28,12 +28,11 @@ const PLAYER_NAME: String = "Anyone"
 ## Lines read from one cue before giving up, in case a jump loops.
 const MAX_LINES: int = 50
 const VELVET_QUESTIONS: Array[String] = [
-	"(Ask who she is)", "(Ask who she works for)", "(Ask what happened)", "(Ask if you're dead)",
-	"(Ask where you are)",
+	"(Ask who she is)", "(Ask what happened)", "(Ask if you're dead)", "(Ask where you are)",
 ]
 ## The flag each question sets once asked, in the same order.
 const ASKED_FLAGS: Array[String] = [
-	"asked_who", "asked_master", "asked_what_happened", "asked_dead", "asked_where",
+	"asked_who", "asked_what_happened", "asked_dead", "asked_where",
 ]
 ## Offered after the questions, always, to go on to velvet_argument without asking them; last, so
 ## the wheel always shows it.
@@ -103,12 +102,12 @@ func _velvet_speaks_alone_until_the_questions() -> bool:
 func _the_questions_come_on_their_own_line_after_velvet() -> bool:
 	var lines: Array[DialogueLine] = await _lines(LUST, "velvet", _states())
 	var offered: Array[String] = _allowed_texts(lines[-1])
-	var passed: bool = lines.size() == 4 and lines[2].character == SPEAKER \
-			and lines[2].responses.is_empty() and lines[3].type == DMConstants.TYPE_RESPONSE \
-			and lines[3].character.is_empty() and lines[3].text.is_empty() \
+	var passed: bool = lines.size() == 3 and lines[1].character == SPEAKER \
+			and lines[1].responses.is_empty() and lines[2].type == DMConstants.TYPE_RESPONSE \
+			and lines[2].character.is_empty() and lines[2].text.is_empty() \
 			and offered == _every_answer()
 	return report(passed,
-			"after Velvet's 3rd line, a line with only the %d questions and the way out, last (got %d lines, %s)"
+			"after Velvet's 2nd line, a line with only the %d questions and the way out, last (got %d lines, %s)"
 			% [VELVET_QUESTIONS.size(), lines.size(), offered])
 
 
@@ -153,9 +152,9 @@ func _with_every_question_asked_the_argument_starts() -> bool:
 	var answers: Array[String] = []
 	if not lines.is_empty():
 		answers = _allowed_texts(lines[-1])
-	var passed: bool = lines.size() == 5 and lines[2].responses.is_empty() \
-			and lines[3].character == PLAYER_NAME and lines[3].text == ASKS_THE_WAY_OUT \
-			and lines[4].character == SPEAKER and lines[4].text.begins_with("Out? [i](laughing)[/i] Already?") \
+	var passed: bool = lines.size() == 4 and lines[1].responses.is_empty() \
+			and lines[2].character == PLAYER_NAME and lines[2].text == ASKS_THE_WAY_OUT \
+			and lines[3].character == SPEAKER and lines[3].text.begins_with("Out? [i](laughing)[/i] Already?") \
 			and answers.has("(Insist you don't belong)")
 	return report(passed, "with every question asked, he asks the way out and velvet_argument starts "
 			+ "(got %d lines, %s)" % [lines.size(), answers])

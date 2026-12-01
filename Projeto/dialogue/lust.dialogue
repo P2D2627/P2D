@@ -41,14 +41,13 @@ if not name_given
 ~ velvet
 Velvet: [i](sniffing the air)[/i] So, {{GameState.player_name}}, oh, you still smell of up there.
 Velvet: Let's wrap this up fast so we can start to have some fun...
-Velvet: [i](suddenly she sniffs the cross in your hand)[/i] Oh, what's that? That's disgusting. Get rid of that right now!
 => velvet_questions
 
 # The way out is the last answer, which the wheel always shows, in its last place: with more answers
 # than it has room for, it shows the first three and the last, and the questions between come in as
 # the ones before are asked.
 ~ velvet_questions
-if locals.asked_who and locals.asked_master and locals.asked_what_happened and locals.asked_dead and locals.asked_where
+if locals.asked_who and locals.asked_what_happened and locals.asked_dead and locals.asked_where
 	{{GameState.player_name}}: Please, just tell me how to get out.
 	=> velvet_argument
 - (Ask who she is) [if not locals.asked_who /]
@@ -56,18 +55,10 @@ if locals.asked_who and locals.asked_master and locals.asked_what_happened and l
 	{{GameState.player_name}}: Who are you?
 	Velvet: My name is Velvet. I check on the new ones, I sniff them all, and introduce them to our never-ending party.
 	=> velvet_questions
-- (Ask who she works for) [if not locals.asked_master /]
-	$> locals.asked_master = true
-	{{GameState.player_name}}: Who do you work for?
-	Velvet: My beloved master is Asmodeus. She kept me when everyone left me out.
-	Velvet: She is the one I have most fun with. I do everything that she commands.
-	Velvet: She is even kind enough to let me enjoy some leftovers that she doesn't want.
-	=> velvet_questions
 - (Ask what happened) [if not locals.asked_what_happened /]
 	$> locals.asked_what_happened = true
 	{{GameState.player_name}}: What happened to me?
 	Velvet: Well, let's just say you don't need to pay taxes anymore...
-	Velvet: You kept your name. The rest stayed up there. Don't ask me to fetch it.
 	=> velvet_questions
 - (Ask if you're dead) [if not locals.asked_dead /]
 	$> locals.asked_dead = true
@@ -97,8 +88,7 @@ Velvet: Out? [i](laughing)[/i] Already? You just got here, sinner. We are just g
 - (Refuse to answer)
 	{{GameState.player_name}}: I don't have to tell you anything.
 	Velvet: Well, you are right, to me, you don't. But to her? [i](chuckles)[/i] To her, it's inevitable...
-if not locals.asked_master
-	{{GameState.player_name}}: She? Who is she?
+{{GameState.player_name}}: She? Who is she?
 Velvet: She is Asmodeus, the one who rules this place. No one leaves without her permission.
 Velvet: You can go up. I will tell her that you are coming, if you can get there, of course.
 {{GameState.player_name}}: What do you mean by that?
@@ -110,8 +100,8 @@ Velvet: [i](sniffing)[/i] Oh, you are still here? If you want, you can keep me c
 {{GameState.player_name}}: No, I must go now.
 => END
 
-# The crucifix's lesson: a demon blocks the way. Nothing starts these cues yet; between them, the
-# game is to show the crucifix's key and wait for it, and the demon to react (#277).
+# The crucifix's lesson (CrucifixLesson): a dog blocks the way. Between these cues, the band shows
+# only the crucifix's key, and the game waits for it to throw the dog off.
 ~ dog_blocking
 {{GameState.player_name}}: Damn it, that dog is blocking the way. What do I do now?
 {{GameState.player_name}}: [i](starts looking at the crucifix, which starts shining more and more)[/i] Wait...
@@ -122,20 +112,13 @@ Velvet: [i](sniffing)[/i] Oh, you are still here? If you want, you can keep me c
 => END
 
 # The tone is asked in talk, about the souls that gave in, never with the offer: the offer is a plain
-# no or yes.
+# refuse or accept.
 ~ asmodeus_offer
 Asmodeus: Hello, darling, we finally meet. We've known each other for years, you just never said my name...
 {{GameState.player_name}}: Wow, you look... you must be...
 Asmodeus: Asmodeus, yes, pleasure to meet you, really.
 Asmodeus: Yes, people see whatever they lust for when they look at me.
 Asmodeus: [i](glancing down at herself)[/i] So, this is what you see, interesting...
-if GameState.has_crucifix
-	Asmodeus: And please, put that little cross away. You won't be needing it here.
-	- (Refuse to lower it)
-		{{GameState.player_name}}: No, I am keeping it.
-		Asmodeus: Okay, keep it then. You will put it down sooner or later.
-	- (Lower the cross)
-		Asmodeus: [i](smiling)[/i] Thank you. Yes, that is much better...
 if RunStats.deaths_in_level() >= 2
 	Asmodeus: {{RunStats.opening_words(RunStats.deaths_in_level())}} falls just to get here... you must be very tired by now.
 Asmodeus: So many came this far before you, and they are all still here with me. Do you think you are like them?
@@ -154,11 +137,11 @@ $> Offers.present(&"lust_shortcut")
 Asmodeus: You know, you don't need to go to all this trouble to leave here.
 Asmodeus: You can just spend the night with me, and then you are free to go, if you then want that, obviously.
 Asmodeus: Or you can just go. You will inevitably come back, just like the others...
-- (No.)
+- (Refuse her offer)
 	$> Offers.refuse(&"lust_shortcut")
 	Asmodeus: [i](unbothered)[/i] That is fine. Go on, then...
-- (Yes.)
-	Asmodeus: [i](smiling)[/i] Yes, of course, just one night... come here, darling.
+- (Accept her offer)
+	Asmodeus:[i](smiling)[/i] Yes, of course, just one night... come here, darling.
 	$> Offers.accept(&"lust_shortcut")
 => END
 
@@ -172,11 +155,11 @@ else
 	Asmodeus: It's okay. Most people need a few tries before they say yes...
 $> Offers.present(&"lust_shortcut")
 Asmodeus: My offer is the same. One night with me, and then the stairs.
-- (No.)
+- (Refuse her offer)
 	$> Offers.refuse(&"lust_shortcut")
 	Asmodeus: Tired and still no? I will patiently wait for you, darling.
-- (Yes.)
-	Asmodeus: [i](holding out her hand)[/i] Good... now come, you can finally rest.
+- (Accept her offer)
+	Asmodeus:[i](holding out her hand)[/i] Good... now come, you can finally rest.
 	$> Offers.accept(&"lust_shortcut")
 => END
 
@@ -194,11 +177,11 @@ else
 	Asmodeus: I asked you before, remember? Well, I am asking you again.
 $> Offers.present(&"lust_shortcut")
 Asmodeus: Just say yes, and you will never have to climb this part again.
-- (No.)
+- (Refuse her offer)
 	$> Offers.refuse(&"lust_shortcut")
 	Asmodeus: Alright, alright...
-- (Yes.)
-	Asmodeus: Yes, yes, there is no other way. Let's just all believe that.
+- (Accept her offer)
+	Asmodeus:Yes, yes, there is no other way. Let's just all believe that.
 	$> Offers.accept(&"lust_shortcut")
 => END
 
@@ -224,13 +207,17 @@ $> Offers.present(&"charm")
 Asmodeus: Charm. Look at a demon, and it stops to stare at you.
 Asmodeus: It costs almost nothing... only, you won't know anymore if they want you or the gift.
 if GameState.has_crucifix
-	Asmodeus: Your cross won't like it, it's one or the other... it shouldn't even work down here.
-- (No.)
+	Asmodeus: But then again, everything has a price, darling...
+- (Refuse the gift)
 	$> Offers.refuse(&"charm")
 	Asmodeus: [i](a little hurt)[/i] If you say so. I really thought you would like it...
-- (Yes.)
+- (Accept the gift)
+	$> locals.had_crucifix = GameState.has_crucifix
 	$> Offers.accept(&"charm")
 	Asmodeus: [i](smiling)[/i] There you go... it's all yours now.
+	if locals.had_crucifix
+		{{GameState.player_name}}: [i](looking at his empty hand)[/i] Wait... my crucifix?
+		Asmodeus: I told you, darling. Everything has a price.
 => END
 
 ~ stairs

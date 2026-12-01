@@ -1,9 +1,11 @@
 # Checks level 1's opening, LevelOpening, in the Tutorial, and the name Velvet asks for. Only a new
 # game plays the opening: a level played any other way, as in the other tests, starts with the man
-# free. In a new game the screen comes out of black in Fade Time, with the man held (no walk, no
-# crucifix) and the tutorial's band hidden; then he talks to himself, "opening", alone: no bars, the
-# camera on him, held only while his balloon is open. Then he walks, the crucifix and the band come
-# back, and it says finished once. When he reaches Velvet, her first talk wakes him, "waking"; the
+# free. In a new game the screen comes out of black in Fade Time, with the talk bars already in, the
+# man held (no walk, no crucifix) and the tutorial's band hidden; then he talks to himself,
+# "opening", alone, in the bars with the camera on him, held only while his balloon is open. Then he
+# walks, the bars go, the band comes back, and so does the crucifix once the crucifix's lesson is
+# done (until then the lesson keeps it down), and it says finished once. When he reaches Velvet,
+# her first talk wakes him, "waking"; the
 # name screen opens after her last line there, only once Jump, which closed it, is up, and her talk
 # stays open behind it, bars and all. Done with nothing has her ask again, "name_empty", and the
 # screen opens again, each time. A name is kept in GameState, she says it, "named", and the same
@@ -20,6 +22,7 @@
 extends "res://tests/support/menu_test.gd"
 
 const Entry = preload("res://scenes/screens/name_entry/name_entry.gd")
+const Lesson = preload("res://scenes/levels/crucifix_lesson/crucifix_lesson.gd")
 const LEVEL1_PATH: String = "res://scenes/levels/lust/level1.tscn"
 const OPENING_PATH: NodePath = ^"Tutorial/Opening"
 const VELVET_PATH: NodePath = ^"Tutorial/TutorialDemon"
@@ -57,7 +60,7 @@ func _initialize() -> void:
 	var results: Array[bool] = []
 	results.append(await _outside_a_new_game_he_starts_free())
 	results.append(await _a_new_game_fades_in_with_him_held_and_the_band_hidden())
-	results.append(await _he_talks_alone_with_no_bars_and_then_walks())
+	results.append(await _he_talks_alone_in_the_bars_and_then_walks())
 	results.append(await _velvet_asks_his_name_and_the_screen_waits_for_jump_up())
 	results.append(await _done_with_nothing_has_her_ask_again_each_time())
 	results.append(await _a_name_is_kept_said_and_her_talk_goes_on())
@@ -98,9 +101,11 @@ func _a_new_game_fades_in_with_him_held_and_the_band_hidden() -> bool:
 	var band: PromptBand = level.get_node(^"PromptBand") as PromptBand
 	var crucifix: Crucifix = level.get_node(^"Player/Crucifix") as Crucifix
 	var camera: GameCamera = level.get_node(^"GameCamera") as GameCamera
+	var framing: TalkFraming = _framing_of(level)
 	var cover: ColorRect = _cover_of(opening)
 	var fade_frames: int = roundi(opening.fade_time * Engine.physics_ticks_per_second)
 	var black_first: bool = cover.visible and cover.color.a > 0.95
+	var bars_from_black: bool = framing != null and framing.get_bar_height() >= _full_bar_height(framing)
 	var start_x: float = level.player.global_position.x
 	Input.action_press(&"move_right")
 	var frames: int = 2
@@ -123,17 +128,19 @@ func _a_new_game_fades_in_with_him_held_and_the_band_hidden() -> bool:
 	var blocked: bool = crucifix.is_blocked()
 	band_seen = band_seen or band.is_showing()
 	await _drop(level)
-	return report(black_first and absi(frames - fade_frames) <= FADE_TOLERANCE and half_alpha > 0.3
-			and half_alpha < 0.7 and cleared and moved < 1.0 and blocked and not band_seen and first_line
-			and on_him,
-			("New game: black at first %s; the first line after %d frames (%d expected), half way %.2f black,"
-			+ " then clear %s; he moved %.1f px, the crucifix blocked %s, the band seen %s; his first line %s"
-			+ " (%s), the camera on him %s") % [black_first, frames, fade_frames, half_alpha, cleared, moved,
-			blocked, band_seen, first_line, _said(line), on_him])
+	return report(black_first and bars_from_black and absi(frames - fade_frames) <= FADE_TOLERANCE
+			and half_alpha > 0.3 and half_alpha < 0.7 and cleared and moved < 1.0 and blocked
+			and not band_seen and first_line and on_him,
+			("New game: black at first %s, the bars all in already %s; the first line after %d frames (%d"
+			+ " expected), half way %.2f black, then clear %s; he moved %.1f px, the crucifix blocked %s, the"
+			+ " band seen %s; his first line %s (%s), the camera on him %s") % [black_first, bars_from_black,
+			frames, fade_frames, half_alpha, cleared, moved, blocked, band_seen, first_line, _said(line),
+			on_him])
 
 
-func _he_talks_alone_with_no_bars_and_then_walks() -> bool:
-	var level: Level = await _start_level(true)
+## With the crucifix's lesson done, so the crucifix coming back is the opening's doing.
+func _he_talks_alone_in_the_bars_and_then_walks() -> bool:
+	var level: Level = await _start_level(true, true)
 	var opening: Opening = _opening_of(level)
 	if opening == null:
 		await _drop(level)
@@ -146,10 +153,14 @@ func _he_talks_alone_with_no_bars_and_then_walks() -> bool:
 	opening.finished.connect(_on_finished)
 	await _wait_for_the_balloon(opening)
 	var moved_in_talk: float = await _walk(level)
-	var bars: bool = framing.is_framing() or framing.get_bar_height() > 0.0
+	var bars: bool = framing.get_bar_height() >= _full_bar_height(framing)
+	var on_him: bool = not framing.is_framing()
 	var speakers: Array[String] = await _talk_through(opening, false)
 	await wait_frames(SETTLE_FRAMES)
 	var walked: float = await _walk(level)
+	var out_frames: int = roundi(framing.bars_out_time * Engine.physics_ticks_per_second)
+	var bars_gone: bool = await wait_until(func() -> bool: return framing.get_bar_height() == 0.0,
+			out_frames + SETTLE_FRAMES)
 	var band_back: bool = await wait_until(band.is_showing, SETTLE_FRAMES * 3)
 	var free_crucifix: bool = not crucifix.is_blocked()
 	var due: bool = _progress().opening_due
@@ -159,14 +170,14 @@ func _he_talks_alone_with_no_bars_and_then_walks() -> bool:
 	var name_now: String = _progress().player_name
 	await _drop(level)
 	var expected: Array[String] = [DEFAULT_NAME, DEFAULT_NAME, DEFAULT_NAME]
-	return report(speakers == expected and not bars and moved_in_talk < 1.0 and walked >= LEAST_WALK
-			and band_back and free_crucifix and not due and not playing and _finished_count == 1
-			and not asked and she_waits and name_now == DEFAULT_NAME,
-			("His lines: the speakers %s (%s expected), bars %s, he moved %.1f px in them; then he walks %.0f"
-			+ " px, the band back %s, the crucifix free %s, still due %s, playing %s, finished %d times; the"
-			+ " name asked %s, Velvet still waiting %s, the name \"%s\"") % [speakers, expected, bars,
-			moved_in_talk, walked, band_back, free_crucifix, due, playing, _finished_count, asked, she_waits,
-			name_now])
+	return report(speakers == expected and bars and on_him and moved_in_talk < 1.0
+			and walked >= LEAST_WALK and bars_gone and band_back and free_crucifix and not due
+			and not playing and _finished_count == 1 and not asked and she_waits and name_now == DEFAULT_NAME,
+			("His lines: the speakers %s (%s expected), the bars all in %s, the camera on him %s, he moved"
+			+ " %.1f px in them; then he walks %.0f px, the bars gone %s, the band back %s, the crucifix free"
+			+ " %s, still due %s, playing %s, finished %d times; the name asked %s, Velvet still waiting %s,"
+			+ " the name \"%s\"") % [speakers, expected, bars, on_him, moved_in_talk, walked, bars_gone,
+			band_back, free_crucifix, due, playing, _finished_count, asked, she_waits, name_now])
 
 
 func _velvet_asks_his_name_and_the_screen_waits_for_jump_up() -> bool:
@@ -415,10 +426,13 @@ func _continue_before_his_last_line_plays_it_again() -> bool:
 			+ " his first line again %s (%s)") % [due_saved, plays, covered, first_line, _said(line)])
 
 
-## Level 1 alone in the tree, as in a new game when due, or as any other way of playing it.
-func _start_level(due: bool) -> Level:
+## Level 1 alone in the tree, as in a new game when due, or as any other way of playing it; with
+## lesson_done, the crucifix's lesson is kept as done, as after it.
+func _start_level(due: bool, lesson_done: bool = false) -> Level:
 	_progress().reset()
 	_progress().opening_due = due
+	if lesson_done:
+		_progress().mark_event(Lesson.EVENT)
 	var level: Level = (load(LEVEL1_PATH) as PackedScene).instantiate() as Level
 	root.add_child(level)
 	await process_frame
@@ -464,6 +478,11 @@ func _velvet_of(level: Node) -> TutorialDemon:
 func _framing_of(level: Node) -> TalkFraming:
 	var found: Array[Node] = level.find_children("*", "TalkFraming", true, false)
 	return found[0] as TalkFraming if not found.is_empty() else null
+
+
+## Each bar's height all the way in, on the test's screen, less half a pixel for the float.
+func _full_bar_height(framing: TalkFraming) -> float:
+	return framing.bar_share * SCREEN_SIZE.y - 0.5
 
 
 ## The balloon talker talks in, the opening or Velvet; null with none.

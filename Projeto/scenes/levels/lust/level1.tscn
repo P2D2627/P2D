@@ -44,6 +44,7 @@
 [ext_resource type="Script" uid="uid://bgkod5pssmkft" path="res://scenes/levels/stone_rim.gd" id="st_rim"]
 [ext_resource type="PackedScene" path="res://scenes/levels/opening/level_opening.tscn" id="opening_scene"]
 [ext_resource type="Resource" path="res://dialogue/lust.dialogue" id="lust_dialogue"]
+[ext_resource type="PackedScene" path="res://scenes/levels/crucifix_lesson/crucifix_lesson.tscn" id="lesson_scene"]
 
 [sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_shade"]
 blend_mode = 3
@@ -16895,6 +16896,14 @@ horizontal_alignment = 1
 position = Vector2(3624, 960)
 stats = ExtResource("13_84uny")
 faces_left = true
+
+[node name="CrucifixLesson" parent="Tutorial" node_paths=PackedStringArray("player", "crucifix", "demon", "hint") instance=ExtResource("lesson_scene")]
+position = Vector2(3520, 760)
+player = NodePath("../../Player")
+crucifix = NodePath("../../Player/Crucifix")
+demon = NodePath("../BlockerDemon")
+hint = NodePath("../Crucifix")
+dialogue_resource = ExtResource("lust_dialogue")
 
 [node name="TutorialEnd" type="Marker2D" parent="Tutorial" unique_id=362215590]
 position = Vector2(4440, 960)

@@ -1,8 +1,9 @@
 # Checks the camera cutscene, CameraCutscene with CameraShot children, in a small world and in level 1. Walking
 # into its Trigger Zone starts it: the camera stops following the man, who stands still, can't raise the
-# crucifix and takes no hits. The camera gets to each shot's framing (the View whole, as close as the screen
-# allows) in its Travel Time, says arrived once, pulls back half way between two shots too far apart for one
-# screen, and ends where it started, given back to the man, who moves again on the next frame. With an Event it marks it once and
+# crucifix (a press of it is not refused) and takes no hits. The camera gets to each shot's framing (the View
+# whole, as close as the screen allows) in its Travel Time, says arrived once, pulls back half way between two
+# shots too far apart for one screen, and ends where it started, given back to the man, who moves again on the
+# next frame. With an Event it marks it once and
 # never plays again, also as another cutscene with the same Event. Skip Action does nothing before Skip Delay;
 # after it, it ends the cutscene at once, the shots not reached still say arrived, and the press does not make
 # the man jump. A shot with Keep Zoom is reached with no zoom at all; with Motion Blur the screen streaks while
@@ -38,6 +39,9 @@ const PAN_EVENT: StringName = &"test_pan_seen"
 ## Frames the man is held while running against it, and frames given for him to move again.
 const HELD_FRAMES: int = 30
 const MOVE_FRAMES: int = 10
+## Presses of Crucifix made while it plays, and the physics frames each is held, then let go.
+const PRESSES: int = 3
+const PRESS_FRAMES: int = 4
 ## Where the man respawns in level 1's phase 2: inside ZoneP2StartRoom.
 const PHASE_2_START: Vector2 = Vector2(16872.0, 11856.0)
 ## How long level 1's quick looks at gate B last in all, phase 2's and unlocker B's, in s, and how far from it
@@ -84,6 +88,7 @@ func _initialize() -> void:
 	results.append(await _walking_in_plays_it_and_the_camera_comes_back(player, stand_in))
 	results.append(await _with_its_event_seen_it_never_plays_again(player))
 	results.append(await _skip_waits_its_delay_then_ends_it_and_does_not_jump(player, stand_in))
+	results.append(await _a_press_while_it_plays_is_not_refused(player, stand_in))
 	results.append(await _keep_zoom_streaks_the_move_and_wakes_the_way(player))
 	results.append(await _an_unlocker_opens_its_gates_when_the_camera_gets_there(player))
 	await remove_player(player)
@@ -193,6 +198,32 @@ func _skip_waits_its_delay_then_ends_it_and_does_not_jump(player: Player, stand_
 	return report(not early_skip and skipped and arrivals[0] == 2 and back and not jumped,
 			"Skip: before the delay %s, after it %s, %d shot(s) said arrived, camera back %s, the man jumped %s"
 			% [early_skip, skipped, arrivals[0], back, jumped])
+
+
+## It keeps the crucifix down silently: no press of Crucifix while it plays is refused.
+func _a_press_while_it_plays_is_not_refused(player: Player, stand_in: StandInInput) -> bool:
+	var cutscene: CameraCutscene = _make_cutscene(player, null, &"")
+	var crucifix: Crucifix = player.get_node(^"Crucifix") as Crucifix
+	var refusals: Array[int] = [0]
+	var count: Callable = func() -> void: refusals[0] += 1
+	crucifix.refused.connect(count)
+	cutscene.play()
+	await wait_frames(MOVE_FRAMES)
+	var down: bool = crucifix.is_blocked()
+	for _press: int in PRESSES:
+		stand_in.crucifix_held = true
+		await wait_frames(PRESS_FRAMES)
+		stand_in.crucifix_held = false
+		await wait_frames(PRESS_FRAMES)
+	var in_it: int = refusals[0]
+	var finished: bool = await wait_until(func() -> bool: return not cutscene.is_playing(), MAX_FRAMES)
+	await wait_frames(MOVE_FRAMES)
+	var free: bool = not crucifix.is_blocked()
+	crucifix.refused.disconnect(count)
+	cutscene.queue_free()
+	return report(down and in_it == 0 and finished and free,
+			"A press while it plays: the crucifix down %s, %d presses refused %d time(s) (expected 0), over %s, free %s"
+			% [down, PRESSES, in_it, finished, free])
 
 
 ## One shot at A with Keep Zoom and Motion Blur, and something by A, far off the screen, asleep before it starts.

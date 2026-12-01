@@ -2,7 +2,7 @@
 # links show, in order; with three, the third's link is the one drawn alone, not the one that joins
 # the fourth's. With more than 4, the first 3 and the last show, and the fourth place answers the
 # last (ADR 0079). Only the stick held towards a place points at it: let go, or towards an empty place, nothing is, and Jump
-# does nothing. The one pointed at is drawn inverted with its link, the third's own when it is the
+# does nothing; with three answers, down with either side points at the third. The one pointed at is drawn inverted with its link, the third's own when it is the
 # last, and Jump confirms it, which says that answer and writes it in the box as the man's line. The man speaks on the left, the box mirrored, and a demon on the right; while the
 # balloon talks, the soul bar's group hides, and it shows again when the talk ends. The balloon sits
 # under the pause menu, so a pause shows over the talk.
@@ -113,7 +113,7 @@ func _pointing_picks_and_highlights_and_jump_confirms() -> bool:
 	wheel.point(Vector2(1.0, 0.0))
 	var right: int = wheel.selected
 	wheel.point(Vector2(0.7, 0.7))
-	var empty_place: int = wheel.selected
+	var down_right: int = wheel.selected
 	wheel.point(Vector2(0.0, 1.0))
 	var down: int = wheel.selected
 	wheel.point(Vector2.ZERO)
@@ -128,14 +128,14 @@ func _pointing_picks_and_highlights_and_jump_confirms() -> bool:
 	_press(CONFIRM_ACTION)
 	var written: bool = (balloon.dialogue_line != null and balloon.dialogue_line.text == "Answer 3"
 			and balloon.is_on_left())
-	var passed: bool = (nothing_before and left == 0 and right == 1 and empty_place == -1 and down == 2
+	var passed: bool = (nothing_before and left == 0 and right == 1 and down_right == 2 and down == 2
 			and let_go == -1 and nothing_let_go and bottom_left == 2 and lit and said == ["Answer 3"] and written)
 	balloon.queue_free()
 	await wait_frames(2)
 	return report(passed, ("nothing confirmed before pointing %s; left %d, right %d, down-right with 3 "
 			+ "answers %d, down %d; let go %d and Jump does nothing %s; down-left %d, inverted with its "
 			+ "link, the third's alone %s; Jump says %s, written in the box as his line %s")
-			% [nothing_before, left, right, empty_place, down, let_go, nothing_let_go, bottom_left, lit,
+			% [nothing_before, left, right, down_right, down, let_go, nothing_let_go, bottom_left, lit,
 			said, written])
 
 

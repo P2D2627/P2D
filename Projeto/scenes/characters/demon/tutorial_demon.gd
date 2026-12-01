@@ -168,7 +168,9 @@ func _talk(cue: String) -> void:
 	_change_state(State.TALKING)
 	player.add_movement_modifier(SOURCE, _modifier)
 	player.hold_still()
-	crucifix.block(SOURCE)
+	# Lost after the first upgrade, it is freed: she talks all the same.
+	if is_instance_valid(crucifix):
+		crucifix.block(SOURCE, true)
 	var balloon: DialogueBalloon = balloon_scene.instantiate()
 	balloon.next_action = next_action
 	balloon.skip_action = next_action

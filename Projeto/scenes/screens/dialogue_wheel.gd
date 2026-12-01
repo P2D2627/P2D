@@ -2,19 +2,20 @@ class_name DialogueWheel
 extends Control
 
 ## The answers to a line, on up to four platforms under the dialogue box, in the order the lines give
-## them: 1 top left, 2 top right, 3 bottom left, 4 bottom right. With more than four, the first three
+## them: 1 top left, 2 top right, 3 bottom left, 4 bottom right. With three, the third, alone in the
+## bottom row, sits in its middle, under its link. With more than four, the first three
 ## and the last show, so a way out the lines put last is always on the wheel; the ones between come
 ## in as the ones before are asked and hidden (ADR 0079). Each text sits centred above its platform, in
 ## both rows, as the art was drawn, all at one size (ADR 0078). Each place has its own
 ## link, a branch of the ornament under the box that points towards it; the top ones stop short of
-## their platforms, moved out to make room for the texts. The third's, with the stem, comes in two
-## drawings: alone, when there are three answers, and drawn to join the fourth's, when there are four.
+## their platforms, moved out to make room for the texts. The third's comes in two drawings: with
+## four answers, a branch drawn to join the fourth's; with three, a straight stem down to the middle.
 ## Everything is drawn white with a black outline, to read on any background.
 ## The player holds the left stick, or the movement keys, towards one and confirms with Next Action,
 ## as the X on a PS5 pad; the mouse does nothing here. Left alone, the stick back in the middle,
 ## nothing is pointed at and Next Action does nothing, so a stray press never answers. Pointing:
-## left or right alone picks the top row, down and a side the bottom one, and down alone the only
-## bottom answer when there are three. The answer pointed at grows, about its centre, and its
+## left or right alone picks the top row, down and a side the bottom one, and, with three answers,
+## down alone or with either side the third, the only one below. The answer pointed at grows, about its centre, and its
 ## platform and link show inverted, the link drawn over the other links, and a dark plate shows
 ## behind its text. Its text keeps the white with a black outline of the others: inverted, black text
 ## read worse against the level behind. The whole wheel hangs behind the dialogue box. The wheel never
@@ -72,8 +73,10 @@ const COLUMNS: int = 2
 ## The link pointing towards each place when all four show, in the same order; the third's and the
 ## fourth's are drawn to join each other.
 @export var links: Array[CanvasItem] = []
-## The third place's link, stem and all, when it is the last.
-@export var link_3_alone: CanvasItem
+## The third place's link when it is the last: a straight stem down from the ornament. The third then
+## sits centred under it, in the middle of the bottom row. A nine-patch scaled as the other links' art,
+## so only its straight part stretches and its tip keeps the art's shape; a negative scale flips it.
+@export var link_3_alone: Control
 ## What every drawing of the wheel is drawn with; each gets its own copy, to light on its own.
 @export var art_material: ShaderMaterial
 
@@ -96,12 +99,15 @@ var _growths: Dictionary[Control, Tween] = {}
 var _grow_targets: Dictionary[Control, float] = {}
 ## Each place's plate, in the places' order.
 var _plates: Array[Panel] = []
+## Where each place sits in the scene, in the places' order: its own place, as with four answers.
+var _own_places: Array[Vector2] = []
 
 
 func _ready() -> void:
 	for part: CanvasItem in _drawings():
 		part.material = art_material.duplicate()
 	for slot: Control in slots:
+		_own_places.append(slot.position)
 		slot.pivot_offset = slot.size / 2.0
 		var label: Label = slot.get_node(^"Text") as Label
 		label.max_lines_visible = max_text_lines
@@ -139,19 +145,20 @@ func point(aim: Vector2) -> void:
 			pointed.emit(index)
 
 
-## The answer aim points at, or -1. Up alone, or towards an empty place, points at none.
+## The answer aim points at, or -1. Up alone, or towards an empty place, points at none. With three
+## answers, the lower half points at the third, which sits alone in the middle of the bottom row.
 func answer_towards(aim: Vector2) -> int:
 	if aim.length() < aim_deadzone:
 		return -1
 	var share: float = aim.length() * aim_axis_share
 	var row: int = 1 if aim.y > share else 0
+	if row == 1 and _count == COLUMNS + 1:
+		return COLUMNS
 	var index: int = -1
 	if aim.x < -share:
 		index = row * COLUMNS
 	elif aim.x > share:
 		index = row * COLUMNS + 1
-	elif row == 1 and _count == COLUMNS + 1:
-		index = COLUMNS
 	return index if index < _count else -1
 
 
@@ -161,15 +168,16 @@ func confirm() -> void:
 		response_selected.emit(_shown[selected])
 
 
-## The rect all the places and their texts take on the screen, shown or not, and at rest, never grown
-## by pointing: what stays clear of the answers does not depend on how many there are, nor on which
-## is pointed at.
+## The rect all the places and their texts take on the screen, shown or not, each at its own place and
+## at rest, never grown by pointing: what stays clear of the answers does not depend on how many there
+## are, nor on which is pointed at.
 func get_slots_rect() -> Rect2:
 	var rect: Rect2 = Rect2()
 	for index: int in slots.size():
 		var slot: Control = slots[index]
 		var text: Control = slot.get_node(^"Text") as Control
-		var area: Rect2 = Rect2(slot.position, slot.size).merge(Rect2(slot.position + text.position, text.size))
+		var place: Vector2 = _own_places[index] if index < _own_places.size() else slot.position
+		var area: Rect2 = Rect2(place, slot.size).merge(Rect2(place + text.position, text.size))
 		rect = area if index == 0 else rect.merge(area)
 	return get_global_transform() * rect
 
@@ -185,7 +193,7 @@ func _still_towards(aim: Vector2, index: int) -> bool:
 	var row_held: bool = aim.y > share - slack if index >= COLUMNS else aim.y <= share + slack
 	var column_held: bool
 	if index == COLUMNS and _count == COLUMNS + 1:
-		column_held = aim.x <= share + slack
+		column_held = true
 	elif index % COLUMNS == 0:
 		column_held = aim.x < -share + slack
 	else:
@@ -212,11 +220,25 @@ func _build() -> void:
 	for i: int in links.size():
 		links[i].visible = i < _count and not (i == COLUMNS and _count == COLUMNS + 1)
 	link_3_alone.visible = _count == COLUMNS + 1
+	_place_the_third()
 	# New answers come in at their size, never shrinking from the last pointed at.
 	for slot: Control in slots:
 		_grow(slot, 1.0, true)
 	selected = -1
 	_refresh()
+
+
+## Puts the third place centred under its link when it is the last, in the middle of the bottom row,
+## and back at its own place when the fourth shows beside it.
+func _place_the_third() -> void:
+	if slots.size() <= COLUMNS or _own_places.size() <= COLUMNS:
+		return
+	var third: Control = slots[COLUMNS]
+	if _count == COLUMNS + 1:
+		var stem: Rect2 = link_3_alone.get_transform() * Rect2(Vector2.ZERO, link_3_alone.size)
+		third.position = Vector2(stem.get_center().x - third.size.x / 2.0, _own_places[COLUMNS].y)
+	else:
+		third.position = _own_places[COLUMNS]
 
 
 ## Writes every label, in the places' order, at one size: the largest at which each fits its box, in

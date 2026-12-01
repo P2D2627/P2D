@@ -10,8 +10,9 @@ extends Node2D
 ## the level's AsmodeusDirector. appear_at() puts her
 ## next to where he is, for the offer that waits at the entrance of a zone: on his floor, in front
 ## of him if there is room and behind him if not, the two turned to face each other. Only Visible While
-## Talking off keeps her on screen between talks. The level's TalkFraming shows her talks as a scene; with
-## Centres Camera on, she only glides the camera to the two instead. She never decides what happens after a talk: the
+## Talking off keeps her on screen between talks. The level's TalkFraming shows her talks as a scene, closer
+## for Close Cues, her first meeting with the man; with Centres Camera on, she only glides the camera to
+## the two instead. She never decides what happens after a talk: the
 ## lines accept or refuse through Offers, and whoever called talk() hears talk_ended.
 
 ## She started talking from cue.
@@ -77,6 +78,11 @@ const BODY_LIFT: float = 2.0
 @export_range(0.0, 2.0, 0.05, "suffix:s") var centre_time: float = 0.5
 ## How far above their feet the middle of the screen goes: about the middle of their bodies.
 @export_range(0.0, 300.0, 5.0, "suffix:px") var centre_height: float = 80.0
+## The cues whose talks TalkFraming shows closer, at Close Zoom: her first meeting with the man. The two
+## do not fit whole then; their heads stay under the answers and the bottom bar cuts their legs.
+@export var close_cues: Array[String] = ["asmodeus_offer"]
+## How close the camera comes for Close Cues: 2.0 shows her art one texel to a pixel at 1080p.
+@export_range(1.0, 4.0, 0.05) var close_zoom: float = 2.0
 
 var _talking_cue: String = ""
 ## The camera she holds while she talks, as a cutscene would; null when none.
@@ -117,6 +123,11 @@ func get_figure() -> Node2D:
 ## Whether her talks are shown by her own camera glide (Centres Camera) rather than by TalkFraming.
 func frames_its_own_talks() -> bool:
 	return centres_camera
+
+
+## The zoom TalkFraming shows her talk at: Close Zoom for Close Cues, 0 for the shot that fits both.
+func get_talk_zoom() -> float:
+	return close_zoom if _talking_cue in close_cues else 0.0
 
 
 ## Whether find_spot() has a spot for her next to the man whose feet are at point, as he faces now:
@@ -176,7 +187,7 @@ func talk(cue: String) -> void:
 	player.add_movement_modifier(SOURCE, _modifier)
 	player.hold_still()
 	if is_instance_valid(crucifix):
-		crucifix.block(SOURCE)
+		crucifix.block(SOURCE, true)
 	_still_the_stills()
 	var balloon: DialogueBalloon = balloon_scene.instantiate()
 	balloon.next_action = next_action

@@ -211,6 +211,10 @@ func start(with_dialogue_resource: DialogueResource = null, cue: String = "",
 	is_waiting_for_input = false
 	_mutating = false
 	_mutation_lasts = false
+	# A key already down, as from a jump into a talk that starts by itself, skips nothing until it is
+	# let go and held again.
+	_held = 0.0
+	_hold_spent = Input.is_action_pressed(next_action)
 	if is_instance_valid(with_dialogue_resource):
 		dialogue_resource = with_dialogue_resource
 	if not cue.is_empty():
@@ -295,9 +299,10 @@ func is_on_left() -> bool:
 	return _on_left
 
 
-## Whether the man has the turn: the answers are his to choose, or the line on screen is his.
+## Whether the man has the turn: the answers show for him to choose, or the line on screen is his.
+## A line that ends in answers is still hers while it is typed, as the wheel only shows after it.
 func is_mans_turn() -> bool:
-	return is_at_a_choice() or _on_left
+	return _wheel.visible or _on_left
 
 
 ## Where the answers show on the screen: all the wheel's slots, whether or not any shows now.

@@ -5,10 +5,13 @@ extends Node
 ## the top and bottom of the screen, under the balloon, and the camera leaves the man to frame him and who
 ## talks to him together. The shot is as close as Max Zoom, with their feet just over the bottom bar and their
 ## heads under the answers' wheel, so a taller demon gets a wider shot (TalkShot works it out from their drawn
-## figures). The man takes no hits meanwhile: it closes his hurtbox if it was open, and opens it again at the
-## end unless a cutscene has the camera then; what holds him still is the talker's. Once a shot has held Hold
-## Time, the camera leans a little to whoever has the turn: the demon while she speaks, the man while the
-## answers show. When the balloon goes, the bars slide out and the camera eases back, in Return Time and with
+## figures). A talker may ask for a closer shot for one talk, through get_talk_zoom(), as Asmodeus does for
+## her first meeting with the man: the camera goes to that zoom, with their heads under the wheel and the
+## bottom bar cutting their legs. The man takes no hits meanwhile: it closes his hurtbox if it was open, and opens it again at the
+## end unless a cutscene has the camera then; what holds him still is the talker's. Once the first shot has
+## held Hold Time, the camera leans a little to whoever has the turn, and again each time the turn changes:
+## the demon while she speaks, the man while he speaks and once the answers show. Each side holds at
+## least Min Side Time, so lines skipped fast do not swing it to and fro. When the balloon goes, the bars slide out and the camera eases back, in Return Time and with
 ## the curve it came in with, to where it was on the man before the talk, moved as far as he moved since; he
 ## moves again at once, and only then is the camera given back. A cutscene may take the camera meanwhile
 ## (GameCamera.let_be_taken()): the way back stops, and the cutscene comes back to where the camera was on
@@ -18,9 +21,15 @@ extends Node
 ## gets all this with nothing to wire in the level. A talk while a CameraCutscene has the camera leaves the
 ## camera and the man's hurtbox to the cutscene and only shows the bars. The soul bar hides through the
 ## balloon's own group.
+## A scripted moment may also hold the bars in with no talk, through the same group: hold_bars() and
+## release_bars(), with a holder's name, as the man's talks to himself do (SoloTalk) from the black of
+## the level's opening, or through the crucifix's lesson's wait. They stay in while any holder holds
+## them or a talk shows them.
 
-## The bars' layer: over the level and the HUD (5), under the balloon (8) and the pause menu (10).
-const BARS_LAYER: int = 7
+## The bars' layer: over the level (1 and 2), under the HUD and the tutorial's band (5), so a moment
+## that holds the bars with no balloon still shows the band's key and the soul bar over them (a talk
+## hides both itself), and under the balloon (8) and the pause menu (10).
+const BARS_LAYER: int = 4
 
 ## The camera it moves; its player is the man.
 @export var camera: GameCamera
@@ -63,8 +72,12 @@ const BARS_LAYER: int = 7
 @export_range(0.0, 0.3, 0.01) var lean_share: float = 0.1
 ## Seconds a lean takes.
 @export_range(0.1, 5.0, 0.05, "suffix:s") var lean_time: float = 0.7
-## Seconds a shot holds before the camera may lean again, so it never keeps moving.
+## Seconds the first shot holds, both in the middle, before the camera first leans; after that, it leans
+## as soon as the turn changes, past Min Side Time, so it never shows one for long while the other speaks.
 @export_range(0.0, 10.0, 0.1, "suffix:s") var hold_time: float = 2.0
+## Seconds the camera stays on a side, once there, before it leans again: lines skipped fast, the turn
+## changing with each, would otherwise swing it from one to the other without end.
+@export_range(0.0, 3.0, 0.05, "suffix:s") var min_side_time: float = 0.5
 
 ## The balloon of the talk it frames, and the node that balloon was added to, who talks to the man.
 var _balloon: DialogueBalloon = null
@@ -72,6 +85,8 @@ var _talker: Node2D = null
 ## What draws the man and the talker, found once as the talk starts; null where there is none.
 var _man_figure: Node2D = null
 var _talker_figure: Node2D = null
+## The zoom the talker asked for this talk; 0 for the shot that fits both.
+var _asked_zoom: float = 0.0
 ## True while it has the camera for a talk, and while it eases it back to the man after one.
 var _framing: bool = false
 var _returning: bool = false
@@ -96,21 +111,26 @@ var _bars_tween: Tween
 var _bars: CanvasLayer
 var _top_bar: ColorRect
 var _bottom_bar: ColorRect
+## Who holds the bars in with no talk, by name.
+var _bar_holders: Array[StringName] = []
 
 
 func _enter_tree() -> void:
 	add_to_group(DialogueBalloon.TALK_WATCHERS)
+	# Made here, not in _ready, for a holder readied first: the level's opening comes before the camera
+	# in level 1, and holds the bars from its own _ready.
+	if _bars == null:
+		_bars = CanvasLayer.new()
+		_bars.name = "Bars"
+		_bars.layer = BARS_LAYER
+		_bars.visible = false
+		add_child(_bars)
+		_top_bar = _make_bar(Control.PRESET_TOP_WIDE)
+		_bottom_bar = _make_bar(Control.PRESET_BOTTOM_WIDE)
 
 
 func _ready() -> void:
 	set_physics_process(false)
-	_bars = CanvasLayer.new()
-	_bars.name = "Bars"
-	_bars.layer = BARS_LAYER
-	_bars.visible = false
-	add_child(_bars)
-	_top_bar = _make_bar(Control.PRESET_TOP_WIDE)
-	_bottom_bar = _make_bar(Control.PRESET_BOTTOM_WIDE)
 	# A window resized mid-talk keeps the bars at their share of the new height.
 	get_viewport().size_changed.connect(func() -> void: _set_bars_in(_bars_in))
 	if is_instance_valid(camera):
@@ -128,7 +148,7 @@ func _physics_process(delta: float) -> void:
 	var figures: Rect2 = _figures()
 	var room: Rect2 = _room()
 	var screen: Vector2 = _screen()
-	var level: float = TalkShot.zoom_to_fit(figures, room, max_zoom, min_zoom)
+	var level: float = _asked_zoom if _asked_zoom > 0.0 else TalkShot.zoom_to_fit(figures, room, max_zoom, min_zoom)
 	var centre: Vector2 = TalkShot.centre_for(figures, room, screen, level, _lean_side * lean_share * screen.x)
 	centre = camera.centre_to_show(Rect2(centre - screen / (2.0 * level), screen / level), level)
 	if _moving:
@@ -142,7 +162,9 @@ func _physics_process(delta: float) -> void:
 	camera.zoom = Vector2.ONE * level
 	camera.global_position = centre
 	var side: float = _turn_side()
-	if side != _lean_side and _time >= hold_time:
+	# The first shot, with both in the middle, holds Hold Time; then each side Min Side Time.
+	var held: float = hold_time if _lean_side == 0.0 else min_side_time
+	if side != _lean_side and _time >= held:
 		_lean_side = side
 		_start_move(lean_time)
 
@@ -171,6 +193,7 @@ func talk_began(balloon: DialogueBalloon, talker: Node) -> void:
 		return
 	_man_figure = camera.player.get_node_or_null(^"Sprite") as Node2D
 	_talker_figure = _talker.call(&"get_figure") as Node2D if _talker.has_method(&"get_figure") else null
+	_asked_zoom = float(_talker.call(&"get_talk_zoom")) if _talker.has_method(&"get_talk_zoom") else 0.0
 	# Taken on from a way back, the camera's home is still the one from before the last talk, with the man
 	# where he was then: kept, so the man's walk since counts on the way back from this one.
 	if not was_returning:
@@ -188,6 +211,31 @@ func talk_began(balloon: DialogueBalloon, talker: Node) -> void:
 func talk_finished(balloon: DialogueBalloon) -> void:
 	if balloon == _balloon:
 		_end_talk()
+
+
+## Brings the bars in for holder, with or without a talk, and keeps them in until release_bars() from
+## it: sliding as in a talk, or with At Once all in that frame, as under a black screen.
+func hold_bars(holder: StringName, at_once: bool) -> void:
+	if holder in _bar_holders:
+		return
+	_bar_holders.append(holder)
+	if not show_bars:
+		return
+	if at_once:
+		if _bars_tween != null:
+			_bars_tween.kill()
+		_set_bars_in(1.0)
+	else:
+		_bars_come_in()
+
+
+## Lets go of the bars holder held; with no other holder and no talk, they go out.
+func release_bars(holder: StringName) -> void:
+	if holder not in _bar_holders:
+		return
+	_bar_holders.erase(holder)
+	if _bar_holders.is_empty() and not is_instance_valid(_balloon) and is_inside_tree():
+		_bars_go_out()
 
 
 ## True while it has the camera. For the tests.
@@ -231,13 +279,15 @@ func _has_man() -> bool:
 	return is_instance_valid(camera) and is_instance_valid(camera.player)
 
 
-## Starts the camera's way back to the man, letting a cutscene take it meanwhile; takes the bars out and
-## opens the hurtbox this talk closed, unless a cutscene has the camera, and so the man, now: its end opens it.
+## Starts the camera's way back to the man, letting a cutscene take it meanwhile; takes the bars out, unless
+## a holder holds them, and opens the hurtbox this talk closed, unless a cutscene has the camera, and so the
+## man, now: its end opens it.
 func _end_talk() -> void:
 	_balloon = null
 	_talker = null
 	_man_figure = null
 	_talker_figure = null
+	_asked_zoom = 0.0
 	_moving = false
 	set_physics_process(false)
 	if _framing and _has_man():
@@ -249,7 +299,7 @@ func _end_talk() -> void:
 	if is_instance_valid(_hurtbox) and not (is_instance_valid(camera) and camera.is_directed()):
 		_hurtbox.set_closed(false)
 	_hurtbox = null
-	if is_inside_tree():
+	if is_inside_tree() and _bar_holders.is_empty():
 		_bars_go_out()
 
 

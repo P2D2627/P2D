@@ -2,10 +2,10 @@ class_name LevelOpening
 extends Node
 
 ## A level's opening, played once, at the start of a new game, and the level's name screen. The
-## screen comes out of black in Fade Time, with the man standing still where he woke; then he talks
-## to himself, from Opening Cue, alone: his balloon brings no bars and the camera stays on him. When
-## his last line goes he can move, the opening is no longer due, and it says finished, so Main saves.
-## While it plays he can't walk, jump or raise the crucifix.
+## screen comes out of black in Fade Time, with the man standing still where he woke and the talk
+## bars already in; then he talks to himself, from Opening Cue, alone, with the camera on him. When
+## his last line goes the bars slide out, he can move, the opening is no longer due, and it says
+## finished, so Main saves. While it plays he can't walk, jump or raise the crucifix.
 ## The name screen is for the lines to open: a talk that has this node among its game states can call
 ## ask_name(), which opens it once Next Action is up and waits for the answer, and read Name Given. A
 ## name goes to GameState; Done with nothing leaves Name Given false, for the lines to ask again.
@@ -29,6 +29,7 @@ enum Stage {
 }
 
 const Entry = preload("res://scenes/screens/name_entry/name_entry.gd")
+const Solo = preload("res://scenes/levels/solo_talk/solo_talk.gd")
 
 ## The group Main looks in for the openings of the level it adds.
 const GROUP: StringName = &"level_openings"
@@ -46,8 +47,8 @@ const SOURCE: StringName = &"level_opening"
 @export var opening_cue: String = "opening"
 ## Advances the lines, and skips the typing of one; the name screen waits for it to be up.
 @export var next_action: StringName = &"jump"
-## How long the screen takes to come out of black.
-@export_range(0.0, 5.0, 0.1, "suffix:s") var fade_time: float = 2.0
+## How long the screen takes to come out of black: slow, as he comes to.
+@export_range(0.0, 5.0, 0.1, "suffix:s") var fade_time: float = 3.0
 
 ## For the lines: true when the last answer to ask_name() was a name, false when it was nothing.
 var name_given: bool = false
@@ -55,8 +56,8 @@ var name_given: bool = false
 var _stage: Stage = Stage.IDLE
 ## True from ask_name() until the answer.
 var _asking_name: bool = false
-## No walk and no jump while it plays.
-var _modifier: MovementModifier = MovementModifier.new(0.0, 1.0, true)
+## His talk to himself, which holds him while it plays.
+var _solo: Solo
 
 @onready var _cover: ColorRect = %Cover
 @onready var _name_entry: Entry = %NameEntry
@@ -72,6 +73,7 @@ func _ready() -> void:
 	assert(crucifix != null, "LevelOpening: assign the man's Crucifix to Crucifix.")
 	assert(dialogue_resource != null, "LevelOpening: assign a .dialogue file to Dialogue Resource.")
 	assert(balloon_scene != null, "LevelOpening: assign the balloon's scene to Balloon Scene.")
+	_solo = Solo.new(self, player, crucifix, SOURCE)
 	set_process(false)
 	_cover.hide()
 	if _progress.opening_due:
@@ -94,7 +96,8 @@ func get_stage() -> Stage:
 	return _stage
 
 
-## His lines are his alone: the camera's talk framing leaves them be, with no bars and no shot.
+## His lines are his alone: the camera's talk framing leaves them be, with no shot; the bars are his
+## SoloTalk's, in from the black.
 func frames_its_own_talks() -> bool:
 	return true
 
@@ -118,12 +121,11 @@ func is_asking_name() -> bool:
 	return _asking_name
 
 
-## Holds him and starts the fade. The cover is black at once, so the level never shows before it.
+## Holds him, with the bars all in, and starts the fade. The cover is black at once, so the level
+## never shows before it, nor the bars sliding in.
 func _begin() -> void:
 	_stage = Stage.FADING
-	player.add_movement_modifier(SOURCE, _modifier)
-	player.hold_still()
-	crucifix.block(SOURCE)
+	_solo.hold(true)
 	_cover.color.a = 1.0
 	_cover.show()
 	var tween: Tween = create_tween()
@@ -131,27 +133,18 @@ func _begin() -> void:
 	tween.tween_callback(_on_faded_in)
 
 
+## His lines, then the end; the level going away with the balloon ends it all.
 func _talk() -> void:
 	_stage = Stage.TALKING
-	var balloon: DialogueBalloon = balloon_scene.instantiate()
-	balloon.next_action = next_action
-	balloon.skip_action = next_action
-	balloon.tree_exited.connect(_on_balloon_tree_exited)
-	add_child(balloon)
-	balloon.start(dialogue_resource, opening_cue)
+	if await _solo.talk(balloon_scene, dialogue_resource, opening_cue, next_action):
+		_end()
 
 
 ## He moves again on the next physics frame, so the press of Next Action that ended his last line
-## does not also make him jump. If the level goes in that frame, Godot drops the wait with this node
-## and nothing after it runs (measured in 4.7.2), so only the man is checked.
+## does not also make him jump.
 func _end() -> void:
-	await get_tree().physics_frame
-	if not is_instance_valid(player):
+	if not await _solo.let_go():
 		return
-	player.remove_movement_modifier(SOURCE)
-	player.let_go()
-	if is_instance_valid(crucifix):
-		crucifix.unblock(SOURCE)
 	_progress.opening_due = false
 	_stage = Stage.DONE
 	finished.emit()
@@ -160,11 +153,3 @@ func _end() -> void:
 func _on_faded_in() -> void:
 	_cover.hide()
 	_talk()
-
-
-## The balloon frees itself after the last line.
-func _on_balloon_tree_exited() -> void:
-	# The level going away takes the balloon with it: nothing follows then.
-	if not is_inside_tree() or is_queued_for_deletion():
-		return
-	_end()

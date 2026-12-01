@@ -31,9 +31,9 @@ const LEVEL_PATH: String = "res://scenes/levels/lust/level1.tscn"
 const SHORTCUT_PATH: String = "res://scenes/levels/lust/level1_lit.tscn"
 const SHORTCUT: StringName = &"lust_shortcut"
 const TENT: StringName = &"asmodeus_tent"
-## The answers of an offer, the shortcut's or the charm's: (No.) first, then (Yes.). The offer's
-## choice is the first one after Offers says it was presented; any other choice (the cross, the
-## tone, the gift's question, the stairs) gets its first answer.
+## The answers of an offer, the shortcut's or the charm's: refuse first, then accept. The offer's
+## choice is the first one after Offers says it was presented; any other choice (the tone, the
+## gift's question, the stairs) gets its first answer.
 const ACCEPT: int = 1
 const REFUSE: int = 0
 ## Choices answered in one talk before giving up, in case a jump loops.
