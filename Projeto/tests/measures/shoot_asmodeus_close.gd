@@ -14,6 +14,12 @@ const SETTLE_FRAMES: int = 30
 ## The most frames it waits for her to talk, or for the answers.
 const MOST_FRAMES: int = 900
 const HALF_TAP_FRAMES: int = 3
+## Frames between the two close-ups of the plate: a second at 60 fps.
+const DRIFT_FRAMES: int = 60
+## How many window pixels each way around a corner of the text are read for the mist.
+const CORNER_REACH: int = 2
+## How much less than Plate Darkness a corner may read, for the 8 bits of each colour.
+const OPACITY_TOLERANCE: float = 0.02
 
 
 func _initialize() -> void:
@@ -58,8 +64,8 @@ func _initialize() -> void:
 	while is_instance_valid(balloon) and not balloon.is_at_a_choice() and frames < MOST_FRAMES:
 		await _tap(balloon.next_action)
 		frames += HALF_TAP_FRAMES * 2
-	# The wheel shows once the line with the answers is typed. Waited for, not tapped for: a tap with the
-	# wheel up would choose.
+	# The wheel shows once the line with the answers is typed and, in the close shot, the camera has leaned
+	# to the man. Waited for, not tapped for: a tap with the wheel up would choose.
 	frames = 0
 	while is_instance_valid(balloon) and not balloon.is_mans_turn() and frames < MOST_FRAMES:
 		await physics_frame
@@ -76,12 +82,20 @@ func _initialize() -> void:
 	await wait_frames(SETTLE_FRAMES)
 	_shoot(out_dir, shot_name + "_pointed", level, asmodeus, camera, framing, balloon)
 	_shoot_plate(out_dir, shot_name + "_plate", wheel.slots[0].get_node(^"Plate") as Control)
+	if not await _text_corners_dark(wheel, wheel.slots[0].get_node(^"Plate") as Control):
+		Input.action_release(wheel.aim_left)
+		quit(1)
+		return
+	# A second later, to see the mist drift.
+	await wait_frames(DRIFT_FRAMES)
+	_shoot_plate(out_dir, shot_name + "_plate_later", wheel.slots[0].get_node(^"Plate") as Control)
 	Input.action_release(wheel.aim_left)
 	quit(0)
 
 
 ## A close-up of plate and what fades around it, three times bigger, and the brightness across its left
-## edge, along its middle, from inside it to past its fade, in px of the window.
+## edge, at a quarter, the middle and three quarters of its height, from inside it to past its fade, in
+## px of the window.
 func _shoot_plate(out_dir: String, shot: String, plate: Control) -> void:
 	var image: Image = root.get_texture().get_image()
 	var to_window: Transform2D = root.get_final_transform() * plate.get_global_transform_with_canvas()
@@ -91,12 +105,46 @@ func _shoot_plate(out_dir: String, shot: String, plate: Control) -> void:
 	var close: Image = image.get_region(area)
 	close.resize(area.size.x * 3, area.size.y * 3, Image.INTERPOLATE_NEAREST)
 	close.save_png("%s/%s.png" % [out_dir, shot])
-	var y: int = roundi(rect.get_center().y)
-	var profile: Array[String] = []
-	for x: int in range(roundi(rect.position.x + 12.0), roundi(rect.position.x - margin) - 1, -2):
-		profile.append("%d:%.2f" % [roundi(rect.position.x) - x, image.get_pixel(x, y).get_luminance()])
-	print(("%s: plate %s in the window; brightness from 12 px inside its left edge outwards (px past the edge:"
-			+ " luminance) %s") % [shot, rect, " ".join(profile)])
+	for share: float in [0.25, 0.5, 0.75]:
+		var y: int = roundi(rect.position.y + rect.size.y * share)
+		var profile: Array[String] = []
+		for x: int in range(roundi(rect.position.x + 12.0), roundi(rect.position.x - margin) - 1, -2):
+			profile.append("%d:%.2f" % [roundi(rect.position.x) - x, image.get_pixel(x, y).get_luminance()])
+		print(("%s: plate %s in the window; at %d%% of its height, brightness from 12 px inside its left"
+				+ " edge outwards (px past the edge: luminance) %s") % [shot, rect, roundi(share * 100.0),
+				" ".join(profile)])
+
+
+## Whether the mist is at least Plate Darkness at the four corners of the text's lines, Plate Padding in
+## from the plate's, and prints it. Black over the level, its opacity is 1 less the brightness with it
+## over the brightness without it. At each corner the darkest of the pixels around is taken, so a
+## letter's stroke on the corner, as bright with the mist as without, never counts.
+func _text_corners_dark(wheel: DialogueWheel, plate: Control) -> bool:
+	var to_window: Transform2D = root.get_final_transform() * plate.get_global_transform_with_canvas()
+	var text: Rect2 = to_window * Rect2(wheel.plate_padding, plate.size - wheel.plate_padding * 2.0)
+	var with_mist: Image = root.get_texture().get_image()
+	var shadow: CanvasItem = plate.get_node(^"Shadow") as CanvasItem
+	shadow.hide()
+	await wait_frames(2)
+	var without: Image = root.get_texture().get_image()
+	shadow.show()
+	var dark: bool = true
+	var seen: Array[String] = []
+	for corner: Vector2 in [text.position, Vector2(text.end.x, text.position.y),
+			Vector2(text.position.x, text.end.y), text.end]:
+		var opacity: float = 0.0
+		for dx: int in range(-CORNER_REACH, CORNER_REACH + 1):
+			for dy: int in range(-CORNER_REACH, CORNER_REACH + 1):
+				var x: int = roundi(corner.x) + dx
+				var y: int = roundi(corner.y) + dy
+				var bare: float = without.get_pixel(x, y).get_luminance()
+				if bare > 0.0:
+					opacity = maxf(opacity, 1.0 - with_mist.get_pixel(x, y).get_luminance() / bare)
+		dark = dark and opacity >= wheel.plate_darkness - OPACITY_TOLERANCE
+		seen.append("%.2f" % opacity)
+	print("mist at the text's corners (top left, top right, bottom left, bottom right): %s; at least %.2f %s"
+			% [" ".join(seen), wheel.plate_darkness, dark])
+	return dark
 
 
 func _shoot(out_dir: String, shot: String, level: Level, asmodeus: Asmodeus, camera: GameCamera,

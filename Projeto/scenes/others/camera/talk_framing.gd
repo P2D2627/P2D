@@ -11,8 +11,10 @@ extends Node
 ## bottom. The man takes no hits meanwhile: it closes his hurtbox if it was open, and opens it again at the
 ## end unless a cutscene has the camera then; what holds him still is the talker's. Once the first shot has
 ## held Hold Time, the camera leans a little to whoever has the turn, and again each time the turn changes:
-## the demon while she speaks, the man while he speaks and once the answers show. Each side holds at
-## least Min Side Time, so lines skipped fast do not swing it to and fro. When the balloon goes, the bars slide out and the camera eases back, in Return Time and with
+## the demon while she speaks, the man while he speaks and once the answers are due. Each side holds at
+## least Min Side Time, so lines skipped fast do not swing it to and fro. In a close shot the heads reach
+## the wheel's bottom row, so the answers wait for the lean to the man, which starts at once, mid-move or
+## not. When the balloon goes, the bars slide out and the camera eases back, in Return Time and with
 ## the curve it came in with, to where it was on the man before the talk, moved as far as he moved since; he
 ## moves again at once, and only then is the camera given back. A cutscene may take the camera meanwhile
 ## (GameCamera.let_be_taken()): the way back stops, and the cutscene comes back to where the camera was on
@@ -154,6 +156,12 @@ func _physics_process(delta: float) -> void:
 	var level: float = TalkShot.zoom_to_fit(figures, room, _asked_zoom if close else max_zoom, min_zoom)
 	var centre: Vector2 = TalkShot.centre_for(figures, room, screen, level, _lean_side * lean_share * screen.x)
 	centre = camera.centre_to_show(Rect2(centre - screen / (2.0 * level), screen / level), level)
+	var side: float = _turn_side()
+	var answers_due: bool = _balloon.are_answers_due()
+	# Answers that come due mid-move do not wait for it to end: the lean to the man starts from here.
+	if _moving and answers_due and side != _lean_side:
+		_lean_side = side
+		_start_move(lean_time)
 	if _moving:
 		var eased: float = TalkShot.ease_along(_time / _move_time)
 		camera.zoom = Vector2.ONE * TalkShot.zoom_along(_from_zoom, level, eased)
@@ -164,9 +172,12 @@ func _physics_process(delta: float) -> void:
 		return
 	camera.zoom = Vector2.ONE * level
 	camera.global_position = centre
-	var side: float = _turn_side()
-	# The first shot, with both in the middle, holds Hold Time; then each side Min Side Time.
-	var held: float = hold_time if _lean_side == 0.0 else min_side_time
+	# Answers held back for room show once the camera has leaned to the man.
+	if answers_due and _lean_side == side:
+		_balloon.show_answers()
+	# The first shot, with both in the middle, holds Hold Time; then each side Min Side Time. Answers
+	# waiting for room do not wait for either: the man has to choose, and the turn will not swing back.
+	var held: float = 0.0 if answers_due else (hold_time if _lean_side == 0.0 else min_side_time)
 	if side != _lean_side and _time >= held:
 		_lean_side = side
 		_start_move(lean_time)
@@ -197,6 +208,9 @@ func talk_began(balloon: DialogueBalloon, talker: Node) -> void:
 	_man_figure = camera.player.get_node_or_null(^"Sprite") as Node2D
 	_talker_figure = _talker.call(&"get_figure") as Node2D if _talker.has_method(&"get_figure") else null
 	_asked_zoom = float(_talker.call(&"get_talk_zoom")) if _talker.has_method(&"get_talk_zoom") else 0.0
+	# A close shot has the heads beside the wheel's bottom row: the answers wait for the lean to the man.
+	# Set past Reduce Motion's return, as with no lean to come they must never wait.
+	balloon.answers_wait = _asked_zoom > 0.0
 	# Taken on from a way back, the camera's home is still the one from before the last talk, with the man
 	# where he was then: kept, so the man's walk since counts on the way back from this one.
 	if not was_returning:
@@ -284,8 +298,11 @@ func _has_man() -> bool:
 
 ## Starts the camera's way back to the man, letting a cutscene take it meanwhile; takes the bars out, unless
 ## a holder holds them, and opens the hurtbox this talk closed, unless a cutscene has the camera, and so the
-## man, now: its end opens it.
+## man, now: its end opens it. Answers held back for room show now, as nothing leans for them any more.
 func _end_talk() -> void:
+	if is_instance_valid(_balloon):
+		_balloon.answers_wait = false
+		_balloon.show_answers()
 	_balloon = null
 	_talker = null
 	_man_figure = null
@@ -366,7 +383,7 @@ func _screen() -> Vector2:
 
 
 ## The side of whoever has the turn, seen from the man: the talker's while she speaks, his own once the
-## answers show. 0 with the two in the same place.
+## answers are due, shown or waiting. 0 with the two in the same place.
 func _turn_side() -> float:
 	var talker: Node2D = _talker_figure if is_instance_valid(_talker_figure) else _talker
 	var talker_side: float = signf(talker.global_position.x - camera.player.global_position.x)

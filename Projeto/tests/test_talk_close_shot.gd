@@ -2,8 +2,11 @@
 # at the shot's zoom have their heads on the room's top, under the answers' wheel, and their feet past its
 # bottom, where the bottom bar cuts their legs; figures that fit still stand on the room's bottom. Then, in a
 # small world with the camera's TalkFraming: Asmodeus's talk from a Close Cue, her first meeting, shows both
-# whole between the bars, at the closest zoom up to her Close Zoom at which they fit there; a talk from any
-# other cue keeps the shot that fits both whole under the wheel, under Close Zoom.
+# whole between the bars, at the closest zoom up to her Close Zoom at which they fit there, and her answers
+# wait for the camera to lean to the man, so they never show on the figures. The wait is one Lean Time at
+# most, whether they come due mid-move or while the first shot holds; with Reduce Motion they do not wait,
+# and answers still waiting as the camera stops framing the talk show then. A talk from any other cue keeps
+# the shot that fits both whole under the wheel, under Close Zoom, and shows its answers as they come due.
 # Run from the repository root; the exit code is 0 on pass and 1 on fail:
 # godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_talk_close_shot.gd
 extends "res://tests/support/player_test.gd"
@@ -52,7 +55,17 @@ func _initialize() -> void:
 	await physics_frame
 	put_a_stand_in(player)
 	results.append(await _her_first_meeting_shows_both_whole_between_the_bars(player))
+	results.append(await _her_answers_wait_for_room_and_never_cover_them(player))
+	results.append(await _answers_due_wait_one_lean_at_most(player, _framing.enter_time / 3.0,
+			"on the way in", true, false))
+	results.append(await _answers_due_wait_one_lean_at_most(player,
+			_framing.enter_time + _framing.hold_time / 2.0, "while the first shot holds", false, false))
+	results.append(await _answers_due_wait_one_lean_at_most(player,
+			_framing.enter_time + _framing.hold_time + _framing.lean_time / 2.0, "leaning to her", true, true))
+	results.append(await _with_reduce_motion_her_answers_show_at_once(player))
+	results.append(await _answers_waiting_as_the_talk_ends_show(player))
 	results.append(await _her_other_talks_fit_both_whole(player))
+	results.append(await _her_other_talks_show_the_answers_at_once(player))
 	finish(results)
 
 
@@ -96,6 +109,116 @@ func _her_first_meeting_shows_both_whole_between_the_bars(player: Player) -> boo
 			figures.position.y, top, figures.end.y, bottom])
 
 
+## Her first meeting, at her first answers, once the camera has leaned to her as she talks: the answers
+## wait for the camera to lean to the man, at most one lean, and on no frame from there to the lean's end
+## does a figure touch an answer on show; in a close shot the heads rise beside the wheel's bottom row.
+func _her_answers_wait_for_room_and_never_cover_them(player: Player) -> bool:
+	var asmodeus: Asmodeus = _add_asmodeus(player, player.global_position.x + ASMODEUS_AT)
+	asmodeus.talk(FIRST_CUE)
+	var balloon: DialogueBalloon = _balloon_of(asmodeus)
+	var wheel: DialogueWheel = balloon.get_node(^"%Wheel") as DialogueWheel
+	await wait_frames(_frames(_framing.enter_time + _framing.hold_time + _framing.lean_time))
+	balloon.skip_to_the_next_choice()
+	var due_at: int = -1
+	var shown_at: int = -1
+	var frames: int = 0
+	var touches: Array[String] = []
+	var last: int = _frames(_framing.enter_time + _framing.hold_time + _framing.lean_time) * 4
+	while frames < last and (shown_at < 0 or frames <= shown_at + _frames(_framing.lean_time)):
+		await physics_frame
+		frames += 1
+		if due_at < 0 and balloon.is_at_a_choice() and balloon.is_mans_turn():
+			due_at = frames
+		if not wheel.visible:
+			continue
+		if shown_at < 0:
+			shown_at = frames
+		var figures: Array[Rect2] = [_on_screen(player.get_node(^"Sprite") as Node2D),
+				_on_screen(asmodeus.get_figure())]
+		for slot: Control in wheel.slots:
+			var answer: Rect2 = slot.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, slot.size)
+			for figure: Rect2 in figures:
+				if slot.is_visible_in_tree() and figure.intersects(answer) and touches.size() < 3:
+					touches.append("frame %d: %s on %s" % [frames - shown_at, figure, answer])
+	var wait: int = shown_at - due_at
+	await _end_talk(asmodeus)
+	return report(shown_at > 0 and due_at > 0 and wait <= _frames(_framing.lean_time) and touches.is_empty(),
+			("Her answers: due at frame %d, shown at %d (%d frames later, at most %d); figures on an answer"
+			+ " on show: %s") % [due_at, shown_at, wait, _frames(_framing.lean_time), touches])
+
+
+## Answers that come due after seconds of her talk wait at most one Lean Time. While the camera moves,
+## with moving, it turns to the man from where it is, without first ending the move it was on; while the
+## first shot holds, it turns at once, without waiting out Hold Time. Leaning to her, with away_from_her,
+## it never goes on towards her meanwhile; on its way in it may, since the shot that leans to the man is
+## still further on.
+func _answers_due_wait_one_lean_at_most(player: Player, seconds: float, moment: String, moving: bool,
+		away_from_her: bool) -> bool:
+	var asmodeus: Asmodeus = _add_asmodeus(player, player.global_position.x + ASMODEUS_AT)
+	asmodeus.talk(FIRST_CUE)
+	var balloon: DialogueBalloon = _balloon_of(asmodeus)
+	var wheel: DialogueWheel = balloon.get_node(^"%Wheel") as DialogueWheel
+	var towards_her: float = signf(asmodeus.global_position.x - player.global_position.x)
+	await wait_frames(ceili(seconds * Engine.physics_ticks_per_second))
+	await _skip_to_the_answers_typed(balloon)
+	# Read as they come due, before the physics frame that may already start the lean to the man.
+	var moving_at_due: bool = _framing.get(&"_moving")
+	var due_at: int = -1
+	var shown_at: int = -1
+	var x_at_due: float = 0.0
+	var swing: float = 0.0
+	var frames: int = 0
+	var last: int = _frames(_framing.enter_time + _framing.hold_time + _framing.lean_time) * 4
+	while frames < last and shown_at < 0:
+		await physics_frame
+		frames += 1
+		if due_at < 0 and balloon.is_at_a_choice() and balloon.is_mans_turn():
+			due_at = frames
+			x_at_due = _camera.global_position.x
+		elif due_at > 0:
+			swing = maxf(swing, (_camera.global_position.x - x_at_due) * towards_her)
+		if wheel.visible:
+			shown_at = frames
+	var wait: int = shown_at - due_at
+	await _end_talk(asmodeus)
+	var no_swing: bool = not away_from_her or swing <= SCREEN_TOLERANCE
+	return report(due_at > 0 and moving_at_due == moving and shown_at > 0 and wait <= _frames(_framing.lean_time)
+			and no_swing, ("Answers due %s (the camera moving %s, %s): due at frame %d, shown %d frames later"
+			+ " (at most %d); on towards her by %.1f px%s") % [moment, moving_at_due, moving, due_at, wait,
+			_frames(_framing.lean_time), swing, " (at most %.1f)" % SCREEN_TOLERANCE if away_from_her else ""])
+
+
+## With Reduce Motion the camera stays with the man and leans to no one, so in her first meeting, a
+## close shot's cue, the answers show on the frame they come due, as in any talk.
+func _with_reduce_motion_her_answers_show_at_once(player: Player) -> bool:
+	_framing.reduce_motion = true
+	var asmodeus: Asmodeus = _add_asmodeus(player, player.global_position.x + ASMODEUS_AT)
+	asmodeus.talk(FIRST_CUE)
+	var frames: int = await _frames_from_due_to_shown(_balloon_of(asmodeus))
+	await _end_talk(asmodeus)
+	_framing.reduce_motion = false
+	return report(frames == 0, ("With Reduce Motion, her first answers: shown %d frames after they came due"
+			+ " (0; -1 is never)") % frames)
+
+
+## Answers still waiting for room when the camera stops framing the talk show then, and the balloon holds
+## no more back: nothing would lean for them any more.
+func _answers_waiting_as_the_talk_ends_show(player: Player) -> bool:
+	var asmodeus: Asmodeus = _add_asmodeus(player, player.global_position.x + ASMODEUS_AT)
+	asmodeus.talk(FIRST_CUE)
+	var balloon: DialogueBalloon = _balloon_of(asmodeus)
+	var wheel: DialogueWheel = balloon.get_node(^"%Wheel") as DialogueWheel
+	await wait_frames(ceili(_framing.enter_time / 3.0 * Engine.physics_ticks_per_second))
+	await _skip_to_the_answers_typed(balloon)
+	var waiting: bool = balloon.are_answers_due() and not wheel.visible
+	_framing.talk_finished(balloon)
+	var shown: bool = wheel.visible and not balloon.are_answers_due()
+	var still_held: bool = balloon.answers_wait
+	await _end_talk(asmodeus)
+	return report(waiting and shown and not still_held, ("Answers waiting (%s) as the camera stops framing"
+			+ " the talk: shown %s, the balloon still holding answers back %s") % [waiting, shown, still_held])
+
+
 ## Another cue: the shot that fits both whole, under Close Zoom, their feet on the room's bottom.
 func _her_other_talks_fit_both_whole(player: Player) -> bool:
 	var asmodeus: Asmodeus = _add_asmodeus(player, player.global_position.x + ASMODEUS_AT)
@@ -113,6 +236,45 @@ func _her_other_talks_fit_both_whole(player: Player) -> bool:
 			and absf(figures.end.y - bottom) <= SCREEN_TOLERANCE,
 			("Another talk, %s in Close Cues %s: zoom %.3f (under %.2f); the heads at y %.1f (from %.1f), the feet at"
 			+ " y %.1f (%.1f)") % [OTHER_CUE, listed, zoom, close_zoom, figures.position.y, top, figures.end.y, bottom])
+
+
+## Another cue, in the shot under the wheel: the answers show on the frame they come due, with no room to
+## wait for.
+func _her_other_talks_show_the_answers_at_once(player: Player) -> bool:
+	var asmodeus: Asmodeus = _add_asmodeus(player, player.global_position.x + ASMODEUS_AT)
+	asmodeus.talk(OTHER_CUE)
+	var frames: int = await _frames_from_due_to_shown(_balloon_of(asmodeus))
+	await _end_talk(asmodeus)
+	return report(frames == 0, "Another talk's answers: shown %d frames after they came due (0; -1 is never)"
+			% frames)
+
+
+## To the line with the answers, typed at once, as a second tap would: they come due now.
+func _skip_to_the_answers_typed(balloon: DialogueBalloon) -> void:
+	balloon.skip_to_the_next_choice()
+	var label: DialogueLabel = balloon.get_node(^"%DialogueLabel") as DialogueLabel
+	var typing_waited: int = 0
+	while not (balloon.is_at_a_choice() and label.is_typing) and typing_waited < SLACK_FRAMES:
+		await process_frame
+		typing_waited += 1
+	label.skip_typing()
+
+
+## Skips to balloon's next answers and counts the physics frames from their coming due to the wheel
+## showing them: 0 is the same frame, -1 never within two leans.
+func _frames_from_due_to_shown(balloon: DialogueBalloon) -> int:
+	var wheel: DialogueWheel = balloon.get_node(^"%Wheel") as DialogueWheel
+	await _skip_to_the_answers_typed(balloon)
+	var due_at: int = -1
+	var frames: int = 0
+	while frames <= _frames(_framing.lean_time) * 2:
+		if due_at < 0 and (balloon.are_answers_due() or wheel.visible):
+			due_at = frames
+		if wheel.visible:
+			return frames - due_at
+		await physics_frame
+		frames += 1
+	return -1
 
 
 ## figure's drawn rect on the screen, as the camera shows it now.

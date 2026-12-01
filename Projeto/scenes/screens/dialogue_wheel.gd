@@ -31,6 +31,8 @@ signal pointed(index: int)
 const SLOTS: int = 4
 ## Answers per row.
 const COLUMNS: int = 2
+## How far apart, in the mist's noise, one place's plate reads from the next.
+const MIST_SEED_STEP: Vector2 = Vector2(37.1, 19.7)
 
 ## Confirms the answer pointed at.
 @export var next_action: StringName = &"ui_accept"
@@ -63,18 +65,28 @@ const COLUMNS: int = 2
 ## Seconds an answer takes to grow when pointed at, or to shrink back.
 @export_range(0.0, 0.3, 0.01, "suffix:s") var grow_time: float = 0.08
 ## What shows behind the text of the answer pointed at, hugging its lines: a sign besides the growing,
-## which also lifts the text off the level behind. A soft shadow with no edge, drawn by this shader
-## (soft_shadow.gdshader): dark over the plate, fading out Plate Feather past it. With none, the plate is
-## a plain box, Plate Darkness all over.
+## which also lifts the text off the level behind. A dark mist with no edge, drawn by this shader
+## (soft_shadow.gdshader): Plate Darkness all over the plate, thinning out as smoke up to Plate Feather
+## past it. With none, the plate is a plain box, Plate Darkness all over.
 @export var plate_shader: Shader
 ## Room the plate leaves around the text's lines, in pixels.
 @export var plate_padding: Vector2 = Vector2(18.0, 6.0)
 ## How dark the plate is, all over it, under the text's lines and Plate Padding.
 @export_range(0.0, 1.0, 0.05) var plate_darkness: float = 0.7
-## How far past the plate its shadow fades out, in pixels: it has no edge, only this fade.
-@export_range(0.0, 100.0, 1.0, "suffix:px") var plate_feather: float = 28.0
-## How round the plate's dark core is at its corners, in pixels.
-@export_range(0.0, 64.0, 1.0, "suffix:px") var plate_corner: float = 14.0
+## The furthest the mist reaches past the plate, in pixels: it has no edge, only this fade.
+@export_range(0.0, 100.0, 1.0, "suffix:px") var plate_feather: float = 56.0
+## How round the plate's dark core is at its corners, in pixels: at most as round as still holds the
+## corners of the text's lines (with the padding now, 38.7 px). A one-line plate has half circles for ends.
+@export_range(0.0, 64.0, 1.0, "suffix:px") var plate_corner: float = 64.0
+## The width of the mist's puffs, in pixels.
+@export_range(4.0, 200.0, 1.0, "suffix:px") var plate_grain: float = 70.0
+## How uneven the mist's outline is, from 0, an even fade all round, to 1: how far it swells out where
+## the mist is thick and how much it wavers.
+@export_range(0.0, 1.0, 0.05) var plate_ragged: float = 1.0
+## How fast the mist's puffs drift, curling as they rise up and to the left: at about 1.4 pixels per
+## second of play for each unit (11.2 at 8; the shader's RISE). 0 holds them still, as Reduce Motion
+## should once the options have it.
+@export_range(0.0, 60.0, 1.0) var plate_drift: float = 8.0
 @export_group("Parts")
 ## The four places, in answer order; each holds a Platform and a Text.
 @export var slots: Array[Control] = []
@@ -107,6 +119,11 @@ var _growths: Dictionary[Control, Tween] = {}
 var _grow_targets: Dictionary[Control, float] = {}
 ## Each place's plate, in the places' order.
 var _plates: Array[Control] = []
+## Each plate's mist, in the places' order; null with no Plate Shader.
+var _mists: Array[ShaderMaterial] = []
+## The seconds of play a plate has shown, the mist's own clock: it stops with the game, where the
+## shader's TIME would run through the pause.
+var _mist_time: float = 0.0
 ## Where each place sits in the scene, in the places' order: its own place, as with four answers.
 var _own_places: Array[Vector2] = []
 
@@ -125,10 +142,13 @@ func _ready() -> void:
 	_build()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if not is_visible_in_tree() or _count == 0:
 		return
 	point(Input.get_vector(aim_left, aim_right, aim_up, aim_down))
+	if selected >= 0 and _mists[selected] != null:
+		_mist_time += delta
+		_mists[selected].set_shader_parameter(&"phase", _mist_time)
 
 
 func _input(event: InputEvent) -> void:
@@ -294,10 +314,15 @@ func _add_plate(slot: Control) -> Control:
 	var shadow: ColorRect = ColorRect.new()
 	shadow.name = "Shadow"
 	shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var material: ShaderMaterial = null
 	if plate_shader != null:
-		var material: ShaderMaterial = ShaderMaterial.new()
+		material = ShaderMaterial.new()
 		material.shader = plate_shader
+		# Each place reads the mist's noise somewhere else, so no two answers look alike.
+		material.set_shader_parameter(&"seed", MIST_SEED_STEP * float(_plates.size() + 1))
+		material.set_shader_parameter(&"phase", _mist_time)
 		shadow.material = material
+	_mists.append(material)
 	plate.add_child(shadow)
 	plate.hide()
 	slot.add_child(plate)
@@ -336,7 +361,17 @@ func _fit_plate(plate: Control, label: Label, font_size: int) -> void:
 		material.set_shader_parameter(&"size", shadow.size)
 		material.set_shader_parameter(&"feather", plate_feather)
 		material.set_shader_parameter(&"darkness", plate_darkness)
-		material.set_shader_parameter(&"corner", plate_corner)
+		material.set_shader_parameter(&"corner", minf(plate_corner, _roundest_corner()))
+		material.set_shader_parameter(&"grain", plate_grain)
+		material.set_shader_parameter(&"ragged", plate_ragged)
+		material.set_shader_parameter(&"drift", plate_drift)
+
+
+## The roundest the plate's corners can be and still hold the corners of the text's lines, which sit
+## Plate Padding in from them: a corner of this radius passes through them (x + y + √(2xy)), so the
+## mist under the text is never less than Plate Darkness.
+func _roundest_corner() -> float:
+	return plate_padding.x + plate_padding.y + sqrt(2.0 * plate_padding.x * plate_padding.y)
 
 
 ## Whether the drawing part shows lit, as the wheel shows it now.
