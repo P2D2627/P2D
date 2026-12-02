@@ -145,8 +145,9 @@ func _a_caption_follows_the_crucifix_toggle() -> bool:
 	var passed: bool = (at_start == TOGGLE_CAPTION and band_at_start == WARNING + " " + TOGGLE_CAPTION
 			and turned_off == HOLD_CAPTION and band_turned_off == WARNING + " " + HOLD_CAPTION
 			and keys.size() == 1 and keys[0] == &"crucifix")
-	_report(passed, ("caption with the Toggle on: \"%s\", band \"%s\"; turned off in the pause: \"%s\","
-			+ " band \"%s\", keys %s") % [at_start, band_at_start, turned_off, band_turned_off, keys])
+	_report(passed, ("caption with the Toggle on: \"%s\", band \"%s\"; turned off in the pause:"
+			+ " \"%s\", band \"%s\", keys %s")
+			% [at_start, band_at_start, turned_off, band_turned_off, keys])
 	return passed
 
 

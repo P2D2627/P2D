@@ -15,8 +15,8 @@ extends Node2D
 ## crucifix's, out of the band until it waits for the crucifix; then the band shows that hint alone,
 ## passed or not, and after the lesson, never again. Through the lesson it hides while he talks.
 ## A caption Label with the meta toggle_text shows that text instead while the crucifix's Toggle
-## option is on, as the crucifix's says Press where it says Hold; a change in the pause counts at once,
-## in the band too.
+## option is on, as the crucifix's says Press where it says Hold; a change in the pause counts at
+## once, in the band too.
 
 ## The meta a caption Label may carry: the text it shows instead while the crucifix's Toggle option
 ## is on, where its own says to hold.
@@ -52,7 +52,8 @@ var _pinned: Node2D = null
 var _kept_out: Node2D = null
 ## Each caption Label with a Toggle text, and the text it has in the scene, the Hold one.
 var _hold_texts: Dictionary[Label, String] = {}
-## The autoload Settings, with the crucifix's Toggle option; null without it, as in a scene run alone.
+## The autoload Settings, with the crucifix's Toggle option; null without it, as in a scene run
+## alone.
 var _settings: GameSettings
 
 

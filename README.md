@@ -230,12 +230,15 @@ bloqueio e todos os tempos ficam iguais, e o crucifixo continua a baixar sozinho
 acaba ou quando a personagem sai do chão; para o erguer outra vez é preciso um toque novo. O toque
 que o baixa não fica guardado como pedido para o erguer, senão voltaria a subir passados os 0,35 s
 em baixo. A linha diz Hold ou Toggle, e não On ou Off, porque o nome da escolha explica o que faz.
-Com Toggle, a dica do tutorial diz «Press to raise the crucifix.» em vez de «Hold to raise the
-crucifix.» (no nível 1 e na gruta): a legenda guarda o texto do Toggle no metadado `toggle_text`, o
-`TutorialHints` escolhe um dos dois e troca-o logo quando a opção muda na pausa, também na faixa. A
-dica não ensina a baixar o crucifixo: quem escolheu o Toggle leu na descrição da opção que o toque
-seguinte o baixa, e a dica fica só com a ação que a ameaça pede. A alternativa segue as Game Accessibility Guidelines (s.d.-a), que pedem uma alternativa a manter
+A alternativa segue as Game Accessibility Guidelines (s.d.-a), que pedem uma alternativa a manter
 botões premidos.
+
+Com Toggle, a dica do tutorial diz «Press» onde diz «Hold»: «Press to raise the crucifix.» no
+nível 1 e «Press to raise the crucifix / and drive it away» na gruta. A legenda guarda o texto do
+Toggle no metadado `toggle_text`; o `TutorialHints` escolhe um dos dois e troca-o logo quando a
+opção muda na pausa, também na faixa. A dica não ensina a baixar o crucifixo: quem escolheu o
+Toggle leu na descrição da opção que o toque seguinte o baixa, e a dica fica só com a ação que a
+ameaça pede.
 
 Erguido, o crucifixo:
 
@@ -3615,17 +3618,18 @@ O separador Effects reúne as opções sobre o que pisca e o que se move sozinho
 têm mais três. Cada script guarda o `Settings` uma vez (`get_node_or_null("/root/Settings")`) e lê
 a opção sempre que a usa. Os que guardam estado, como o fundo dos menus e a poeira do nível, só o
 alteram quando o valor muda. As barras já seguradas ou já dentro não voltam a ler a opção; por
-isso o `Settings` emite `option_changed(secção, chave)` sempre que o valor de uma opção muda (por
-um setter, um reset ou o ficheiro), e o `TalkFraming` põe as barras de imediato no estado novo
-quando a Cinematic bars ou o Reduce motion mudam na pausa, sem deslizar, porque na pausa a animação
-ficava parada até o jogo continuar. Onde não há autoload, como no editor, onde o fundo dos menus também
-corre, ou num teste sem ele, tudo funciona como antes das opções.
+isso o `Settings` emite `option_changed(secção, chave)` sempre que o valor de uma opção muda por
+um setter ou por um reset, e o `TalkFraming` põe as barras de imediato no estado novo quando a
+Cinematic bars ou o Reduce motion mudam na pausa, sem deslizar, porque na pausa a animação ficava
+parada até o jogo continuar. A câmara de uma conversa já a decorrer fica com o Reduce motion com
+que a conversa começou; a opção conta na conversa seguinte. Onde não há autoload, como no editor,
+onde o fundo dos menus também corre, ou num teste sem ele, tudo funciona como antes das opções.
 
 | Opção (separador) | Predefinido | Efeito |
 |---|---|---|
 | Flashes (Effects) | 100 % | multiplica a luz dos relâmpagos (`lightning_flash.gd`) e o branco da morte (`bramble_death.gd`); a 0 % nenhum acende, e a paragem do golpe mantém-se |
 | Motion blur (Effects) | ligado | o rasto das deslocações rápidas da câmara nas cenas de câmara (`GameCamera.set_motion_blur`) |
-| Reduce motion (Effects) | desligado | as cenas de câmara cortam para cada plano e de volta à personagem, sem viagem nem rasto, e cada plano fica o mesmo tempo (`camera_cutscene.gd`); na conversa, a câmara não se desloca e as barras entram por fade; a névoa da resposta apontada na roda fica parada |
+| Reduce motion (Effects) | desligado | as cenas de câmara cortam para cada plano e de volta à personagem, sem viagem nem rasto, e cada plano fica o mesmo tempo (`camera_cutscene.gd`); na conversa, a câmara não se desloca (a partir da conversa seguinte, se mudar a meio de uma) e as barras entram por fade; a névoa da resposta apontada na roda fica parada |
 | Cinematic bars (Effects) | ligado | as barras pretas das conversas e as que um momento segura sem conversa, como a abertura do nível 1 e a espera da lição do crucifixo |
 | Background motion (Effects) | ligado | desligado, imobiliza o fumo, o brilho, os raios e a respiração da personagem no fundo dos menus e esconde as brasas; no nível, o vento e o fogo deixam de lançar brasas, as que estão no ar apagam-se e a poeira do ar esconde-se. A poeira de contacto mantém-se, porque responde à personagem e aos cães. Na roda das respostas, a névoa da apontada fica parada |
 | Fewer particles (Effects) | desligado | metade das partículas, arredondada e com pelo menos uma (`GameSettings.particle_amount`): poeira do ar e de contacto, brasas do vento e do fogo; as brasas do fundo dos menus não mudam |
@@ -3636,7 +3640,8 @@ corre, ou num teste sem ele, tudo funciona como antes das opções.
 Os testes mudam cada opção e repõem o valor predefinido no fim: `test_settings.gd` (metade das
 partículas, mono e silêncio sem foco), `test_thunder.gd`, `test_bramble_death.gd`,
 `test_camera_cutscene.gd`, `test_talk_framing.gd`, `test_talk_bars.gd` (barras seguradas sem
-conversa, e as duas opções mudadas na pausa com as barras seguradas), `test_talk_close_shot.gd` (respostas do plano perto com o Reduce motion),
+conversa, e as duas opções mudadas na pausa com as barras seguradas ou numa conversa),
+`test_talk_close_shot.gd` (respostas do plano perto com o Reduce motion),
 `test_options.gd`, `test_menu_backdrop.gd`, `test_wheel_legibility.gd` (névoa da roda),
 `test_wind_embers.gd`, `test_rising_embers.gd`,
 `test_level1_lit.gd` (poeira do nível 1) e `test_pause.gd`. O fundo dos menus e o nível 1 são testados também com as opções já escolhidas
@@ -3867,8 +3872,9 @@ Cada separador repõe as linhas que mostra, todas da sua secção do ficheiro
   Background motion desligada, que lhe param o relógio: fica como está, com o mesmo escuro sob o
   texto (ver «Efeitos e áudio»). O relógio é um só para as quatro respostas; uma resposta apontada
   de novo com a opção ligada recebe logo a fase do relógio, por isso, quando a opção se desliga,
-  avança um frame e não salta (antes, saltava 0,5 s no teste). O pulso da cruz do HUD fica fora destas opções, porque só responde
-  ao toque e é a pista visual da recusa para quem não ouve o som. Ficaram de lado: só aumentar a letra, que mantinha o contraste baixo da apontada;
+  avança um frame e não salta (antes, saltava 0,5 s no teste). O pulso da cruz do HUD fica fora
+  destas opções, porque só responde ao toque e é a pista visual da recusa para quem não ouve
+  o som. Ficaram de lado: só aumentar a letra, que mantinha o contraste baixo da apontada;
   placas de fundo em todas as respostas, que tapavam o nível durante a conversa; e esticar as
   ligações de cima até às plataformas afastadas, que punha a ponta da ligação em cima do texto. As
   respostas mais compridas do nível 1 cabem em duas linhas. Apontada, a placa pode tapar a ponta

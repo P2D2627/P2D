@@ -29,6 +29,7 @@
 # bus and getting it back brings the sound back. In the tests, a settings node on the player's file, the autoload
 # among them, keeps its options in memory: it neither reads nor writes that file. The tests use a
 # settings node of their own, with a file of their own, and never touch the player's file.
+# option_changed says which option changed, once for each change of value, from a setter or a reset.
 # Run from the repository root; the exit code is 0 on pass and 1 on fail:
 # godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_settings.gd
 extends "res://tests/support/player_test.gd"

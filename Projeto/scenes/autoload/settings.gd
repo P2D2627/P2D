@@ -6,7 +6,8 @@ extends Node
 ## also vibrates while a state lasts, whether holding Jump breaks the man free of a grab, whether
 ## the hidden dangers are drawn, and the controls, a profile from InputProfiles and the bindings of
 ## the custom one, and how the prompts draw the gamepad's buttons. Each option applies as soon as
-## it changes and is saved at once to a file, read again when the game starts; the window's mode
+## it changes (a conversation under way keeps the camera it began with) and is saved at once to a
+## file, read again when the game starts; the window's mode
 ## and size are tried first, and saved only once kept (preview_window_mode, keep_window). Mono
 ## mixes the Master bus into one channel, and without the sound in the background the Master bus
 ## is muted while the window has lost the focus.
@@ -17,9 +18,10 @@ extends Node
 ## even to a level run on its own with F6. The menus read and change the options here, and never
 ## touch the audio, the window, the Input Map or the engine themselves.
 
-## An option's value changed, by its section and key in OPTIONS: from its setter, a reset or the
-## file. Most of the game reads an option at each use; what keeps the effect of one already drawn,
-## as the bars a moment holds, hears the change here.
+## An option's value changed, by its section and key in OPTIONS: from its setter or a reset.
+## Reading the file emits only for a value it held wrongly and put right, and runs before anything
+## listens. Most of the game reads an option at each use; what keeps the effect of one already
+## drawn, as the bars a moment holds, hears the change here.
 signal option_changed(section: String, key: String)
 
 ## What an option accepts, from the file or from its setter: a bool, a number put into 0 to 1, or
@@ -394,8 +396,8 @@ func is_reduce_motion_on() -> bool:
 	return _value(SECTION_EFFECTS, "reduce_motion")
 
 
-## Nothing to apply: the conversation's camera, the menus' marks and the answers' mist read the option as
-## they move; bars already in or held hear option_changed.
+## Nothing to apply: the menus' marks and the answers' mist read the option as they move, a
+## conversation's camera as the talk begins, and bars already in or held hear option_changed.
 func set_reduce_motion(on: bool) -> void:
 	_choose(SECTION_EFFECTS, "reduce_motion", on)
 

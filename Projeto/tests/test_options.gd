@@ -1446,10 +1446,8 @@ func _each_description_fits_and_two_lines_leave_the_screen_still() -> bool:
 			% [too_long, reset_moved])
 
 
-## One paragraph that wraps onto lines lines of label, at its width, as a long description does: words
-## are added until one more would start another line. At most MAX_WORDS words.
-## Every description the screen keeps for its rows, the switches' included, which the case above does
-## not list, takes no more lines than the screen keeps room for.
+## Every description the screen keeps for its rows, the switches' included, which the case above
+## does not list, takes no more lines than the screen keeps room for.
 func _every_description_the_screen_holds_fits() -> bool:
 	var main: Node = await _new_main_with_defaults()
 	await _open_options_in_the_main_menu(main)
@@ -1478,6 +1476,8 @@ func _reduce_motion_s_description_names_what_it_stills() -> bool:
 			% text)
 
 
+## One paragraph that wraps onto lines lines of label, at its width, as a long description does: words
+## are added until one more would start another line. At most MAX_WORDS words.
 func _wrapped_text(label: Label, lines: int) -> String:
 	const MAX_WORDS: int = 1000
 	var text: String = "word"

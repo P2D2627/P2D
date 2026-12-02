@@ -5,8 +5,9 @@
 # 4.5:1 the Game Accessibility Guidelines ask). It grows to Pointed Scale about its centre instead,
 # and shrinks back once let go, on a dark mist with no edge: at least Plate Darkness under the text's
 # lines, corners included, and puffs past the plate that drift only with play time, and not at all
-# with the Reduce motion option on or the Background motion option off; an answer pointed at again
-# then takes the clock's phase, so it runs on with no jump once the option is off. The mist takes the
+# with the Reduce motion option on or the Background motion option off; an answer pointed at
+# again then takes the clock's phase, so it runs on with no jump once the option is off. The mist
+# takes the
 # wheel's plate settings as the answers are laid out, and is a plain dark box with no shader for it.
 # The longest menu texts of level 1 show whole, in at most Max Text Lines lines.
 # Run from the repository root; the exit code is 0 on pass and 1 on fail:
@@ -278,8 +279,8 @@ func _mist_clocks_around(less_motion: Callable) -> Array[float]:
 
 ## The clock is one for every answer, and an answer's mist keeps the phase it last had. Pointed at
 ## again with Reduce motion on, after another answer ran the clock on, its mist takes the clock's
-## phase at once, while hidden, and holds it; turned off, it runs on from there by one frame, with no
-## jump. The option goes back to its default.
+## phase at once, while hidden, and holds it; turned off, it runs on from there by one frame, with
+## no jump. The option goes back to its default.
 func _a_mist_pointed_at_again_with_less_motion_runs_on_without_a_jump() -> bool:
 	var settings: GameSettings = root.get_node_or_null(^"Settings") as GameSettings
 	if settings == null:
@@ -315,8 +316,8 @@ func _a_mist_pointed_at_again_with_less_motion_runs_on_without_a_jump() -> bool:
 	var frame: float = 1.0 / Engine.physics_ticks_per_second
 	var took_the_clock: bool = pointed_again > left_behind and is_equal_approx(held, pointed_again)
 	var one_frame_on: bool = ran_on > held and ran_on - held <= frame + 0.0001
-	return report(took_the_clock and one_frame_on, ("Mist pointed at again with Reduce motion: %.3f s when"
-			+ " left, %.3f s pointed at again, %.3f s held (the clock's, held %s); turned off, %.3f s a"
+	return report(took_the_clock and one_frame_on, ("Mist pointed at again with Reduce motion: %.3f s"
+			+ " when left, %.3f s pointed at again, %.3f s held (the clock's, held %s); turned off, %.3f s a"
 			+ " frame later (one frame on, %.3f s at most: %s)")
 			% [left_behind, pointed_again, held, took_the_clock, ran_on, frame, one_frame_on])
 

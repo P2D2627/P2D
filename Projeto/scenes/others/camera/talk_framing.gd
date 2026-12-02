@@ -528,9 +528,10 @@ func _tween_bars(to: float, time: float, easing: Tween.EaseType) -> void:
 	_bars_tween.tween_method(_set_bars_in, _bars_in, to, time)
 
 
-## The player changed an option. Cinematic bars and Reduce motion count at once for the bars a holder
-## or a talk has in: they are all the way in or out in that frame, with no slide or fade, since the
-## options change in the pause, where a tween waits for the game to run.
+## The player changed an option. Cinematic bars and Reduce motion count at once for the bars a
+## holder or a talk has in: they are all the way in or out in that frame, with no slide or fade,
+## since the options change in the pause, where a tween waits for the game to run. The camera of a
+## talk under way keeps the Reduce motion it began with.
 func _on_option_changed(section: String, key: String) -> void:
 	if section != GameSettings.SECTION_EFFECTS or key not in BARS_OPTIONS or not is_inside_tree():
 		return
