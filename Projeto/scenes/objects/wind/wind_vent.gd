@@ -2,15 +2,7 @@
 class_name WindVent
 extends Node2D
 
-## A vent like a small volcano that only breathes out air, for the gluttony level. Its mouth is at its
-## origin and it blows up its local -Y, so turning the node turns the gust. It loops REST, WARN and
-## BLOW: in WARN it breathes in, which the look shows as dust sucked into it along the whole column
-## and pebbles shaking round its mouth, and in BLOW it breathes out, ramping up and down over Ramp
-## Time. Its reach has no end short of Max Range, but the column is cut in lanes, each stopped by
-## the first wall, platform or demon in it: a platform narrower than the column only shades the lanes
-## behind it. A wide vent blows a wide, weak column and a narrow one a thin, strong one: the strength
-## is Base Pressure at Reference Width and goes as one over the width. On the man it puts its wind with
-## Player.set_wind(): what that does in the air and on the floor is the player's, in Stats, Wind.
+## A vent like a small volcano that only breathes out air, for the gluttony level.
 
 signal warning_started
 signal blow_started
@@ -18,11 +10,9 @@ signal blow_ended
 
 enum Phase { REST, WARN, BLOW }
 
-## How far in front of the mouth each lane's ray starts, in px, so a vent set on a wall's face never
-## hits that wall.
+## How far in front of the mouth each lane's ray starts, in px.
 const MOUTH_GAP: float = 2.0
-## Where on the man's body the wind is felt, as shares of his height from his feet: a man half in the
-## column takes part of the gust.
+## Where on the man's body the wind is felt, as shares of his height from his feet.
 const BODY_SAMPLES: Array[float] = [0.1, 0.5, 0.9]
 ## How long the column is drawn in the editor, in px, where no ray runs.
 const EDITOR_PREVIEW_LENGTH: float = 1200.0
@@ -37,7 +27,7 @@ const DIRECTION_SNAP: float = 0.0001
 @export var gust_sound: AudioStream
 
 @export_group("Size")
-## Width of the mouth and of the column it blows, in px. The look grows with it.
+## Width of the mouth and of the column it blows, in px.
 @export_range(16.0, 512.0, 1.0, "suffix:px") var width: float = 128.0:
 	set(value):
 		width = value
@@ -45,8 +35,7 @@ const DIRECTION_SNAP: float = 0.0001
 		queue_redraw()
 
 @export_group("Strength")
-## The wind's speed, in px/s, for a vent Reference Width wide. 600 is the run's top speed, so a man
-## leaning against it falls straight.
+## The wind's speed, in px/s, for a vent Reference Width wide.
 @export_range(50.0, 3000.0, 10.0, "suffix:px/s") var base_pressure: float = 600.0
 ## The width at which the wind blows at Base Pressure, in px.
 @export_range(16.0, 512.0, 1.0, "suffix:px") var reference_width: float = 128.0
@@ -72,8 +61,7 @@ const DIRECTION_SNAP: float = 0.0001
 @export_group("Reach")
 ## The furthest a lane reaches with nothing in its way, in px: for the level, no end.
 @export_range(100.0, 20000.0, 10.0, "suffix:px") var max_range: float = 8000.0
-## About how wide each lane of the column is, in px: the narrower, the closer a shade follows what
-## casts it, and the more rays each frame.
+## About how wide each lane of the column is, in px: the narrower.
 @export_range(4.0, 64.0, 1.0, "suffix:px") var lane_spacing: float = 16.0
 ## What stops a lane: the level's walls, the demons and the one-way platforms.
 @export_flags_2d_physics var blocking_layers: int = 1 | 4 | 256
@@ -182,8 +170,7 @@ func get_lane_length(lane: int) -> float:
 	return _lane_lengths[lane]
 
 
-## The wind it puts on a point in the world now, in px/s: its own if the point is in a lane, short
-## of what stops it, and nothing otherwise.
+## The wind it puts on a point in the world now, in px/s: its own if the point is in a lane.
 func get_wind_at(point: Vector2) -> Vector2:
 	if _phase != Phase.BLOW or not _reaches(point):
 		return Vector2.ZERO

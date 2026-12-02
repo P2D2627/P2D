@@ -1,13 +1,4 @@
-# Checks that dogs wedged in a pack never shake (#271): a dog that turns back along the floor on its
-# own walk, or turns to face the other way, never does it again within JITTER_FRAMES (0.1 s), which
-# reads as a tremble, not a walk. A lunge, a throw, a leap or a drop carries the dog and does not
-# count as its walk.
-# The case is the one seen in play: three of the level's dogs between a wall and a man cornered
-# against another wall, with room for their three bodies and one Pack Spacing only, so no dog has
-# Pack Spacing on both sides and none can wait at its Retreat Distance. The man's SP is raised in
-# memory so far that no grab ends the case early.
-# Run from the repository root:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_wedged_dogs.gd
+# Checks that dogs wedged in a pack never shake (#271).
 extends "res://tests/support/player_test.gd"
 
 const DOG_SCENE: PackedScene = preload("res://scenes/characters/demon/demon.tscn")
@@ -27,8 +18,7 @@ const DRAW_SEED: int = 27
 ## Frames after the dogs land before watching, as they come to the man.
 const SETTLE_FRAMES: int = 90
 const WATCH_FRAMES: int = 600
-## Least frames between two turns back, or two turns of the face, that is not a tremble: 0.1 s at
-## the project's 60 physics frames per second, under Min Turn Time.
+## Least frames between two turns back, or two turns of the face, that is not a tremble.
 const JITTER_FRAMES: int = 6
 ## Where the man is put, px from the wall behind him: he lands against it.
 const MAN_FROM_HIS_WALL: float = 40.0
@@ -83,8 +73,7 @@ func _three_dogs_wedged_by_a_cornered_man_never_shake() -> bool:
 			% [DOGS, room, WATCH_FRAMES, JITTER_FRAMES, ", ".join(described)])
 
 
-## A dog of DOG_SCENE at x with a shallow copy of the level's stats, as the level has it, its body
-## solid to the man's. Comes back once it has landed.
+## A dog of DOG_SCENE at x with a shallow copy of the level's stats, as the level has it.
 func _spawn_level_dog(x: float) -> Demon:
 	var dog: Demon = DOG_SCENE.instantiate() as Demon
 	dog.stats = dog.stats.duplicate() as DemonStats
@@ -116,8 +105,7 @@ func _clear(nodes: Array[Node]) -> void:
 	await physics_frame
 
 
-## What a case saw of a dog: each time it turned back along the floor or turned its face, and the
-## fewest frames between two of either.
+## What a case saw of a dog: each time it turned back along the floor or turned its face.
 class TurnWatch:
 	var dog: Demon
 	var quickest_turn_back: int = WATCH_FRAMES
@@ -135,8 +123,7 @@ class TurnWatch:
 		_last_x = watched.position.x
 		_facing = watched.get_facing()
 
-	## A lunge, a throw, a leap or a drop carries the dog and is no walk of its own: it is not a
-	## turn, and the walk after it starts afresh.
+	## A lunge, a throw, a leap or a drop carries the dog and is no walk of its own.
 	func see(frame: int) -> void:
 		var step: float = dog.position.x - _last_x
 		_last_x = dog.position.x

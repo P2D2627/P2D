@@ -1,55 +1,39 @@
 class_name CrucifixStats
 extends Resource
 
-## The crucifix's values. Speed Multiplier and Repel Radius say when they change, so the crucifix
-## takes them at once, also while the game runs and they are changed in the Remote tab; the others
-## are read each time they are used.
 
 @export_group("Movement")
-## Share of the running speed kept while the crucifix is up. Jumping is not possible while it is.
+## Share of the running speed kept while the crucifix is up.
 @export_range(0.05, 1.0, 0.05) var speed_multiplier: float = 0.25:
 	set(value):
 		speed_multiplier = value
 		emit_changed()
 
 @export_group("Timing")
-## Seconds a press of Crucifix is kept while the crucifix cannot go up, so a press a moment before
-## landing, or before the cooldown ends, still raises it then, if Crucifix is still held. Rounded to
-## whole physics frames; 0 keeps the press for its own frame only.
+## Seconds a press of Crucifix is kept while the crucifix cannot go up.
 @export_range(0.0, 0.5, 0.01, "suffix:s") var raise_buffer_time: float = 0.1
-## The crucifix's charge: the longest it stays up from full, in seconds. Each second up spends a
-## second of it, and letting go keeps the rest. Rounded to whole physics frames.
+## The crucifix's charge: the longest it stays up from full, in seconds.
 @export_range(0.1, 30.0, 0.1, "suffix:s") var max_use_time: float = 5.0
-## Seconds the charge takes to fill from empty to full while the crucifix is down, so a second up
-## comes back in Cooldown Time / Max Use Time seconds. Run empty, the crucifix stays down this long,
-## until it is full. Rounded to whole physics frames.
+## Seconds the charge takes to fill from empty to full while the crucifix is down.
 @export_range(0.0, 60.0, 0.5, "suffix:s") var cooldown_time: float = 15.0
-## Seconds the crucifix stays down after it is lowered with charge left, before it can go up again,
-## so quick taps raise it fewer than three times a second and its light never flashes faster than
-## is safe for players with photosensitive epilepsy. A press in that time is kept until it ends, and
-## raises it then if Crucifix is still held. Rounded to whole physics frames.
+## Seconds the crucifix stays down after it is lowered with charge left, before it can go up again.
 @export_range(0.0, 1.0, 0.05, "suffix:s") var min_down_time: float = 0.35
 
 @export_group("Warning")
-## Seconds of charge left from which the crucifix, while up, warns that it is about to come down: its
-## light pulses, deeper as the end comes, and the controller's vibration grows. 0 warns nothing.
+## Seconds of charge left from which the crucifix, while up, warns that it is about to come down.
 @export_range(0.0, 5.0, 0.1, "suffix:s") var warning_time: float = 1.5
-## How many times a second the light dims and comes back while it warns: 3 at most, so it never
-## flashes faster than is safe for players with photosensitive epilepsy.
+## How many times a second the light dims and comes back while it warns: 3 at most.
 @export_range(0.5, 3.0, 0.1, "suffix:Hz") var warning_pulse_rate: float = 2.0
-## How far the light dims at the bottom of each pulse as the use ends, out of its brightness: the
-## dips grow from nothing as the warning begins to this at its end.
+## How far the light dims at the bottom of each pulse as the use ends, out of its brightness.
 @export_range(0.0, 1.0, 0.05) var warning_dim_depth: float = 0.6
 
 @export_group("Repel")
-## Distance from the crucifix, in px, inside which demons and lost souls are pushed out and the
-## gluttons' vomit pushed off. The light shows it.
+## Distance from the crucifix, in px.
 @export_range(10.0, 1000.0, 10.0, "suffix:px") var repel_radius: float = 200.0:
 	set(value):
 		repel_radius = value
 		emit_changed()
-## How hard whatever is inside the radius is pushed out of it: each goes at Repel Force over its own
-## Weight, in px/s. 15000 sends a common dog, of Weight 10, at 1500 px/s.
+## How hard whatever is inside the radius is pushed out of it.
 @export_range(0.0, 100000.0, 500.0) var repel_force: float = 15000.0
 
 

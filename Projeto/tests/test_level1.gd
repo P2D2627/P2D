@@ -1,10 +1,4 @@
-# Checks level 1 as one scene. Its text map, level1.txt, made the first version, and level1_phase3.txt added phase 3;
-# since then the scene is edited by hand and is the level, so these checks look at the scene alone: every kind of piece
-# is in it; the tutorial with its prompts, Velvet and the corridor's demon; the camera zones, by the checks every level
-# shares; the parts joined only by their passages, with one way out, at the end; and the save points, which hold
-# where a death starts over. Phase 3's own pieces and gates are checked by test_level1_phase3.gd.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_level1.gd
+# Checks level 1 as one scene.
 extends "res://tests/test_lust_phase_2.gd"
 
 const LEVEL_PATH: String = "res://scenes/levels/lust/level1.tscn"
@@ -17,7 +11,7 @@ const WAKE_FEET: Vector2 = Vector2(216.0, 17568.0)
 const S_FEET: Vector2 = Vector2(5400.0, 17568.0)
 const PHASE_2_FEET: Vector2 = Vector2(16872.0, 11856.0)
 const PHASE_3_FEET: Vector2 = Vector2(9096.0, 864.0)
-## The prompts of the tutorial: move left, move right, jump, wall jump, crucifix, and Velvet's talk key.
+## The prompts of the tutorial: move left, move right, jump, wall jump, crucifix.
 const TUTORIAL_PROMPTS: int = 6
 const TUTORIAL_SAVE: String = "TutorialSave"
 const PHASE_2_SAVE: String = "Phase2Save"
@@ -73,8 +67,7 @@ func _progress() -> GameProgress:
 	return root.get_node(^"GameState") as GameProgress
 
 
-## Dogs, big dogs, spikes and collapsing platforms are each in the scene at least once. The scene is edited by
-## hand, so how many of each is the scene's to say, not the text map's.
+## Dogs, big dogs, spikes and collapsing platforms are each in the scene at least once.
 func _the_scene_holds_every_kind_of_piece(level: Node) -> bool:
 	var dogs: int = 0
 	var big_dogs: int = 0
@@ -122,9 +115,7 @@ func _there_is_one_way_out(level: Node) -> bool:
 	return report(exits.size() == 1, "Way out: %d in the scene" % exits.size())
 
 
-## With the man far away, the dogs patrol for a while, and none falls off the floor it started on, not even those on
-## a one-way platform: a dog never goes down. The level's ActivityTracker is off meanwhile: on, it would put the
-## dogs far off the screen to sleep, and those would not patrol at all.
+## With the man far away, the dogs patrol for a while, and none falls off the floor it started on.
 func _the_dogs_stay_on_their_floors(level: Node) -> bool:
 	var dogs: Array[Node] = level.get_node("Dogs").get_children()
 	var heights: Array[float] = []
@@ -145,7 +136,7 @@ func _the_dogs_stay_on_their_floors(level: Node) -> bool:
 	return report(fallen.is_empty(), "Dogs: %d patrolled, fallen: %s" % [dogs.size(), fallen])
 
 
-## Where the man and the camera are as a new copy of the level starts with these events in GameState.
+## Where the man and the camera are as a new copy of the level starts with these events in.
 func _start_with(events: Array[StringName]) -> Array[Vector2]:
 	_progress().reset()
 	for event: StringName in events:

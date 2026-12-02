@@ -1,9 +1,4 @@
-# Smoke test of the gym (ADR 0036). Each station is one screen wide and they sit back to back, in
-# order; each has a sign with text and a start, and GymStations lists every start, in the same
-# order. The man starts at the first station, lands on its floor, and its sign shows whole on the
-# screen. Each station that comes adds its own case.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_gym.gd
+# Smoke test of the gym (ADR 0036).
 extends "res://tests/support/player_test.gd"
 
 const GYM_SCENE: PackedScene = preload("res://scenes/levels/gym/gym.tscn")
@@ -11,20 +6,17 @@ const GYM_SCENE: PackedScene = preload("res://scenes/levels/gym/gym.tscn")
 const STATION_WIDTH: float = 1920.0
 ## The top of every station's floor, in its own coordinates.
 const FLOOR_TOP: float = 1000.0
-## Where the run at the movement station's hole starts, in its coordinates: far enough from the
-## edge, at 900, to reach the top speed.
+## Where the run at the movement station's hole starts, in its coordinates.
 const RUN_START_X: float = 640.0
 ## The far edge of the movement station's hole, in its coordinates.
 const HOLE_RIGHT: float = 1260.0
-## Physics frames between the feet leaving the edge and the press of Jump. With the press delay it
-## counts 3 frames later, inside the 6 frames of the 0.1 s coyote time at 60 Hz.
+## Physics frames between the feet leaving the edge and the press of Jump.
 const LATE_FRAMES: int = 1
-## Physics frames the camera gets to settle on a man put at a station's start: past the idle delay
-## and the whole of the idle zoom, which shows the least of the station, as for someone reading.
+## Physics frames the camera gets to settle on a man put at a station's start.
 const SETTLE_FRAMES: int = 300
 ## How far inside the screen's edges a sign must stay, in px, not to look cut.
 const SIGN_MARGIN: float = 24.0
-## How far above a floor a placed man starts, in px, so he lands on it. His origin is his feet.
+## How far above a floor a placed man starts, in px, so he lands on it.
 const DROP_HEIGHT: float = 20.0
 ## How far left of the lone wall's middle the man starts its climb, in px.
 const LONE_WALL_RUN_UP: float = 200.0
@@ -36,8 +28,7 @@ const END_GAP: float = 72.0
 const WALK_TIME_SHARE: float = 2.0
 ## Half the width of the wall station's walls, in px.
 const WALL_HALF_WIDTH: float = 32.0
-## How far above the bottom of the chimney's walls the man's feet start, in px: in the air, touching
-## the right wall, as after a jump into it.
+## How far above the bottom of the chimney's walls the man's feet start, in px: in the air.
 const CHIMNEY_START_ABOVE_BOTTOM: float = 40.0
 ## Physics frames a climb gets: the tower's height in wall jumps, with room to spare.
 const CLIMB_FRAMES: int = 900
@@ -51,9 +42,7 @@ var _highest_feet: float = INF
 
 
 func _initialize() -> void:
-	# Without a window the root is 64 × 64 px, and the Expand aspect makes that a 1920 × 1920 screen.
-	# A size set before the first frame is undone when the window starts, and a new size takes
-	# effect on the next frame.
+	# Without a window the root is 64 × 64 px.
 	await process_frame
 	root.size = Vector2i(int(ProjectSettings.get_setting("display/window/size/viewport_width")),
 			int(ProjectSettings.get_setting("display/window/size/viewport_height")))
@@ -119,10 +108,7 @@ func _the_man_lands_at_the_first_station() -> bool:
 			% [landed, in_first])
 
 
-## Running right from the first start, and jumping only when held up on the floor, as out of the
-## hole's pit or onto a block, the man gets to End Gap from the gym's right end: nothing in a
-## station closes the way on. The demons are switched off, as their bites would end the walk at
-## random.
+## Running right from the first start, and jumping only when held up on the floor.
 func _the_man_walks_through_every_station() -> bool:
 	var gym: Level = _make_gym()
 	for node: Node in gym.find_children("*", "", true, false):
@@ -148,8 +134,7 @@ func _the_man_walks_through_every_station() -> bool:
 			% [last_x, through, stopped_at])
 
 
-## With the man standing at a station's start and the camera settled, the station's sign shows
-## whole on the screen, Sign Margin clear of its edges.
+## With the man standing at a station's start and the camera settled.
 func _each_sign_shows_whole_from_its_start() -> bool:
 	var gym: Level = _make_gym()
 	var camera: GameCamera = gym.get_node(^"GameCamera") as GameCamera
@@ -169,9 +154,7 @@ func _each_sign_shows_whole_from_its_start() -> bool:
 			"Each sign whole on the screen from its start, over nothing played with; cut: %s" % [cut])
 
 
-## From the first station, the number key of the last one puts the man at its start, and once the
-## camera has settled, as for the signs, it shows that station's sign whole: the longest jump the
-## keys make, eased across.
+## From the first station, the number key of the last one puts the man at its start.
 func _the_last_number_key_takes_the_camera_there() -> bool:
 	var gym: Level = _make_gym()
 	var camera: GameCamera = gym.get_node(^"GameCamera") as GameCamera
@@ -235,8 +218,7 @@ func _only_a_held_jump_reaches_the_one_way_platform() -> bool:
 			% [tap_on_floor, held_on_top])
 
 
-## Running at the hole, a jump pressed just after the feet leave the edge, in the coyote time, still
-## jumps and lands on the far side.
+## Running at the hole, a jump pressed just after the feet leave the edge, in the coyote time.
 func _a_jump_in_the_coyote_time_clears_the_hole() -> bool:
 	var gym: Level = _make_gym()
 	var station: Node2D = _movement_station(gym)
@@ -261,8 +243,7 @@ func _a_jump_in_the_coyote_time_clears_the_hole() -> bool:
 			% [left_at, LATE_FRAMES, jumped, far_edge, cleared])
 
 
-## At the lone wall, with the best input (run held into it, Jump pressed on each touch and held on
-## the way up), the feet never get above its top.
+## At the lone wall, with the best input (run held into it.
 func _the_lone_wall_cannot_be_climbed() -> bool:
 	var gym: Level = _make_gym()
 	var station: Node2D = gym.get_node(^"Stations/WallStation") as Node2D
@@ -285,9 +266,7 @@ func _the_lone_wall_cannot_be_climbed() -> bool:
 			% [kicks, highest - top, below])
 
 
-## In the wall station's chimney and in the camera station's tower, from against the right wall,
-## above the way in under the walls, pressing only Jump on each touch of a wall, with no direction,
-## the man climbs out of the top.
+## In the wall station's chimney and in the camera station's tower, from against the right wall.
 func _the_chimneys_are_climbed_with_jump_alone() -> bool:
 	var notes: Array[String] = []
 	var all_out: bool = true
@@ -314,8 +293,7 @@ func _the_chimneys_are_climbed_with_jump_alone() -> bool:
 	return report(all_out, "Chimneys with Jump alone: %s" % ", ".join(notes))
 
 
-## Running off the tower's top, the man falls to the floor, and on the way down the camera looks
-## down: its centre gets at least half of Look Down Distance below his feet.
+## Running off the tower's top, the man falls to the floor.
 func _the_fall_off_the_tower_looks_down() -> bool:
 	var gym: Level = _make_gym()
 	var station: Node2D = gym.get_node(^"Stations/CameraStation") as Node2D
@@ -364,8 +342,7 @@ func _the_fixed_zone_holds_the_camera_still() -> bool:
 			% [moved, HELD_STILL])
 
 
-## Presses Jump on the first frame of each touch of a wall, for up to frames physics frames or until
-## done, keeping the highest the feet got in _highest_feet. Hands back the presses on a wall.
+## Presses Jump on the first frame of each touch of a wall.
 func _press_jump_on_each_touch(player: Player, stand_in: StandInInput, frames: int,
 		done: Callable) -> int:
 	var kicks: int = 0

@@ -1,23 +1,4 @@
-# Checks that the biggest dog goes after the man by his trail (#271, phase C), as a dog by his scent: where he
-# went up and down, in order, not straight to where he is. Built here: it jumps up onto a one-way platform
-# narrower than its body where he went, and without Follows Trail the same dog stays below him; only the biggest
-# dog follows the trail. With the man gone up by a platform to its left onto a shelf and along it to right above
-# it, it goes left by that platform and up onto the shelf, as he did, where a dog going straight to him would
-# wait below. It drops onto the floor where he stands; his footing on its back is no step of his trail; put back
-# on the floor, as if thrown, it takes his trail again; at a step higher than its jump it barks, and at one up
-# across a pit too wide for its jump it barks at the edge, never going into the pit; with him standing on a
-# narrow platform right over it or to its side, or near the edge of a solid block on its side, it barks below
-# and never jumps into him, while on a wide platform it jumps up beside him, on its own side; once he moves on
-# from over it, it jumps up after him at once, without waiting its Trail Retry Time; and with him
-# back beside it, in its sight and within its reach, it lets go of his trail, so once he hides on its floor it
-# never goes back up the way he went. In level 1, with the man going the way back round from its hall (the
-# steps, the column, gate 3, the corridor, the well and the chimney) and on past its post, it goes the same way
-# after him and comes down the chimney into the hall again. The cases built here give the dog a copy of its
-# attacks with Leaps To Other Floors off, so they check the trail and the refuge, which still hold where no leap
-# gets to him; with its own attacks (#284, ADR 0076), the man on that narrow platform to its side is leapt at
-# and killed, from several seeds.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_dog_trail.gd
+# Checks that the biggest dog goes after the man by his trail (#271, phase C).
 extends "res://tests/support/player_test.gd"
 
 const BIGGEST_SCENE: PackedScene = preload("res://scenes/characters/demon/biggest_demon.tscn")
@@ -39,8 +20,7 @@ const MAN_NOTICED_X: float = 600.0
 const NARROW_LEFT: float = -400.0
 const NARROW_RIGHT: float = -256.0
 const NARROW_TOP: float = -192.0
-## A one-way platform up to the left, a one-way shelf above it reaching right over the dog, and where the man
-## stands on each: the shelf's spot is right above the dog.
+## A one-way platform up to the left, a one-way shelf above it reaching right over the dog.
 const LEFT_PLATFORM_LEFT: float = -500.0
 const LEFT_PLATFORM_RIGHT: float = -356.0
 const LEFT_PLATFORM_TOP: float = -192.0
@@ -60,10 +40,7 @@ const LAND_FRAMES: int = 120
 const FOLLOW_FRAMES: int = 900
 ## How near a floor's top, in px, feet are to stand on it.
 const ON_TOP: float = 4.0
-## Level 1, on its grid of 48 px tiles: the hall's floor; where the man stands to be noticed by the biggest
-## dog at its post; then, landing by landing, the way back round: the four steps of the hall's west end, the
-## column's platforms and floors, the floor of gate 3 and its corridor, the step and the well down from it, the
-## hall again under the chimney, and on past the dog's post.
+## Level 1, on its grid of 48 px tiles: the hall's floor.
 const HALL_FLOOR: float = 10320.0
 const LEVEL_MAN_START: Vector2 = Vector2(7400.0, 10320.0)
 const WAY_BACK: Array[Vector2] = [
@@ -73,41 +50,39 @@ const WAY_BACK: Array[Vector2] = [
 	Vector2(3336.0, 8496.0), Vector2(3432.0, 8304.0), Vector2(4700.0, 8304.0), Vector2(5000.0, 8448.0),
 	Vector2(5550.0, 8832.0), Vector2(7008.0, 10320.0), Vector2(8600.0, 10320.0),
 ]
-## The corridor behind gate 3: the dog is in it with its feet on the corridor's floor between these x.
+## The corridor behind gate 3: the dog is in it with its feet on the corridor's floor between.
 const CORRIDOR_FLOOR: float = 8304.0
 const CORRIDOR_LEFT: float = 4400.0
 const CORRIDOR_RIGHT: float = 4850.0
 const LEVEL_SETTLE_FRAMES: int = 30
 const LEVEL_NOTICE_FRAMES: int = 600
-## Frames the man waits on each landing of the way back, and frames given to the dog to go round after him.
+## Frames the man waits on each landing of the way back.
 const WAYPOINT_FRAMES: int = 20
 const LOOP_FRAMES: int = 6000
 ## The seed every case starts from, so the dogs' draws repeat.
 const SEED: int = 27
 ## The seeds the leap at the man on the narrow platform is tried from.
 const LEAP_SEEDS: Array[int] = [1, 2, 3, 5, 7]
-## A block the dog stands on, LEDGE_TOP px over the floor, and where the man stands below it, west of it,
-## where the dog's drop off its west end lands with nobody there (x -27, measured on 2026-11-20).
+## A block the dog stands on, LEDGE_TOP px over the floor, and where the man stands below it.
 const LEDGE_LEFT: float = 300.0
 const LEDGE_RIGHT: float = 1400.0
 const LEDGE_TOP: float = -384.0
 const MAN_ON_LEDGE_X: float = 600.0
 const UNDER_THE_DROP: Vector2 = Vector2(-27.0, 0.0)
-## How high over the dog's back, in px, the man is put to land on it, and the frames he stands there.
+## How high over the dog's back, in px, the man is put to land on it.
 const ON_ITS_BACK_FRAMES: int = 3
 ## A second one-way platform, up and to the left of the narrow one, for a trail of two steps up.
 const HIGHER_LEFT: float = -700.0
 const HIGHER_RIGHT: float = -556.0
 const HIGHER_TOP: float = -384.0
-## Where the dog is put back on the floor, as if thrown, once on the first platform, and the frames it stands
-## there first, so it counts the step up there as taken.
+## Where the dog is put back on the floor, as if thrown, once on the first platform.
 const THROWN_TO: Vector2 = Vector2(600.0, -2.0)
 const ON_FIRST_FRAMES: int = 10
 ## A block higher than the dog's Jump Height, and where the man stands on it.
 const TOO_HIGH_LEFT: float = -700.0
 const TOO_HIGH_RIGHT: float = -300.0
 const TOO_HIGH_TOP: float = -300.0
-## Where the man comes back down to, in the dog's sight and within its reach, and frames he stands there.
+## Where the man comes back down to, in the dog's sight and within its reach.
 const BACK_BESIDE_IT: Vector2 = Vector2(700.0, 0.0)
 const BESIDE_IT_FRAMES: int = 20
 ## A narrow one-way platform right over the dog's spot, out of its reach, where the man stands.
@@ -120,11 +95,9 @@ const WIDE_LEFT: float = -900.0
 const WIDE_RIGHT: float = 300.0
 const WIDE_TOP: float = -192.0
 const ON_THE_WIDE_ONE: Vector2 = Vector2(-300.0, -192.0)
-## Where on a solid block as wide as that platform the man moves on to after landing: 100 px from its edge on the
-## dog's side, too near it for the dog's body beside him.
+## Where on a solid block as wide as that platform the man moves on to after landing.
 const NEAR_ITS_EDGE: Vector2 = Vector2(200.0, -192.0)
-## Frames the dog has, once the man has moved on from where he stood over it, to jump: well under its Trail
-## Retry Time, so it goes as soon as he lands somewhere else.
+## Frames the dog has, once the man has moved on from where he stood over it, to jump.
 const MOVED_ON_FRAMES: int = 20
 ## A wall the man hides behind, on the dog's floor, where he stands, and frames the dog is watched.
 const HIDING_WALL_LEFT: float = 1600.0
@@ -136,17 +109,14 @@ const HIDDEN_FRAMES: int = 600
 const NEAR_THE_WALL: float = 48.0
 ## Frames given to the dog to bark at a step it cannot take.
 const BARK_FRAMES: int = 400
-## A pit between the dog's floor and a block whose top is PIT_FAR_TOP, too wide for the dog to jump up across,
-## with its bottom PIT_BOTTOM px down; where the man stands on that block; and how far down, in px, the dog's
-## feet go for it to count as in the pit.
+## A pit between the dog's floor and a block whose top is PIT_FAR_TOP.
 const PIT_LEFT: float = -300.0
 const PIT_RIGHT: float = 300.0
 const PIT_BOTTOM: float = 600.0
 const PIT_FAR_TOP: float = -220.0
 const ACROSS_THE_PIT: Vector2 = Vector2(-500.0, -220.0)
 const IN_THE_PIT: float = 100.0
-## The dog's floor ending at FLOOR_END over a gap, past which a block's top is FAR_BLOCK_TOP, and where the man
-## lands on it, too far along for the dog's jump to reach, though not the block's near end.
+## The dog's floor ending at FLOOR_END over a gap, past which a block's top is FAR_BLOCK_TOP.
 const FLOOR_END: float = 300.0
 const FAR_BLOCK_RIGHT: float = 200.0
 const FAR_BLOCK_TOP: float = -192.0
@@ -177,9 +147,7 @@ func _initialize() -> void:
 	finish(results)
 
 
-## The dog stands on a block after the man; he goes down off its west end and stands right where the dog's
-## drop lands. It gets down onto the floor all the same (#271): his body is no floor to aim for, and a drop
-## that met him on the way would land nowhere.
+## The dog stands on a block after the man.
 func _it_drops_onto_the_floor_where_the_man_stands() -> bool:
 	var ground: StaticBody2D = make_platform(-FLOOR_HALF_LENGTH, FLOOR_HALF_LENGTH)
 	var ledge: StaticBody2D = make_wall(LEDGE_LEFT, LEDGE_RIGHT, LEDGE_TOP)
@@ -211,9 +179,7 @@ func _it_drops_onto_the_floor_where_the_man_stands() -> bool:
 			+ "stands %s, coming down over him %s") % [-LEDGE_TOP, down, over_him[0]])
 
 
-## The man lands on the dog's back, then goes up from there onto the narrow platform, and on out of its sight:
-## his trail starts with one step, from the floor he stood on before to the platform, and the dog jumps up onto
-## it. A step onto its own back would hold it there for ever.
+## The man lands on the dog's back, then goes up from there onto the narrow platform.
 func _the_man_on_its_back_is_no_step_of_his_trail() -> bool:
 	var ground: StaticBody2D = make_platform(-FLOOR_HALF_LENGTH, FLOOR_HALF_LENGTH)
 	var narrow: StaticBody2D = _make_one_way(NARROW_LEFT, NARROW_RIGHT, NARROW_TOP)
@@ -233,8 +199,7 @@ func _the_man_on_its_back_is_no_step_of_his_trail() -> bool:
 	return report(up, "Biggest dog: the man went up by its back onto a platform, and it jumped up onto it %s" % up)
 
 
-## The man goes up two platforms, and on out of the dog's sight; once the dog is on the first, it is put back
-## on the floor, as if thrown off. It takes his trail again from there and gets up onto the second.
+## The man goes up two platforms, and on out of the dog's sight; once the dog is on the first.
 func _thrown_back_it_takes_the_trail_again() -> bool:
 	var ground: StaticBody2D = make_platform(-FLOOR_HALF_LENGTH, FLOOR_HALF_LENGTH)
 	var narrow: StaticBody2D = _make_one_way(NARROW_LEFT, NARROW_RIGHT, NARROW_TOP)
@@ -258,8 +223,7 @@ func _thrown_back_it_takes_the_trail_again() -> bool:
 			+ "trail again up onto the second %s") % [on_first, up])
 
 
-## The man goes up onto a block higher than the dog's Jump Height. The dog cannot take that step, and barks
-## at it, out of his reach, as any dog does, instead of standing still and silent.
+## The man goes up onto a block higher than the dog's Jump Height.
 func _at_a_step_too_high_it_barks() -> bool:
 	var ground: StaticBody2D = make_platform(-FLOOR_HALF_LENGTH, FLOOR_HALF_LENGTH)
 	var block: StaticBody2D = make_wall(TOO_HIGH_LEFT, TOO_HIGH_RIGHT, TOO_HIGH_TOP)
@@ -277,8 +241,7 @@ func _at_a_step_too_high_it_barks() -> bool:
 			% [-TOO_HIGH_TOP, barked])
 
 
-## The man goes up across a pit onto a block on its far side, too far for the dog's jump. It stops at the pit's
-## edge and barks at him, never walking on into the pit, where it would lose his trail.
+## The man goes up across a pit onto a block on its far side, too far for the dog's jump.
 func _at_a_pit_too_wide_to_jump_up_across_it_stops_and_barks() -> bool:
 	var near_side: StaticBody2D = make_wall(PIT_RIGHT, FLOOR_HALF_LENGTH, 0.0, PIT_BOTTOM)
 	var far_side: StaticBody2D = make_wall(-FLOOR_HALF_LENGTH, PIT_LEFT, PIT_FAR_TOP, PIT_BOTTOM)
@@ -300,9 +263,7 @@ func _at_a_pit_too_wide_to_jump_up_across_it_stops_and_barks() -> bool:
 			+ "fell into the pit %s (false), barked %s") % [PIT_RIGHT - PIT_LEFT, -PIT_FAR_TOP, fell_in[0], barks[0] > 0])
 
 
-## The man goes up across a gap at the end of the dog's floor onto a higher block, and lands far along it, too
-## far for the dog to jump to his spot. From the end of its floor, it jumps up at its Chase Speed onto the
-## block's near end, the floor he landed on, as at the top of level 1's column.
+## The man goes up across a gap at the end of the dog's floor onto a higher block.
 func _it_jumps_up_onto_the_near_end_of_a_floor_he_landed_far_along() -> bool:
 	var near_side: StaticBody2D = make_wall(FLOOR_END, FLOOR_HALF_LENGTH, 0.0, PIT_BOTTOM)
 	var far_side: StaticBody2D = make_wall(-FLOOR_HALF_LENGTH, FAR_BLOCK_RIGHT, FAR_BLOCK_TOP, PIT_BOTTOM)
@@ -320,9 +281,7 @@ func _it_jumps_up_onto_the_near_end_of_a_floor_he_landed_far_along() -> bool:
 			FAR_BLOCK_RIGHT - FAR_ALONG.x, up])
 
 
-## The man goes up onto a narrow platform to the dog's side, top px over the floor, and stands there. The dog
-## comes to it from the side: there is no room beside him up there, so it barks below, as at a refuge, and
-## never jumps, neither sliding up his side nor pushing him off.
+## The man goes up onto a narrow platform to the dog's side, top px over the floor.
 func _with_the_man_on_a_narrow_platform_to_its_side_it_barks_below(top: float) -> bool:
 	var ground: StaticBody2D = make_platform(-FLOOR_HALF_LENGTH, FLOOR_HALF_LENGTH)
 	var narrow: StaticBody2D = _make_one_way(NARROW_LEFT, NARROW_RIGHT, top)
@@ -344,9 +303,7 @@ func _with_the_man_on_a_narrow_platform_to_its_side_it_barks_below(top: float) -
 			% [NARROW_RIGHT - NARROW_LEFT, -top, there, still_there, jumps[0], barks[0] > 0])
 
 
-## With its own attacks, which Leap To Other Floors, the dog leaps at the man on the narrow platform to its side,
-## NARROW_TOP px up, and kills him: no refuge for him there (#284). From each of LEAP_SEEDS, with god mode only
-## until he stands there.
+## With its own attacks, which Leap To Other Floors.
 func _with_its_leap_the_man_on_a_narrow_platform_to_its_side_dies() -> bool:
 	var outcomes: Array[String] = []
 	var passed: bool = true
@@ -369,8 +326,7 @@ func _with_its_leap_the_man_on_a_narrow_platform_to_its_side_dies() -> bool:
 			% [NARROW_RIGHT - NARROW_LEFT, -NARROW_TOP, "; ".join(outcomes)])
 
 
-## The man stands on a wide platform where he landed. The dog jumps up beside him, on its own side of him:
-## where he stands is no refuge when there is room for it next to him.
+## The man stands on a wide platform where he landed.
 func _with_the_man_on_a_wide_platform_it_jumps_up_beside_him() -> bool:
 	var ground: StaticBody2D = make_platform(-FLOOR_HALF_LENGTH, FLOOR_HALF_LENGTH)
 	var wide: StaticBody2D = _make_one_way(WIDE_LEFT, WIDE_RIGHT, WIDE_TOP)
@@ -389,9 +345,7 @@ func _with_the_man_on_a_wide_platform_it_jumps_up_beside_him() -> bool:
 			% [WIDE_RIGHT - WIDE_LEFT, -WIDE_TOP, up, his_side, still_there])
 
 
-## The man lands on a solid block as wide as that platform, then moves on to stand near its edge on the dog's
-## side: in its way up, and with no room for its body beside him there. It never jumps, neither up his side nor
-## past him, and barks below, as at a refuge.
+## The man lands on a solid block as wide as that platform.
 func _with_the_man_near_the_edge_on_its_side_it_barks_below() -> bool:
 	var ground: StaticBody2D = make_platform(-FLOOR_HALF_LENGTH, FLOOR_HALF_LENGTH)
 	var block: StaticBody2D = make_wall(WIDE_LEFT, WIDE_RIGHT, WIDE_TOP)
@@ -415,9 +369,7 @@ func _with_the_man_near_the_edge_on_its_side_it_barks_below() -> bool:
 			still_there, jumps[0], barks[0] > 0])
 
 
-## The man stands on the narrow platform right over the dog until it barks at him, then moves on out of its
-## sight. That landing elsewhere is a new step of his trail, so the dog jumps up after him within MOVED_ON_FRAMES,
-## not once its Trail Retry Time is up.
+## The man stands on the narrow platform right over the dog until it barks at him.
 func _once_he_moves_on_from_over_it_it_jumps_at_once() -> bool:
 	var ground: StaticBody2D = make_platform(-FLOOR_HALF_LENGTH, FLOOR_HALF_LENGTH)
 	var above: StaticBody2D = _make_one_way(DOG_X - ABOVE_IT_HALF_WIDTH, DOG_X + ABOVE_IT_HALF_WIDTH, ABOVE_IT_TOP)
@@ -440,9 +392,7 @@ func _once_he_moves_on_from_over_it_it_jumps_at_once() -> bool:
 			+ "sight %s; it jumped up after him within %d frames %s") % [barked, gone, MOVED_ON_FRAMES, jumped])
 
 
-## The man goes up onto the narrow platform and at once comes back down beside the dog, in its sight and
-## within its reach: it lets go of his trail. He then hides behind a wall on its floor, and it goes after him
-## there, never up onto the platform, as a trail kept from before would take it.
+## The man goes up onto the narrow platform and at once comes back down beside the dog.
 func _with_the_man_back_beside_it_it_lets_go_of_the_trail() -> bool:
 	var ground: StaticBody2D = make_platform(-FLOOR_HALF_LENGTH, FLOOR_HALF_LENGTH)
 	var narrow: StaticBody2D = _make_one_way(NARROW_LEFT, NARROW_RIGHT, NARROW_TOP)
@@ -490,9 +440,7 @@ func _only_the_biggest_dog_follows_trail() -> bool:
 			% [biggest, others if not others.is_empty() else "none"])
 
 
-## The biggest dog, with Follows Trail as given, notices the man on the floor; he goes up onto the narrow
-## platform, and on out of its sight, so he is not in its way there. True when it stands on that platform
-## within FOLLOW_FRAMES.
+## The biggest dog, with Follows Trail as given, notices the man on the floor.
 func _up_onto_the_narrow_platform(follows_trail: bool) -> bool:
 	var ground: StaticBody2D = make_platform(-FLOOR_HALF_LENGTH, FLOOR_HALF_LENGTH)
 	var narrow: StaticBody2D = _make_one_way(NARROW_LEFT, NARROW_RIGHT, NARROW_TOP)
@@ -509,9 +457,7 @@ func _up_onto_the_narrow_platform(follows_trail: bool) -> bool:
 	return up
 
 
-## The man goes up onto a narrow platform right over the dog, out of its reach, and stands there. A jump up
-## would bump into him or land on him, so the dog stays below and barks at him, as at a refuge, until he moves
-## on, and never jumps: bumping into his feet over and over was what it did before (#271).
+## The man goes up onto a narrow platform right over the dog, out of its reach, and stands there.
 func _with_the_man_standing_right_above_it_it_barks_below() -> bool:
 	var ground: StaticBody2D = make_platform(-FLOOR_HALF_LENGTH, FLOOR_HALF_LENGTH)
 	var above: StaticBody2D = _make_one_way(DOG_X - ABOVE_IT_HALF_WIDTH, DOG_X + ABOVE_IT_HALF_WIDTH, ABOVE_IT_TOP)
@@ -552,9 +498,7 @@ func _it_goes_his_way_not_straight_to_him() -> bool:
 			+ "went as far west as x %.0f (%.0f or less) and up onto the shelf %s") % [westmost[0], WENT_LEFT_X, up])
 
 
-## Level 1: the man, out of harm's way with god mode, is noticed by the biggest dog at its post, and goes the
-## way back round, landing by landing, gate 3 open. The dog gets into the corridor behind gate 3 and then
-## back onto the hall's floor within LOOP_FRAMES.
+## Level 1: the man, out of harm's way with god mode, is noticed by the biggest dog at its post.
 func _in_level_1_it_goes_the_way_back_round_after_him() -> bool:
 	seed(SEED)
 	var level: Node = (load(LEVEL_PATH) as PackedScene).instantiate()
@@ -587,9 +531,7 @@ func _in_level_1_it_goes_the_way_back_round_after_him() -> bool:
 			% [noticed, landed_all, in_corridor[0], back, LOOP_FRAMES, dog_at.x, dog_at.y])
 
 
-## The biggest dog at DOG_X on the floor, facing left, with its own copy of Stats, Follows Trail as given, no
-## Pack Variation and its own copy of its attacks, which Leap To Other Floors only with leaps, from a_seed, so a
-## case repeats.
+## The biggest dog at DOG_X on the floor, facing left, with its own copy of Stats.
 func _spawn_biggest(follows_trail: bool, leaps: bool = false, a_seed: int = SEED) -> Demon:
 	seed(a_seed)
 	var big: Demon = BIGGEST_SCENE.instantiate() as Demon
@@ -604,7 +546,7 @@ func _spawn_biggest(follows_trail: bool, leaps: bool = false, a_seed: int = SEED
 	return big
 
 
-## A copy of each of the attacks in stats, those that Leap To Other Floors keeping it only with leaps.
+## A copy of each of the attacks in stats.
 func _copy_of_attacks(stats: DemonStats, leaps: bool) -> Array[DemonAttack]:
 	var attacks: Array[DemonAttack] = []
 	for attack: DemonAttack in stats.attacks:
@@ -614,7 +556,7 @@ func _copy_of_attacks(stats: DemonStats, leaps: bool) -> Array[DemonAttack]:
 	return attacks
 
 
-## The man on the floor at MAN_NOTICED_X, once the dog has noticed him, out of harm's way with god mode.
+## The man on the floor at MAN_NOTICED_X, once the dog has noticed him.
 func _noticed_man(big: Demon) -> Player:
 	var player: Player = await spawn_on_floor(Vector2(MAN_NOTICED_X, -2.0))
 	player.god_mode = true
@@ -622,7 +564,7 @@ func _noticed_man(big: Demon) -> Player:
 	return player
 
 
-## Puts the man DROP_IN px over spot, and waits for him to land there. True when he does within LAND_FRAMES.
+## Puts the man DROP_IN px over spot, and waits for him to land there.
 func _land(man: Player, spot: Vector2) -> bool:
 	man.global_position = spot + Vector2(0.0, -DROP_IN)
 	man.velocity = Vector2.ZERO
@@ -635,7 +577,7 @@ func _stands_at(dog: Demon, y: float) -> bool:
 	return dog.is_on_floor() and absf(dog.global_position.y - y) <= ON_TOP
 
 
-## A one-way platform from x = left to x = right, with its top edge at y = top, already in the scene.
+## A one-way platform from x = left to x = right, with its top edge at y = top.
 func _make_one_way(left: float, right: float, top: float) -> StaticBody2D:
 	var shape: RectangleShape2D = RectangleShape2D.new()
 	shape.size = Vector2(right - left, PLATFORM_DEPTH)

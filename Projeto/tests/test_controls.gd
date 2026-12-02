@@ -1,21 +1,4 @@
-# Checks the controls screen, through the main scene. The options screen's Controls tab shows it,
-# and down from the tab selects Crucifix's row; Esc there closes the options onto Settings. A fixed
-# profile shows its bindings on buttons that do not press. Picking Custom from the list makes them
-# press: Enter on an action's button waits, and the next key or mouse button remaps the action, on
-# the screen and in Settings. A key another action had swaps over, on the screen too, and Reset
-# brings the custom profile back to the default one. While waiting, a reserved key remaps nothing,
-# the action's button names it as a key that can't be used and the wait goes on; a second one takes
-# its place on the button, and a key with no name is named "That key". On the gamepad, A starts the
-# wait as Enter does; while it waits, the gamepad is refused a push at a time, a button but B, the
-# stick or a trigger (noise, either way, a second gamepad), with a text that fits the button. A
-# modifier binds as it is let go, with nothing pressed meanwhile, and Alt+Tab binds nothing. Esc or B
-# stop waiting, change nothing and keep the screen open, after a refused key too, and the next wait
-# starts afresh; in the pause, Esc also keeps the game paused. In a level with Arrows and QWEASD, Q
-# raises the crucifix, Shift (the default profile's key) does not, and Ctrl is Interact. The
-# autoload Settings saves to a test file (see tests/support/menu_test.gd), so the player's file is
-# never touched, and every case starts and ends on the default controls.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_controls.gd
+# Checks the controls screen, through the main scene.
 extends "res://tests/support/menu_test.gd"
 
 ## Physics frames the level is watched for.
@@ -84,8 +67,7 @@ func _a_fixed_profile_shows_its_bindings_on_buttons_that_do_not_press() -> bool:
 			% [texts, disabled, waiting])
 
 
-## Custom is picked from the list with the arrows and Enter. Jump then goes to J, by the keyboard,
-## and Crucifix to the right mouse button.
+## Custom is picked from the list with the arrows and Enter.
 func _in_custom_a_key_or_mouse_button_remaps_an_action() -> bool:
 	var main: Node = await _new_main_with_default_controls()
 	var controls: Control = _controls(await _open_controls_in_the_main_menu(main))
@@ -115,8 +97,7 @@ func _in_custom_a_key_or_mouse_button_remaps_an_action() -> bool:
 			% [custom, enabled, waiting, jump_text, crucifix_text, bindings, still_open])
 
 
-## R asks the options screen to reset the tab, but while an action waits for a key R is that key:
-## Jump goes to R and no question comes up.
+## R asks the options screen to reset the tab, but while an action waits for a key R is that key.
 func _while_waiting_r_remaps_and_asks_nothing() -> bool:
 	var main: Node = await _new_main_with_default_controls()
 	var options: Node = await _open_controls_in_the_main_menu(main)
@@ -135,8 +116,7 @@ func _while_waiting_r_remaps_and_asks_nothing() -> bool:
 			"R while waiting: Jump shows '%s', the reset's question asked %s" % [jump_text, asked])
 
 
-## In Custom, Jump goes to E, Interact's key: the screen then shows E on Jump and Space, Jump's old
-## key, on Interact.
+## In Custom, Jump goes to E, Interact's key: the screen then shows E on Jump and Space.
 func _a_key_another_action_had_swaps_over_on_the_screen() -> bool:
 	var main: Node = await _new_main_with_default_controls()
 	var controls: Control = _controls(await _open_controls_in_the_main_menu(main))
@@ -150,9 +130,7 @@ func _a_key_another_action_had_swaps_over_on_the_screen() -> bool:
 			"A swap on the screen: Jump and Interact show %s" % [texts])
 
 
-## In Custom, Jump goes to J; the screen's Reset under the page, on the Controls tab and said yes
-## to, brings Space back, on the screen and in Settings, with the default profile. The tab has no
-## Reset of its own (#340): one under the page is enough.
+## In Custom, Jump goes to J; the screen's Reset under the page.
 func _reset_brings_the_custom_profile_back_to_the_default() -> bool:
 	var main: Node = await _new_main_with_default_controls()
 	var options: Control = await _open_controls_in_the_main_menu(main)
@@ -180,8 +158,7 @@ func _reset_brings_the_custom_profile_back_to_the_default() -> bool:
 			% [remapped, not own_reset, asked, text, in_settings, profile])
 
 
-## While Jump waits for a key, F3, reserved for the debug overlay, is refused: Jump's button says F3
-## cannot be used, and the wait goes on; K then remaps Jump, and the button shows its keys again.
+## While Jump waits for a key, F3, reserved for the debug overlay, is refused.
 func _a_refused_key_is_named_on_the_button_and_the_wait_goes_on() -> bool:
 	var main: Node = await _new_main_with_default_controls()
 	var controls: Control = _controls(await _open_controls_in_the_main_menu(main))
@@ -205,8 +182,7 @@ func _a_refused_key_is_named_on_the_button_and_the_wait_goes_on() -> bool:
 			% [names_f3, still_waiting, remapped, shows_keys, text])
 
 
-## While Jump waits, F3 and then F4, both reserved, are refused: the button names F4, the last one,
-## and the wait goes on.
+## While Jump waits, F3 and then F4, both reserved, are refused: the button names F4, the last one.
 func _a_second_refused_key_takes_the_first_one_s_place() -> bool:
 	var main: Node = await _new_main_with_default_controls()
 	var controls: Control = _controls(await _open_controls_in_the_main_menu(main))
@@ -227,8 +203,7 @@ func _a_second_refused_key_takes_the_first_one_s_place() -> bool:
 			% [text, still_waiting, unchanged])
 
 
-## While Jump waits, a key that arrives with no code, so with no name, is refused as "That key", and
-## the wait goes on.
+## While Jump waits, a key that arrives with no code, so with no name, is refused as "That key".
 func _a_key_with_no_name_is_refused_as_that_key() -> bool:
 	var main: Node = await _new_main_with_default_controls()
 	var controls: Control = _controls(await _open_controls_in_the_main_menu(main))
@@ -249,11 +224,7 @@ func _a_key_with_no_name_is_refused_as_that_key() -> bool:
 			% [text, still_waiting, unchanged])
 
 
-## On the gamepad, A on Jump's button starts the wait, with its text: the A that started it is
-## not refused. While it waits, the gamepad is refused a push at a time: a push of the stick, with
-## the several events of its way, is refused once, and so are a push of the right trigger and A
-## again. The button says the gamepad stays fixed, with no need to grow past its width, and the wait
-## goes on with Jump unchanged and the screen open.
+## On the gamepad, A on Jump's button starts the wait, with its text.
 func _while_waiting_the_gamepad_is_refused_a_push_at_a_time() -> bool:
 	var main: Node = await _new_main_with_default_controls()
 	var controls: Control = _controls(await _open_controls_in_the_main_menu(main))
@@ -290,10 +261,7 @@ func _while_waiting_the_gamepad_is_refused_a_push_at_a_time() -> bool:
 			refused, width, ControlsMenu.BINDING_WIDTH, still_waiting, unchanged, still_open])
 
 
-## The stick, pushed while Jump waits, is refused; B stops the wait with the stick held, and the
-## stick is let go only then, unseen. The next wait still refuses a flick of it, so quick that its
-## first event is already past the half: no wait misses a push because the one before saw the last
-## begin.
+## The stick, pushed while Jump waits, is refused; B stops the wait with the stick held.
 func _a_stick_let_go_between_two_waits_is_refused_again_in_the_next() -> bool:
 	var main: Node = await _new_main_with_default_controls()
 	var controls: Control = _controls(await _open_controls_in_the_main_menu(main))
@@ -321,9 +289,7 @@ func _a_stick_let_go_between_two_waits_is_refused_again_in_the_next() -> bool:
 			in_the_second])
 
 
-## While Jump waits, the stick is refused once a push: a slow push whose noise takes it back and forth
-## about the half of its way, the same stick pushed the other way after it came back, and the same
-## axis of a second gamepad while the first one's is held each count as one push.
+## While Jump waits, the stick is refused once a push.
 func _an_axis_is_refused_once_a_push_noise_direction_and_gamepad_included() -> bool:
 	var main: Node = await _new_main_with_default_controls()
 	var controls: Control = _controls(await _open_controls_in_the_main_menu(main))
@@ -353,9 +319,7 @@ func _an_axis_is_refused_once_a_push_noise_direction_and_gamepad_included() -> b
 			+ "the same axis on two gamepads: %s ([1, 2, 4])") % [counts])
 
 
-## While Jump waits, Alt+Tab to another window: Alt goes down and the game loses the focus, in either
-## order, as both may land in one frame, and Alt comes up once the game has it back. Alt was the
-## start of a shortcut, not a binding: Jump keeps Space, and the wait goes on, with its text.
+## While Jump waits, Alt+Tab to another window: Alt goes down and the game loses the focus.
 func _alt_tab_while_waiting_remaps_nothing_and_the_wait_goes_on() -> bool:
 	var main: Node = await _new_main_with_default_controls()
 	var controls: Control = _controls(await _open_controls_in_the_main_menu(main))
@@ -387,11 +351,7 @@ func _alt_tab_while_waiting_remaps_nothing_and_the_wait_goes_on() -> bool:
 			% [outcomes[0], outcomes[1]])
 
 
-## While Jump waits, a modifier binds as it is let go, with nothing pressed meanwhile: Shift held
-## still waits, its button saying to let it go, and let go remaps Jump to Shift, held long too, with
-## the repeats the keyboard sends. Shift held with K pressed is not a modifier alone: Jump goes to K.
-## Shift held with F3, or with a push of the stick, both refused, then let go remaps nothing: the
-## wait goes on.
+## While Jump waits, a modifier binds as it is let go, with nothing pressed meanwhile.
 func _a_modifier_remaps_as_it_is_let_go_with_nothing_pressed_meanwhile() -> bool:
 	var main: Node = await _new_main_with_default_controls()
 	var controls: Control = _controls(await _open_controls_in_the_main_menu(main))
@@ -433,8 +393,7 @@ func _a_modifier_remaps_as_it_is_let_go_with_nothing_pressed_meanwhile() -> bool
 			+ "(expected %s)") % [outcomes, expected])
 
 
-## While Jump waits, each modifier alone, Ctrl and Alt (Shift has the case above), remaps Jump to
-## itself as it is let go.
+## While Jump waits, each modifier alone, Ctrl and Alt (Shift has the case above).
 func _each_modifier_alone_remaps_as_it_is_let_go() -> bool:
 	var main: Node = await _new_main_with_default_controls()
 	var controls: Control = _controls(await _open_controls_in_the_main_menu(main))
@@ -458,9 +417,7 @@ func _each_modifier_alone_remaps_as_it_is_let_go() -> bool:
 			% [bound, expected])
 
 
-## While Jump waits, the Windows key (Meta), reserved as letting it go opens the Start menu, is
-## refused as it goes down, as F3 is, not held as a modifier; let go, it changes nothing, and the
-## wait goes on.
+## While Jump waits, the Windows key (Meta), reserved as letting it go opens the Start menu.
 func _the_windows_key_is_refused_as_it_goes_down() -> bool:
 	var main: Node = await _new_main_with_default_controls()
 	var controls: Control = _controls(await _open_controls_in_the_main_menu(main))
@@ -494,8 +451,7 @@ func _repeat(key: Key, times: int) -> void:
 		await process_frame
 
 
-## While Jump waits for a key, F3 is refused, and B stops the waiting with Jump unchanged and the
-## screen open.
+## While Jump waits for a key, F3 is refused.
 func _while_waiting_a_reserved_key_is_refused_and_b_stops() -> bool:
 	var main: Node = await _new_main_with_default_controls()
 	var controls: Control = _controls(await _open_controls_in_the_main_menu(main))
@@ -537,9 +493,7 @@ func _esc_while_waiting_changes_nothing_and_stays() -> bool:
 			% [waiting, unchanged, text, still_open])
 
 
-## While Jump waits, F3 is refused, and Esc then stops the wait: Jump unchanged, its button shows
-## Space and the screen stays open. Enter on the button waits again, with the waiting text, not the
-## refusal.
+## While Jump waits, F3 is refused, and Esc then stops the wait: Jump unchanged.
 func _esc_after_a_refused_key_stops_the_wait_and_the_next_starts_afresh() -> bool:
 	var main: Node = await _new_main_with_default_controls()
 	var controls: Control = _controls(await _open_controls_in_the_main_menu(main))
@@ -585,8 +539,7 @@ func _in_the_pause_esc_while_waiting_keeps_the_game_paused() -> bool:
 			% [still_paused, still_open])
 
 
-## Arrows and QWEASD picked on the controls screen in the pause; back in the game, Shift, the default
-## profile's crucifix key, leaves the crucifix down, Q raises it, and Ctrl is Interact.
+## Arrows and QWEASD picked on the controls screen in the pause; back in the game, Shift.
 func _with_arrows_and_qweasd_q_raises_the_crucifix_and_ctrl_interacts() -> bool:
 	var main: Node = await _new_main_with_default_controls(true)
 	var crucifix: Crucifix = await crucifix_on_the_floor(main)
@@ -613,8 +566,7 @@ func _with_arrows_and_qweasd_q_raises_the_crucifix_and_ctrl_interacts() -> bool:
 			% [resumed, up_by_shift, up_by_q, interact])
 
 
-## A main scene on the default controls; with in_a_level, with the first level started. Settings is
-## only changed once it is ready: before, it has no options to save.
+## A main scene on the default controls; with in_a_level, with the first level started.
 func _new_main_with_default_controls(in_a_level: bool = false) -> Node:
 	await main_scene()
 	if settings != null and not settings.is_node_ready():
@@ -630,8 +582,7 @@ func _back_to_default_controls() -> void:
 	await process_frame
 
 
-## Opens the options from the main menu, then, as the player does, the Controls tab and down into
-## it, and hands back the options.
+## Opens the options from the main menu, then, as the player does.
 func _open_controls_in_the_main_menu(main: Node) -> Node:
 	await press_on(main.get_node_or_null(^"%MainMenu"), ^"%OptionsButton", KEY_ENTER)
 	var options: Node = main_menu_node(main, ^"%OptionsMenu")
@@ -647,8 +598,7 @@ func _open_controls_in_the_pause(main: Node) -> Node:
 	return options
 
 
-## Picks profile from the list as the player does: Enter opens it, the arrows move from the profile
-## that is on, and Enter picks. The list has the profiles in the order of InputProfiles.PROFILES.
+## Picks profile from the list as the player does: Enter opens it.
 func _pick_profile(controls: Control, profile: StringName) -> void:
 	var list: OptionButton = controls.get_node_or_null(^"%ProfileOption") as OptionButton \
 			if controls != null else null

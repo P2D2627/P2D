@@ -1,10 +1,4 @@
-# Checks the way from one phase of a level into the next. In the game, walking into phase 1's exit
-# turns the screen black, puts phase 2 in the level slot in phase 1's place, with its player
-# standing at its start, and brings the screen back; Esc pressed on the way does not pause, and
-# pauses again once phase 2 is in. Run on its own, as with F6, phase 1's exit changes the scene to
-# phase 2 by itself.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_phase_exit.gd
+# Checks the way from one phase of a level into the next.
 extends "res://tests/support/menu_test.gd"
 
 const PHASE_1_PATH: String = "res://scenes/levels/lust/LustLevel_Phase1_Cave.tscn"

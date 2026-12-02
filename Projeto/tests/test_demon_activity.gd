@@ -1,18 +1,11 @@
-# Checks the demon as a member of the ActivityTracker, on a long floor with a camera that only moves when the test
-# moves it, the man always on the screen. A dog with Chases Only On Screen off, after the man as the screen jumps
-# far from it, goes on after him, awake, past Sleep Margin and its Sight Distance: off the screen, what is busy goes
-# on. A dog of lust_demon_stats.tres standing at its post far off the screen sleeps; walking the screen to it at the
-# man's run, it is awake on every frame it is on the screen, and then comes after the man; once the screen jumps
-# far away, it goes back to its post awake, and sleeps only once it stands there.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_demon_activity.gd
+# Checks the demon as a member of the ActivityTracker.
 extends "res://tests/support/player_test.gd"
 
 const DEMON_SCENE: PackedScene = preload("res://scenes/characters/demon/demon.tscn")
 const FLOOR_HALF_WIDTH: float = 30000.0
 ## A little above the floor, so the bodies land on their own.
 const ABOVE_FLOOR: Vector2 = Vector2(0.0, -2.0)
-## Where the chasing dog starts from the man, in px: inside its Sight Distance, past its attacks' reach.
+## Where the chasing dog starts from the man, in px: inside its Sight Distance.
 const CHASER_START: float = 900.0
 ## Where the screen jumps to, in px from where it was: far past Sleep Margin and any Sight Distance.
 const JUMP: float = 8000.0
@@ -115,8 +108,7 @@ func _move_screen(dx: float) -> void:
 	await _steps(1)
 
 
-## Lets frames run whole: the physics, where the tracker checks, and then the process, where the camera moves the
-## screen.
+## Lets frames run whole: the physics, where the tracker checks, and then the process.
 func _steps(frames: int) -> void:
 	for _frame: int in frames:
 		await physics_frame

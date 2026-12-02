@@ -1,12 +1,4 @@
-# Checks what lethal spikes with Catches on (off in the game) do to the man through his Snag
-# (ADR 0067). Caught, he keeps Speed
-# Multiplier of his run, cannot jump and loses SP Per Second, and sinks as it goes, which his drawing
-# hears. In the middle of a wide strip he dies, once, when his SP runs out, put down to the spikes and
-# to that strip, stopped where he is and with no more hits landing. Caught at an edge and walking out,
-# he lives with what is left, runs and jumps in full again and stands up. Two strips over each other
-# catch him once and take his SP once, and out of one of them he is still caught.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_snag.gd
+# Checks what lethal spikes with Catches on (off in the game) do to the man through his Snag.
 extends "res://tests/support/player_test.gd"
 
 const SPIKES_SCENE: PackedScene = preload("res://scenes/objects/traps/lethal_spikes.tscn")
@@ -34,8 +26,7 @@ const CAUGHT_FRAMES: int = 10
 const AFTER_DEATH_FRAMES: int = 30
 ## How far he may slide after dying, in px.
 const STOPPED_TOLERANCE: float = 1.0
-## How many frames off the time to die may be: the SP lost each frame is a float, so the last bit of
-## it can need one frame more.
+## How many frames off the time to die may be: the SP lost each frame is a float.
 const DEATH_FRAME_TOLERANCE: int = 1
 
 
@@ -134,8 +125,7 @@ func _out_of_them_in_time_he_lives_with_what_is_left(spikes: LethalSpikes) -> bo
 			% [caught, out, alive, sp, full, freed[0], speed_share, no_jump, last_sink[0]])
 
 
-## Two strips over each other catch him once and take his SP once; let go by the first, the second
-## still holds him, slow; let go by both, he is free.
+## Two strips over each other catch him once and take his SP once; let go by the first.
 func _out_of_one_of_two_strips_he_is_still_caught(first: LethalSpikes) -> bool:
 	var second: LethalSpikes = _make_spikes(SECOND_NAME)
 	var player: Player = spawn_player(MIDDLE)
@@ -166,8 +156,7 @@ func _out_of_one_of_two_strips_he_is_still_caught(first: LethalSpikes) -> bool:
 			speed_share, expected_share, free_of_both])
 
 
-## A strip WIDTH_TILES wide with its middle at x = 0, on the floor, with Catches on, already in the
-## scene.
+## A strip WIDTH_TILES wide with its middle at x = 0, on the floor, with Catches on.
 func _make_spikes(strip_name: StringName) -> LethalSpikes:
 	var spikes: LethalSpikes = SPIKES_SCENE.instantiate() as LethalSpikes
 	spikes.catches = true

@@ -1,34 +1,8 @@
-# Prints what chasing demons cost on a physics frame. It puts 10, 50 and 200 demons of demon.tscn on
-# the floor, all inside Sight Distance of the man, who stands still with the crucifix down, so every
-# one of them chases him: one on each side of him at a time bites or lunges, also while he blinks
-# after a hit, and the others pace near him (ADR 0052, 0053 and 0055), the busiest a pack gets;
-# then 50 on patrol, with the man out of their sight, as a level's demons spend most of their time
-# (ADR 0033): first all on the screen, which with no camera is all of the world, and then spread
-# along ten screens with a camera, as in a level, where those off its screen stand. Between the
-# two, 50 below the man on a shelf out of their reach, first standing, with no Out Of Reach Pace
-# Width, and then pacing with that of lust_demon_stats.tres (ADR 0039); and 50 that jump (ADR 0042)
-# below the man on a block, one they climb and one too high for them. Each part starts with a new
-# man, whose Max SP is raised in memory so far that no part brings him low: a pack takes 100 SP low
-# in about two seconds and then grabs him (ADR 0055), and the rest of the part would measure demons
-# holding him or waiting, not after him. Each cost is what the demons add to the same room with no
-# demons, on average and on the worst frame. The whole frame: the time from one physics frame to the
-# next, which with --fixed-fps and no window waits for nothing, so it takes in the physics server's
-# step over the demons' bodies and areas. The scripts, inside it: from a node that runs before every
-# other node's _physics_process to one that runs after them all, which takes in the demons'
-# move_and_slide() and rays. The Physics time monitor would not do: it keeps one value for many
-# frames, and stays at 0 through the first measures, which are over in less than a second. Before
-# the measures, it prints the lunge of lust_demon_stats.tres on flat floor and how its demons first
-# attack a man standing still, and with each measure, how many demons started their warning on its
-# worst frame. It checks nothing: the exit code is 1 only if the player never lands, a demon is not
-# after the man when the measure starts, or the man goes low all the same. The README quotes the
-# result in the demon's section.
-# Run from the repository root:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/measures/measure_demon.gd
+# Prints what chasing demons cost on a physics frame.
 extends "res://tests/support/player_test.gd"
 
 
-## Stamps the time of its own _physics_process. With the lowest priority it runs before every other
-## node's, and with the highest after them all.
+## Stamps the time of its own _physics_process.
 class Stamp extends Node:
 	var usec: int = 0
 
@@ -39,8 +13,7 @@ class Stamp extends Node:
 		usec = Time.get_ticks_usec()
 
 
-## What a measure found, in us per physics frame, and how many demons started their warning on the
-## worst one.
+## What a measure found, in us per physics frame.
 class Cost:
 	var frame: float = 0.0
 	var worst_frame: float = 0.0
@@ -52,24 +25,18 @@ class Cost:
 const DEMON_SCENE: PackedScene = preload("res://scenes/characters/demon/demon.tscn")
 ## How many demons chase the man in each measure.
 const DEMON_COUNTS: Array[int] = [10, 50, 200]
-## Nearest and farthest a demon starts from the man, in px: inside the 480 px Sight Distance of
-## lust_demon_stats.tres, so each one sees him at once.
+## Nearest and farthest a demon starts from the man, in px.
 const NEAREST: float = 50.0
 const FARTHEST: float = 450.0
 ## Physics frames left out after the demons are put in, while they land and start after the man.
 const SETTLE_FRAMES: int = 30
 ## Physics frames each measure averages over: five seconds of chasing and attacking.
 const MEASURED_FRAMES: int = 300
-## Max SP of each new man, in memory, so no part of the measure brings him low and no demon grabs
-## him: a pack takes the file's 100 SP low in about two seconds (ADR 0055).
+## Max SP of each new man, in memory.
 const MAN_MAX_SP: float = 1000000.0
-## The most 50 demons may add to a physics frame on average, in ms: about a quarter above the
-## measures with the bite and the lunge of ADR 0020 (1.15 to 1.20 ms over seven runs, 2026-10-20),
-## so a change that makes them dearer shows here before 2 ms. A demon after the man costs about
-## 23 us a frame and one standing about 10: the cost is the chase, not the attacks.
+## The most 50 demons may add to a physics frame on average, in ms.
 const AVERAGE_BUDGET_MS: float = 1.5
-## The most 50 demons may add to the worst physics frame, in ms: the 2 ms any one system may take
-## of a 16.6 ms frame.
+## The most 50 demons may add to the worst physics frame, in ms.
 const WORST_BUDGET_MS: float = 2.0
 ## The number of demons the budget is for.
 const BUDGET_DEMONS: int = 50
@@ -80,28 +47,19 @@ const LAST: int = 1000000
 const FLOOR_HALF_WIDTH: float = 3000.0
 ## A little above the floor, so the player lands on its own.
 const FLOOR_START: Vector2 = Vector2(0.0, -2.0)
-## How far left of the man the demon whose lunge is printed starts, in px: inside the Sight Distance
-## of lust_demon_stats.tres.
+## How far left of the man the demon whose lunge is printed starts, in px.
 const LUNGE_START: float = 200.0
-## Demons that come at the man standing still together, from FARTHEST, each rolling its own chances:
-## enough for the share of each attack to show.
+## Demons that come at the man standing still together, from FARTHEST.
 const APPROACHES: int = 40
 ## Physics frames those demons are watched for: two seconds, past their first attack.
 const WATCHED_FRAMES: int = 120
 
-## Where the man stands while the demons patrol, in px from where they start: past the 1100 px Sight
-## Distance of lust_demon_stats.tres from the farthest of them, so none of them sees him.
+## Where the man stands while the demons patrol, in px from where they start.
 const MAN_AWAY: float = 2500.0
-## The level-like measure of the patrol: the demons spread along ten screens of 1920 px, with a
-## camera at the middle, so only those on its screen walk; the man on a floor this far below them,
-## out of sight of all of them.
+## The level-like measure of the patrol: the demons spread along ten screens of 1920 px.
 const LEVEL_HALF_WIDTH: float = 9600.0
 const MAN_BELOW: float = 3000.0
-## The measure out of reach: a thin shelf this high over the floor, far over any attack's reach,
-## from x = SHELF_LEFT, with the man on it SHELF_INSET px in; the demons spread from SHELF_LEFT -
-## OUT_OF_REACH_FARTHEST to SHELF_LEFT - OUT_OF_REACH_NEAREST, far enough out to see his head over
-## the shelf's corner as they pace, and inside Sight Distance. Out Of Reach Wait is raised to
-## OUT_OF_REACH_HELD in memory, so none gives up while it is measured.
+## The measure out of reach: a thin shelf this high over the floor, far over any attack's reach.
 const SHELF_LEFT: float = 1000.0
 const SHELF_WIDTH: float = 400.0
 const SHELF_HEIGHT: float = 200.0
@@ -111,19 +69,9 @@ const OUT_OF_REACH_NEAREST: float = 320.0
 const OUT_OF_REACH_FARTHEST: float = 950.0
 const OUT_OF_REACH_HELD: float = 10.0
 const LUST_DEMON_STATS: String = "res://scenes/characters/demon/lust_demon_stats.tres"
-## How many demons stand out of reach below the shelf in a measure with room for all of them to
-## keep Pack Spacing (ADR 0046): they settle and stop, where BUDGET_DEMONS keep pushing each other
-## (ADR 0048).
+## How many demons stand out of reach below the shelf in a measure with room for all of them to.
 const ROOMY_DEMONS: int = 10
-## The measures of jumping demons (ADR 0042), with the Jump Height of 96 px and Max Drop of 240 px
-## of the test room's demons: the man in the middle of a block where the shelf was, as far in from
-## each end as he was on the shelf, so the demons see him over its corners, and the demons as far
-## out as they were below the shelf, every other one on each side; all on one side would queue
-## over 1200 px at its foot, and the last would lose him past Lose Distance and go home. On a block
-## of STEP_HEIGHT they climb to him, attack him, and drop after him when he is thrown off; one of
-## PILLAR_HEIGHT is over their Jump Height, so they chase him to its foot and stay out of his reach
-## for as long as they see him (ADR 0044). The measure starts as they see him, so it takes in their
-## walk there and their take-offs.
+## The measures of jumping demons (ADR 0042).
 const JUMPING_DEMON_STATS: String = "res://scenes/characters/demon/jumping_demon_stats.tres"
 const STEP_HEIGHT: float = 96.0
 const PILLAR_HEIGHT: float = 144.0
@@ -249,9 +197,7 @@ func _initialize() -> void:
 	quit(0)
 
 
-## A new man landed on the floor, with MAN_MAX_SP and no grab, in place of player, which goes; null
-## if player went low or the new man never lands, after saying so and quitting with 1. Each part of
-## the measure starts with one.
+## A new man landed on the floor, with MAN_MAX_SP and no grab, in place of player, which goes.
 func _fresh_player(player: Player) -> Player:
 	if player != null:
 		if not _never_went_low():
@@ -271,8 +217,7 @@ func _fresh_player(player: Player) -> Player:
 	return fresh
 
 
-## False if the man went low since he came in, after saying so and quitting with 1: the demons
-## grabbed him, so part of the measure was of demons holding him or waiting, not after him.
+## False if the man went low since he came in, after saying so and quitting with 1.
 func _never_went_low() -> bool:
 	if _man_went_low:
 		printerr("The man went low with %.0f Max SP: the measure is not of demons after him."
@@ -294,9 +239,7 @@ func _spawn_demons_across(count: int) -> Array[Demon]:
 	return demons
 
 
-## Measures and prints count demons below the man on the shelf, with Out Of Reach Pace Width width
-## already set; false if one is not out of his reach when the measure starts, after saying so and
-## quitting with 1.
+## Measures and prints count demons below the man on the shelf.
 func _measure_out_of_reach(first: Stamp, last: Stamp, empty: Cost, width: float,
 		count: int) -> bool:
 	var demons: Array[Demon] = []
@@ -325,9 +268,7 @@ func _measure_out_of_reach(first: Stamp, last: Stamp, empty: Cost, width: float,
 	return true
 
 
-## Measures and prints BUDGET_DEMONS demons with stats below the man on a block height px high, put
-## where the shelf was, and how many took off, stood out of his reach or on the block at the end;
-## false if one never saw him, after saying so and quitting with 1.
+## Measures and prints BUDGET_DEMONS demons with stats below the man on a block height px high.
 func _measure_jumping(first: Stamp, last: Stamp, empty: Cost, stats: DemonStats, height: float,
 		player: Player) -> bool:
 	var block: StaticBody2D = make_wall(SHELF_LEFT, SHELF_LEFT + 2.0 * SHELF_INSET, -height)
@@ -386,9 +327,7 @@ func _spawn_demons(count: int) -> Array[Demon]:
 	return demons
 
 
-## The whole frame and the scripts' time between the two Stamps, over MEASURED_FRAMES physics
-## frames. Each read runs as a physics frame starts, so it reads the frame before, which has run
-## whole by then.
+## The whole frame and the scripts' time between the two Stamps.
 func _measure(first: Stamp, last: Stamp) -> Cost:
 	var cost: Cost = Cost.new()
 	await physics_frame
@@ -410,16 +349,7 @@ func _measure(first: Stamp, last: Stamp) -> Cost:
 	return cost
 
 
-## Prints the attack of lust_demon_stats.tres the demon warns of first on flat floor, at the man
-## standing still, LUNGE_START away, with every attack's Chance Per Second at 1, Max Hesitation at 0
-## and Waits At Retreat Distance off for it, so it is the lunge, at once, and not a bite after the
-## demon ran in while it hesitated, or because LUNGE_START was within its wait by its draw of
-## Retreat Distance (ADR 0053): how high it rises and how far it lands from where it warned, with
-## what the attack asks of both at a man standing that far, and the time from take-off to the first
-## physics frame it stands on the floor again. It lands short of what it asked, against the man,
-## where it stops (ADR 0022). The chances, the hesitation and the wait go back to the file's before
-## the measures. False if the demon warns first of an attack that is not a lunge, or never lunges,
-## after saying so and quitting with 1.
+## Prints the attack of lust_demon_stats.tres the demon warns of first on flat floor.
 func _print_lunge() -> bool:
 	var demon: Demon = DEMON_SCENE.instantiate() as Demon
 	demon.position = FLOOR_START + Vector2(-LUNGE_START, 0.0)
@@ -466,10 +396,7 @@ func _print_lunge() -> bool:
 	return true
 
 
-## Prints how APPROACHES demons of lust_demon_stats.tres, put in together FARTHEST from the man
-## standing still, first attack him: how many did in WATCHED_FRAMES, which is few, since they all
-## come from his left and only one on each side of him attacks at a time (ADR 0053), and for each
-## attack, how many started with it, and the nearest and farthest from him they did.
+## Prints how APPROACHES demons of lust_demon_stats.tres.
 func _print_attacks() -> void:
 	var distances: Dictionary[StringName, Array] = {}
 	var demons: Array[Demon] = []

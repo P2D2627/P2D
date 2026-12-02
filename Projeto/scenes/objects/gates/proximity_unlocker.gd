@@ -2,10 +2,7 @@
 class_name ProximityUnlocker
 extends Area2D
 
-## A ring that opens one or more gates the first time the man comes inside it: no crucifix, no key, only being
-## near. Put it inside whatever should open them when reached, such as level 1's biggest dog, so the ring goes
-## where it goes; its origin is the ring's middle. Only the man is on its mask, and it works once. List the gates
-## it opens in Gates.
+## A ring that opens one or more gates the first time the man comes inside it: no crucifix, no key.
 
 ## The man came inside the ring and its gates started to open.
 signal activated

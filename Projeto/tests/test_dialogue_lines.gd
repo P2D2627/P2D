@@ -1,19 +1,4 @@
-# Checks the lines the Dialogue Manager hands out at run time (ADR 0030): who speaks, the text, the
-# curly quotes and the "…" kept as written, and the questions of velvet_questions. Velvet asks the
-# name in the dark, says it back once it is typed, and speaks alone until the first choice. The
-# questions start with a condition, so they come on a line of their own with no speaker or text,
-# after Velvet's last line, with the way out last among them (ADR 0079); the balloon keeps that
-# line on screen above them and hides the ones already asked, which come marked as not allowed.
-# On the game's wheel, with none asked, the first three questions and the way out show, and the
-# fourth place takes him out. With every question asked, the man asks the way out himself and the
-# argument starts. A stand-in
-# game state holds the player's name and the balloon's locals, since GameState does not exist yet.
-# Read as text, every spoken line of Lust is Velvet's, Asmodeus's or the man's, by the name the
-# player gave him, and no answer has BBCode, which the balloon's plain answer buttons would show as
-# written. The last case opens dialogue/lust_waking_preview.tscn, the game's balloon on the first
-# line of Velvet.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_dialogue_lines.gd
+# Checks the lines the Dialogue Manager hands out at run time (ADR 0030): who speaks, the text.
 extends "res://tests/support/player_test.gd"
 
 const LUST: DialogueResource = preload("res://dialogue/lust.dialogue")
@@ -34,8 +19,7 @@ const VELVET_QUESTIONS: Array[String] = [
 const ASKED_FLAGS: Array[String] = [
 	"asked_who", "asked_what_happened", "asked_dead", "asked_where",
 ]
-## Offered after the questions, always, to go on to velvet_argument without asking them; last, so
-## the wheel always shows it.
+## Offered after the questions, always, to go on to velvet_argument without asking them; last.
 const WAY_OUT: String = "(Skip to the way out)"
 const BALLOON_SCENE: PackedScene = preload("res://scenes/screens/dialogue_balloon.tscn")
 ## What the man says to go on when every question was asked.
@@ -121,8 +105,7 @@ func _an_asked_question_is_not_offered_again() -> bool:
 			% [VELVET_QUESTIONS[0], VELVET_QUESTIONS.size() - 1, offered])
 
 
-## The questions' own line, none asked, on the game's wheel: the first three questions and the way
-## out show, and the fourth place, pointed at and confirmed, is the way out.
+## The questions' own line, none asked, on the game's wheel.
 func _the_wheel_shows_three_questions_and_the_way_out() -> bool:
 	var lines: Array[DialogueLine] = await _lines(LUST, "velvet", _states())
 	var balloon: DialogueBalloon = BALLOON_SCENE.instantiate()
@@ -169,8 +152,7 @@ func _curly_quotes_and_the_ellipsis_are_kept() -> bool:
 	return report(passed, "the ledger keeps the curly quotes, the colon inside the text and the \"…\"")
 
 
-## Read as text, every spoken line of lust.dialogue is Velvet's or Asmodeus's, and no answer has
-## BBCode: the balloon's answer is a plain Button, so "[i]" would show as written.
+## Read as text, every spoken line of lust.dialogue is Velvet's or Asmodeus's.
 func _lust_is_spoken_by_its_demons_and_its_answers_are_plain() -> bool:
 	var file: FileAccess = FileAccess.open(LUST_PATH, FileAccess.READ)
 	if file == null:

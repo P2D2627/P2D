@@ -1,13 +1,4 @@
-# Checks RunRecord on its own, without the autoload. A new record counts nothing. Deaths count by
-# phase and by zone, apart for each level, so level 2's phase 1 does not add to level 1's. The
-# same spot is the zone and what killed him last: each strip of spikes on its own, the dogs as one
-# pack, so two strips, or spikes and a demon, in one zone are two; the deadliest zone is the one
-# with most deaths, and on a tie the one named first. Time adds up by phase and by zone, and bad
-# times change nothing. Skipped lines add up. A save keeps everything and puts it back, a broken
-# save counts as nothing, and reset() empties it all. Three warnings are printed on purpose: deaths
-# with no level, no zone and phase 0.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_run_record.gd
+# Checks RunRecord on its own, without the autoload.
 extends "res://tests/support/player_test.gd"
 
 const LUST: StringName = &"lust"
@@ -76,8 +67,6 @@ func _the_same_spot_is_the_last_zone() -> bool:
 
 
 ## Spikes and a demon in one zone are two spots: the same spot is the same zone and the same cause.
-## The zone still counts both, each cause counts apart, and a death with no cause counts as unknown.
-## A save keeps the spots.
 func _the_same_spot_is_the_same_zone_and_cause() -> bool:
 	var record: RunRecord = RunRecord.new()
 	record.record_death(LUST, 2, &"pit", &"spikes")
@@ -100,8 +89,7 @@ func _the_same_spot_is_the_same_zone_and_cause() -> bool:
 			+ "no cause is unknown %s; kept by a save %s") % [after_demon, last, unknown, kept])
 
 
-## Two strips of spikes in one zone are two spots, since one jump is harder than the other; the dogs
-## are one spot whichever of them held him, as a pack. Both strips still count as spikes.
+## Two strips of spikes in one zone are two spots, since one jump is harder than the other.
 func _each_strip_of_spikes_is_a_spot_and_the_dogs_one() -> bool:
 	var record: RunRecord = RunRecord.new()
 	record.record_death(LUST, 2, &"pit", &"spikes", &"Spikes2")
@@ -135,8 +123,7 @@ func _the_deadliest_zone_breaks_ties_by_name() -> bool:
 			% [tie, record.deadliest_zone(LUST)])
 
 
-## Time adds up by zone, apart for each level, bad times and an empty zone change nothing, and a
-## save keeps it.
+## Time adds up by zone, apart for each level, bad times and an empty zone change nothing.
 func _time_adds_up_by_zone() -> bool:
 	var record: RunRecord = RunRecord.new()
 	record.add_zone_time(LUST, &"pit", 30.0)

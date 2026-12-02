@@ -1,11 +1,4 @@
-# Checks the soul bar (SoulHud) against a real player and his crucifix: the bar fills with his SP, from
-# 0 to the most; the aura moves at its frames per second; the cross is gold while the crucifix may go
-# up, blue with the seconds left while it cools down, and gold again once it is full; darkened, and not
-# ready, while something keeps the crucifix down, as the lesson does until it is taught; once the
-# crucifix is lost, the placeholder takes its place; and the bar, hidden by name, fades in only once
-# every name has let it go.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_soul_hud.gd
+# Checks the soul bar (SoulHud) against a real player and his crucifix: the bar fills with his SP.
 extends "res://tests/support/player_test.gd"
 
 const HUD_SCENE: PackedScene = preload("res://scenes/screens/soul_hud/soul_hud.tscn")
@@ -20,8 +13,7 @@ const USE_MARGIN_FRAMES: int = 60
 const AURA_FRAMES: int = 60
 ## Who keeps the crucifix down in the check of the darkened cross.
 const BLOCKER: StringName = &"test"
-## How far the pulse's largest scale may be from Refuse Pulse Scale, as a factor, and how far the cross's
-## centre may move meanwhile, in px: a frame may fall just off the peak.
+## How far the pulse's largest scale may be from Refuse Pulse Scale, as a factor.
 const PULSE_TOLERANCE: float = 0.02
 
 
@@ -110,8 +102,7 @@ func _a_blocked_crucifix_darkens_the_cross(hud: SoulHud, crucifix: Crucifix) -> 
 			% [tint, hud.blocked_tint, dark, not_ready, lit])
 
 
-## A press refused while something keeps the crucifix down pulses the dark cross, about its centre, and
-## it comes back to its size; a refusal with the crucifix free, as in the cooldown, leaves it as it is.
+## A press refused while something keeps the crucifix down pulses the dark cross, about its centre.
 func _a_refusal_while_blocked_pulses_the_cross(hud: SoulHud, crucifix: Crucifix) -> bool:
 	var cross: TextureRect = hud.get_node(^"%Cross") as TextureRect
 	var rest: Vector2 = cross.scale
@@ -149,9 +140,7 @@ func _a_lost_crucifix_leaves_the_placeholder(hud: SoulHud, crucifix: Crucifix) -
 			% [before, hud.is_placeholder_shown(), cross.visible])
 
 
-## What hides the bar does so by name, and it fades in over Fade In Time only once every name has let it
-## go; a name never held changes nothing; a hold while it fades hides it again at once; with Fade In
-## Time at 0 it shows at once; and a hold let go before the bar is ready leaves it showing.
+## What hides the bar does so by name.
 func _it_fades_in_once_all_that_hide_it_let_go(hud: SoulHud, player: Player, crucifix: Crucifix) -> bool:
 	var fade_frames: int = roundi(hud.fade_in_time * Engine.physics_ticks_per_second)
 	hud.hold_hidden(&"first")

@@ -1,32 +1,11 @@
 class_name WindEmbers
 extends CanvasLayer
 
-## Embers a passing gust carries across the screen, as from fires out of sight. A sound of Wind
-## Layer blows one gust, the way the sound travels: the embers come in on the side the wind comes from,
-## at heights spread over the screen, a few at a time, as the sound swells (a passing gust's file
-## peaks 0.6 to 0.9 s in, measured on 19/11), and cross it in about three seconds, with the gust's
-## rise, hold and fall. They fly on a slant, rising as they go (Slant), and not in a straight line:
-## each gust leans a little off the slant, curls of turbulence (curl noise), carried along by the
-## gust, swing them as they pass, hot ones rise and cooled ones settle, and the big ones, nearer the
-## eye, cross faster. They look like
-## the main menu's embers (MenuEmbers), with the glowing embers' look (EmberLook): a core
-## coloured by its heat, which cools towards deep red and goes out, drawn as a streak as long as it
-## moves while a film camera's shutter is open, with a faint halo, flickering as it tumbles.
-## They fly in the world, round what the camera shows, on a canvas layer of their own that follows
-## the camera (Follow Viewport), as the lighting prototype's rocks in front do: they give light, so
-## the level's darkness (a CanvasModulate, which only darkens its own canvas) does not dim them, and
-## they pass in front of the level. Layer 1 keeps them under the glow and the colour grade, which
-## reach up to it. With In Backdrop, they fly in the level's backdrop instead: drawn last of what it
-## holds, so behind the rock, the man and all that follows it, and dimmed by the level's darkness
-## there, which Backdrop Brightness makes up for. A fixed pool drawn in one pass: nothing is made while they fly, and nothing runs
-## between gusts. It runs in its frame, so the pause holds it.
-## The autoload Settings' Background motion off blows no gust and puts out the embers flying, and
-## Fewer particles halves each gust's.
+## Embers a passing gust carries across the screen, as from fires out of sight.
 
 ## The longest step the air takes, in s: a slow frame does not fling them.
 const MAX_STEP: float = 0.1
-## Where the autoload Settings is in the tree. Looked up there instead of named in the code, as the
-## options screen does, so this script compiles before the autoloads exist.
+## Where the autoload Settings is in the tree.
 const SETTINGS_PATH: NodePath = ^"/root/Settings"
 ## How long one takes to appear as it comes in: almost at once, and off the screen anyway.
 const APPEAR_TIME: float = 0.06
@@ -38,34 +17,28 @@ const OUT_HEAT: float = 0.04
 const FADE_TIME: float = 0.3
 ## How far past the screen, beyond Entry Depth, one may fly before it leaves the pool, in px.
 const MARGIN: float = 200.0
-## The turbulence's noise: two octaves, each 2.5 times finer and 0.4 as strong, so the big curls
-## carry small eddies, as the main menu's.
+## The turbulence's noise: two octaves, each 2.5 times finer and 0.4 as strong.
 const CURL_OCTAVES: int = 2
 const CURL_LACUNARITY: float = 2.5
 const CURL_GAIN: float = 0.4
 ## The step the curl is measured over, as a share of Curl Size: small against the curls.
 const CURL_STEP_SHARE: float = 0.1
-## How much of the gust's travel carries the curls along: less than all, so an ember, which goes
-## with the air, passes through them and swings, instead of riding one curl in a straight line.
+## How much of the gust's travel carries the curls along: less than all, so an ember.
 const EDDY_CARRY: float = 0.6
 
 ## The ambience layer whose sounds blow the gusts: each sound blows one, the way it travels.
 @export var wind_layer: AmbienceLayer
 
 @export_group("Backdrop")
-## Fly in the backdrop: drawn after what Backdrop holds and before what follows it, such as the rock
-## and the man, instead of on a layer of their own in front of everything. It can be switched while
-## the game runs, in the Remote tab.
+## Fly in the backdrop: drawn after what Backdrop holds and before what follows it.
 @export var in_backdrop: bool = false:
 	set(value):
 		in_backdrop = value
 		if is_node_ready():
 			_place_canvas()
-## The backdrop they fly in; empty, that of the level they are in (its node Backdrop, as the lighting
-## prototype finds it). Without one, they stay on their own layer.
+## The backdrop they fly in; empty, that of the level they are in (its node Backdrop.
 @export var backdrop: Node2D
-## How bright they are in the backdrop, as a multiple of Brightness: the level's darkness, which
-## only darkens its own canvas, dims them there.
+## How bright they are in the backdrop, as a multiple of Brightness: the level's darkness.
 @export_range(0.0, 10.0, 0.05) var backdrop_brightness: float = 2.5
 ## How big they are in the backdrop, as a share of Core Size: further off.
 @export_range(0.1, 2.0, 0.01) var backdrop_size: float = 0.75
@@ -77,8 +50,7 @@ const EDDY_CARRY: float = 0.6
 @export_range(0.0, 3.0, 0.05, "suffix:s") var delay: float = 0.25
 ## Over how long after the first the others come in, in s.
 @export_range(0.0, 3.0, 0.05, "suffix:s") var arrival: float = 0.9
-## How fast the gust's air blows at its strongest, from the softest gust (x) to the strongest (y),
-## in px per s: about three seconds across the screen.
+## How fast the gust's air blows at its strongest, from the softest gust (x) to the strongest (y).
 @export var speed: Vector2 = Vector2(560.0, 780.0)
 ## How long the gust takes to blow at full, in s.
 @export_range(0.0, 3.0, 0.05, "suffix:s") var rise_time: float = 0.45
@@ -86,18 +58,15 @@ const EDDY_CARRY: float = 0.6
 @export_range(0.0, 5.0, 0.05, "suffix:s") var hold_time: float = 2.8
 ## How long it then takes to die down, by e, in s.
 @export_range(0.05, 5.0, 0.05, "suffix:s") var fall_time: float = 1.8
-## How far above the level the gusts blow, on average, in degrees: they rise as they cross. Below 0,
-## they fall.
+## How far above the level the gusts blow, on average, in degrees: they rise as they cross.
 @export_range(-30.0, 30.0, 0.5) var slant: float = 6.0
 ## How far a gust leans off Slant, up or down, in degrees (one standard deviation).
 @export_range(0.0, 30.0, 0.5) var lean: float = 4.0
-## Where up and down they come in, from the highest (x) to the lowest (y), as shares of the
-## screen's height from the top: low enough that they rise across it.
+## Where up and down they come in, from the highest (x) to the lowest (y).
 @export var height: Vector2 = Vector2(0.3, 0.95)
 ## How far outside the upwind edge they come in, at most, in px, so they never enter on one line.
 @export_range(0.0, 600.0, 5.0, "suffix:px") var entry_depth: float = 120.0
-## How fast each crosses, as a share of the gust's air, from the smallest ember (x), far off, to the
-## biggest (y), near the eye.
+## How fast each crosses, as a share of the gust's air, from the smallest ember (x), far off.
 @export var depth_speed: Vector2 = Vector2(0.85, 1.15)
 
 @export_group("Air")
@@ -109,14 +78,12 @@ const EDDY_CARRY: float = 0.6
 @export_range(0.0, 3.0, 0.01) var curl_drift: float = 0.4
 ## How long one takes to follow the air, from the smallest ember (x) to the biggest (y), in s.
 @export var response: Vector2 = Vector2(0.05, 0.15)
-## How fast a cooled ember settles through the air, and how fast one at full heat rises, in px per
-## s: a hot one rises, and sinks as it cools.
+## How fast a cooled ember settles through the air, and how fast one at full heat rises.
 @export_range(0.0, 1000.0, 5.0, "suffix:px/s") var settle: float = 120.0
 @export_range(0.0, 1000.0, 5.0, "suffix:px/s") var lift: float = 160.0
 
 @export_group("Glow")
-## Colour (rgb) and brightness (alpha) by heat, from out (0) to the hottest (1); the main menu's,
-## made in code, if empty.
+## Colour (rgb) and brightness (alpha) by heat, from out (0) to the hottest (1); the main menu's.
 @export var heat_ramp: Gradient
 ## How long each lives, from the shortest (x) to the longest (y), in s: long enough to cross.
 @export var life: Vector2 = Vector2(4.5, 6.0)
@@ -124,8 +91,7 @@ const EDDY_CARRY: float = 0.6
 @export var core_size: Vector2 = Vector2(3.0, 7.0)
 ## How hot each comes in, from the coolest (x) to the hottest (y): they have flown a while.
 @export var start_heat: Vector2 = Vector2(0.7, 1.0)
-## How fast each cools: its heat falls by e every this share of its life, from x to y: slowly, so
-## they still glow across the screen.
+## How fast each cools: its heat falls by e every this share of its life, from x to y: slowly.
 @export var cooling: Vector2 = Vector2(1.0, 1.6)
 ## The brightest one gets, as an alpha.
 @export_range(0.0, 3.0, 0.01) var brightness: float = 1.8
@@ -137,23 +103,19 @@ const EDDY_CARRY: float = 0.6
 @export var flicker_rate: Vector2 = Vector2(6.0, 12.0)
 ## How bright a halo is, as a share of its core.
 @export_range(0.0, 1.0, 0.01) var halo_share: float = 0.2
-## How long a film camera's shutter stays open, in s: a streak is as long as it moves in it. The main
-## menu's (1/48 s): at three seconds across, a streak is about twice as long as its core.
+## How long a film camera's shutter stays open, in s: a streak is as long as it moves in it.
 @export_range(0.0, 0.1, 0.001, "suffix:s") var shutter: float = 1.0 / 48.0
 
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 ## The autoload Settings, for Background motion and Fewer particles; null where there is none.
 var _settings: GameSettings
-## What the embers are drawn on, in the world's coordinates: on the layer, which follows the camera,
-## or in the backdrop.
+## What the embers are drawn on, in the world's coordinates: on the layer.
 var _canvas: Node2D
 ## Whether the canvas is in the backdrop now, so they are drawn as there.
 var _drawn_in_backdrop: bool = false
 var _noise: FastNoiseLite = FastNoiseLite.new()
 var _time: float = 0.0
-## The gust blowing now: how long since it began, which way (a unit vector), how fast at its
-## strongest, how far its air has carried the curls, and when, in its age, each ember still to come
-## comes in.
+## The gust blowing now: how long since it began, which way (a unit vector).
 var _gust_age: float = 0.0
 var _gust_direction: Vector2 = Vector2.RIGHT
 var _gust_speed: float = 0.0
@@ -247,9 +209,7 @@ func is_in_backdrop() -> bool:
 	return _drawn_in_backdrop
 
 
-## Blows a gust across the screen, travelling as travel says: 1 from left to right, -1 from right
-## to left, 0 either, at random. A gust still blowing gives way to it, and its embers ride the new
-## one. With Background motion off, nothing blows.
+## Blows a gust across the screen, travelling as travel says: 1 from left to right.
 func blow(travel: int) -> void:
 	if not _moves():
 		return
@@ -282,8 +242,7 @@ func _on_wind_layer_sound_played(_position: Vector2, travel: int) -> void:
 	blow(travel)
 
 
-## One step of the air: the gust's embers come in on time, and each flying one follows the gust and
-## the curls, rises or settles by its heat, and cools.
+## One step of the air: the gust's embers come in on time.
 func _step(delta: float) -> void:
 	_time += delta
 	_gust_age += delta
@@ -313,7 +272,6 @@ func _step(delta: float) -> void:
 
 
 ## Ember index comes in past the upwind edge of screen, already moving with the gust's air.
-## Nothing when the pool is full (index -1).
 func _launch(index: int, screen: Rect2, air_speed: float) -> void:
 	if index < 0:
 		return
@@ -339,8 +297,7 @@ func _launch(index: int, screen: Rect2, air_speed: float) -> void:
 	_velocities[index] = _gust_direction * air_speed * _speed_shares[index]
 
 
-## How strongly the gust blows now, from 0 to 1: it rises over Rise Time, holds for Hold Time and
-## dies down by e every Fall Time.
+## How strongly the gust blows now, from 0 to 1: it rises over Rise Time.
 func _gust_strength() -> float:
 	if _gust_age < rise_time:
 		return smoothstep(0.0, rise_time, _gust_age)
@@ -367,8 +324,7 @@ func _flicker(index: int, heat: float) -> float:
 			cooled_flicker)
 
 
-## The turbulence's air at a point, round 1 at its strongest: the curl of a noise the gust carries
-## along and that changes slowly, so it swings the embers without gathering them in one place.
+## The turbulence's air at a point, round 1 at its strongest.
 func _curl(at: Vector2) -> Vector2:
 	var step: float = curl_size * CURL_STEP_SHARE
 	var from: Vector2 = at - _gust_travelled * EDDY_CARRY
@@ -379,8 +335,7 @@ func _curl(at: Vector2) -> Vector2:
 	return Vector2(below - here, here - right) * (curl_size / step)
 
 
-## Puts the canvas where In Backdrop says: last in Backdrop, so drawn after what it holds, or back on
-## the layer. Either way it draws in the world's coordinates.
+## Puts the canvas where In Backdrop says: last in Backdrop, so drawn after what it holds.
 func _place_canvas() -> void:
 	var into: Node = (backdrop as Node) if in_backdrop and is_instance_valid(backdrop) else (self as Node)
 	if _canvas.get_parent() != into:

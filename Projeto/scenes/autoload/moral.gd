@@ -1,13 +1,9 @@
 class_name GameMoral
 extends Node
 
-## The man's hidden moral record (#169), as the autoload Moral, so the .dialogue lines and the
-## offers reach it by that name. It only exposes a MoralRecord with the values in moral_stats.tres
-## and the temptations' weights in the offer catalog; the rules, and their tests, are there.
-## Nothing on screen reads it.
+## The man's hidden moral record (#169), as the autoload Moral.
 
-## The stage his speech takes went up, or down when a humble answer makes up for enough pride, or
-## changed as a loaded save put it, or back to 0 on reset(); for portraits or sounds that react.
+## The stage his speech takes went up, or down when a humble answer makes up for enough pride.
 signal stage_changed(stage: int)
 
 const STATS: MoralStats = preload("res://scenes/autoload/moral_stats.tres")
@@ -18,7 +14,7 @@ func _init() -> void:
 	_record.stage_changed.connect(stage_changed.emit)
 
 
-## He accepted the temptation id. Offers calls it on an accept; the lines never do.
+## He accepted the temptation id.
 func take_temptation(id: StringName) -> void:
 	_record.take_temptation(id)
 
@@ -33,7 +29,7 @@ func record_listening(offer_id: StringName, seconds: float) -> void:
 	_record.record_listening(offer_id, seconds)
 
 
-## He refused the offer id once more. Offers calls it on a refusal.
+## He refused the offer id once more.
 func record_refusal(id: StringName) -> void:
 	_record.record_refusal(id)
 

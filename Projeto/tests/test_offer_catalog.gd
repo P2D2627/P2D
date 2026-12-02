@@ -1,11 +1,4 @@
 # Checks the offers' data, so a typo in an id or a missing file shows here and not in a playtest.
-# Every offer in the catalog has an id, used by no other, who offers it and a Moral Weight above 0.
-# Every offer id the .dialogue files name, in Offers.present, accept or refuse and in
-# Moral.has_taken, has its offer in the catalog. Each offer the lines accept is also presented and
-# can be refused. A shortcut names a phase that exists and an ArrivalPoint that phase has; an
-# upgrade names its id.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_offer_catalog.gd
 extends "res://tests/support/player_test.gd"
 
 const DIALOGUE_FOLDER: String = "res://dialogue/"

@@ -1,16 +1,4 @@
-# Checks what level 1 draws against its rock with the lighting rig and its depth on, as the game shows it
-# (#284). The rig raises the rock's tiles and the stone rim to Z Index 1. A spike strip turned onto a wall
-# or a ceiling is drawn over both, so its brambles show off the face; an upright one, on a floor, below
-# both, so it grows from between the stones. A gate statue's key, which stands over the statue and in a
-# low room reaches into the rock above, is drawn over both, so it shows wherever the room ends. A gate
-# that stands as a door has the man and the dogs between its frame's layers: its back post below them,
-# its door and front pillar over them, drawn where the back post is, and all three below the rock and the
-# rim, which hide what of the door stands above the gate. A trapdoor keeps its door, under the man. While the gate slides into the rock, the door and the pillar stay where
-# they barred the passage, as the back post does.
-# Drawn over means a higher Z Index, counted up through the parents that pass theirs on, or the same and
-# later in the tree.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_drawn_over_the_rock.gd
+# Checks what level 1 draws against its rock with the lighting rig and its depth on.
 extends "res://tests/support/base_test.gd"
 
 const LightingRig := preload("res://scenes/levels/prototypes/lighting/lighting_rig.gd")
@@ -154,8 +142,7 @@ static func _over_any(item: CanvasItem, items: Array[CanvasItem]) -> bool:
 	return false
 
 
-## True when a is drawn over b on the same canvas: a higher Z Index, counted up through the parents
-## that pass theirs on, or the same and later in the tree.
+## True when a is drawn over b on the same canvas: a higher Z Index.
 static func _drawn_over(a: CanvasItem, b: CanvasItem) -> bool:
 	var z_a: int = _absolute_z(a)
 	var z_b: int = _absolute_z(b)

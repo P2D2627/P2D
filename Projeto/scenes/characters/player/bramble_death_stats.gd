@@ -1,51 +1,33 @@
 extends Resource
 
-## How the man dies in brambles (#263): the freeze as they catch him, then the hedge pulls him in
-## (Pulled In, the default), about half a second, as long as the body shows in the deaths the
-## research measured. Two looks tried and turned down stay, off: the thorns cut him apart (Cut
-## Apart), and vines wrap round him (Vines); with Cut Apart and Pulled In off, he buckles and slumps
-## into them. Angles in degrees, lengths in the world's px, speeds in px/s.
+## How the man dies in brambles (#263): the freeze as they catch him, then the hedge pulls him in.
 
-## How long the game freezes as the brambles catch him, while his drawing flashes white: the one
-## freeze in the game, long enough to see, short enough not to hold the restart back.
+## How long the game freezes as the brambles catch him, while his drawing flashes white.
 @export_range(0.0, 0.5, 0.01, "suffix:s") var hitstop: float = 0.1
-## How fast the game runs during the freeze, as a share of its speed: slow enough to look stopped,
-## never 0, since a stopped clock gives every script a delta of 0 and some divide by it (the
-## camera's follow speed, the dogs' chase).
+## How fast the game runs during the freeze, as a share of its speed: slow enough to look stopped.
 @export_range(0.001, 1.0, 0.001) var hitstop_time_scale: float = 0.02
-## How many times a second his pose changes, as the game's other effects: in between, he holds it,
-## as a hand-drawn frame does.
+## How many times a second his pose changes, as the game's other effects: in between, he holds it.
 @export_range(1.0, 60.0, 1.0, "suffix:fps") var frame_rate: float = 20.0
-## On, the thorns slash across him during the freeze and he falls apart along the slashes. Off by
-## default: tried and turned down. It goes before Pulled In.
+## On, the thorns slash across him during the freeze and he falls apart along the slashes.
 @export var cut_apart: bool = false
-## On, the hedge pulls him in (the group Pull): on a floor hedge he goes straight under, fast, as a
-## demon's grab sinks him; off, he buckles and slumps (the groups Buckle and Slump).
+## On, the hedge pulls him in (the group Pull): on a floor hedge he goes straight under, fast.
 @export var pulled_in: bool = true
 
 @export_group("Pull")
 ## How many thorny vines grow out of the hedge and wrap round him, from his legs up, as it pulls.
-## None by default: tried and turned down.
 @export_range(0, 5) var vines: int = 0
-## Where the lowest and the highest vine wrap round him, as a share of his height from his feet; the
-## others evenly in between. Below his head, which goes under last.
+## Where the lowest and the highest vine wrap round him, as a share of his height from his feet.
 @export_range(0.0, 1.0, 0.01) var vine_first: float = 0.18
 @export_range(0.0, 1.0, 0.01) var vine_last: float = 0.7
-## When, after the freeze, the vines have grown all the way round him. At 0 they are round him in the
-## freeze already, the frame of the hit: one touch kills, so the grab is the hit.
+## When, after the freeze, the vines have grown all the way round him.
 @export_range(0.0, 1.0, 0.01, "suffix:s") var grab_time: float = 0.0
-## When, after the freeze, the hedge has pulled him all the way in: as the screen goes dark, so he is
-## seen going under until the fade. The pull speeds up as it goes, as if sucked in.
+## When, after the freeze, the hedge has pulled him all the way in: as the screen goes dark.
 @export_range(0.05, 2.0, 0.01, "suffix:s") var pull_end: float = 0.6
-## On, he is cut at his feet as he goes under, as in a demon's grab: what goes below the floor is
-## behind its rock, and he is all gone by Pull End; off, he stays drawn whole as he is pulled down
-## Pull Depth, over the floor's rock.
+## On, he is cut at his feet as he goes under, as in a demon's grab.
 @export var pull_clips: bool = true
 ## How far down a floor hedge pulls him, with Pull Clips off: his height and a quarter.
 @export_range(0.0, 400.0, 1.0, "suffix:px") var pull_depth: float = 120.0
-## His drawing's z while pulled, with Pull Clips off: above the floor's rock and its rim (0), and,
-## later in the tree, still behind the hedge (1). Level 1's lighting raises the rock and the rim to 1
-## too, and there they come after him in the tree, so they are drawn over him (#271).
+## His drawing's z while pulled, with Pull Clips off: above the floor's rock and its rim (0), and.
 @export_range(-10, 10) var pull_z: int = 1
 ## How long the vines take to draw back into the hedge once he has gone under.
 @export_range(0.0, 1.0, 0.01, "suffix:s") var retract_time: float = 0.1
@@ -73,8 +55,7 @@ extends Resource
 @export_range(0, 4) var leaves_per_vine: int = 2
 @export_range(0.5, 12.0, 0.5, "suffix:px") var leaf_size: float = 4.0
 @export var leaf_colour: Color = Color(0.75, 0.15, 0.5)
-## While it pulls, he jerks this far to either side and tilts this much, a new way each frame of the
-## effects, as if struggling. None by default: he goes straight under, as in a demon's grab.
+## While it pulls, he jerks this far to either side and tilts this much.
 @export_range(0.0, 10.0, 0.5, "suffix:px") var jerk_px: float = 0.0
 @export_range(0.0, 20.0, 0.5, "suffix:deg") var jerk_tilt: float = 0.0
 ## By a wall or a ceiling, where he does not go under, how far they pull him into the hedge.
@@ -83,21 +64,15 @@ extends Resource
 @export_group("Cut")
 ## How many slashes cross him; he falls apart into one piece more.
 @export_range(1, 4) var cuts: int = 3
-## Where the first and the last slash cross him, as a share of his height from the top of his body;
-## the others are evenly in between. Above a little over half his height, so on a floor hedge, which
-## hides the rest of him, the cuts show: through his head, his neck and his chest.
+## Where the first and the last slash cross him, as a share of his height from the top of his body.
 @export_range(0.0, 1.0, 0.01) var cut_first: float = 0.18
 @export_range(0.0, 1.0, 0.01) var cut_last: float = 0.52
-## How far the slashes tilt from level, all the same way, the side and each amount new each death,
-## as claw marks. Two slashes next to each other must not cross within the pieces' box: with three
-## slashes between the shares above, the tilts may differ by about 12 at most.
+## How far the slashes tilt from level, all the same way, the side and each amount new each death.
 @export_range(0.0, 40.0, 1.0, "suffix:deg") var cut_tilt_min: float = 12.0
 @export_range(0.0, 40.0, 1.0, "suffix:deg") var cut_tilt_max: float = 24.0
-## How far each slash's middle slides along it, at most, as a share of its length, so the marks are
-## not stacked.
+## How far each slash's middle slides along it, at most, as a share of its length.
 @export_range(0.0, 0.5, 0.01) var slash_stagger: float = 0.25
-## How much of his frame's width the pieces cover, centred: every frame of his drawing stays inside
-## this share (a quarter of the frame free on each side was measured on all his sheets).
+## How much of his frame's width the pieces cover, centred.
 @export_range(0.1, 1.0, 0.01) var cut_box_share: float = 0.68
 ## How long a slash is drawn, as a share of his body's width: past him on both sides, so it reads.
 @export_range(1.0, 5.0, 0.1) var slash_length: float = 2.4
@@ -106,24 +81,19 @@ extends Resource
 @export_range(0.5, 20.0, 0.5, "suffix:px") var slash_glow_width: float = 5.0
 @export var slash_core_colour: Color = Color(1.0, 0.89, 0.96)
 @export var slash_glow_colour: Color = Color(0.91, 0.27, 0.67, 0.6)
-## How long the slashes take to fade once the freeze is over; they also grow by Slash Growth times
-## their length a second meanwhile.
+## How long the slashes take to fade once the freeze is over.
 @export_range(0.01, 1.0, 0.01, "suffix:s") var slash_fade: float = 0.1
 @export_range(0.0, 10.0, 0.5) var slash_growth: float = 3.0
 ## The ink drawn along the cut on each piece, in px.
 @export_range(0.0, 6.0, 0.5, "suffix:px") var cut_ink_width: float = 1.5
-## The top piece is thrown this fast to the side, and the others less the lower they are; every other
-## piece goes the other way, at Counter Push of the speed.
-## About 1.5 to 2 of his heights a second for the top piece, within the 2 to 8 the research measured
-## for pieces and spray.
+## The top piece is thrown this fast to the side, and the others less the lower they are.
 @export_range(0.0, 600.0, 1.0, "suffix:px/s") var push_speed: float = 140.0
 @export_range(0.0, 1.0, 0.05) var counter_push: float = 0.7
 ## The top piece is thrown up this fast, and the others less the lower they are.
 @export_range(0.0, 600.0, 1.0, "suffix:px/s") var pop_speed: float = 200.0
 ## The top piece spins this fast, and the others less the lower they are.
 @export_range(0.0, 1440.0, 1.0, "suffix:deg/s") var spin_speed: float = 300.0
-## How high above the floor a piece's middle comes to rest, as a share of its own height: at a half,
-## its bottom is on the floor, inside the hedge drawn in front of it.
+## How high above the floor a piece's middle comes to rest, as a share of its own height.
 @export_range(0.0, 1.0, 0.05) var rest_share: float = 0.5
 ## The farthest a piece falls when there is no floor under him, as by a wall.
 @export_range(0.0, 2000.0, 10.0, "suffix:px") var fall_reach: float = 400.0
@@ -149,10 +119,7 @@ extends Resource
 @export_range(0.5, 1.0, 0.01) var slump_squash: float = 0.95
 ## How far he tilts once slumped on a floor hedge, the way he faces.
 @export_range(0.0, 90.0, 1.0, "suffix:deg") var slump_tilt: float = 20.0
-## How far he tilts once slumped on a wall or a ceiling hedge, into it: less, since the hedge is
-## drawn in front of him and more would hide his head in it.
+## How far he tilts once slumped on a wall or a ceiling hedge, into it: less.
 @export_range(0.0, 90.0, 1.0, "suffix:deg") var wall_tilt: float = 8.0
-## The most he sinks into a floor hedge. He sinks until his feet reach the floor it grows from, so
-## falling into it he settles in it, and walking into it, his feet already on the floor, he does
-## not sink into the rock beside it. The part that kills is 24 px tall, so he is never caught higher.
+## The most he sinks into a floor hedge.
 @export_range(0.0, 96.0, 1.0, "suffix:px") var sink_px: float = 24.0

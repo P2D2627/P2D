@@ -1,13 +1,7 @@
 class_name PromptBand
 extends CanvasLayer
 
-## The tutorial's band at the bottom of the screen. It shows one hint at a time: the keys of its
-## actions, a PromptGlyph each, so they follow the device used last, and its caption, on a dark
-## see-through plate. The plate sits at the bottom centre, Bottom Gap above the edge, which in the
-## 1920 × 1080 view kept it 41 to 82 px below the man's feet in every zone of the tutorial, in two
-## captures. It fades in when a hint comes and out when none is left, and hides while held, as while
-## Velvet talks; one hint replaces another at once. TutorialHints says what it shows; the band only
-## draws. Its layer is above the level's light and below the pause menu.
+## The tutorial's band at the bottom of the screen.
 
 const GLYPH_SCENE: PackedScene = preload("res://scenes/levels/prompt_glyph.tscn")
 
@@ -36,8 +30,7 @@ func _ready() -> void:
 	_plate.hide()
 
 
-## Shows a hint: a key for each of actions, in that order, and then caption. While held, it waits
-## hidden until let go.
+## Shows a hint: a key for each of actions, in that order, and then caption.
 func show_hint(actions: Array[StringName], caption: String) -> void:
 	for glyph: Node in _row.get_children():
 		if glyph is PromptGlyph:

@@ -2,32 +2,14 @@ class_name VomitSpit
 extends CharacterBody2D
 
 ## The glutton's spit (S3.28): a lump flung from its mouth in an arc that falls on the man's feet.
-## Hitting his body, through HitArea, it takes Spit Damage from him and is gone; hitting a floor, a
-## top that faces up, or a wall, it leaves a puddle (VomitPuddle) there, lying on the floor or
-## clinging to the wall, and is gone; a ceiling only stops it. As a puddle's spill (spill_from), it
-## is what was left of a puddle past an edge, a thick drop that falls off it: it hurts no one, slides
-## down a wall it meets, never sticking to it, and on a floor makes a puddle as wide as what was left.
-## The man's raised crucifix reaches it through its Repellable, a ReachRepellable, which moves nothing:
-## the spit bounces off the edge of that reach as a ball off a wall, with no speed gained, and it is
-## a drip from then on: it hurts no one, and it falls with gravity and makes a puddle of Puddle Width
-## where it lands. As spray (spray), it is a bit of the pour that was inside the crucifix's reach as
-## it went up: it bounces off as the spit does, hurts no one and is gone where it lands, with no
-## puddle.
-## It moves with move_and_collide, so a one-way platform lets it up through and stops it coming
-## down, and it is on no layer, so nothing stops on it. It goes in the glutton's parent, so it flies
-## on whatever the glutton does next.
 
-## The puddle's scene, loaded as the spit leaves one, not with the spit: a puddle spills spits, so
-## each preloading the other would be a loop.
+## The puddle's scene, loaded as the spit leaves one, not with the spit: a puddle spills spits.
 const PUDDLE_SCENE_PATH: String = "res://scenes/characters/demon/glutton/vomit_puddle.tscn"
-## The least upward share of a surface's normal for the spit to count it a floor it leaves a puddle
-## on, and the least sideways share for a wall: past 45 degrees from flat it is a wall, and one
-## that faces down past that is a ceiling.
+## The least upward share of a surface's normal for the spit to count it a floor it leaves a.
 const FLOOR_NORMAL_UP: float = 0.7
 ## Seconds a spit that falls on nothing flies before it is gone.
 const MAX_FLIGHT_TIME: float = 5.0
-## Speed, in px/s, at which a spill leaves the edge it falls off: enough to clear it, as thick vomit
-## flows off rather than leaping.
+## Speed, in px/s, at which a spill leaves the edge it falls off: enough to clear it.
 const SPILL_SPEED: float = 120.0
 
 ## The glutton's Stats: its gravity, its damage and the puddle it leaves.
@@ -47,11 +29,7 @@ var _done: bool = false
 @onready var _repellable: Repellable = $Repellable
 
 
-## The take-off velocity of a spit from from to to, both in the world, for an arc that peaks
-## arc_height px over the higher of the two and falls at gravity px/s²: up as fast as it takes to
-## rise to the peak, and across fast enough to get to to's x as it comes down to to's y. The spit
-## gains its gravity before each move, so half a frame of it goes on the upward speed to keep the
-## arc on its sums.
+## The take-off velocity of a spit from from to to, both in the world.
 static func get_launch_velocity(from: Vector2, to: Vector2, arc_height: float,
 		gravity: float) -> Vector2:
 	var peak_y: float = minf(from.y, to.y) - arc_height
@@ -66,8 +44,7 @@ func _ready() -> void:
 	_repellable.repelled.connect(_on_repellable_repelled)
 
 
-## Flings the spit, in the tree, from where it is onto to, in the world, with the glutton's stats:
-## its middle aimed its radius over to, so its edge comes down on to's height.
+## Flings the spit, in the tree, from where it is onto to, in the world, with the glutton's stats.
 func launch_at(stats: GluttonStats, to: Vector2) -> void:
 	var radius: float = (_shape.shape as CircleShape2D).radius
 	launch(stats, get_launch_velocity(global_position, to + Vector2(0.0, -radius),
@@ -81,9 +58,7 @@ func launch(stats: GluttonStats, launch_velocity: Vector2) -> void:
 	_frames_left = roundi(MAX_FLIGHT_TIME * Engine.physics_ticks_per_second)
 
 
-## As a puddle's spill, in the tree: falls off edge, a floor's end in the world, going along, from
-## just past it and just over the floor's height, so it never touches the edge, and makes a puddle
-## width px wide where it lands.
+## As a puddle's spill, in the tree: falls off edge, a floor's end in the world, going along.
 func spill_from(stats: GluttonStats, edge: Vector2, along: Vector2, width: float) -> void:
 	var radius: float = (_shape.shape as CircleShape2D).radius
 	global_position = edge + along * (radius + 1.0) + Vector2(0.0, -radius - 1.0)
@@ -91,9 +66,7 @@ func spill_from(stats: GluttonStats, edge: Vector2, along: Vector2, width: float
 	launch(stats, along * SPILL_SPEED)
 
 
-## As the pour's spray, in the tree: a drop of the stream flying at launch_velocity from where it
-## is, inside the crucifix's reach, for the crucifix to bounce off as it bounces a spit. It hurts no
-## one and is gone where it lands, with no puddle.
+## As the pour's spray, in the tree: a drop of the stream flying at launch_velocity from where it.
 func spray(stats: GluttonStats, launch_velocity: Vector2) -> void:
 	_spray = true
 	launch(stats, launch_velocity)
@@ -129,9 +102,7 @@ func _physics_process(delta: float) -> void:
 	_end()
 
 
-## A puddle where it hit, at at in the world, in the spit's parent, on a surface that faces
-## facing: up for a floor, left or right for a wall. Put there before it goes in the tree, where it
-## finds how far the surface goes.
+## A puddle where it hit, at at in the world, in the spit's parent, on a surface that faces facing.
 func _leave_puddle(at: Vector2, facing: Vector2) -> void:
 	var puddle: VomitPuddle = (load(PUDDLE_SCENE_PATH) as PackedScene).instantiate() as VomitPuddle
 	puddle.stats = _stats
@@ -147,10 +118,7 @@ func _end() -> void:
 	queue_free()
 
 
-## The crucifix at origin reached it, through its Repellable: it is a drip from now on, and it
-## bounces off the edge of that reach as a ball off a wall: what of its flight went at the crucifix
-## turns round, as fast, and the rest goes on. It gains no speed, and it does nothing while it already
-## flies away.
+## The crucifix at origin reached it, through its Repellable: it is a drip from now on.
 func _on_repellable_repelled(origin: Vector2) -> void:
 	if _stats == null:
 		return

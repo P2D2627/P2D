@@ -1,23 +1,4 @@
-# Checks the main scene's menu. It opens with the game's name and Play selected, and nothing in the
-# level slot. With two levels or more, Play opens the level list: a button for each of Main's
-# levels, in order, with the first one selected; with only one, Play starts it at once, with no
-# list; with no levels, the list shows only Back, selected. Back and Esc go back to Play, selected,
-# and that Esc goes no further. On the gamepad, A opens the list and B goes back.
-# Each level's button starts that level's scene and hides the menu. A level left empty, or with no
-# scene, is left out of the list, and the others still work. A level with In Menu off gets no
-# button but stays in Main's list, and the main scene keeps the development rooms (test room, old
-# blockout, gym) that way, with level 1 in the menu. Inside the level, Esc goes past
-# the hidden menu and pauses, and Space then presses Resume: the menu stays hidden, with nothing of
-# it selected, and one level in the slot. All the menu's text takes its size from the UI theme (its
-# own, or a variation the theme sizes, as the biggest first option's), with
-# no size set on a single node.
-# Quit fades the screen to black, in a time of its own that outlasts the choice's blow, and only
-# then ends the game, once, however often it is pressed meanwhile, with the menu left without the
-# focus; the end is the test's own, as the real one would end this test with exit code 0
-# (menu_test.gd fails a test that ends so). A click on Options during the fade opens nothing, where
-# the same click without Quit opens the options.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_main_flow.gd
+# Checks the main scene's menu.
 extends "res://tests/support/menu_test.gd"
 
 ## Quit's fade in the case that tells it from the phases', in s: twice the default.
@@ -45,12 +26,7 @@ func _initialize() -> void:
 	finish(results)
 
 
-## Quit, asked twice, as Main hears it from the menu: at first the game goes on and the screen starts
-## to go black, with nothing of the menu selected; once the fade is done, the screen is black and the
-## game ends, once. The fade takes Quit's own time, whatever the phases' Fade Time: with Quit Fade
-## Time at Slow Quit Fade and Fade Time at 2 s, the game still goes on at Early Look and has ended
-## once Slow Quit Fade is over. Quit Fade Time, and the least the Inspector lets it be, outlast the
-## choice's longest blow, which Quit plays, so the window never closes on it.
+## Quit, asked twice, as Main hears it from the menu.
 func _quit_fades_to_black_and_only_then_ends_the_game() -> bool:
 	var main: Node = await new_main()
 	var ends: Array[int] = []
@@ -103,10 +79,7 @@ func _least_quit_fade_time(main: Node) -> float:
 	return 0.0
 
 
-## A left click on the main menu's Options opens the options; the same click, once Quit has started
-## to fade the screen out, opens nothing. The window takes the viewport's size for the case, so the
-## click lands on the button it aims at: without a window the screen is 1920 × 1920 px (see
-## test_crucifix_menus). A new size takes effect on the next frame.
+## A left click on the main menu's Options opens the options; the same click.
 func _a_click_during_quit_s_fade_opens_nothing() -> bool:
 	var window_before: Vector2i = root.size
 	root.size = Vector2i(int(ProjectSettings.get_setting("display/window/size/viewport_width")),
@@ -121,8 +94,7 @@ func _a_click_during_quit_s_fade_opens_nothing() -> bool:
 			% [opened, opened_while_quitting])
 
 
-## A click on the main menu's Options, after Quit if quitting; true if the options opened. The fade
-## is let finish before the main scene goes, so Quit's wait never outlives it.
+## A click on the main menu's Options, after Quit if quitting; true if the options opened.
 func _a_click_on_options_opens_them(quitting: bool) -> bool:
 	var main: Node = await new_main()
 	main.quit_game = func() -> void: pass
@@ -205,8 +177,7 @@ func _with_no_levels_play_opens_a_list_with_only_back_selected() -> bool:
 			% [opened, buttons, back_selected])
 
 
-## Back is reached from the list with the down arrow, past every level's button. The Esc that goes
-## back stops at the menu: the counter never gets it.
+## Back is reached from the list with the down arrow, past every level's button.
 func _back_and_esc_go_back_to_play() -> bool:
 	var back_counter: BackCounter = BackCounter.new()
 	root.add_child(back_counter)
@@ -270,8 +241,7 @@ func _each_level_s_button_starts_its_scene_and_hides_the_menu() -> bool:
 			"Each level's button starts its scene and hides the menu: %s" % ", ".join(outcomes))
 
 
-## A level left empty (an element added in the Inspector and never filled in) and one with no scene
-## are left out of the list, each with a warning, and the good one still starts.
+## A level left empty (an element added in the Inspector and never filled in) and one with no.
 func _broken_levels_are_left_out_and_the_rest_work() -> bool:
 	var no_scene: LevelEntry = LevelEntry.new()
 	no_scene.title = "No scene"
@@ -294,7 +264,6 @@ func _broken_levels_are_left_out_and_the_rest_work() -> bool:
 
 
 ## A level with In Menu off gets no button; the one after it is still the one its button starts.
-## That the main scene keeps such levels in its list is the next case's.
 func _a_level_out_of_the_menu_gets_no_button() -> bool:
 	var hidden_room: LevelEntry = LevelEntry.new()
 	hidden_room.title = "Hidden room"
@@ -418,8 +387,7 @@ func _level_buttons(menu: CanvasLayer) -> Array[Button]:
 	return buttons
 
 
-## Main's levels the menu offers: those with a scene and In Menu on. Empty if it has none, or no
-## such list.
+## Main's levels the menu offers: those with a scene and In Menu on.
 func _levels_of(main: Node) -> Array:
 	var offered: Array = []
 	for level: Variant in _all_levels_of(main):

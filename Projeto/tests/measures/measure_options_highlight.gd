@@ -1,20 +1,4 @@
-# The options screen's marks in pictures, with a window, at each of WINDOW_SIZES: the main menu's
-# options with the selection on the Audio tab and on a middle one, Effects, on the first row of
-# each page, on Reset and on Back, shot ROUNDS times a second apart, as the menu's smoke drifts
-# behind; then the reset's question. For each shot, the contrast of the crosses beside the
-# selection, by the WCAG's relative luminance, against what lies behind each. A cross's stroke is
-# the screen's px whose middle falls on its own picture's near opaque px; what lies behind, the px
-# the picture leaves clear, each and its 8 neighbours, so the cross's soft edge is not read as
-# backdrop. The least contrasting area, as the W3C's Understanding 1.4.11 asks, is the lower of the
-# contrasts against the backdrop's 10th and 90th percentiles, its dark and bright, bar a stray spark
-# of the smoke. Two figures: the cross's own colour, the one 1.4.11 measures; and its stroke as
-# drawn, the middle of its px, fainter, as a stroke thinner than a px blends with what is behind,
-# which the W3C advises against. Each cross prints the luminances read and its stroke's px. A shot
-# with a cross missing counts as 0:1. With Band Line Shown on, the line too, against the shadow
-# just under it, column by column, as a figure of its own. The worst of each round and of each
-# window. The pictures go to the folder given. Run from the repository root, with a window (not
-# --headless), three times, for the spread between runs:
-# godot --path Projeto --script res://tests/measures/measure_options_highlight.gd -- <out dir>
+# The options screen's marks in pictures, with a window, at each of WINDOW_SIZES.
 extends "res://tests/support/menu_test.gd"
 
 ## How many times each selection is shot, ROUND_FRAMES apart.
@@ -22,35 +6,28 @@ const ROUNDS: int = 3
 const ROUND_FRAMES: int = 60
 ## Frames for the screen to settle after a move, before a shot.
 const SETTLE_FRAMES: int = 30
-## How far under the line's middle the shadow is read, in the screen's own px: past the line's half
-## width (1 px) and its soft edge (1 px).
+## How far under the line's middle the shadow is read, in the screen's own px.
 const UNDER_LINE: float = 3.0
 ## The tabs, in their order, and those shot with the selection on them: the first and a middle one.
 const TABS: Array[String] = ["Audio", "Display", "Effects", "Controls", "Accessibility"]
 const SHOT_TABS: Array[String] = ["Audio", "Effects"]
-## The windows the shots are taken in: the README's earlier shots' and the smallest on offer, where
-## the crosses are fewest px. Not the default full screen, which would take the whole display.
+## The windows the shots are taken in: the README's earlier shots' and the smallest on offer.
 const WINDOW_SIZES: Array[Vector2i] = [Vector2i(1600, 900), Vector2i(1280, 720)]
-## A pixel of the cross's picture is its stroke from this alpha up, and lets what is behind show
-## from CLEAR_ALPHA down; the soft edge between counts for neither.
+## A pixel of the cross's picture is its stroke from this alpha up.
 const STROKE_ALPHA: float = 0.9
 const CLEAR_ALPHA: float = 0.05
-## What lies behind a cross is read at these shares of its pixels by luminance, from the darkest:
-## its dark and its bright, bar a stray spark of the smoke.
+## What lies behind a cross is read at these shares of its pixels by luminance, from the darkest.
 const BEHIND_SHARES: Array[float] = [0.1, 0.9]
 ## No figure: a line that does not show.
 const NONE: float = INF
 
-## The cross's own picture's size, its alpha px by px, row by row, and its own colour's luminance:
-## the middle of its near opaque px.
+## The cross's own picture's size, its alpha px by px, row by row, and its own colour's luminance.
 var _cross_size: Vector2i
 var _cross_alpha: PackedFloat32Array = []
 var _cross_light: float = 0.0
 
 
-## Swallows the real mouse's events before the screen hears them, as the last of the root's
-## children hears input first: a hand on the mouse, or the window resizing under the pointer, would
-## hand the selection to the pointer, and hide the marks the measure reads, as the screen should.
+## Swallows the real mouse's events before the screen hears them.
 class MouseBlock:
 	extends Node
 
@@ -115,8 +92,7 @@ func _figures(worst: Vector3) -> String:
 			worst.x, worst.y, line]
 
 
-## Shoots the selection on each of SHOT_TABS, on each page's first row, on Reset and on Back, each
-## shot named after what it shows and suffix, and hands back the worst marks of them, as _shoot.
+## Shoots the selection on each of SHOT_TABS, on each page's first row, on Reset and on Back.
 func _shoot_each_selection(options: OptionsMenu, out_dir: String, suffix: String) -> Vector3:
 	var worst: Vector3 = Vector3(INF, INF, NONE)
 	for tab_name: String in TABS:
@@ -133,10 +109,7 @@ func _shoot_each_selection(options: OptionsMenu, out_dir: String, suffix: String
 	return worst.min(await _shoot(options, out_dir, "back_%s" % suffix))
 
 
-## Shoots the screen once it settles, saves it as shot_name, and hands back the worst contrast of
-## the selection's marks: the crosses' by their own colour (x) and as drawn (y), and the band's
-## line (z), NONE where it does not show. A shot that should be marked and lacks a cross gives 0
-## for the crosses; one that should not, as while a question is open, gives INF.
+## Shoots the screen once it settles, saves it as shot_name.
 func _shoot(options: OptionsMenu, out_dir: String, shot_name: String,
 		marked: bool = true) -> Vector3:
 	for _frame: int in SETTLE_FRAMES:
@@ -168,12 +141,7 @@ func _shoot(options: OptionsMenu, out_dir: String, shot_name: String,
 	return Vector3(worst.x, worst.y, line)
 
 
-## The contrast of a cross drawn in the picture's box, mirrored or not, by its own colour (x) and
-## as drawn (y), against the lower of what lies behind it at each of BEHIND_SHARES. Its stroke is
-## the px whose middle falls on its picture's near opaque px, read at the middle of them as drawn;
-## what lies behind, the px the picture leaves clear, each and its 8 neighbours. The box's px are
-## read whole, from the floor of its corner to the ceiling of its end. Zero if either set is empty,
-## as a cross off the picture.
+## The contrast of a cross drawn in the picture's box, mirrored or not, by its own colour.
 func _cross_contrast(image: Image, box: Rect2, mirrored: bool, side: String) -> Vector2:
 	var corner: Vector2i = Vector2i(box.position.floor())
 	var area: Rect2i = Rect2i(corner, Vector2i(box.end.ceil()) - corner).intersection(
@@ -223,8 +191,7 @@ func _middle_alpha(box: Rect2, px: Vector2i, mirrored: bool) -> float:
 	return _cross_alpha[texel.y * _cross_size.x + texel.x]
 
 
-## The most opaque of the cross's picture's px under the whole of px, drawn in box, mirrored or
-## not: 0 off it.
+## The most opaque of the cross's picture's px under the whole of px, drawn in box.
 func _cover(box: Rect2, px: Vector2i, mirrored: bool) -> float:
 	var scale: Vector2 = Vector2(_cross_size) / box.size
 	var from: Vector2 = (Vector2(px) - box.position) * scale
@@ -257,8 +224,7 @@ func _ratio(a: float, b: float) -> float:
 	return (maxf(a, b) + 0.05) / (minf(a, b) + 0.05)
 
 
-## The worst contrast of the band's line against what is under it, the shadow or the backdrop,
-## column by column.
+## The worst contrast of the band's line against what is under it, the shadow or the backdrop.
 func _line_contrast(options: OptionsMenu, image: Image, to_image: Transform2D,
 		shot_name: String) -> float:
 	var band: Rect2 = options.highlight_rect()
@@ -282,8 +248,7 @@ func _line_contrast(options: OptionsMenu, image: Image, to_image: Transform2D,
 	return worst
 
 
-## The brightest pixel of column within a pixel of row, up or down: at the picture's size, the
-## line's 2 px may fall across two rows.
+## The brightest pixel of column within a pixel of row, up or down: at the picture's size.
 func _brightest_near(image: Image, column: int, row: int) -> Color:
 	var brightest: Color = image.get_pixel(column, row)
 	for other: int in [row - 1, row + 1]:

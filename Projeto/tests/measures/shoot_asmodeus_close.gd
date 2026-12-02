@@ -1,9 +1,4 @@
-# Screenshots and numbers of Asmodeus's first talk with the man in level 1 (asmodeus_offer), with the
-# level's own camera, limits and director: the man is put at phase 2's save point, she appears as in
-# play, and the shot is taken once the camera settles on her first line, again once the answers show,
-# and with the first answer pointed at. It prints, in px of the 1920 x 1080 screen, the zoom, the
-# figures' top and bottom, the bars and the answers' wheel. With a window:
-# godot --path Projeto --resolution 1920x1080 --script res://tests/measures/shoot_asmodeus_close.gd -- <out dir> <name>
+# Screenshots and numbers of Asmodeus's first talk with the man in level 1 (asmodeus_offer).
 extends "res://tests/support/base_test.gd"
 
 const Lesson = preload("res://scenes/levels/crucifix_lesson/crucifix_lesson.gd")
@@ -36,7 +31,7 @@ func _initialize() -> void:
 	root.add_child(level)
 	await physics_frame
 	level.get_node(^"Dogs").process_mode = Node.PROCESS_MODE_DISABLED
-	# In the save point's area, at its middle across and at the height he respawns at, as when he walks in.
+	# In the save point's area, at its middle across and at the height he respawns at.
 	var area_x: float = (level.get_node(^"Phase2Save/CollisionShape2D") as Node2D).global_position.x
 	var respawn_y: float = (level.get_node(^"Phase2Save/Respawn") as Node2D).global_position.y
 	level.player.global_position = Vector2(area_x, respawn_y - 1.0)
@@ -64,8 +59,7 @@ func _initialize() -> void:
 	while is_instance_valid(balloon) and not balloon.is_at_a_choice() and frames < MOST_FRAMES:
 		await _tap(balloon.next_action)
 		frames += HALF_TAP_FRAMES * 2
-	# The wheel shows once the line with the answers is typed and, in the close shot, the camera has leaned
-	# to the man. Waited for, not tapped for: a tap with the wheel up would choose.
+	# The wheel shows once the line with the answers is typed and, in the close shot.
 	frames = 0
 	while is_instance_valid(balloon) and not balloon.is_mans_turn() and frames < MOST_FRAMES:
 		await physics_frame
@@ -93,9 +87,7 @@ func _initialize() -> void:
 	quit(0)
 
 
-## A close-up of plate and what fades around it, three times bigger, and the brightness across its left
-## edge, at a quarter, the middle and three quarters of its height, from inside it to past its fade, in
-## px of the window.
+## A close-up of plate and what fades around it, three times bigger.
 func _shoot_plate(out_dir: String, shot: String, plate: Control) -> void:
 	var image: Image = root.get_texture().get_image()
 	var to_window: Transform2D = root.get_final_transform() * plate.get_global_transform_with_canvas()
@@ -115,10 +107,7 @@ func _shoot_plate(out_dir: String, shot: String, plate: Control) -> void:
 				" ".join(profile)])
 
 
-## Whether the mist is at least Plate Darkness at the four corners of the text's lines, Plate Padding in
-## from the plate's, and prints it. Black over the level, its opacity is 1 less the brightness with it
-## over the brightness without it. At each corner the darkest of the pixels around is taken, so a
-## letter's stroke on the corner, as bright with the mist as without, never counts.
+## Whether the mist is at least Plate Darkness at the four corners of the text's lines.
 func _text_corners_dark(wheel: DialogueWheel, plate: Control) -> bool:
 	var to_window: Transform2D = root.get_final_transform() * plate.get_global_transform_with_canvas()
 	var text: Rect2 = to_window * Rect2(wheel.plate_padding, plate.size - wheel.plate_padding * 2.0)

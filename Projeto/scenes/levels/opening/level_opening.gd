@@ -1,21 +1,9 @@
 class_name LevelOpening
 extends Node
 
-## A level's opening, played once, at the start of a new game, and the level's name screen. The
-## screen comes out of black in Fade Time, with the man standing still where he woke and the talk
-## bars already in; then he talks to himself, from Opening Cue, alone, with the camera on him. When
-## his last line goes the bars slide out, he can move, the soul bar fades in, the opening is no
-## longer due, and it says finished, so Main saves. While it plays he can't walk, jump or raise the
-## crucifix, and the soul bar stays hidden, black and lines alike.
-## The name screen is for the lines to open: a talk that has this node among its game states can call
-## ask_name(), which opens it once Next Action is up and waits for the answer, and read Name Given. A
-## name goes to GameState; Done with nothing leaves Name Given false, for the lines to ask again.
-## Velvet's first talk does so (lust.dialogue, velvet_first), with her balloon open behind it.
-## A new game asks for the opening through GameState's Opening Due, which the save keeps: quitting
-## before his last line and Continue play it again. A level played any other way, as with F6 or in the
-## tests, starts with the man free; the name screen is there all the same.
+## A level's opening, played once, at the start of a new game, and the level's name screen.
 
-## His lines are over and he can move. Main saves on it.
+## His lines are over and he can move.
 signal finished
 
 enum Stage {
@@ -41,8 +29,7 @@ const SOURCE: StringName = &"level_opening"
 @export var player: Player
 ## The man's crucifix, kept down while it plays.
 @export var crucifix: Crucifix
-## The soul bar, kept hidden while it plays, to fade in once he is free. With none, as with F6, the
-## opening plays the same.
+## The soul bar, kept hidden while it plays, to fade in once he is free.
 @export var hud: SoulHud
 @export var dialogue_resource: DialogueResource
 ## The balloon the lines show in.
@@ -100,15 +87,12 @@ func get_stage() -> Stage:
 	return _stage
 
 
-## His lines are his alone: the camera's talk framing leaves them be, with no shot; the bars are his
-## SoloTalk's, in from the black.
+## His lines are his alone: the camera's talk framing leaves them be, with no shot.
 func frames_its_own_talks() -> bool:
 	return true
 
 
-## For the lines: opens the name screen, once Next Action is up, and waits for the answer. A name goes
-## to GameState and makes Name Given true; Done with nothing makes it false. Asked again before the
-## answer, it leaves the screen as it is and waits for the same answer.
+## For the lines: opens the name screen, once Next Action is up, and waits for the answer.
 func ask_name() -> void:
 	if not _asking_name:
 		_asking_name = true
@@ -125,8 +109,7 @@ func is_asking_name() -> bool:
 	return _asking_name
 
 
-## Holds him, with the bars all in, and starts the fade. The cover is black at once, so the level
-## never shows before it, nor the bars sliding in.
+## Holds him, with the bars all in, and starts the fade.
 func _begin() -> void:
 	_stage = Stage.FADING
 	_solo.hold(true)
@@ -146,8 +129,7 @@ func _talk() -> void:
 		_end()
 
 
-## He moves again on the next physics frame, so the press of Next Action that ended his last line
-## does not also make him jump.
+## He moves again on the next physics frame.
 func _end() -> void:
 	if not await _solo.let_go():
 		return

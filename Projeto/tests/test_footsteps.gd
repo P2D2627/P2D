@@ -1,17 +1,3 @@
-# Checks Footsteps. A step frame counts once, also when a slow frame skips over it, and starting the
-# walk on one counts; a foot plays only after the other. In player.tscn: running, each step plays on one of Step Frames, 3 and 9, one
-# Step Length apart; standing still and running in the air play none, and landing while running
-# plays none on the landing. Double Layer picks the set, the six _d files or the six single ones,
-# each step one of them at random, all six heard; each step's pitch stays within Pitch Variation, 4%,
-# either way, and the node's own pitch stays at 1. Step Frames changed while running are heard at
-# once. The steps go to their own bus, PlayerFootsteps, which reaches SFX, and the node stops playing once the last step's file is over.
-# With the crucifix up, cross_walk's steps play on its own frames, 1 and 5. Raising or lowering it
-# at any moment of the stride, every foot planted is heard once: each step is half a step to a step
-# and a half from the one before, never two at once, never one missing. Stopping forgets the foot
-# heard last, Step Frames changed while running are heard from the next one reached, and Cross Step
-# Frames name the same feet as Step Frames through Cross Walk Lead.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_footsteps.gd
 extends "res://tests/support/player_test.gd"
 
 const BusRoute = preload("res://tests/support/bus_route.gd")
@@ -37,16 +23,14 @@ const BEFORE_CHANGE_FRAMES: int = 60
 const AFTER_CHANGE_FRAMES: int = 120
 ## Steps at the start of a run left out of the spacing, while he speeds up.
 const SPEED_UP_STEPS: int = 2
-## How far two steps may be from Step Length apart, in px: a frame of the walk only changes on a
-## drawn frame, 12 px of running apart at top speed, and the speed it reads is a frame old.
+## How far two steps may be from Step Length apart, in px.
 const STEP_SPACING_TOLERANCE: float = 30.0
-## Steps played at once to read the picks and the pitches. The seed makes them repeatable.
+## Steps played at once to read the picks and the pitches.
 const PICKS: int = 120
 const RANDOM_SEED: int = 2026
 ## Rounding room for the pitch limits.
 const LIMIT_TOLERANCE: float = 0.0001
-## Frames after the last step to wait for the node to stop: past the longest file at the lowest
-## pitch, 0.72 s / 0.96, with room.
+## Frames after the last step to wait for the node to stop.
 const STOP_FRAMES: int = 60
 ## Frames for a removed player's sounds to end before the run quits, or they are reported as leaks.
 const QUIT_FRAMES: int = 30
@@ -54,29 +38,21 @@ const QUIT_FRAMES: int = 30
 const BEFORE_THE_WALK: int = Footsteps.NOT_WALKING
 ## cross_walk's frames where a step plays: its art plants a foot on 1 and on 5.
 const EXPECTED_CROSS_STEP_FRAMES: Array[int] = [1, 5]
-## Frames with the crucifix up to hear cross_walk's steps: four seconds, two or three steps at its
-## speed, short of the crucifix's five seconds of charge.
+## Frames with the crucifix up to hear cross_walk's steps: four seconds.
 const CROSS_UP_FRAMES: int = 240
-## Runs of the sweep of swaps. Each run raises the crucifix Raise Shift Frames later than the one
-## before, so the 24 cover 48 frames, more than walk's loop at top speed (440 px at 600 px/s, 44
-## frames); and keeps it up Lower Shift Frames longer, so they cover 184 frames, more than
-## cross_walk's loop at a quarter of that speed (176 frames). The longest stays up 214 frames, short
-## of the charge.
+## Runs of the sweep of swaps.
 const SWEEP_RUNS: int = 24
 const RAISE_SHIFT_FRAMES: int = 2
 const FIRST_UP_FRAMES: int = 30
 const LOWER_SHIFT_FRAMES: int = 8
 ## Frames of running after the crucifix comes down, for the steps after it to be heard.
 const AFTER_LOWER_FRAMES: int = 90
-## Least and most a step may be from the one before, in Step Lengths: cross_walk's own steps are
-## 0.89 and 1.11 (4 and 5 of its 9 frames); a step heard twice comes under the least, a step missed
-## near 2.
+## Least and most a step may be from the one before, in Step Lengths.
 const LEAST_STEP: float = 0.5
 const MOST_STEP: float = 1.5
 ## What the first step after going again shows while none was heard.
 const NONE_HEARD: int = -1
-## How far, in walk's frames, a foot of cross_walk carried through Cross Walk Lead may land from the
-## same foot of walk: their art plants the feet a third of a frame apart.
+## How far, in walk's frames, a foot of cross_walk carried through Cross Walk Lead may land from.
 const HALF_A_FRAME: float = 0.5
 
 
@@ -202,8 +178,7 @@ func _standing_still_and_running_in_the_air_play_no_steps() -> bool:
 			% [standing[0], falling[0]])
 
 
-## The walk starts from its first frame on landing, which is not a step frame, so the landing sound
-## is not crowded by a step.
+## The walk starts from its first frame on landing, which is not a step frame.
 func _landing_while_running_plays_no_step_on_the_landing() -> bool:
 	var player: Player = await spawn_on_floor(RUN_START)
 	if player == null:
@@ -259,10 +234,7 @@ func _with_the_crucifix_up_cross_walk_steps_on_its_frames() -> bool:
 			EXPECTED_CROSS_STEP_FRAMES])
 
 
-## Run after run, the crucifix goes up a little later in walk's loop and comes down a little later
-## in cross_walk's, so every frame of both is on screen at some swap; in every run each step is
-## between Least Step and Most Step from the one before, and on a step frame of the walk it is heard
-## in.
+## Run after run, the crucifix goes up a little later in walk's loop and comes down a little later.
 func _swapping_the_walks_mid_stride_hears_each_foot_once() -> bool:
 	var raised_on: Array[int] = []
 	var lowered_on: Array[int] = []
@@ -355,8 +327,7 @@ func _double_layer_picks_the_set_and_every_file_is_heard() -> bool:
 			on_sfx, first_voice != AudioStreamPlaybackPolyphonic.INVALID_ID])
 
 
-## Every step's pitch is within Pitch Variation either way, both ways are heard, and the node's own
-## pitch, which would also move the tails still sounding, stays at 1.
+## Every step's pitch is within Pitch Variation either way, both ways are heard.
 func _each_step_pitch_stays_within_the_variation() -> bool:
 	seed(RANDOM_SEED)
 	var player: Player = await spawn_on_floor(RUN_START)
@@ -417,8 +388,7 @@ func _step_frames_changed_while_running_are_heard_at_once() -> bool:
 			+ "on %d)") % [new_frames, changed_on, frames, next_new])
 
 
-## Stopping forgets the foot heard last: run until the first step, on 3, stop until he stands, and
-## run again; the walk starts over from its first frame, and its first 3 is heard.
+## Stopping forgets the foot heard last: run until the first step, on 3, stop until he stands.
 func _stopping_forgets_the_foot_heard_last() -> bool:
 	var player: Player = await spawn_on_floor(RUN_START)
 	if player == null:
@@ -447,8 +417,7 @@ func _stopping_forgets_the_foot_heard_last() -> bool:
 			EXPECTED_STEP_FRAMES[0]])
 
 
-## Cross Step Frames name the feet in the order of Step Frames: carried through Cross Walk Lead, each
-## falls within half a frame of walk's step frame for the same foot.
+## Cross Step Frames name the feet in the order of Step Frames: carried through Cross Walk Lead.
 func _cross_step_frames_pair_the_feet_with_the_lead() -> bool:
 	var player: Player = spawn_player(HIGH_UP)
 	var footsteps: Footsteps = _footsteps(player)

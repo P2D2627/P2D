@@ -1,14 +1,7 @@
 class_name DemonThrownState
 extends DemonState
 
-## THROWN: from the man breaking free or the crucifix's touch until the demon lands. The throw starts
-## on the first physics frame in THROWN, with its velocity put in after that frame's gravity, as a
-## lunge takes off, so it peaks at Throw Height, pulled down by the throw's own gravity. In the air,
-## it only goes across and falls from where it is, so a throw in the middle of a lunge never takes
-## it above Lunge Height. It is in the air from then until it lands, with no attack. Thrown by the
-## crucifix, it then stays still for Repelled Time (REPELLED); by the man breaking free, it lies
-## stunned for Stunned Time (STUNNED, ADR 0028), or with none backs off from him or chases him again
-## at once, as after an attack.
+## THROWN: from the man breaking free or the crucifix's touch until the demon lands.
 
 ## True once the throw has started, on the first physics frame in THROWN.
 var _started: bool = false
@@ -20,9 +13,7 @@ var _repelled_on_landing: bool = false
 var _share: float = 1.0
 
 
-## Sets up the throw, right before the demon changes to THROWN: direction 1 to the right and -1 to
-## the left, with repelled_on_landing, still for Repelled Time once it lands, and share of Throw
-## Distance, as high and as long as any throw.
+## Sets up the throw, right before the demon changes to THROWN.
 func aim(direction: float, repelled_on_landing: bool, share: float = 1.0) -> void:
 	_direction = direction
 	_repelled_on_landing = repelled_on_landing

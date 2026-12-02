@@ -3,11 +3,6 @@ class_name WindVentLook
 extends Node2D
 
 ## How a WindVent looks, drawn: a placeholder cone of stone, as wide as its mouth, and the air.
-## In WARN, motes of dust and ash all along the column are sucked into the mouth, faster and thicker
-## as the gust nears, so the man sees it coming wherever he is in the column, the vent on screen or
-## not, and pebbles hop round the mouth while the cone shakes. In BLOW, streaks of air run out of the
-## mouth up each lane, cut where the lane is stopped. It is drawn in the vent's own space, so a child
-## of it with no offset; only the motes near the screen are drawn.
 
 ## About how many motes and streaks per lane per this many px of column; at most MAX_MOTES in all.
 const MOTE_SPACING: float = 160.0
@@ -41,8 +36,7 @@ const PEBBLE_COUNT: int = 7
 @export_range(4.0, 400.0, 1.0, "suffix:px") var streak_length: float = 90.0
 @export_range(0.5, 4.0, 0.05) var streak_speed_share: float = 1.6
 
-## Each mote: which lane, how far up it (px from the mouth), how far off its middle across, and a
-## share of speed of its own.
+## Each mote: which lane, how far up it (px from the mouth), how far off its middle across.
 var _lanes: PackedInt32Array = PackedInt32Array()
 var _along: PackedFloat32Array = PackedFloat32Array()
 var _across: PackedFloat32Array = PackedFloat32Array()
@@ -109,8 +103,7 @@ func _draw_pebbles(warning: float) -> void:
 		draw_rect(Rect2(x - 2.5, y - 2.5, 5.0, 5.0), rim_colour.lightened(0.25))
 
 
-## Every mote short of its lane's end and near the screen: a dot, or a streak trailing tail px back
-## toward the mouth, or away from it with a tail below 0. alpha scales the colour.
+## Every mote short of its lane's end and near the screen: a dot.
 func _draw_motes(colour: Color, alpha: float, size: float, tail: float) -> void:
 	if alpha <= 0.0:
 		return
@@ -154,8 +147,7 @@ func _scatter(phase: WindVent.Phase) -> void:
 			_pace.append(_rng.randf_range(0.7, 1.3))
 
 
-## Sucked in toward the mouth in WARN, each mote back at its lane's end once in; blown out in BLOW,
-## each streak back at the mouth once past its lane's end.
+## Sucked in toward the mouth in WARN, each mote back at its lane's end once in; blown out in BLOW.
 func _move_motes(phase: WindVent.Phase, delta: float) -> void:
 	if phase == WindVent.Phase.WARN:
 		var speed: float = lerpf(suck_speed_start, suck_speed_end, vent.get_phase_progress())
@@ -172,8 +164,7 @@ func _move_motes(phase: WindVent.Phase, delta: float) -> void:
 				_along[i] = fposmod(_along[i], maxf(minf(length, _far_enough()), 1.0))
 
 
-## How far up the column a mote may go before it starts over: past the screen there is no one to see
-## it, so motes are kept within a few screens of the mouth's side of the view.
+## How far up the column a mote may go before it starts over.
 func _far_enough() -> float:
 	var view: Rect2 = _view_in_local()
 	return clampf(-view.position.y + view.size.length(), MOTE_SPACING, vent.max_range)

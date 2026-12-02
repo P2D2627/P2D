@@ -1,8 +1,4 @@
-# Checks that level 1's camera frames the man with the fixed framing (FixedFraming, the Fixed brain) from the
-# start (#284), after the playtest of 22/11, where the zones' camera gave some players headaches; and that the
-# debug overlay's choice of framing (F10) still goes over it in a new copy of the level.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_level1_fixed_camera.gd
+# Checks that level 1's camera frames the man with the fixed framing (FixedFraming.
 extends "res://tests/support/base_test.gd"
 
 const LEVEL1: PackedScene = preload("res://scenes/levels/lust/level1.tscn")

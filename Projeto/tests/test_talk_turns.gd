@@ -1,11 +1,4 @@
-# Checks that the talk's camera turns with who speaks (playtest of 01/12: it stayed on the man while
-# Velvet spoke). With a talker to the man's right, once the first shot has held, the camera leans to
-# her while she types a line that ends in answers, though the answers are already in the line; to him
-# once the answers show; and back to her as her reply comes, right after his words, after at most Min
-# Side Time. Lines skipped fast hold each side at least Min Side Time. Each turn is checked Lean Time after it starts, with a few frames of slack, while the
-# line is still being typed.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_talk_turns.gd
+# Checks that the talk's camera turns with who speaks (playtest of 01/12.
 extends "res://tests/support/player_test.gd"
 
 const BALLOON_SCENE: PackedScene = preload("res://scenes/screens/dialogue_balloon.tscn")
@@ -33,13 +26,12 @@ const SKIPS: int = 24
 const SKIP_FRAMES: int = 10
 ## Under this, in px of the level, the camera holds still from one frame to the next.
 const STILL_PX: float = 0.01
-## Frames a hold may fall short of Min Side Time: the frame a lean starts on still shows the camera
-## where it was.
+## Frames a hold may fall short of Min Side Time.
 const HOLD_SLACK_FRAMES: int = 1
 
 
 func _initialize() -> void:
-	# Without a window the root is 64 x 64 px and the Expand aspect makes it 1920 x 1920: set the screen first.
+	# Without a window the root is 64 x 64 px and the Expand aspect makes it 1920 x 1920.
 	await process_frame
 	root.size = Vector2i(SCREEN)
 	await process_frame
@@ -118,9 +110,7 @@ func _the_camera_turns_with_who_speaks(player: Player, dialogue: DialogueResourc
 			answers, while_she_replies, his, replying])
 
 
-## Lines skipped fast, one every Skip Frames, each by the other of the two (the playtest's back and forth,
-## from the qa of 01/12): once on a side, the camera holds it at least Min Side Time before it leans
-## again; and once the skipping stops, it comes to whoever has the turn.
+## Lines skipped fast, one every Skip Frames, each by the other of the two.
 func _lines_skipped_fast_hold_each_side(player: Player, dialogue: DialogueResource) -> bool:
 	var camera: GameCamera = CAMERA_SCENE.instantiate() as GameCamera
 	camera.player = player
@@ -163,8 +153,7 @@ func _lines_skipped_fast_hold_each_side(player: Player, dialogue: DialogueResour
 			% [SKIPS, SKIP_FRAMES, between, least, last_off])
 
 
-## Lines that change turn with each, hers on the even ones and his on the odd ones, Skips of them after
-## the first, so the last is hers.
+## Lines that change turn with each, hers on the even ones and his on the odd ones.
 func _skipped_lines() -> String:
 	var lines: String = "~ start\n"
 	for index: int in SKIPS + 1:
@@ -173,7 +162,7 @@ func _skipped_lines() -> String:
 	return lines + "=> END\n"
 
 
-## How many frames each run of xs holds still, in order: the frames that did not move from the one before.
+## How many frames each run of xs holds still, in order.
 func _still_runs(xs: PackedFloat32Array) -> Array[int]:
 	var runs: Array[int] = []
 	var run: int = 0

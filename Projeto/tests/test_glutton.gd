@@ -1,11 +1,4 @@
-# Checks the glutton, level 2's demon (S3.27): it and the level-1 dog are both a DemonBase, with the
-# Charm's hook; its stats file has the values the group asked for, and its body has round ends, as
-# its art, standing on its feet. It walks to and fro along its own floor at Patrol Speed, turned
-# back by the end of its floor and by a wall, and never leaves the floor: no jump. The crucifix
-# pushes it Weight times less far than a dog: slower toward the man, faster away, sliding off as it
-# stands, and never off the end of its floor.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_glutton.gd
+# Checks the glutton, level 2's demon (S3.27): it and the level-1 dog are both a DemonBase.
 extends "res://tests/support/player_test.gd"
 
 const GLUTTON_SCENE: PackedScene = preload("res://scenes/characters/demon/glutton/glutton.tscn")
@@ -26,8 +19,7 @@ const WALK_SPEED: float = 300.0
 const WIDE_PATROL: float = 2000.0
 const FLOOR_HALF_WIDTH: float = 400.0
 const WATCH_FRAMES: int = 400
-## How far, in px, a glutton walking on its floor may rise or sink: it stands a fraction of a px
-## over it.
+## How far, in px, a glutton walking on its floor may rise or sink.
 const FLOOR_TOLERANCE: float = 1.0
 ## The wall in the wall case, from x = WALL_LEFT to WALL_RIGHT.
 const WALL_LEFT: float = 200.0
@@ -35,18 +27,14 @@ const WALL_RIGHT: float = 260.0
 const WALL_HEIGHT: float = 300.0
 ## Two seconds: the glutton gets to the wall in half of one and walks back for the rest.
 const WALL_FRAMES: int = 120
-## The crucifix cases: the man stands MAN_X from where the glutton is put, its crucifix reaching the
-## glutton, which walks at WEIGHT_WALK_SPEED, the level's Patrol Speed. Its speed is read over
-## WEIGHT_FRAMES, once WEIGHT_SETTLE_FRAMES have gone since the crucifix went up, within
-## SPEED_TOLERANCE px/s: a frame's push is read a frame late at the start and the end.
+## The crucifix cases: the man stands MAN_X from where the glutton is put.
 const MAN_X: float = -120.0
 const WEIGHT_WALK_SPEED: float = 90.0
 const SETTLE_FRAMES: int = 60
 const WEIGHT_SETTLE_FRAMES: int = 5
 const WEIGHT_FRAMES: int = 20
 const SPEED_TOLERANCE: float = 3.5
-## The edge case: the floor ends at EDGE_X, the glutton stands EDGE_GAP px from it, and the push
-## has EDGE_FRAMES to take it there; its middle stops within EDGE_TOLERANCE px of the edge.
+## The edge case: the floor ends at EDGE_X, the glutton stands EDGE_GAP px from it.
 const EDGE_X: float = 400.0
 const EDGE_GAP: float = 40.0
 const EDGE_FRAMES: int = 120
@@ -64,8 +52,7 @@ func _initialize() -> void:
 	finish(results)
 
 
-## Both kinds of demon extend DemonBase, which has the Charm's hook, and a glutton charmed for now
-## does nothing new.
+## Both kinds of demon extend DemonBase, which has the Charm's hook.
 func _the_glutton_and_the_dog_are_both_a_demon_base() -> bool:
 	var glutton: Node = GLUTTON_SCENE.instantiate()
 	var dog: Node = DOG_SCENE.instantiate()
@@ -77,9 +64,7 @@ func _the_glutton_and_the_dog_are_both_a_demon_base() -> bool:
 			% [both, hook])
 
 
-## glutton_stats.tres is a GluttonStats with the spit, the pour, the puddle and the bounce the
-## group asked for, and the glutton's body has round ends, as its art, its bottom on its feet; its
-## size is the art's, set in the scene.
+## glutton_stats.tres is a GluttonStats with the spit, the pour.
 func _its_stats_file_has_the_level_values() -> bool:
 	var stats: GluttonStats = load(STATS_PATH) as GluttonStats
 	var values: bool = stats != null and stats.spit_damage == SPIT_DAMAGE \
@@ -101,8 +86,7 @@ func _its_stats_file_has_the_level_values() -> bool:
 			on_its_feet])
 
 
-## On a floor 800 px wide, with a patrol wider than it, the glutton walks to near each end and back,
-## never faster than Patrol Speed, always on the floor and at its height, and never off its end.
+## On a floor 800 px wide, with a patrol wider than it.
 func _it_walks_both_ways_and_never_leaves_its_floor() -> bool:
 	var ground: StaticBody2D = make_platform(-FLOOR_HALF_WIDTH, FLOOR_HALF_WIDTH)
 	var glutton: Glutton = await _spawn_glutton(0.0, _walking_stats(WALK_SPEED))
@@ -149,9 +133,7 @@ func _a_wall_turns_it_back() -> bool:
 			% [WALL_LEFT, highest_x + half, turned])
 
 
-## The man raises his crucifix with the glutton inside its reach. The push moves the glutton Weight
-## times less far than a dog: walking toward the man it goes Patrol Speed less the push, walking away
-## Patrol Speed plus it, and standing it slides off at the push alone.
+## The man raises his crucifix with the glutton inside its reach.
 func _the_crucifix_pushes_it_by_its_weight() -> bool:
 	var toward: Array = await _speed_by_the_crucifix(-1.0, WIDE_PATROL)
 	var away: Array = await _speed_by_the_crucifix(1.0, WIDE_PATROL)
@@ -167,8 +149,7 @@ func _the_crucifix_pushes_it_by_its_weight() -> bool:
 			standing[0], push])
 
 
-## A standing glutton near the end of its floor, the man raising his crucifix on its other side:
-## the push slides it to the end of its floor, its middle over the edge, and no further.
+## A standing glutton near the end of its floor, the man raising his crucifix on its other side.
 func _the_crucifix_never_pushes_it_off_its_floor() -> bool:
 	var ground: StaticBody2D = make_platform(-1000.0, EDGE_X)
 	var man: Player = await spawn_on_floor(Vector2(EDGE_X - EDGE_GAP + MAN_X, SPAWN_Y))
@@ -189,9 +170,7 @@ func _the_crucifix_never_pushes_it_off_its_floor() -> bool:
 			% [EDGE_X, end_x, at_the_edge, on_floor])
 
 
-## How fast the glutton goes, in px/s + to the right, while the man's crucifix, to its left, is up:
-## it walks way, 1 right or -1 left, with patrol_width, or stands with none. Also gives the push the
-## crucifix gives it, its Repel Force over the glutton's Weight.
+## How fast the glutton goes, in px/s + to the right, while the man's crucifix, to its left, is up.
 func _speed_by_the_crucifix(way: float, patrol_width: float) -> Array:
 	var ground: StaticBody2D = make_platform(-2000.0, 2000.0)
 	var man: Player = await spawn_on_floor(Vector2(MAN_X, SPAWN_Y))
@@ -221,8 +200,7 @@ func _speed_by_the_crucifix(way: float, patrol_width: float) -> Array:
 	return [speed, push]
 
 
-## Stats for a glutton that walks at speed with no pause, its patrol wider than any floor here, and
-## a sight too small to ever see the man.
+## Stats for a glutton that walks at speed with no pause, its patrol wider than any floor here.
 func _walking_stats(speed: float) -> GluttonStats:
 	var stats: GluttonStats = GluttonStats.new()
 	stats.patrol_width = WIDE_PATROL
@@ -233,8 +211,7 @@ func _walking_stats(speed: float) -> GluttonStats:
 	return stats
 
 
-## A glutton put at x over the floor, with stats and no attacks, so it only walks, once it has
-## landed.
+## A glutton put at x over the floor, with stats and no attacks, so it only walks.
 func _spawn_glutton(x: float, stats: GluttonStats) -> Glutton:
 	var glutton: Glutton = GLUTTON_SCENE.instantiate() as Glutton
 	glutton.stats = stats

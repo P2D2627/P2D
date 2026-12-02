@@ -1,16 +1,4 @@
-# Checks the bars a scripted moment holds with no talk (TalkFraming.hold_bars and release_bars), as the
-# man's talks to himself do. Held at once, they are in on that very frame; held otherwise, they slide in
-# over Bars In Time. They stay in while any holder holds them: one holder letting go, the same holder
-# holding twice, or a holder that held nothing letting go leaves them in, and they slide out once the last
-# one lets go. A hold made as the camera enters the tree, before its ready, as the level's opening does,
-# already shows them. With a talk, the bars stay in after the talk ends while a holder holds them, and stay
-# in after the holder lets go while the talk shows them. With Show Bars off no hold shows a bar, and with
-# Reduce Motion a hold fades them in at their whole height. The player's Cinematic bars option off
-# does the same as Show Bars off, also for a hold made before the camera's ready. Cinematic bars and
-# Reduce motion changed in the pause count at once for bars already held, in the pause; with nothing
-# held, a change brings in no bar, and bars sliding out are out at once.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_talk_bars.gd
+# Checks the bars a scripted moment holds with no talk (TalkFraming.hold_bars and release_bars).
 extends "res://tests/support/player_test.gd"
 
 const BALLOON_SCENE: PackedScene = preload("res://scenes/screens/dialogue_balloon.tscn")
@@ -30,7 +18,7 @@ const TOLERANCE: float = 0.01
 
 
 func _initialize() -> void:
-	# Without a window the root is 64 x 64 px and the Expand aspect makes it 1920 x 1920: set the screen first.
+	# Without a window the root is 64 x 64 px and the Expand aspect makes it 1920 x 1920.
 	await process_frame
 	root.size = Vector2i(SCREEN)
 	await process_frame
@@ -169,8 +157,7 @@ func _without_bars_or_with_reduce_motion() -> bool:
 			% [hidden, fading_height, full, fading_alpha])
 
 
-## The player's Cinematic bars option off (autoload Settings), with Show Bars here on: no hold shows
-## a bar, at once or sliding. The option goes back to its default.
+## The player's Cinematic bars option off (autoload Settings), with Show Bars here on.
 func _the_cinematic_bars_option_off_shows_no_held_bars() -> bool:
 	var settings: GameSettings = root.get_node_or_null(^"Settings") as GameSettings
 	if settings == null:
@@ -191,8 +178,7 @@ func _the_cinematic_bars_option_off_shows_no_held_bars() -> bool:
 			+ " %.1f (0)") % [at_once, after_sliding])
 
 
-## The same, with the hold made as the camera enters the tree, before its ready, as the level's
-## opening does: the option already counts there. The option goes back to its default.
+## The same, with the hold made as the camera enters the tree, before its ready.
 func _the_cinematic_bars_option_off_counts_before_the_camera_is_ready() -> bool:
 	var settings: GameSettings = root.get_node_or_null(^"Settings") as GameSettings
 	if settings == null:
@@ -216,10 +202,7 @@ func _the_cinematic_bars_option_off_counts_before_the_camera_is_ready() -> bool:
 			+ " tree, %.1f a frame later (0)") % [held_before_ready[0], height, after_a_frame])
 
 
-## The player's Cinematic bars option changed in the pause, with the bars held, counts at once, in
-## the pause, as Settings says each option does: off, the bars go; on again, they are back in. A
-## hold made with the option off shows them as soon as it is turned on. The option goes back to its
-## default.
+## The player's Cinematic bars option changed in the pause, with the bars held, counts at once.
 func _the_cinematic_bars_option_changed_in_the_pause_counts_at_once() -> bool:
 	var settings: GameSettings = root.get_node_or_null(^"Settings") as GameSettings
 	if settings == null:
@@ -254,10 +237,7 @@ func _the_cinematic_bars_option_changed_in_the_pause_counts_at_once() -> bool:
 			+ " held with it off, then turned on, %.1f") % [turned_off, turned_on, full, held_off_then_on])
 
 
-## The player's Reduce motion turned on in the pause while held bars slide in: they are in at once,
-## at their whole height and opaque, as a fade would end, where the slide's tween waits for the
-## pause to end. Let go after it, they fade out at their whole height. The option goes back to its
-## default.
+## The player's Reduce motion turned on in the pause while held bars slide in: they are in at once.
 func _reduce_motion_turned_on_in_the_pause_counts_at_once() -> bool:
 	var settings: GameSettings = root.get_node_or_null(^"Settings") as GameSettings
 	if settings == null:
@@ -291,9 +271,7 @@ func _reduce_motion_turned_on_in_the_pause_counts_at_once() -> bool:
 			% [sliding, height, full, alpha, fading_height, fading_alpha])
 
 
-## An option changed in the pause with nothing held and no talk brings in no bar: Cinematic bars
-## turned off and on, and Reduce motion turned on, leave them out. Bars let go and sliding out are
-## all the way out at once when an option changes. The options go back to their defaults.
+## An option changed in the pause with nothing held and no talk brings in no bar.
 func _an_option_changed_with_nothing_held_leaves_them_out() -> bool:
 	var settings: GameSettings = root.get_node_or_null(^"Settings") as GameSettings
 	if settings == null:
@@ -355,9 +333,7 @@ func _a_talk_and_a_holder_keep_them_in_for_each_other(player: Player, dialogue: 
 			% [full, after_the_talk, after_the_holder, during_the_talk, after_both])
 
 
-## A talk with no holder, paused: Cinematic bars turned off takes its bars away at once, turned on
-## again brings them back, and Reduce motion turned on leaves them in, whole and opaque. Once the
-## talk ends, they go. The options go back to their defaults.
+## A talk with no holder, paused: Cinematic bars turned off takes its bars away at once.
 func _options_changed_in_the_pause_count_for_a_talk_s_bars(player: Player,
 		dialogue: DialogueResource) -> bool:
 	var settings: GameSettings = root.get_node_or_null(^"Settings") as GameSettings
@@ -420,7 +396,7 @@ func _start_talk(player: Player, dialogue: DialogueResource, framing: TalkFramin
 	return balloon
 
 
-## Takes the balloon and its talker away, and waits for the bars and the camera to be done with the talk.
+## Takes the balloon and its talker away.
 func _end_talk(balloon: DialogueBalloon, framing: TalkFraming) -> void:
 	var talker: Node = balloon.get_parent()
 	balloon.queue_free()

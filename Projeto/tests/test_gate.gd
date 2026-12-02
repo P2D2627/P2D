@@ -1,14 +1,4 @@
-# Checks the gate and its unlocker. A shut gate stops the man. Far from the unlocker, its key does not show
-# and Interact opens nothing; next to it, the key shows, and the crucifix raised there opens nothing, since the
-# unlocker no longer answers it. Interact next to it opens every gate on its list, once, hides the key and
-# leaves the unlocker where it was, its statue lit. The gate slides up by its own height in Slide Time, says so at
-# the start and at the end, and the man then walks through. The size sets each instance alone, and the gate is
-# on the world's layer, so demons stop at it and do not see through it. A trapdoor (Slide Way left or right)
-# slides sideways by its width instead, and keeps its height. A gate put out of the way at once (open_now)
-# says nothing, then lock() slides it back to its place in Slide Time, saying so at the start and at the end,
-# and unlock() opens it again.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_gate.gd
+# Checks the gate and its unlocker.
 extends "res://tests/support/player_test.gd"
 
 const GATE_SCENE: PackedScene = preload("res://scenes/objects/gates/gate.tscn")
@@ -161,8 +151,7 @@ func _key(unlocker: GateUnlocker) -> Node2D:
 	return unlocker.get_node(^"%UseKey") as Node2D
 
 
-## Put out of the way at once, it moves by its slide with no signal; lock() brings it back to its place in Slide
-## Time, saying so at the start and at the end; unlock() opens it again.
+## Put out of the way at once, it moves by its slide with no signal.
 func _an_open_gate_locks_back_in_place() -> bool:
 	var gate: Gate = GATE_SCENE.instantiate() as Gate
 	gate.position = LOCKING_AT
@@ -195,7 +184,7 @@ func _an_open_gate_locks_back_in_place() -> bool:
 			% [opened_at, silent, back, slide_frames, expected_frames, open_again, said])
 
 
-## A gate lying across a drop, five tiles wide and one high, slides sideways by its width and stays at its height.
+## A gate lying across a drop, five tiles wide and one high.
 func _a_trapdoor_slides_sideways_by_its_width(way: Gate.SlideWay) -> bool:
 	var trapdoor: Gate = GATE_SCENE.instantiate() as Gate
 	trapdoor.width_tiles = TRAPDOOR_WIDTH

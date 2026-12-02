@@ -1,13 +1,7 @@
 class_name DemonDropState
 extends DemonState
 
-## DROP: with Max Drop, from the end of its floor, leaping down, as after a man out of its reach
-## below it, until it lands (ADR 0042). It walks on at its Chase Speed to where it takes off, if it
-## is short of it, and leaps as it lunges, pulled down by the leap's own gravity, keeping its Chase
-## Speed across all the way down onto the floor its arc lands on. Landed lower than it set off, it
-## goes back to the state it dropped in, as to the chase; anything else, as when something in the
-## way stopped it, on the way to where it takes off or in the leap, the demon decides
-## (Demon.land_off_its_floor). No attack lands while it drops.
+## DROP: with Max Drop, from the end of its floor, leaping down.
 
 ## How much lower than where it set off, in px, the demon has to land to have got down.
 const LANDED_LOWER: float = 1.0
@@ -30,8 +24,7 @@ var _left_floor: bool = false
 var _for_state: Demon.State = Demon.State.CHASE
 
 
-## Sets up the drop, right before the demon changes to DROP: a leap with take-off velocity leap,
-## after walking walk px from start, in for_state; with no walk, the demon has taken off already.
+## Sets up the drop, right before the demon changes to DROP: a leap with take-off velocity leap.
 func aim(leap: Vector2, walk: float, start: Vector2, for_state: Demon.State) -> void:
 	_leap = leap
 	_walk = walk

@@ -1,29 +1,15 @@
-# Checks where the wheel puts its answers, with four answers and with three. Each text sits centred on
-# its own platform, its lines right above it, in both rows, as the wheel's art was drawn, so the eye
-# pairs each text with its platform and the stick direction that picks it. At rest, no text runs into
-# another answer's platform, into a link, or near another text.
-# Pointed at, every answer of the three levels' lines grows in every place, at the size it gets alone:
-# its platform and its plate still cover no other platform or text and no drawn pixel of another
-# answer's link; its lines and platform cover none of its own link, whose tip its plate may cover. How
-# far a pointed answer reaches down is checked against the talk's shot, in test_talk_framing. Every
-# answer is written at one size: the largest at which the labels themselves show every line, or Min
-# Font Size when none does. Max Text Lines reaches every label. Only the answer pointed at shows a dark
-# plate, hugging its lines.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_wheel_layout.gd
+# Checks where the wheel puts its answers, with four answers and with three.
 extends "res://tests/support/player_test.gd"
 
 const ScriptAnswers = preload("res://tests/support/script_answers.gd")
 const LinkArt = preload("res://tests/support/link_art.gd")
 const BALLOON_SCENE: PackedScene = preload("res://scenes/screens/dialogue_balloon.tscn")
-## Four answers two lines long at the wheel's size, taken from level 1's lines; the check of the
-## answers pointed at runs over the lines as they are now.
+## Four answers two lines long at the wheel's size, taken from level 1's lines.
 const TWO_LINES: Array[String] = ["(Say you're not weak like them)", "(Admit you might be like them)",
 		"(Say you've earned a reward)", "(Ask what happened to them)"]
 ## Answers one short line long at any size.
 const SHORT: Array[String] = ["Yes", "No"]
-## An answer with a word wider than any answer's box: the label breaks inside it and needs three lines
-## at every size, so it never shows whole.
+## An answer with a word wider than any answer's box.
 const UNBREAKABLE: String = "(Antidisestablishmentarianism forever)"
 ## How far a text's centre may sit from its platform's, and its edge over its platform's, in pixels.
 const TOLERANCE: float = 0.5
@@ -40,8 +26,7 @@ const MORE_LINES: int = 3
 
 ## Each drawing's image, read once.
 var _images: Dictionary[Texture2D, Image] = {}
-## Each link's image as it shows, as LinkArt lays it out, by the link's name: every balloon's links are
-## the scene's.
+## Each link's image as it shows, as LinkArt lays it out, by the link's name.
 var _shown: Dictionary[StringName, Image] = {}
 
 
@@ -61,8 +46,7 @@ func _initialize() -> void:
 	finish(results)
 
 
-## Every text box ends where its platform's drawing starts, not inside it and at most Max Gap To Platform
-## above it, in both rows.
+## Every text box ends where its platform's drawing starts.
 func _texts_sit_centred_on_their_platforms() -> bool:
 	var balloon: DialogueBalloon = _add_balloon()
 	var wheel: DialogueWheel = balloon.get_node(^"%Wheel") as DialogueWheel
@@ -87,8 +71,7 @@ func _texts_sit_centred_on_their_platforms() -> bool:
 	return report(passed, "each text centred on its platform and above its drawing, in both rows: %s" % [seen])
 
 
-## Every row's lines sit at the bottom of their box, right above the platform, however many lines a text
-## takes; pointed at, the plate runs Plate Padding past the lines' edges, as the label lays them out.
+## Every row's lines sit at the bottom of their box, right above the platform.
 func _each_row_holds_its_lines_against_its_platform() -> bool:
 	var balloon: DialogueBalloon = _add_balloon()
 	var wheel: DialogueWheel = balloon.get_node(^"%Wheel") as DialogueWheel
@@ -143,12 +126,7 @@ func _texts_keep_clear_of_the_rest_of_the_wheel(texts: Array) -> bool:
 			% [texts.size(), clashes])
 
 
-## Every answer of the three levels' lines, in each place of a wheel of count answers, pointed at and
-## grown: its platform and its plate, which holds its lines, cover no other answer's platform or text and
-## no drawn pixel of another answer's link. Over its own link, which points at it, its platform and its
-## lines stay clear, and the plate may cover the link's tip (ADR 0078). Every place holds the same text,
-## so the wheel writes it at the size it gets alone, the largest it ever gets. The answers grow at once
-## here; the plate's check sees them grow over Grow Time.
+## Every answer of the three levels' lines, in each place of a wheel of count answers.
 func _every_answer_pointed_at_keeps_clear(count: int) -> bool:
 	var texts: Array[String] = ScriptAnswers.texts()
 	var balloon: DialogueBalloon = _add_balloon()
@@ -216,16 +194,13 @@ func _every_answer_is_written_at_one_size() -> bool:
 	return report(one_size and whole, "one size for every answer, all whole: sizes %s, whole %s" % [sizes, whole])
 
 
-## Asked of the labels themselves, at each size from Max Font Size down: the size the wheel writes is
-## the largest at which every label shows all its lines, or Min Font Size when none does. Short answers
-## get Max Font Size; one long answer brings the short ones down with it; a word wider than the box, which
-## the label breaks, leaves no size at which all show.
+## Asked of the labels themselves, at each size from Max Font Size down.
 func _the_size_is_the_largest_at_which_every_answer_shows_whole() -> bool:
 	var cases: Array[Array] = [SHORT, [TWO_LINES[0], "No"], [UNBREAKABLE, "No"], TWO_LINES]
 	var passed: bool = true
 	var seen: Array[String] = []
 	for texts: Array in cases:
-		# A fresh wheel for each, measured before any text: a label too small for its lines grows its box.
+		# A fresh wheel for each, measured before any text.
 		var balloon: DialogueBalloon = _add_balloon()
 		var wheel: DialogueWheel = balloon.get_node(^"%Wheel") as DialogueWheel
 		await wait_frames(1)
@@ -317,16 +292,14 @@ func _text_rect(wheel: DialogueWheel, index: int) -> Rect2:
 	return Rect2(slot.position + label.position, label.size)
 
 
-## What the answer at index takes as the wheel shows it now, in the wheel's pixels: its platform, and its
-## plate, which holds its lines.
+## What the answer at index takes as the wheel shows it now, in the wheel's pixels: its platform.
 func _pointed_area(wheel: DialogueWheel, index: int) -> Rect2:
 	var slot: Control = wheel.slots[index]
 	var plate: Control = slot.get_node(^"Plate") as Control
 	return slot.get_transform() * Rect2(Vector2.ZERO, slot.size).merge(Rect2(plate.position, plate.size))
 
 
-## The lines of the answer at index as the wheel shows them now, in the wheel's pixels: its plate less
-## Plate Padding.
+## The lines of the answer at index as the wheel shows them now, in the wheel's pixels.
 func _pointed_lines(wheel: DialogueWheel, index: int) -> Rect2:
 	var slot: Control = wheel.slots[index]
 	var plate: Control = slot.get_node(^"Plate") as Control
@@ -347,8 +320,7 @@ func _links_shown(wheel: DialogueWheel) -> Array[Control]:
 	return shown
 
 
-## The part of part's box its texture draws on, in its parent's pixels: the image's used rect, stretched
-## over the box, as the wheel's drawings are.
+## The part of part's box its texture draws on, in its parent's pixels: the image's used rect.
 func _drawn_rect(part: TextureRect) -> Rect2:
 	var image: Image = _image_of(part)
 	var to_box: Vector2 = part.size / Vector2(image.get_size())
@@ -356,8 +328,7 @@ func _drawn_rect(part: TextureRect) -> Rect2:
 	return Rect2(part.position + used.position * to_box, used.size * to_box)
 
 
-## How many of the drawn pixels link shows under area, both in the wheel's pixels, as it draws them:
-## flipped, stretched and scaled.
+## How many of the drawn pixels link shows under area, both in the wheel's pixels.
 func _drawn_pixels_under(area: Rect2, link: Control) -> int:
 	var box: Rect2 = LinkArt.box_of(link)
 	var overlap: Rect2 = box.intersection(area)
@@ -386,7 +357,7 @@ func _image_of(part: TextureRect) -> Image:
 	return _images[part.texture]
 
 
-## The height label's shown lines take, with its line spacing between them, as the label lays them out.
+## The height label's shown lines take, with its line spacing between them.
 func _lines_height(label: Label) -> float:
 	var lines: int = label.get_visible_line_count()
 	var height: float = maxf(lines - 1, 0) * label.get_theme_constant(&"line_spacing")
@@ -395,8 +366,7 @@ func _lines_height(label: Label) -> float:
 	return height
 
 
-## Whether every label, written at font_size, shows all its lines, in at most max_lines, without growing
-## past box_height.
+## Whether every label, written at font_size, shows all its lines, in at most max_lines.
 func _all_whole(labels: Array[Label], font_size: int, max_lines: int, box_height: float) -> bool:
 	var whole: bool = true
 	for label: Label in labels:

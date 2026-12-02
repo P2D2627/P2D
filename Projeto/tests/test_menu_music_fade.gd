@@ -1,10 +1,4 @@
-# Checks that the menus' music fades evenly to the ear (#284). Loudness follows decibels, not the gain: a
-# straight ramp of the gain brings most of the loudness in the first moments of a fade-in, and keeps it until
-# the last moments of a fade-out, where it drops at once. So halfway through either fade the gain is at most a
-# quarter of the full one (-12 dB), and it still moves: above zero halfway in, below full halfway out. Each
-# fade ends where it should, at the full volume and at silence, and the fades take at least 1.5 s.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_menu_music_fade.gd
+# Checks that the menus' music fades evenly to the ear (#284).
 extends "res://tests/support/base_test.gd"
 
 const THEME_PATH: String = "res://assets/audio/music/main_menu_theme.ogg"

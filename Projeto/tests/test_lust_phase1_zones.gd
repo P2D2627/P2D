@@ -1,9 +1,4 @@
-# Checks the camera zones of Lust phase 1, the cave, with the checks every level shares (see
-# support/level_camera_checks.gd); and at the start, once the camera settles on the player
-# standing still, the screen's bottom edge is three tiles under the hall's floor.
-# The headless window is 64 × 64, so the test first gives it the game's screen size.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_lust_phase1_zones.gd
+# Checks the camera zones of Lust phase 1, the cave, with the checks every level shares.
 extends "res://tests/support/player_test.gd"
 
 const Checks = preload("res://tests/support/level_camera_checks.gd")

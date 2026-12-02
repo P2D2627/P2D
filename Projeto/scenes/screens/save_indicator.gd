@@ -1,8 +1,7 @@
 class_name SaveIndicator
 extends CanvasLayer
 
-## The word in the corner of the screen that says the game was saved. It only shows: it fades in,
-## stays for Hold Time and fades out, also while the game is paused, and knows nothing of the save.
+## The word in the corner of the screen that says the game was saved.
 
 ## Seconds it takes to fade in, and again to fade out.
 @export_range(0.0, 2.0, 0.05, "suffix:s") var fade_time: float = 0.25

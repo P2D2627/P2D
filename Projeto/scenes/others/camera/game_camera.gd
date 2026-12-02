@@ -2,14 +2,7 @@
 class_name GameCamera
 extends Camera2D
 
-## The game's camera, beside the player in a level. It heads for a focus that only moves when the
-## player pushes against a window around it, leads ahead to the side the player committed to and
-## down in long falls, and keeps to the camera zone the player is in. Values are in Stats; each zone
-## sets its own limits and zoom. A lookout goes before the zone: it pulls back to show its View until
-## the player lands. Runs in the physics step, after the player.
-## A CameraBrain child frames the player another way instead, while it is in use (use_brain(), cycle_framing()):
-## the camera then goes where the brain says and keeps the rest, cutscenes, shake and motion blur, to itself.
-## It is a tool script only so zones and lookouts can preview, in the editor, what the screen will show.
+## The game's camera, beside the player in a level.
 
 ## What let the camera be taken (let_be_taken()) lost it: something else directed it.
 signal taken
@@ -20,29 +13,22 @@ const OWN_FRAMING_NAME: String = "Zones"
 const ZONE_CHANGE_DONE: float = 0.5
 ## Below this speed the player counts as standing still, in px/s.
 const IDLE_SPEED: float = 1.0
-## On the floor, how far out of a lookout's rectangles the body must be for it to let go, in px: a
-## tile, so the last steps off a ledge, still on the floor, keep it.
+## On the floor, how far out of a lookout's rectangles the body must be for it to let go, in px.
 const LOOKOUT_LET_GO: float = 48.0
-## A player that went further than this across in one step was placed there, as a test or a respawn
-## does, not moved there, in px: the camera eases to it instead of keeping it on the screen. No run,
-## wall jump or platform comes near it.
+## A player that went further than this across in one step was placed there.
 const PLACED_DISTANCE: float = 200.0
-## For how many physics frames after release() the camera still gives, as its home, where it was on the
-## player before it was directed: a cutscene that starts as a talk ends (play_after_talk) starts one frame
-## later, and comes back to the man as he was framed, not to the talk's shot.
+## For how many physics frames after release() the camera still gives, as its home.
 const HOME_KEPT_FRAMES: int = 2
-## Where the autoload Settings is in the tree. Looked up there instead of named in the code, as the
-## options screen does, so this script compiles before the autoloads exist.
+## Where the autoload Settings is in the tree.
 const SETTINGS_PATH: NodePath = ^"/root/Settings"
 
-## The player the camera follows. Without one, the camera stays where it is.
+## The player the camera follows.
 @export var player: Player
 ## How the camera follows the player.
 @export var stats: CameraStats
-## The level's rock, for zones with Auto Zoom. Empty: the first colliding tile layer of the level.
+## The level's rock, for zones with Auto Zoom.
 @export var level_tiles: TileMapLayer
-## How it frames the player from the start, as use_framing() takes it: its own way (Zones), or a CameraBrain
-## child's node name, as Fixed. The debug overlay's choice (F10) still goes over it.
+## How it frames the player from the start, as use_framing() takes it: its own way (Zones).
 @export var start_framing: String = OWN_FRAMING_NAME
 
 ## The point the camera heads for.
@@ -54,7 +40,7 @@ var _lead_speed: Vector2 = Vector2.ZERO
 var _lead_side: float = 0.0
 ## The x the player must go Turn Threshold past, against the lead, to turn it.
 var _turn_reference_x: float = 0.0
-## The last floor the player stood on, for the look down. INF until there is one.
+## The last floor the player stood on, for the look down.
 var _ground_y: float = INF
 var _zones: Array[CameraZone] = []
 var _zone: CameraZone = null
@@ -75,9 +61,7 @@ var _idle_time: float = 0.0
 var _passages: Dictionary[CameraZone, float] = {}
 ## The player's body relative to its position, which must stay on the screen.
 var _body: Rect2 = Rect2()
-## Whether the player was between the screen's sides at the end of the last step: its centre, not
-## the whole body, since a zone's side may cut off up to half of it before it crosses into the next
-## zone.
+## Whether the player was between the screen's sides at the end of the last step: its centre.
 var _player_on_screen_across: bool = true
 ## Where the player was across at the last step, to tell a move from a placing.
 var _last_player_x: float = 0.0
@@ -85,12 +69,11 @@ var _last_player_x: float = 0.0
 var _directed: bool = false
 ## True while what directs it lets the next direct() take it (let_be_taken()).
 var _yielding: bool = false
-## Where the camera was on the player when it was last directed, and the physics frame of the last release().
+## Where the camera was on the player when it was last directed.
 var _home_centre: Vector2 = Vector2.ZERO
 var _home_zoom: float = 1.0
 var _released_frame: int = -HOME_KEPT_FRAMES - 1
-## The CameraBrain children, in their order, and the one in use: null while the camera frames the player its own
-## way.
+## The CameraBrain children, in their order, and the one in use.
 var _brains: Array[CameraBrain] = []
 var _brain: CameraBrain = null
 
@@ -142,8 +125,7 @@ func _ready() -> void:
 		push_warning("GameCamera: no framing is named %s, so it frames the player its own way." % start_framing)
 
 
-## The camera is the smoothed focus plus the lead, both kept inside the range the screen's centre may
-## take in the zone.
+## The camera is the smoothed focus plus the lead.
 func _physics_process(delta: float) -> void:
 	if not is_instance_valid(player):
 		set_physics_process(false)
@@ -181,8 +163,7 @@ func _physics_process(delta: float) -> void:
 			<= get_viewport_rect().size.x / (2.0 * zoom.x))
 
 
-## Hands the camera to a cutscene: until release(), it stops following the player, and the cutscene
-## moves and zooms it. Taken from what had it with let_be_taken(), that one hears taken.
+## Hands the camera to a cutscene: until release(), it stops following the player.
 func direct() -> void:
 	var from_yielding: bool = _directed and _yielding
 	if not _keeps_home():
@@ -194,16 +175,12 @@ func direct() -> void:
 		taken.emit()
 
 
-## While directed, lets the next direct() take the camera, as a cutscene starting while a talk's camera
-## eases back to the man: is_directed() says false meanwhile, so the cutscene may start, and what had the
-## camera hears taken and stops moving it.
+## While directed, lets the next direct() take the camera.
 func let_be_taken() -> void:
 	_yielding = _directed
 
 
-## Gives the camera back to the player. From wherever the cutscene left it, it glides to him as into
-## a new zone, no faster than Zone Change Speed, or the brain in use ends and begins again from there.
-## The streak and the way shown end.
+## Gives the camera back to the player.
 func release() -> void:
 	_directed = false
 	_yielding = false
@@ -223,9 +200,7 @@ func is_directed() -> bool:
 	return _directed and not _yielding
 
 
-## Where a cutscene starting now should come back to: where the camera was on the player before it was
-## last directed, while that one lets it be taken or gave it back less than HOME_KEPT_FRAMES physics
-## frames ago; else where it is.
+## Where a cutscene starting now should come back to.
 func get_home_centre() -> Vector2:
 	return _home_centre if _keeps_home() else global_position
 
@@ -239,8 +214,7 @@ func _keeps_home() -> bool:
 	return _yielding or Engine.get_physics_frames() - _released_frame <= HOME_KEPT_FRAMES
 
 
-## Frames the player with brain from now on, or the camera's own way with null. Either starts from where the
-## screen is, so the switch glides instead of jumping.
+## Frames the player with brain from now on, or the camera's own way with null.
 func use_brain(brain: CameraBrain) -> void:
 	if brain == _brain or not is_instance_valid(player):
 		return
@@ -253,9 +227,7 @@ func use_brain(brain: CameraBrain) -> void:
 		_resume_own_framing()
 
 
-## Frames the player the way named framing_name: OWN_FRAMING_NAME, or a CameraBrain child's node name. An
-## unknown name changes nothing. at_once, as when a new copy of the level starts with a brain already chosen,
-## the screen starts where the brain frames him instead of gliding there.
+## Frames the player the way named framing_name: OWN_FRAMING_NAME.
 func use_framing(framing_name: String, at_once: bool = false) -> void:
 	if framing_name == OWN_FRAMING_NAME:
 		use_brain(null)
@@ -271,7 +243,7 @@ func use_framing(framing_name: String, at_once: bool = false) -> void:
 			return
 
 
-## Goes to the next way of framing the player: its own, then each CameraBrain child in order, then its own.
+## Goes to the next way of framing the player: its own, then each CameraBrain child in order.
 func cycle_framing() -> void:
 	var next: int = _brains.find(_brain) + 1
 	use_brain(_brains[next] if next < _brains.size() else null)
@@ -282,8 +254,7 @@ func get_framing_name() -> String:
 	return String(_brain.name) if _brain != null else OWN_FRAMING_NAME
 
 
-## Streaks the screen along streak, in px of the screen, through its MotionBlur child, if it has one,
-## unless the Motion blur option of the autoload Settings is off.
+## Streaks the screen along streak, in px of the screen, through its MotionBlur child.
 func set_motion_blur(streak: Vector2) -> void:
 	if _motion_blur == null:
 		return
@@ -291,50 +262,45 @@ func set_motion_blur(streak: Vector2) -> void:
 	_motion_blur.set_streak(streak if blurs else Vector2.ZERO)
 
 
-## The screens a cutscene's move is about to show, in the level: its ActivityTracker, if it has one,
-## wakes what is there before the camera comes. Empty: only the screen and the man count again.
+## The screens a cutscene's move is about to show, in the level: its ActivityTracker.
 func show_the_way(screens: Array[Rect2]) -> void:
 	if _activity != null:
 		_activity.extra_views = screens
 
 
-## The zoom at which the screen shows all of view, as close as that allows: the screen's own shape
-## leaves more around it on one side.
+## The zoom at which the screen shows all of view, as close as that allows.
 func zoom_to_show(view: Rect2) -> float:
 	var screen: Vector2 = _screen_size()
 	return minf(screen.x / maxf(view.size.x, 1.0), screen.y / maxf(view.size.y, 1.0))
 
 
-## Where the camera goes to show view at zoom level: its middle, moved in where the screen would
-## pass the camera's own limits.
+## Where the camera goes to show view at zoom level: its middle.
 func centre_to_show(view: Rect2, level: float) -> Vector2:
 	var centres: CentreRange = _range_in_box(_own_limits(), 0.5, 0.5, level)
 	return view.get_center().clamp(centres.low, centres.high)
 
 
-## How far the camera leads ahead of the focus, in px. For the tests and the debug overlay.
+## How far the camera leads ahead of the focus, in px.
 func get_look_ahead() -> float:
 	return _lead.x
 
 
-## How far below the focus the camera looks, in px. For the tests and the debug overlay.
+## How far below the focus the camera looks, in px.
 func get_look_down() -> float:
 	return _lead.y
 
 
-## The zone it keeps to: of those the player is in, the one he entered last; null outside every
-## zone. The level counts his deaths and time in it, so they are where he sees them.
+## The zone it keeps to: of those the player is in, the one he entered last.
 func get_zone() -> CameraZone:
 	return _zone if _is_live(_zone) else null
 
 
-## The zone the player is in, or "none". For the debug overlay.
+## The zone the player is in, or "none".
 func get_zone_name() -> String:
 	return String(_zone.name) if _is_live(_zone) else "none"
 
 
-## For the zones' editor preview: what the screen can show in zone with the player moving (no Idle
-## Zoom), the zoom and the screen's size in the level. In the editor it reads the zone's shapes and the tiles afresh.
+## For the zones' editor preview: what the screen can show in zone with the player moving.
 func get_zone_view(zone: CameraZone) -> Dictionary:
 	if Engine.is_editor_hint():
 		_base_zoom = zoom.x
@@ -360,16 +326,13 @@ func _preview(centres: CentreRange, level: float) -> Dictionary:
 			"zoom": level, "screen": 2.0 * half_screen}
 
 
-## Begins the brain from where the screen is, with the camera's own limits, so the brain needs nothing from its
-## parent.
+## Begins the brain from where the screen is, with the camera's own limits.
 func _begin_brain() -> void:
 	_brain.camera_limits = _own_limits()
 	_brain.begin(player, level_tiles, global_position, zoom.x)
 
 
-## One step with a brain: the screen goes where the brain says, at its zoom, and a cut is not drawn as a glide.
-## The zone and the lookout the player is in stay current meanwhile, so the overlay tells the truth and, back to
-## its own way, the camera knows which zone he entered last.
+## One step with a brain: the screen goes where the brain says, at its zoom.
 func _follow_brain(delta: float) -> void:
 	_zone = _zone_of(player.global_position)
 	_lookout = _next_lookout(player.global_position)
@@ -380,8 +343,7 @@ func _follow_brain(delta: float) -> void:
 		reset_physics_interpolation()
 
 
-## A brain leaving the tree is dropped from the cycle. If it was in use, the camera goes back to its own
-## way, unless the camera is leaving too, as when its level is freed.
+## A brain leaving the tree is dropped from the cycle.
 func _on_brain_leaving(brain: CameraBrain) -> void:
 	_brains.erase(brain)
 	if brain != _brain:
@@ -392,9 +354,7 @@ func _on_brain_leaving(brain: CameraBrain) -> void:
 	use_brain(null)
 
 
-## Back to its own way after a brain: from wherever the brain left the screen, the camera glides to the man as
-## into a new zone, as after a cutscene. What it knew of him from before the brain (the lead, how long he stood
-## still, where he was across and whether he was on the screen) is set afresh from now.
+## Back to its own way after a brain: from wherever the brain left the screen.
 func _resume_own_framing() -> void:
 	_changing_zone = true
 	_follow_speed = Vector2.ZERO
@@ -407,8 +367,7 @@ func _resume_own_framing() -> void:
 			<= get_viewport_rect().size.x / (2.0 * zoom.x))
 
 
-## While sliding into a new zone, holds the whole step of the screen to Zone Change Speed by keeping
-## back the lead.
+## While sliding into a new zone, holds the whole step of the screen to Zone Change Speed by.
 func _hold_lead_to_zone_change_speed(followed: Vector2, delta: float) -> void:
 	var step: Vector2 = followed + _lead - global_position
 	var most: float = _change_speed() * delta
@@ -417,8 +376,7 @@ func _hold_lead_to_zone_change_speed(followed: Vector2, delta: float) -> void:
 		_lead_speed = Vector2.ZERO
 
 
-## Moves the camera just enough to keep the player's body Edge Margin in from the screen's edges,
-## within the zone's range. Only up and down while sliding into a new zone.
+## Moves the camera just enough to keep the player's body Edge Margin in from the screen's edges.
 func _push_off_the_edges(at: Vector2, centres: CentreRange) -> Vector2:
 	if _body.size == Vector2.ZERO or is_zero_approx(stats.edge_margin):
 		return at
@@ -438,12 +396,7 @@ func _push_off_the_edges(at: Vector2, centres: CentreRange) -> Vector2:
 	return (at + push).clamp(lowest, highest)
 
 
-## How far the camera must move for the whole body to be on the screen. Goes before the zone's
-## limits. Up and down always, so the player's head is never cut off; across only when asked: while
-## the camera slides into a new zone, for a player that was on the screen and moved, not placed, and
-## never into a lookout, whose View may lie aside from the player. A player running into a shaft that
-## comes closer stays on the screen, one placed far off is still eased into, and in a zone the screen
-## keeps to the zone's sides.
+## How far the camera must move for the whole body to be on the screen.
 func _push_to_keep_body_on_screen(at: Vector2, across: bool) -> Vector2:
 	if _body.size == Vector2.ZERO:
 		return Vector2.ZERO
@@ -498,7 +451,6 @@ func _update_lead_side(player_x: float) -> void:
 
 
 ## The lead with nothing in the way, divided by the zoom so it stays the same share of the screen.
-## None ahead once the player stands still.
 func _lead_target() -> Vector2:
 	var ahead: float = 0.0 if _is_idle() else _lead_side * stats.look_ahead_distance
 	return Vector2(ahead, stats.look_down_distance if _is_falling_far() else 0.0) / zoom.x
@@ -516,9 +468,7 @@ func _update_idle(delta: float) -> void:
 	_idle_time = _idle_time + delta if still else 0.0
 
 
-## The camera's own zoom, times the zone's, times Idle Zoom once the player stands still. In a
-## lookout, the camera's own zoom times the lookout's, with no Idle Zoom, so standing at the edge to
-## look does not close in.
+## The camera's own zoom, times the zone's, times Idle Zoom once the player stands still.
 func _zoom_target() -> float:
 	if _is_live(_lookout):
 		return _base_zoom * _lookout_zoom(_lookout)
@@ -543,9 +493,7 @@ func _zone_zoom(zone: CameraZone) -> float:
 	return level
 
 
-## The zoom at which the screen fills the lookout's View without passing it on either side, so
-## nothing outside the View shows; no further back than Min Lookout Zoom, no closer than Max Zone
-## Zoom. Past Min Lookout Zoom the camera follows the player inside the View.
+## The zoom at which the screen fills the lookout's View without passing it on either side.
 func _lookout_zoom(lookout: CameraLookout) -> float:
 	var view: Vector2 = lookout.get_view().size
 	var screen: Vector2 = _screen_size() / _base_zoom
@@ -553,8 +501,7 @@ func _lookout_zoom(lookout: CameraLookout) -> float:
 			stats.max_zone_zoom)
 
 
-## How tall the screen may be in zone before it shows another passage above it. With the screen
-## taller than the zone, Vertical Anchor a puts a × the extra above the zone's top.
+## How tall the screen may be in zone before it shows another passage above it.
 func _tallest_without_passages(zone: CameraZone) -> float:
 	if not _passages.has(zone):
 		_passages[zone] = _passage_above(zone)
@@ -565,9 +512,7 @@ func _tallest_without_passages(zone: CameraZone) -> float:
 	return box.size.y + zone.bottom_margin + (box.position.y - passage) / zone.vertical_anchor
 
 
-## The bottom of the lowest other passage above zone, or -INF. Going up each column from the zone's
-## air, air after some rock is another passage; air right after the zone's air is an opening out of
-## it, which the player should see.
+## The bottom of the lowest other passage above zone, or -INF.
 func _passage_above(zone: CameraZone) -> float:
 	var box: Rect2 = zone.get_limits()
 	var first: Vector2i = level_tiles.local_to_map(level_tiles.to_local(box.position))
@@ -608,8 +553,7 @@ func _update_zoom(delta: float) -> void:
 	zoom = Vector2(level, level)
 
 
-## Moves the lead towards target as a critically damped spring, solved exactly over the step:
-## x' = (x + (v + k x) t) e^(-k t), v' = (v - k (v + k x) t) e^(-k t).
+## Moves the lead towards target as a critically damped spring, solved exactly over the step: x' =.
 func _swing_lead(target: Vector2, delta: float) -> void:
 	var sharpness: Vector2 = Vector2(stats.look_ahead_sharpness, stats.look_down_sharpness)
 	var to_go: Vector2 = _lead - target
@@ -619,9 +563,7 @@ func _swing_lead(target: Vector2, delta: float) -> void:
 	_lead_speed = (_lead_speed - sharpness * drift) * decay
 
 
-## One step of the smoothing towards the focus. While changing zone, a spring with Zone Change
-## Sharpness from the current speed, held to Zone Change Speed; into a lookout, with the faster
-## lookout values.
+## One step of the smoothing towards the focus.
 func _follow_step(to_go: Vector2, delta: float) -> Vector2:
 	var step: Vector2
 	if _changing_zone:
@@ -650,7 +592,6 @@ func _change_speed() -> float:
 
 
 ## Keeps the focus plus the lead inside the centre range, cutting the lead where they would pass it.
-## The range widens to where the camera is while it slides into a new zone.
 func _keep_in_range(followed: Vector2, centres: CentreRange) -> void:
 	var low: Vector2 = centres.low.min(followed)
 	var high: Vector2 = centres.high.max(followed)
@@ -713,8 +654,7 @@ func _is_leaving(node: Node) -> bool:
 	return false
 
 
-## The zone point is in. Where zones overlap, the one entered last wins; entered together, the
-## smallest. Call once per step.
+## The zone point is in.
 func _zone_of(point: Vector2) -> CameraZone:
 	_steps += 1
 	var still_in: Dictionary[CameraZone, int] = {}
@@ -730,9 +670,7 @@ func _zone_of(point: Vector2) -> CameraZone:
 	return best
 
 
-## The lookout for point: the smallest whose rectangles have it; else the one already shown, while
-## the player is in its View and either off the floor (a jump, a fall, hanging on a wall), riding a
-## moving platform, or within LOOKOUT_LET_GO of the rectangles; else null.
+## The lookout for point: the smallest whose rectangles have it; else the one already shown.
 func _next_lookout(point: Vector2) -> CameraLookout:
 	var best: CameraLookout = null
 	for lookout: CameraLookout in _lookouts:
@@ -761,8 +699,7 @@ func _centre_range() -> CentreRange:
 	return _centre_range_in(_zone if _is_live(_zone) else null, zoom.x)
 
 
-## Where the screen's centre may go at zoom level in zone (null: no zone): the zone's box, lowered by
-## Bottom Margin and only across with Limit Horizontally, inside the camera's own limits.
+## Where the screen's centre may go at zoom level in zone (null: no zone): the zone's box.
 func _centre_range_in(zone: CameraZone, level: float) -> CentreRange:
 	var box: Rect2 = _own_limits()
 	var across: float = 0.5
@@ -785,9 +722,7 @@ func _lookout_box(lookout: CameraLookout) -> Rect2:
 	return view.intersection(own) if view.intersects(own) else view
 
 
-## Where the screen's centre may go at zoom level for the screen to stay inside box. On a box
-## smaller than the screen, the anchors place it: 0 its left (top) edge on the box's, 1 its right
-## (bottom) edge on the box's.
+## Where the screen's centre may go at zoom level for the screen to stay inside box.
 func _range_in_box(box: Rect2, across: float, down: float, level: float) -> CentreRange:
 	var half_screen: Vector2 = _screen_size() / (2.0 * level)
 	var low: Vector2 = box.position + half_screen
@@ -814,10 +749,7 @@ func _screen_size() -> Vector2:
 	return get_viewport_rect().size
 
 
-## Where the screen's centre may go: from low to high on each axis. Kept as its two corners, not
-## as a Rect2, which keeps a size: with one limit left at Godot's 10 million px, a size that long
-## holds only whole px in float32, and the end it gave put the screen up to 1 px off the limit on
-## the other side. It costs one allocation a physics frame, about 1 µs (measured).
+## Where the screen's centre may go: from low to high on each axis.
 class CentreRange:
 	var low: Vector2
 	var high: Vector2

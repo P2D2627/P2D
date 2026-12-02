@@ -1,15 +1,4 @@
-# Checks the embers a fire throws up when it crackles. Each crackle throws between the fewest and
-# the most of Count, from Emit Area round the fire, on the side the crackle is heard from. They all
-# rise, at different speeds and not straight up: some lean left and some right, and none flies in
-# a straight line. They go out within their life, a few seconds, and then none is left and the node
-# stops running. A fire that is hidden throws none; the pause holds them; and a crackle of the
-# fire's sound throws 4 or 5 from its side, coloured with the fire's own colours and outlined in its
-# darkest, as the drawn flame is. Each burns with a bloom, added over it on a canvas of its own,
-# that flickers and dims as it cools. With the autoload Settings' Background motion off, a crackle
-# throws none, and switching it off puts out those flying; with Fewer particles on, a crackle
-# throws half as many.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_rising_embers.gd
+# Checks the embers a fire throws up when it crackles.
 extends "res://tests/support/base_test.gd"
 
 const EMBERS_PATH: String = "res://scenes/others/ambience/rising_embers.tscn"
@@ -34,15 +23,12 @@ const SIDES: Array[float] = [-1.0, 0.0, 1.0]
 const FIRST_FRAME_REACH: float = 160.0 * FRAME_TIME + 1.0
 ## How much each must rise over its life, at least, in px (measured on 19/11: 71 to 262).
 const MIN_RISE: float = 50.0
-## Not straight up: the share that end at least MIN_LEAN px to one side (measured: about 9 in 10),
-## with some to each side.
+## Not straight up: the share that end at least MIN_LEAN px to one side (measured: about 9 in 10).
 const MIN_LEAN: float = 15.0
 const MIN_LEAN_SHARE: float = 0.4
-## Not a straight line: the median of how far each strays from the line between where it was first
-## and last seen, in px (measured: about 14).
+## Not a straight line: the median of how far each strays from the line between where it was first.
 const MIN_MEDIAN_BEND: float = 3.0
-## At different speeds: the fastest rise over the slowest, at least, over the first half second
-## (measured: about 2.8).
+## At different speeds: the fastest rise over the slowest, at least, over the first half second.
 const MIN_SPEED_RATIO: float = 1.5
 const SPEED_FRAMES: int = 30
 ## Frames the pause is held for, and frames to let them leave before it.
@@ -50,12 +36,10 @@ const PAUSED_FRAMES: int = 30
 const LEAVE_FRAMES: int = 10
 ## Real ms the audio server takes to let go of a freed player's playback.
 const RELEASE_MSEC: int = 200
-## The bloom: how far its light must swing with the flicker over an ember's first second, as a share
-## of its brightest, and frames to watch an ember's whole life for.
+## The bloom: how far its light must swing with the flicker over an ember's first second.
 const MIN_BLOOM_SWING: float = 0.2
 const BLOOM_LIFE_FRAMES: int = 200
-## The embers a crackle throws in the Fewer particles case, and the half of them it throws with the
-## option on.
+## The embers a crackle throws in the Fewer particles case.
 const FULL_CRACKLE: int = 4
 const HALF_CRACKLE: int = 2
 
@@ -69,8 +53,7 @@ func _initialize() -> void:
 		_report(false, "%s loads as a scene" % EMBERS_PATH)
 		_finish([false])
 		return
-	# Without a window, the root takes the game's viewport only after a frame (see the commands'
-	# notes).
+	# Without a window, the root takes the game's viewport only after a frame.
 	await process_frame
 	root.size = SCREEN_SIZE
 	await process_frame
@@ -96,8 +79,7 @@ func _initialize() -> void:
 	_finish(results)
 
 
-## CRACKLES crackles, each watched until its embers are out: how many, where they leave, how they
-## rise, lean and bend, how fast, how long they last, and that none is left after.
+## CRACKLES crackles, each watched until its embers are out: how many, where they leave.
 func _crackles_throw_embers_that_rise_and_go_out() -> bool:
 	var embers: RisingEmbers = _new_embers()
 	var frames: int = int((embers.life.y + embers.stagger) / FRAME_TIME) + 10
@@ -196,8 +178,7 @@ func _the_pause_holds_them() -> bool:
 			"the pause holds the embers (%d flying), and they go on after it" % before.size())
 
 
-## The fire's sound, at the centre of the screen, plays a crackle from each side: each throws
-## FIRE_EMBERS of them, from that side of the flame.
+## The fire's sound, at the centre of the screen, plays a crackle from each side.
 func _the_fire_sound_s_crackles_throw_them_from_their_side() -> bool:
 	var sound: SoundEmitter = (load(FIRE_SOUND_PATH) as PackedScene).instantiate() as SoundEmitter
 	sound.position = _camera.get_screen_center_position()
@@ -225,8 +206,7 @@ func _the_fire_sound_s_crackles_throw_them_from_their_side() -> bool:
 				problems.append("one from side %.0f left from the other side" % side)
 		await _wait_frames(int(embers.life.y / FRAME_TIME) + 10)
 	sound.queue_free()
-	# The audio server lets go of the crackles' playback on its next mix, in real time, while the
-	# frames run unthrottled.
+	# The audio server lets go of the crackles' playback on its next mix, in real time.
 	var until: int = Time.get_ticks_msec() + RELEASE_MSEC
 	while Time.get_ticks_msec() < until:
 		await process_frame
@@ -235,8 +215,7 @@ func _the_fire_sound_s_crackles_throw_them_from_their_side() -> bool:
 			% [thrown, FIRE_EMBERS.x, FIRE_EMBERS.y, "; ".join(problems)])
 
 
-## Every colour of the fire's embers, by heat, is one of the fire's own ramp, and their outline is
-## its darkest, the colour of the flame's drawn edge.
+## Every colour of the fire's embers, by heat, is one of the fire's own ramp.
 func _the_fire_s_embers_take_the_fire_s_colours() -> bool:
 	var sound: SoundEmitter = (load(FIRE_SOUND_PATH) as PackedScene).instantiate() as SoundEmitter
 	var embers: RisingEmbers = sound.get_node(^"%RisingEmbers") as RisingEmbers
@@ -255,8 +234,7 @@ func _the_fire_s_embers_take_the_fire_s_colours() -> bool:
 			% ", ".join(strangers) + "their outline (%s)" % outlined)
 
 
-## The bloom is drawn after the embers, added; over one ember's life its light flickers, and it is
-## dimmer in the last third of its life, cooler, than in the first.
+## The bloom is drawn after the embers, added; over one ember's life its light flickers.
 func _each_burns_with_a_bloom() -> bool:
 	var embers: RisingEmbers = _new_embers()
 	embers._flicker_rng.seed = RANDOM_SEED
@@ -306,10 +284,7 @@ func _is_one_of(colour: Color, colours: PackedColorArray) -> bool:
 	return false
 
 
-## With the autoload Settings' Background motion off, a crackle throws no embers and the node stays
-## still; on, it throws some, and switching it off while they fly puts them all out, those still to
-## leave too, and stops the node. With Fewer particles on, a crackle of Full Crackle embers throws
-## Half Crackle. Both options go back to their defaults.
+## With the autoload Settings' Background motion off.
 func _background_motion_off_throws_none_and_fewer_particles_halve_a_crackle() -> bool:
 	var settings: GameSettings = root.get_node_or_null(^"Settings") as GameSettings
 	if settings == null:
@@ -363,8 +338,7 @@ func _new_embers() -> RisingEmbers:
 	return embers
 
 
-## What is wrong with where an ember was first seen: inside Emit Area round the fire, on the
-## crackle's half of it, give or take a frame's flight.
+## What is wrong with where an ember was first seen: inside Emit Area round the fire.
 func _leave_problems(first: Vector2, side: float, embers: RisingEmbers) -> Array[String]:
 	var area := Rect2(FIRE_AT + embers.emit_area.position, embers.emit_area.size)
 	var problems: Array[String] = []
@@ -387,8 +361,7 @@ func _bend(track: Array[Vector2]) -> float:
 	return most
 
 
-## Watches the embers for frames frames and gives each one's path, an Array[Vector2] with a place
-## per frame, from the frame it was first seen to its last.
+## Watches the embers for frames frames and gives each one's path.
 func _watch(embers: RisingEmbers, frames: int) -> Array:
 	var done: Array = []
 	var flying: Dictionary = {}

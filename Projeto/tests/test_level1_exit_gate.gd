@@ -1,10 +1,4 @@
-# Checks the gate that shuts level 1's way out until the man has gone the way back round (#271, phase C): gate 4,
-# under the pillar between the biggest dog's post and F, as the map lays it, shut at the start; with it shut, the
-# map's air from the dog's post never reaches F, and with it open it does, so there is no way round it; its
-# unlocker stands on the floor of the corridor behind gate 3, between the well and the chimney, as the map lays
-# it, and opens gate 4 only; and using it opens the gate.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_level1_exit_gate.gd
+# Checks the gate that shuts level 1's way out until the man has gone the way back round (#271.
 extends "res://tests/support/player_test.gd"
 
 const LEVEL_PATH: String = "res://scenes/levels/lust/level1.tscn"
@@ -19,8 +13,7 @@ const UNLOCKER: String = "w"
 const BIGGEST: String = "G"
 const WAY_OUT: String = "F"
 const ROCK: String = "#"
-## The corridor behind gate 3 between the well and the chimney: its floor's top, and the x of the well's east
-## wall and of the chimney's west side.
+## The corridor behind gate 3 between the well and the chimney: its floor's top.
 const CORRIDOR_FLOOR: float = 8832.0
 const WELL_EAST: float = 5664.0
 const CHIMNEY_WEST: float = 6912.0
@@ -122,8 +115,7 @@ func _cells(character: String) -> Array[Vector2i]:
 	return found
 
 
-## The map's air reached from start, on level 1's grid, going across and up and down: anything but rock, and
-## but gate 4 when gate_shut.
+## The map's air reached from start, on level 1's grid, going across and up and down.
 func _flood(start: Vector2i, gate_shut: bool) -> Dictionary[Vector2i, bool]:
 	var reached: Dictionary[Vector2i, bool] = {start: true}
 	var next: Array[Vector2i] = [start]

@@ -1,25 +1,4 @@
-# Checks level 1's opening, LevelOpening, in the Tutorial, and the name Velvet asks for. Only a new
-# game plays the opening: a level played any other way, as in the other tests, starts with the man
-# free. In a new game the screen comes out of black in Fade Time, with the talk bars already in, the
-# man held (no walk, no crucifix) and the tutorial's band hidden; then he talks to himself,
-# "opening", alone, in the bars with the camera on him, held only while his balloon is open. Then he
-# walks, the bars go, the band comes back, and so does the crucifix once the crucifix's lesson is
-# done (until then the lesson keeps it down), and it says finished once. The soul bar stays hidden
-# from the black to his last line and fades in once he is free. When he reaches Velvet,
-# her first talk wakes him, "waking"; the
-# name screen opens after her last line there, only once Jump, which closed it, is up, and her talk
-# stays open behind it, bars and all. Done with nothing has her ask again, "name_empty", and the
-# screen opens again, each time. A name is kept in GameState, she says it, "named", and the same
-# talk goes on into "velvet". Jump, her balloon's key, held on the screen skips none of her lines,
-# nor does the gamepad's A, which is Jump too, held from pressing Done, skip her next one; a second
-# ask leaves the screen as it is. A skip begun before the screen stops at her line after the name.
-# Through the main scene, a new game saves the opening as due, the end of his lines saves it done,
-# and the end of her first talk saves the name and her having met him: a death after it plays
-# neither again and keeps the name. Main Menu before his last line saves it still due, and Continue
-# plays it again.
-# The tests use a save file of their own, never the player's.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_level1_opening.gd
+# Checks level 1's opening, LevelOpening, in the Tutorial, and the name Velvet asks for.
 extends "res://tests/support/menu_test.gd"
 
 const Entry = preload("res://scenes/screens/name_entry/name_entry.gd")
@@ -182,8 +161,7 @@ func _he_talks_alone_in_the_bars_and_then_walks() -> bool:
 			band_back, free_crucifix, due, playing, _finished_count, asked, she_waits, name_now])
 
 
-## The soul bar shows nothing of the opening: hidden from the black to his last line, as the band is,
-## and in with the soul bar's Fade In Time once he is free. Outside a new game it is there at once.
+## The soul bar shows nothing of the opening: hidden from the black to his last line.
 func _the_soul_bar_waits_out_the_opening_and_fades_in() -> bool:
 	var free_level: Level = await _start_level(false)
 	var at_once: float = _hud_of(free_level).get_opacity()
@@ -318,10 +296,7 @@ func _a_name_is_kept_said_and_her_talk_goes_on() -> bool:
 			asked_again])
 
 
-## Jump, her balloon's key, held twice as long as a skip takes while the screen is open, skips none of
-## her lines and leaves what is typed. The gamepad's A, which is Jump too, pressing Done and held as
-## long does not skip her next line either: it goes down with the answer, in the same frame. A second
-## ask while the screen is open leaves it as it is.
+## Jump, her balloon's key, held twice as long as a skip takes while the screen is open.
 func _jump_held_on_the_screen_skips_none_of_her_lines() -> bool:
 	var level: Level = await _start_level(false)
 	var opening: Opening = _opening_of(level)
@@ -362,9 +337,7 @@ func _jump_held_on_the_screen_skips_none_of_her_lines() -> bool:
 			% [kept_on_holding, kept_on_asking, still_open, said, _said(named), stays, skipped])
 
 
-## A skip held from her first line runs into the name screen, which opens as it would; after the
-## name, the skip is over: her line that says it shows and stays, and only the lines before the
-## screen count as skipped.
+## A skip held from her first line runs into the name screen, which opens as it would.
 func _a_skip_into_the_screen_stops_at_her_answer() -> bool:
 	var level: Level = await _start_level(false)
 	var opening: Opening = _opening_of(level)
@@ -440,8 +413,7 @@ func _a_new_game_saves_his_lines_and_her_first_talk() -> bool:
 			restarted, not_again, name_after])
 
 
-## Main Menu from the pause during his first line saves the opening as still due, and Continue, which
-## puts back only what the save holds, plays it again from the black.
+## Main Menu from the pause during his first line saves the opening as still due, and Continue.
 func _continue_before_his_last_line_plays_it_again() -> bool:
 	_delete_save()
 	var main: Node = await new_main(_level_1_entry())
@@ -477,8 +449,7 @@ func _continue_before_his_last_line_plays_it_again() -> bool:
 			+ " his first line again %s (%s)") % [due_saved, plays, covered, first_line, _said(line)])
 
 
-## Level 1 alone in the tree, as in a new game when due, or as any other way of playing it; with
-## lesson_done, the crucifix's lesson is kept as done, as after it.
+## Level 1 alone in the tree, as in a new game when due, or as any other way of playing it.
 func _start_level(due: bool, lesson_done: bool = false) -> Level:
 	_progress().reset()
 	_progress().opening_due = due
@@ -564,8 +535,7 @@ func _wait_for_the_balloon(opening: Opening) -> DialogueLine:
 	return _line_of(opening)
 
 
-## Taps Jump until the balloon is gone, and gives who said each line. With hold_last, the tap that
-## ends the talk leaves Jump down.
+## Taps Jump until the balloon is gone, and gives who said each line.
 func _talk_through(opening: Opening, hold_last: bool) -> Array[String]:
 	var speakers: Array[String] = []
 	var last: DialogueLine = null
@@ -584,8 +554,7 @@ func _talk_through(opening: Opening, hold_last: bool) -> Array[String]:
 	return speakers
 
 
-## Puts the man inside Velvet's Talk Area and gives the first line of the talk she starts; null if
-## none comes.
+## Puts the man inside Velvet's Talk Area and gives the first line of the talk she starts.
 func _meet(level: Level, velvet: TutorialDemon) -> DialogueLine:
 	level.player.global_position = velvet.global_position + Vector2(-NEAR_VELVET, 0.0)
 	await wait_until(func() -> bool: return _line_of(velvet) != null, SETTLE_FRAMES * 3)
@@ -593,7 +562,6 @@ func _meet(level: Level, velvet: TutorialDemon) -> DialogueLine:
 
 
 ## Taps Jump through Velvet's lines until the opening asks the name, and gives who said each line.
-## With hold_last, the tap that ends her last line leaves Jump down.
 func _talk_until_asked(velvet: TutorialDemon, opening: Opening, hold_last: bool) -> Array[String]:
 	var speakers: Array[String] = []
 	var last: DialogueLine = null

@@ -1,12 +1,4 @@
-# Checks the autoload Moral with the real lines (#169). It is in the tree, at stage 0, and says
-# stage_changed once when the soul takes a shortcut, and 0 again on reset(). The soul rots by what
-# it can still say (#277): in Lust's asmodeus_gift, the humble answer to the gift's question is
-# offered at stage 0 and hidden after Lust's shortcut, read by the lines through Moral.stage(). At
-# stage 0, it is also hidden when more answers were arrogant than humble (Moral.leans_arrogant()),
-# and not on a tie. The other two answers stay. A stand-in game state holds what those lines read.
-# Moral is reset before and after each case.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_moral_dialogue.gd
+# Checks the autoload Moral with the real lines (#169).
 extends "res://tests/support/player_test.gd"
 
 const LUST: DialogueResource = preload("res://dialogue/lust.dialogue")
@@ -43,8 +35,7 @@ func _initialize() -> void:
 	finish(results)
 
 
-## Still at stage 0, with as many humble as arrogant answers the humble answer is offered; with
-## one arrogant answer more, it is hidden, as the tone so far says.
+## Still at stage 0, with as many humble as arrogant answers the humble answer is offered.
 func _the_humble_answer_is_hidden_when_more_answers_were_proud() -> bool:
 	_moral.reset()
 	_moral.record_tone(&"arrogant")
@@ -93,8 +84,7 @@ func _all_answers() -> Array[String]:
 	return answers
 
 
-## The answers to the gift's question, the first choice of asmodeus_gift, that the player can pick;
-## empty if the cue never gets there.
+## The answers to the gift's question, the first choice of asmodeus_gift, that the player can pick.
 func _gift_answers() -> Array[String]:
 	var states: Array = [{"GameState": StandInGameState.new()}]
 	var line: DialogueLine = await LUST.get_next_dialogue_line(GIFT_CUE, states)

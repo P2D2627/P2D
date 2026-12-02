@@ -1,24 +1,9 @@
-# Test of the camera's zoom. Standing still on a floor, the camera keeps its zoom and its look ahead
-# until Idle Delay has passed; then it closes in to Idle Zoom and the look ahead goes back to nothing,
-# so the camera settles on the player; running again takes it back out and the look ahead returns.
-# Moving into a zone with its own Zoom, the camera eases to it, with no step bigger than 0.02, and
-# back out of it to 1. A closer zoom shortens the look ahead in the same proportion. Standing still
-# in a zone with its own Zoom, the two zooms multiply. A zone with Fit Height closes the camera in
-# until the zone, its Bottom Margin and Fit Headroom fill the screen's height, and a zone too low for
-# that stops at Max Zone Zoom with its bottom still on the screen's bottom. With Auto Zoom and the
-# level's tiles, a corridor with another passage above it, behind rock, closes the camera in until
-# the screen's top edge is on that passage's bottom; a corridor whose air goes straight up, an opening
-# and not another passage, keeps the normal view. The screen size comes from the camera itself, as
-# the engine takes it: in headless runs the window is 64 × 64 and the stretch would make the screen
-# 1920 × 1920, so the test first gives the window the game's screen size.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_camera_zoom.gd
+# Test of the camera's zoom.
 extends "res://tests/support/player_test.gd"
 
 const CAMERA_SCENE: PackedScene = preload("res://scenes/others/camera/game_camera.tscn")
 const CAVE_TILES: TileSet = preload("res://scenes/others/tilesets/cave_placeholder_tiles.tres")
-## The Auto Zoom case, in tiles: the columns of the corridor and the passage, the passage's rows, the
-## corridor's rows and its floor's row; rock fills the rest of the rows from 0 to 20.
+## The Auto Zoom case, in tiles: the columns of the corridor and the passage, the passage's rows.
 const AUTO_COLUMNS: int = 40
 const PASSAGE_ROWS: Vector2i = Vector2i(2, 5)
 const CORRIDOR_ROWS: Vector2i = Vector2i(10, 16)
@@ -44,16 +29,14 @@ const EARLY: float = 0.5
 const ZOOM_SETTLE_TIME: float = 3.5
 ## How far right the look-ahead case moves the player, past Turn Threshold, in px.
 const COMMIT_MOVE: float = 400.0
-## The Fit Height case: a zone this tall fills the screen below Max Zone Zoom, one this tall would
-## need more; both with this Bottom Margin, in px.
+## The Fit Height case: a zone this tall fills the screen below Max Zone Zoom.
 const FIT_ZONE_HEIGHT: float = 400.0
 const LOW_FIT_ZONE_HEIGHT: float = 200.0
 const FIT_MARGIN: float = 96.0
 
 
 func _initialize() -> void:
-	# Nodes added before the first frame only get _ready on it, and the cases need the camera ready
-	# as soon as it is added.
+	# Nodes added before the first frame only get _ready on it.
 	await process_frame
 	root.size = Vector2i(int(ProjectSettings.get_setting("display/window/size/viewport_width")),
 			int(ProjectSettings.get_setting("display/window/size/viewport_height")))
@@ -68,9 +51,7 @@ func _initialize() -> void:
 	finish(results)
 
 
-## The player runs right, so the camera leads to the right, and stops. Half a second before Idle
-## Delay, the zoom is still 1 and the camera still leads. Once the zoom settles, it is Idle Zoom and
-## the lead is gone. Running again, the zoom goes back to 1 and the lead comes back.
+## The player runs right, so the camera leads to the right, and stops.
 func _standing_still_the_camera_settles_on_the_player_and_closes_in() -> bool:
 	var platform: StaticBody2D = make_platform(-2000.0, 40000.0)
 	var player: Player = await spawn_on_floor(Vector2(0.0, -2.0))
@@ -103,8 +84,7 @@ func _standing_still_the_camera_settles_on_the_player_and_closes_in() -> bool:
 			moving_zoom, moving_lead])
 
 
-## Moving from a zone with the normal zoom into one with Zoom 1.4 and back, by hand: the zoom gets
-## there with no step bigger than 0.02, and back to 1 the same way.
+## Moving from a zone with the normal zoom into one with Zoom 1.4 and back, by hand.
 func _in_a_zone_with_zoom_the_camera_eases_to_it_and_back() -> bool:
 	var screen: Vector2 = root.get_visible_rect().size
 	var normal: CameraZone = _make_zone(Rect2(Vector2.ZERO, Vector2(4.0, 1.0) * screen), 1.0)
@@ -124,8 +104,7 @@ func _in_a_zone_with_zoom_the_camera_eases_to_it_and_back() -> bool:
 			% [ZONE_ZOOM, zoom_in, largest_in, zoom_out, largest_out])
 
 
-## In a big zone with Zoom 1.4, once the player commits to the right, the lead settles at Look Ahead
-## Distance divided by the zoom.
+## In a big zone with Zoom 1.4, once the player commits to the right.
 func _a_closer_zoom_shortens_the_look_ahead() -> bool:
 	var screen: Vector2 = root.get_visible_rect().size
 	var zone: CameraZone = _make_zone(Rect2(Vector2.ZERO, 8.0 * screen), ZONE_ZOOM)
@@ -159,11 +138,7 @@ func _standing_still_in_a_zone_with_zoom_multiplies_the_zooms() -> bool:
 			"Standing still in a zone with Zoom %.1f: zoom %.3f, expected %.3f" % [ZONE_ZOOM, zoom, expected])
 
 
-## A zone 400 px tall with Fit Height, anchored at the bottom with Bottom Margin 96: the zoom settles
-## where its 400 px, the 96 under it and the 96 of Fit Headroom over it fill the screen's height,
-## with the screen's bottom edge on the margin's bottom and its top edge Fit Headroom over the zone.
-## A zone 200 px tall would need more than Max Zone Zoom: the zoom stops there, with the screen's
-## bottom edge still on the margin's bottom.
+## A zone 400 px tall with Fit Height, anchored at the bottom with Bottom Margin 96.
 func _a_zone_with_fit_height_fills_the_screen_s_height() -> bool:
 	var screen: Vector2 = root.get_visible_rect().size
 	var found: Array[String] = []
@@ -192,11 +167,7 @@ func _a_zone_with_fit_height_fills_the_screen_s_height() -> bool:
 	return report(right, "Fit Height: %s" % "; ".join(found))
 
 
-## A corridor zone, its floor's row included, anchored at the bottom with Bottom Margin 96, in tiles
-## where another passage lies above it behind four rows of rock: the camera closes in until the
-## screen's top edge is on the passage's bottom, given the tiles or, with Level Tiles left empty,
-## finding them beside it. With the rock between them taken away, the air goes straight up from the
-## corridor, and the camera keeps the normal view.
+## A corridor zone, its floor's row included, anchored at the bottom with Bottom Margin 96.
 func _auto_zoom_hides_a_passage_behind_rock_but_not_an_opening() -> bool:
 	var tile: float = CAVE_TILES.tile_size.y
 	var found: Array[String] = []
@@ -236,8 +207,7 @@ func _auto_zoom_hides_a_passage_behind_rock_but_not_an_opening() -> bool:
 			% [(PASSAGE_ROWS.y + 1) * tile, "; ".join(found)])
 
 
-## Rock from row 0 to LAST_ROW across AUTO_COLUMNS, with the corridor's and the passage's rows air;
-## if open, the rows between them are air too.
+## Rock from row 0 to LAST_ROW across AUTO_COLUMNS, with the corridor's and the passage's rows air.
 func _make_tiles(open: bool) -> TileMapLayer:
 	var tiles: TileMapLayer = TileMapLayer.new()
 	tiles.tile_set = CAVE_TILES
@@ -267,16 +237,14 @@ func _make_zone(rect: Rect2, zone_zoom: float) -> CameraZone:
 	return zone
 
 
-## A player that does not move on its own: its physics step is off, so only the case moves it, and
-## it never stands on a floor, so the camera never closes in on it.
+## A player that does not move on its own: its physics step is off, so only the case moves it.
 func _spawn_still_player(at: Vector2) -> Player:
 	var player: Player = spawn_player(at)
 	player.set_physics_process(false)
 	return player
 
 
-## An instant camera following player with its own copy of Stats, physics step off so that the case
-## calls it by hand.
+## An instant camera following player with its own copy of Stats.
 func _spawn_camera_by_hand(player: Player) -> GameCamera:
 	var camera: GameCamera = CAMERA_SCENE.instantiate() as GameCamera
 	camera.player = player

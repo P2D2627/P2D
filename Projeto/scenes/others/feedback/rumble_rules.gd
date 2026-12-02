@@ -1,30 +1,16 @@
 class_name RumbleRules
 extends RefCounted
 
-## The rules of the controller's vibration, apart from any node, so the tests can run them on their
-## own. Each moment starts a pulse: how hard the weak motor and the strong motor run, from 0 to 1, for
-## how long, and the share of that time, at its end, over which it fades to nothing, as a blow dies
-## away. Each state, such as a grab, holds a sustained vibration until it ends: low and throbbing.
-## While pulses overlap, each motor runs at the strongest running pulse's level, so
-## moments that come together never add up past the strongest, and a weaker pulse never cuts a
-## stronger one short: once the stronger ends, the weaker goes on for the rest of its own time. A
-## sustained vibration counts the same way, but it gives way to a pulse on the motors the pulse runs,
-## keeping only duck_share of its level there, so the pulse reads over it; on a motor the pulse leaves
-## alone it runs whole, so a tick on the weak motor does not hide a strong held one. As the pulse
-## fades, the sustained vibration comes back in step with it, without a jump when the pulse ends.
+## The rules of the controller's vibration, apart from any node.
 
-## The share of its level a sustained vibration keeps, on the motors a pulse runs, while that pulse
-## runs at all of its own, from 0 to 1.
+## The share of its level a sustained vibration keeps, on the motors a pulse runs.
 var duck_share: float = 0.3
 
 var _pulses: Array[RunningPulse] = []
 var _sustains: Dictionary[StringName, RunningSustain] = {}
 
 
-## Starts a pulse of weak and strong for duration s, fading over the last fade of that time: a share
-## from 0, level to the end, to 1, fading from the start. Each motor and the fade are kept in 0 to 1,
-## and one that is not a number counts as 0. A pulse with both motors at 0, or with no time, a
-## negative one, or one that is not a number or never ends, starts nothing.
+## Starts a pulse of weak and strong for duration s, fading over the last fade of that time.
 func add(weak: float, strong: float, duration: float, fade: float = 0.0) -> void:
 	var weak_level: float = _share(weak)
 	var strong_level: float = _share(strong)
@@ -33,11 +19,7 @@ func add(weak: float, strong: float, duration: float, fade: float = 0.0) -> void
 	_pulses.append(RunningPulse.new(weak_level, strong_level, duration, _share(fade)))
 
 
-## Holds weak and strong for key until end_sustain(key), throbbing beat_rate times a second, down by
-## beat_depth of the level and back, from the top of a throb. Called again for the same key, it
-## changes the levels and the beat and keeps the throb where it was. Each motor and the depth are
-## kept in 0 to 1, and one that is not a number counts as 0; a rate that is negative, not a number or
-## infinite counts as 0, a flat hum. Both motors at 0 end key's sustained vibration.
+## Holds weak and strong for key until end_sustain(key), throbbing beat_rate times a second.
 func sustain(key: StringName, weak: float, strong: float, beat_rate: float,
 		beat_depth: float) -> void:
 	var weak_level: float = _share(weak)
@@ -60,10 +42,7 @@ func end_sustain(key: StringName) -> void:
 	_sustains.erase(key)
 
 
-## Lets delta s go by: each pulse runs down, the ones whose time is up end, and each sustained
-## vibration throbs on. The first call after a pulse starts takes no time off it, as that is the
-## frame it starts on: so a pulse lasts its whole time, and up to a frame more, at any frame rate,
-## and even one shorter than a frame is felt.
+## Lets delta s go by: each pulse runs down, the ones whose time is up end.
 func advance(delta: float) -> void:
 	for index: int in range(_pulses.size() - 1, -1, -1):
 		var pulse: RunningPulse = _pulses[index]
@@ -77,11 +56,7 @@ func advance(delta: float) -> void:
 		held.time += delta
 
 
-## Both motors' levels now, from 0 to 1, the weak one in x and the strong one in y: the strongest of
-## the running pulses, each at its fade's share, and, with with_sustains, of the sustained
-## vibrations, each at its throb's share and, on each motor, given way to the pulses that run it: from
-## all of its level with none, down to duck_share while one runs at all of its own, in step with the
-## fade of the one that runs the most. 0 with none.
+## Both motors' levels now, from 0 to 1, the weak one in x and the strong one in y.
 func get_levels(with_sustains: bool = true) -> Vector2:
 	var levels: Vector2 = Vector2.ZERO
 	# How much of their own level the pulses that run each motor are at, the most of them.
@@ -101,8 +76,7 @@ func get_levels(with_sustains: bool = true) -> Vector2:
 	return levels
 
 
-## How long until the last running pulse ends, in s; 0 with none. A sustained vibration has no end
-## of its own: its state ends it.
+## How long until the last running pulse ends, in s; 0 with none.
 func get_time_left() -> float:
 	var time_left: float = 0.0
 	for pulse: RunningPulse in _pulses:
@@ -126,7 +100,7 @@ func clear() -> void:
 	_sustains.clear()
 
 
-## Ends every pulse at once. The sustained vibrations go on, as their states do.
+## Ends every pulse at once.
 func clear_pulses() -> void:
 	_pulses.clear()
 
@@ -136,8 +110,7 @@ func _share(value: float) -> float:
 	return 0.0 if is_nan(value) else clampf(value, 0.0, 1.0)
 
 
-## A pulse that is running: its two motors, from 0 to 1, its whole time and the time it has left,
-## in s, and the share of its time over which it fades.
+## A pulse that is running: its two motors, from 0 to 1, its whole time and the time it has left.
 class RunningPulse:
 	var weak: float
 	var strong: float
@@ -155,8 +128,7 @@ class RunningPulse:
 		time_left = pulse_duration
 		fade = pulse_fade
 
-	## The share of its levels it runs at now: all of them until its fade begins, then less in a
-	## straight line, down to none as its time runs out.
+	## The share of its levels it runs at now: all of them until its fade begins.
 	func get_fade_share() -> float:
 		var fade_time: float = duration * fade
 		if fade_time <= 0.0 or time_left >= fade_time:
@@ -172,8 +144,7 @@ class RunningSustain:
 	var beat_depth: float = 0.0
 	var time: float = 0.0
 
-	## The share of its levels it runs at now: all of them at the top of each throb, down by
-	## beat_depth halfway through it, along a cosine; all of them, flat, with no rate or no depth.
+	## The share of its levels it runs at now: all of them at the top of each throb.
 	func get_throb_share() -> float:
 		if beat_rate <= 0.0 or beat_depth <= 0.0:
 			return 1.0

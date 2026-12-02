@@ -1,10 +1,7 @@
 class_name ReachRepellable
 extends Repellable
 
-## A Repellable that moves nothing and only keeps what the push was: where the crucifix is and how
-## far it reaches, for what meets that reach as a surface rather than being shoved, such as the
-## gluttons' vomit: the stream stops at its edge as on a floor (VomitPour), and the spit bounces off
-## it (VomitSpit).
+## A Repellable that moves nothing and only keeps what the push was.
 
 ## No physics frame yet.
 const NO_FRAME: int = -1
@@ -16,7 +13,6 @@ var _frame: int = NO_FRAME
 
 
 ## Keeps the push of a crucifix at origin whose push reaches reach px, and says so with repelled.
-## Moves nothing.
 func push_away_from(origin: Vector2, _distance: float, reach: float) -> void:
 	_origin = origin
 	_reach = reach
@@ -24,8 +20,7 @@ func push_away_from(origin: Vector2, _distance: float, reach: float) -> void:
 	repelled.emit(origin)
 
 
-## True while a crucifix pushed it on this physics frame or the one before, as the crucifix may run
-## before or after the stream.
+## True while a crucifix pushed it on this physics frame or the one before.
 func is_pushed() -> bool:
 	return _frame != NO_FRAME and Engine.get_physics_frames() - _frame <= 1
 

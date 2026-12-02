@@ -1,28 +1,9 @@
-# Checks the SoulPoints component on its own, without a player. It starts full from its Stats,
-# whatever Max SP they say. Damage and healing keep the SP between 0 and Max SP, and each change
-# says so once, in this order: damaged, sp_changed, low_changed, depleted. Reaching Low Threshold,
-# or leaving it, says so once each way, and running out says so once; after that, damage and
-# healing do nothing. Healing a full man says nothing. Negative, infinite and nan amounts change
-# nothing and say nothing: each one prints an error on purpose, four in all. Max SP and Low
-# Threshold changed in Stats take effect at once: 125 SP needs only data, and a lower Max SP brings
-# the SP down with it. So does a new Stats file put in place of the old one. The SP comes back on
-# its own, up to Max SP and no further. From a hit on, it stays put for Regen Delay's physics
-# frames and comes back on the next one, and a hit during the pause starts it again. When it comes
-# back, its speed starts at Regen Start Per Second and rises in a straight line to Regen Top Per
-# Second in Regen Ramp Time; a hit sends it back to the start and healing does not, a ramp time of
-# 0 starts at the top, and with the two speeds the same it keeps one speed. get_regen_rate() says
-# what the next frame gives. Once run out, or while the game is paused, nothing comes back. The
-# player scene has its own SoulPoints, with the stats file. Only the first case and the player
-# scene's use the stats file as it is; the others use a copy with values of their own (100 SP, low
-# at 25, a 3 s pause), so tuning the file changes none of them.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_soul_points.gd
+# Checks the SoulPoints component on its own, without a player.
 extends "res://tests/support/base_test.gd"
 
 const STATS: SoulPointsStats = preload("res://scenes/characters/player/soul_points_stats.tres")
 const PLAYER_SCENE: PackedScene = preload("res://scenes/characters/player/player.tscn")
-## The Max SP, Low Threshold and pause after a hit the cases are written for, set on a copy of the
-## stats file, so tuning the file changes no case.
+## The Max SP, Low Threshold and pause after a hit the cases are written for.
 const TEST_MAX_SP: float = 100.0
 const TEST_LOW_THRESHOLD: float = 25.0
 const TEST_REGEN_DELAY: float = 3.0
@@ -68,8 +49,7 @@ class Heard:
 
 
 func _initialize() -> void:
-	# Before the first frame the root is not ready yet, and a node added to it only runs _ready()
-	# when the root does.
+	# Before the first frame the root is not ready yet.
 	await process_frame
 	var results: Array[bool] = []
 	results.append(_starts_full_from_the_stats_file())
@@ -111,7 +91,7 @@ func _starts_full_from_the_stats_file() -> bool:
 	return _report(passed, what)
 
 
-## Stats that say 125 SP before the man is made: he starts with 125. Max SP is only data.
+## Stats that say 125 SP before the man is made: he starts with 125.
 func _starts_full_with_any_max_sp() -> bool:
 	var stats: SoulPointsStats = _test_stats()
 	stats.max_sp = HIGHER_MAX_SP
@@ -164,7 +144,7 @@ func _healing_never_takes_it_above_max() -> bool:
 			["sp_changed 100.0/100.0"])
 
 
-## 25 SP is already low. The last hit stays low, so it says nothing about it.
+## 25 SP is already low.
 func _low_threshold_says_so_once_each_way() -> bool:
 	var soul_points: SoulPoints = _new_soul_points(_test_stats())
 	var heard: Heard = Heard.new(soul_points)
@@ -179,8 +159,7 @@ func _low_threshold_says_so_once_each_way() -> bool:
 			"damaged 1.0", "sp_changed 24.0/100.0"])
 
 
-## A negative damage must never heal, nor a negative heal hurt. 0 is not an error: a heal of 0 SP
-## per second gives 0 every frame.
+## A negative damage must never heal, nor a negative heal hurt.
 func _bad_amounts_change_nothing() -> bool:
 	var soul_points: SoulPoints = _new_soul_points(_test_stats())
 	soul_points.take_damage(50.0)
@@ -197,8 +176,7 @@ func _bad_amounts_change_nothing() -> bool:
 			[], sp == 50.0)
 
 
-## Max SP up to 125 leaves the SP where it was, and healing then goes up to 125. Max SP down to 80
-## brings the SP down with it.
+## Max SP up to 125 leaves the SP where it was, and healing then goes up to 125.
 func _max_sp_from_data_takes_effect_at_once() -> bool:
 	var stats: SoulPointsStats = _test_stats()
 	var soul_points: SoulPoints = _new_soul_points(stats)
@@ -234,8 +212,7 @@ func _new_stats_file_takes_effect_at_once() -> bool:
 			["sp_changed 80.0/80.0"])
 
 
-## With Regen Start Per Second and Regen Top Per Second both at 2 SP/s and no pause, one second
-## takes 24 SP to 26, as a single speed would, and leaving the low zone says so once.
+## With Regen Start Per Second and Regen Top Per Second both at 2 SP/s and no pause.
 func _with_both_speeds_the_same_it_keeps_one_speed() -> bool:
 	var stats: SoulPointsStats = _test_stats()
 	stats.regen_delay = 0.0
@@ -273,8 +250,7 @@ func _regeneration_stops_at_max_sp() -> bool:
 			% [sp, heard_since])
 
 
-## The default 3 s: nothing for the 180 frames from the hit on, the hit's own frame included, and
-## up on the next one.
+## The default 3 s: nothing for the 180 frames from the hit on, the hit's own frame included.
 func _regeneration_waits_regen_delay_after_a_hit() -> bool:
 	var stats: SoulPointsStats = _test_stats()
 	var soul_points: SoulPoints = _new_soul_points(stats)
@@ -291,8 +267,7 @@ func _regeneration_waits_regen_delay_after_a_hit() -> bool:
 			% [sp_at_the_end, delay_frames, sp_after])
 
 
-## A second hit two thirds into the pause, 120 frames: nothing for the 180 frames from the second
-## hit.
+## A second hit two thirds into the pause, 120 frames.
 func _a_hit_during_the_pause_starts_it_again() -> bool:
 	var stats: SoulPointsStats = _test_stats()
 	var soul_points: SoulPoints = _new_soul_points(stats)
@@ -343,8 +318,7 @@ func _no_regeneration_while_the_game_is_paused() -> bool:
 			% [sp_paused, sp_after])
 
 
-## Right after a hit, regeneration gives Regen Start Per Second, halfway through Regen Ramp Time it
-## is halfway to the top, at its end it gives Regen Top Per Second, and it never goes past it.
+## Right after a hit, regeneration gives Regen Start Per Second.
 func _the_ramp_rises_from_start_to_top_in_ramp_time() -> bool:
 	var stats: SoulPointsStats = _ramp_stats()
 	var soul_points: SoulPoints = _new_soul_points(stats)
@@ -365,8 +339,7 @@ func _the_ramp_rises_from_start_to_top_in_ramp_time() -> bool:
 			[RAMP_START, (RAMP_START + RAMP_TOP) / 2.0, RAMP_TOP, RAMP_TOP])
 
 
-## Healing halfway up the ramp, as the crucifix's does, leaves it there; a hit sends it back to
-## Regen Start Per Second.
+## Healing halfway up the ramp, as the crucifix's does, leaves it there.
 func _a_hit_sends_the_ramp_back_and_healing_does_not() -> bool:
 	var stats: SoulPointsStats = _ramp_stats()
 	var soul_points: SoulPoints = _new_soul_points(stats)
@@ -382,8 +355,7 @@ func _a_hit_sends_the_ramp_back_and_healing_does_not() -> bool:
 			[after_healing, after_the_hit], [(RAMP_START + RAMP_TOP) / 2.0, RAMP_START])
 
 
-## The ramp does not climb during the pause after a hit, so when the pause ends regeneration gives
-## Regen Start Per Second, even with a pause longer than the ramp.
+## The ramp does not climb during the pause after a hit.
 func _the_ramp_starts_when_the_pause_ends() -> bool:
 	var stats: SoulPointsStats = _ramp_stats()
 	stats.regen_delay = LONG_PAUSE
@@ -408,9 +380,7 @@ func _a_ramp_time_of_zero_starts_at_the_top() -> bool:
 	return _report_rates("The first frame with a ramp time of 0", [first], [RAMP_TOP])
 
 
-## get_regen_rate() says what the next physics frame gives: nothing when full or during the pause
-## after a hit, the ramp's speed once regeneration runs, and nothing once run out, also after the
-## pause of the last hit.
+## get_regen_rate() says what the next physics frame gives.
 func _get_regen_rate_says_what_the_next_frame_gives() -> bool:
 	var stats: SoulPointsStats = _ramp_stats()
 	stats.regen_delay = LONG_PAUSE
@@ -436,8 +406,7 @@ func _get_regen_rate_says_what_the_next_frame_gives() -> bool:
 			[0.0, 0.0, RAMP_START, RAMP_START, halfway, halfway, 0.0])
 
 
-## The player scene has its own SoulPoints, with the stats file, in the player's Soul Points, so
-## what hurts or heals the man finds it there; a new man is full.
+## The player scene has its own SoulPoints, with the stats file, in the player's Soul Points.
 func _the_player_scene_has_its_soul_points() -> bool:
 	var player: Player = PLAYER_SCENE.instantiate()
 	root.add_child(player)
@@ -450,16 +419,13 @@ func _the_player_scene_has_its_soul_points() -> bool:
 			"Player scene: own SoulPoints %s, stats \"%s\", %.1f SP" % [found, stats_path, sp])
 
 
-## Waits for count physics frames. Code after it runs before the nodes' physics of the frame it
-## stops on, as code after a hit does.
+## Waits for count physics frames.
 func _wait_physics_frames(count: int) -> void:
 	for i: int in count:
 		await physics_frame
 
 
-## A copy of the stats file with the values the cases are written for: TEST_MAX_SP,
-## TEST_LOW_THRESHOLD and TEST_REGEN_DELAY, and regeneration at ONE_SPEED, for the cases not about
-## the ramp.
+## A copy of the stats file with the values the cases are written for: TEST_MAX_SP.
 func _test_stats() -> SoulPointsStats:
 	var stats: SoulPointsStats = STATS.duplicate()
 	stats.max_sp = TEST_MAX_SP
@@ -495,8 +461,7 @@ func _new_soul_points(stats: SoulPointsStats) -> SoulPoints:
 	return soul_points
 
 
-## Passes if the signals heard are the expected ones, in order, and also_passed holds. Frees the
-## SoulPoints.
+## Passes if the signals heard are the expected ones, in order, and also_passed holds.
 func _report_heard(soul_points: SoulPoints, heard: Heard, what: String,
 		expected: PackedStringArray, also_passed: bool = true) -> bool:
 	soul_points.queue_free()

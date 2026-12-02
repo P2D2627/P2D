@@ -1,25 +1,10 @@
 extends Node2D
-## PROTOTYPE (#257): one of the level's fires. The flame is a flipbook drawn unshaded, so it shows
-## in the dark; a soft additive halo behind it, and sparks and embers rising from it, sell the heat.
-## The particles hang from a node drawn before the tiles, so the rock hides those that drift into it,
-## and take the fire's opacity, so they hide with it. Its
-## brightness follows the drawn frames, blended between them and kept to a gentle swing (WCAG
-## 2.3.1: no strong change three times a second), and drives the halo and, in mode A, two lights
-## without shadows: one for the space around it and one on the rock's light mask, so the rock faces
-## near it glow.
-## Its own ramp (#261, set_look): the flame's colours come from the fire's ramp
-## (proto_fire_ramp.gdshader), and each fire plays at its own speed, so no two keep the same rhythm
-## (the random start keeps them out of step; with their speeds they drift through it now and then).
+## PROTOTYPE (#257): one of the level's fires.
 
 const RAMP_SHADER: Shader = preload("res://scenes/levels/prototypes/lighting/proto_fire_ramp.gdshader")
-## The fire's ramp, by brightness: a deep wine near the cave's darkest colour, a deep magenta, the
-## fire's pink, a peach and a warm core close to white.
+## The fire's ramp, by brightness: a deep wine near the cave's darkest colour, a deep magenta.
 const RAMP_OFFSETS: PackedFloat32Array = [0.0, 0.35, 0.65, 0.9, 1.0]
-## The luminance that takes the ramp's light end, read as the shader reads it (Rec. 601). The fire
-## sheets peak at 0.376 (the low fire) and 0.373 (the leaning, creeping and bonfire ones), measured
-## on 17/11; their outline sits at ~0.01, their body at ~0.26. Their brightest pixels are the band
-## round each tongue, not a core: taking 0.37 turned that band near white and the flames pastel in
-## the recorded frames, so it stays at 0.43, the look approved on 16/11 (band peach, body pink).
+## The luminance that takes the ramp's light end, read as the shader reads it (Rec.
 const RAMP_BRIGHTEST: float = 0.43
 const RAMP_COLORS: PackedColorArray = [Color(0.3, 0.05, 0.18), Color(0.62, 0.1, 0.42),
 		Color(1.0, 0.36, 0.78), Color(1.0, 0.84, 0.76), Color(1.0, 0.97, 0.92)]
@@ -31,14 +16,12 @@ const FLICKER_SHARE: float = 0.35
 const HALO_SIZE: float = 4.5
 const HALO_STRENGTH: float = 0.32
 const ROCK_LIGHT_SHARE: float = 0.5
-## The box the man's sight looks at: the flame's body, this share of the drawn cell's width and,
-## from the base, of its height; the cell's top corners are empty air round the flame's tip.
+## The box the man's sight looks at: the flame's body, this share of the drawn cell's width and.
 const LOOK_WIDTH_SHARE: float = 0.5
 const LOOK_HEIGHT_SHARE: float = 0.8
 ## Off: played on 16/11, the sparks and embers looked wrong on these fires; the code is kept.
 const PARTICLES_ON: bool = false
-## Sparks: few, fast, short-lived streaks that point where they fly and curl at random; they leave at
-## uneven times (Randomness), not as a steady fountain.
+## Sparks: few, fast, short-lived streaks that point where they fly and curl at random.
 const SPARK_AMOUNT: int = 8
 const SPARK_LIFETIME: float = 0.7
 ## Embers: fewer, slow, round and soft; they sway and shrink until they go out.
@@ -73,9 +56,6 @@ var _flame_size := Vector2.ZERO
 var _particles: Node2D
 
 
-## Builds the fire. Its origin is the middle of the flame's base, on the floor. Its sparks and
-## embers go under Particle Parent, which the rig draws before the tiles. Frame Time is the seconds
-## each drawn frame shows.
 func setup(sheet: Texture2D, frames: int, frame_time: float, curve: PackedFloat32Array,
 		flame_scale: float, color: Color, unshaded: Material, additive: Material,
 		halo_texture: Texture2D, particle_parent: Node2D) -> void:
@@ -114,9 +94,7 @@ func setup(sheet: Texture2D, frames: int, frame_time: float, curve: PackedFloat3
 	_particles.add_child(_make_embers(flame_height, _flame_size.x, color, additive))
 
 
-## Drawn only while the man sees it, as the dogs are (#253): a look box over the flame's body and a
-## SightReveal on the whole fire, halo and embers included. The lights stay on, so the glow on the
-## rock round a corner gives a hidden fire away, while the flame itself shows only in his sight.
+## Drawn only while the man sees it, as the dogs are (#253).
 func hide_when_unseen() -> void:
 	var size := Vector2(_flame_size.x * LOOK_WIDTH_SHARE, _flame_size.y * LOOK_HEIGHT_SHARE)
 	var shape := RectangleShape2D.new()
@@ -163,7 +141,7 @@ static func make_ramp_material() -> ShaderMaterial:
 	return ramp_material
 
 
-## On: the flame through Ramp, at this fire's own speed. Off: the GIF's colours, all at one speed.
+## On: the flame through Ramp, at this fire's own speed.
 func set_look(ramp: Material, on: bool) -> void:
 	_flame.material = ramp if on else _plain
 	_rate = _speed if on else 1.0
@@ -199,8 +177,7 @@ func _make_light(texture: Texture2D, color: Color, energy: float, radius: float,
 	return light
 
 
-## The streak's long side follows the velocity (Align Y), so each spark points where it flies; the
-## tangential pull, random per spark, bends its path sideways as it rises.
+## The streak's long side follows the velocity (Align Y), so each spark points where it flies.
 func _make_sparks(flame_height: float, flame_width: float, color: Color, additive: Material) -> CPUParticles2D:
 	var sparks := _make_emitter(_streak, SPARK_AMOUNT, SPARK_LIFETIME, additive)
 	sparks.randomness = 0.7
@@ -255,8 +232,7 @@ func _make_emitter(texture: Texture2D, amount: int, lifetime: float, additive: M
 	return emitter
 
 
-## Size over life: from 40 % it grows to full by Full At, holds until Hold Until, then shrinks to
-## nothing, so a particle goes out instead of just fading.
+## Size over life: from 40 % it grows to full by Full At, holds until Hold Until.
 func _life_curve(full_at: float, hold_until: float) -> Curve:
 	var curve := Curve.new()
 	curve.add_point(Vector2(0.0, 0.4))

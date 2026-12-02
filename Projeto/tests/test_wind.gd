@@ -1,14 +1,4 @@
-# Checks what a wind does to the player, put on him with set_wind(), with no vent: in the air with no
-# run, he is carried at the wind's speed; leaning against a wind as fast as the run, he falls straight;
-# against a stronger one he still drifts, slower; standing on the floor, a wind no stronger than
-# Ground Friction does not move him, and a stronger one pushes him at what it has over it; running
-# against it on the floor, he keeps only Ground Drag's share of the top speed, less the push; in a
-# wind the floor holds, a jump takes him off with it; a wind blowing up stronger than his weight
-# turns a fall into a rise and lifts him off the floor with no jump, and a weaker one only slows his
-# fall and leaves him standing; clear_wind() gives him his own run back; and a wind across, with a
-# crumb of rounding up or down, never cuts a jump short.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_wind.gd
+# Checks what a wind does to the player, put on him with set_wind(), with no vent.
 extends "res://tests/support/player_test.gd"
 
 const SOURCE: StringName = &"test_wind"
@@ -107,8 +97,7 @@ func _a_strong_wind_pushes_on_the_floor() -> bool:
 			% [speed, expected])
 
 
-## Running against the wind on the floor, he keeps only Ground Drag's share of the top speed, less
-## what the wind has over Ground Friction.
+## Running against the wind on the floor, he keeps only Ground Drag's share of the top speed.
 func _running_against_on_the_floor_slows() -> bool:
 	var player: Player = await spawn_on_floor(Vector2(0.0, -100.0))
 	var stand_in: StandInInput = put_a_stand_in(player)
@@ -128,8 +117,7 @@ func _running_against_on_the_floor_slows() -> bool:
 			% [speed, expected])
 
 
-## Standing in a wind the floor holds, he stays put; a jump takes him off the floor and the wind
-## carries him.
+## Standing in a wind the floor holds, he stays put.
 func _a_jump_takes_him_off_with_it() -> bool:
 	var player: Player = await spawn_on_floor(Vector2(0.0, -100.0))
 	var stand_in: StandInInput = put_a_stand_in(player)
@@ -219,8 +207,7 @@ func _clearing_gives_the_run_back() -> bool:
 			"with the wind cleared, he stops across at %.1f px/s" % speed)
 
 
-## A wind across, with the crumb of speed up or down a vent turned a quarter leaves in it, never
-## cuts a jump short.
+## A wind across, with the crumb of speed up or down a vent turned a quarter leaves in it.
 func _a_wind_across_keeps_the_jump() -> bool:
 	var player: Player = await spawn_on_floor(Vector2(0.0, -100.0))
 	var stand_in: StandInInput = put_a_stand_in(player)

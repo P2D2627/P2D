@@ -1,13 +1,4 @@
-# Checks that the biggest dog follows the man down a shaft narrower than its leap (#271, phase C): its leap down
-# off the end of its floor meets the shaft's far wall near the top, and with Drops Down Shafts it slides down that
-# wall, as its body does, onto the floor below. Built here: a corridor whose floor ends at a shaft as wide and as
-# deep as level 1's chimney, over a hall the man stands in; with Drops Down Shafts the dog lands in the hall, and
-# without it the same dog stays up in the corridor, stopped by that step of his trail; given Drops Down Shafts
-# then, it tries the step again once Trail Retry Time is up, and goes down. Only the biggest dog drops down
-# shafts. In level 1, from the
-# corridor behind gate 3, the dog goes down the step, the well and the chimney into the hall after the man.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_dog_shafts.gd
+# Checks that the biggest dog follows the man down a shaft narrower than its leap (#271, phase C).
 extends "res://tests/support/player_test.gd"
 
 const BIGGEST_SCENE: PackedScene = preload("res://scenes/characters/demon/biggest_demon.tscn")
@@ -19,7 +10,7 @@ const STATS_PATHS: Array[String] = [
 	"res://scenes/characters/demon/tutorial_blocker_stats.tres",
 ]
 const BIGGEST_STATS_PATH: String = "res://scenes/characters/demon/biggest_demon_stats.tres"
-## Level 1's chimney behind gate 3, in px: 4 tiles wide, and from the corridor's floor to the hall's.
+## Level 1's chimney behind gate 3, in px: 4 tiles wide.
 const SHAFT_WIDTH: float = 192.0
 const SHAFT_DEPTH: float = 1488.0
 ## The hall under the shaft and the corridor over its top, in px high, as in level 1.
@@ -27,8 +18,7 @@ const HALL_HEIGHT: float = 912.0
 const CORRIDOR_HEIGHT: float = 240.0
 ## How far the corridor and the rock past the shaft reach, in px, from the shaft's sides.
 const BLOCK_LENGTH: float = 1600.0
-## The dog stands in the corridor DOG_FROM_SHAFT px short of the shaft, the man first beside it, MAN_BESIDE px
-## nearer the shaft, then in the hall MAN_PAST_SHAFT px past the shaft's far side.
+## The dog stands in the corridor DOG_FROM_SHAFT px short of the shaft, the man first beside it.
 const DOG_FROM_SHAFT: float = 700.0
 const MAN_BESIDE: float = 350.0
 const MAN_PAST_SHAFT: float = 600.0
@@ -41,17 +31,14 @@ const STOPPED_FRAMES: int = 240
 const SEED: int = 27
 ## How near a floor's top, in px, a dog's feet are to stand on it.
 const ON_TOP: float = 4.0
-## Level 1, on its grid of 48 px tiles: the floor of the corridor behind gate 3, the dog's spot on it, where the
-## man is put to be noticed, on the floor one step down, and where he is put in the hall, east of the chimney;
-## and the hall's floor.
+## Level 1, on its grid of 48 px tiles: the floor of the corridor behind gate 3.
 const GATE_3_CORRIDOR_FLOOR: float = 8304.0
 const LEVEL_DOG_X: float = 4700.0
 const LEVEL_MAN_NOTICED_AT: Vector2 = Vector2(5150.0, 8446.0)
 const LEVEL_MAN_IN_HALL: Vector2 = Vector2(7600.0, 10318.0)
 const HALL_FLOOR: float = 10320.0
 const LEVEL_SETTLE_FRAMES: int = 30
-## Frames given to the dog to notice the man in level 1: it chases only on the screen, and the camera takes
-## time to get to where he is put.
+## Frames given to the dog to notice the man in level 1: it chases only on the screen.
 const LEVEL_NOTICE_FRAMES: int = 600
 const LEVEL_FRAMES: int = 900
 
@@ -95,11 +82,7 @@ func _only_the_biggest_dog_drops_down_shafts() -> bool:
 			% [biggest, others if not others.is_empty() else "none"])
 
 
-## A corridor whose floor, SHAFT_DEPTH px over the hall's, ends at x = 0 at a shaft SHAFT_WIDTH px wide; the
-## biggest dog, with Drops Down Shafts as given and no Pack Variation, from SEED, in the corridor after the
-## man; then he stands in the hall. With given_after, the dog is given Drops Down Shafts that many frames later,
-## and has its Trail Retry Time more to get down. True when the dog lands on the hall's floor within
-## SHAFT_FRAMES; with given_after, never before it was given Drops Down Shafts.
+## A corridor whose floor, SHAFT_DEPTH px over the hall's.
 func _down_the_shaft(drops_down_shafts: bool, given_after: int = -1) -> bool:
 	var hall: StaticBody2D = make_platform(-BLOCK_LENGTH, SHAFT_WIDTH + BLOCK_LENGTH)
 	var corridor: StaticBody2D = make_wall(-BLOCK_LENGTH, 0.0, -SHAFT_DEPTH, -HALL_HEIGHT)
@@ -132,8 +115,7 @@ func _down_the_shaft(drops_down_shafts: bool, given_after: int = -1) -> bool:
 	return landed
 
 
-## Level 1: the biggest dog stands in the corridor behind gate 3, turned east, and notices the man one step
-## down; then he stands in the hall, east of the chimney. It lands on the hall's floor within LEVEL_FRAMES.
+## Level 1: the biggest dog stands in the corridor behind gate 3, turned east.
 func _in_level_1_it_goes_down_the_chimney_after_the_man() -> bool:
 	seed(SEED)
 	var level: Node = (load(LEVEL_PATH) as PackedScene).instantiate()

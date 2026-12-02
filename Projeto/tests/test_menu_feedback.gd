@@ -1,19 +1,4 @@
-# Checks the menus' sounds (MenuFeedback, MenuSoundSynth). The sounds made in code are not silent,
-# never clip, last as long as each is meant to, and come out the same on every run. On the main
-# menu, the arrow key moves the selection with one click; a panel opening, which moves the selection
-# itself, makes none, and its option makes the choice's blow; Back out of the options screen makes
-# the way back's thud; a slider the player moves clicks, while the options screen setting its
-# sliders as it opens does not; a list run through fast stays clicks a gap apart; and with the menu
-# hidden, in a level, nothing sounds. On the options screen, a move from tab to tab clicks; a list
-# (the frame rate's, the profiles') clicks as it opens and as its selection moves, blows as an item
-# is picked, and thuds as Esc closes it; a key that remaps an action blows; a reserved key and a
-# gamepad button, which are refused, sound the refusal, on its own player and not the way back's, a
-# push of the stick sounds it once, and Esc, which stops the wait, thuds, after a refusal too. The
-# refusal's sound is its own, longer than the way back's. No menu's sound is empty. No on the
-# question before a new game over a save thuds, and only thuds. The sounds made in code, when a
-# scene leaves its own empty, keep the move well under the choice.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_menu_feedback.gd
+# Checks the menus' sounds (MenuFeedback, MenuSoundSynth).
 extends "res://tests/support/menu_test.gd"
 
 const Synth := preload("res://scenes/screens/menu_sound_synth.gd")
@@ -23,8 +8,7 @@ const FEEDBACK_SCENE: PackedScene = preload("res://scenes/screens/menu_feedback.
 const FAST_PRESS_MS: int = 20
 ## How far the test's clock moves before each unhurried key press, in ms: past every gap.
 const CALM_PRESS_MS: int = 500
-## How far under the choice's blow the click of a move made in code must be, at least, in dB: the
-## recorded files keep it 9 dB under.
+## How far under the choice's blow the click of a move made in code must be, at least, in dB.
 const MADE_MOVE_UNDER_DB: float = 8.0
 
 ## The sounds heard since the last clear, in order.
@@ -103,8 +87,7 @@ func _back_out_of_the_options_thuds() -> bool:
 			"Esc out of the options: %s, back on the menu %s" % [heard, back_on_the_menu])
 
 
-## The options screen sets its sliders as it opens, silently; on the Audio tab's page, entered with
-## Enter, the left arrow on the first volume slider moves it, and that clicks.
+## The options screen sets its sliders as it opens, silently; on the Audio tab's page.
 func _a_slider_the_player_moves_clicks_and_the_screen_s_own_do_not() -> bool:
 	var main: Node = await new_main()
 	_listen(main)
@@ -125,9 +108,7 @@ func _a_slider_the_player_moves_clicks_and_the_screen_s_own_do_not() -> bool:
 			"Options opening: %s; a slider moved by the player clicks %s" % [on_opening, heard_slider])
 
 
-## Down held on the options screen: the key repeats every Fast Press ms, on the test's clock, and the
-## selection runs from the Audio tab down its page's volumes to Reset; no two clicks come closer than
-## Move Gap.
+## Down held on the options screen: the key repeats every Fast Press ms, on the test's clock.
 func _a_list_run_through_fast_stays_clicks_a_gap_apart() -> bool:
 	var main: Node = await new_main()
 	await press_on(main_menu_node(main, ^"%MainPanel"), ^"OptionsButton", KEY_ENTER)
@@ -172,9 +153,7 @@ func _a_move_from_tab_to_tab_clicks() -> bool:
 	return report(heard == [&"move"], "Right from the Audio tab: %s" % [heard])
 
 
-## The frame rate list: Enter opens it with a switch's click, Down moves its selection with a click,
-## and Enter picks the next cap with the choice's blow. The profile list: Enter, Down, then Esc,
-## which closes it with the way back's thud, picks nothing and leaves the screen open.
+## The frame rate list: Enter opens it with a switch's click.
 func _a_list_clicks_as_it_opens_and_moves_and_answers_as_it_closes() -> bool:
 	var main: Node = await new_main()
 	settings.reset_to_defaults()
@@ -204,11 +183,7 @@ func _a_list_clicks_as_it_opens_and_moves_and_answers_as_it_closes() -> bool:
 			% [on_the_frame_rate, cap_picked, on_the_profiles, nothing_picked, screen_open])
 
 
-## In the custom profile, Enter on an action's button blows, as any button does; F3, reserved for the
-## debug overlay, is refused with the refusal's sound, which its own player plays, not the way
-## back's; K remaps the action and blows: the binding took. Enter again starts another wait: A on the
-## gamepad is refused with the same sound, and so is a push of the stick, once for all the events of
-## its way; Esc stops the wait with the way back's thud.
+## In the custom profile, Enter on an action's button blows, as any button does; F3.
 func _a_key_that_remaps_blows_and_a_refused_key_or_button_sounds_the_refusal() -> bool:
 	var main: Node = await new_main()
 	settings.reset_to_defaults()
@@ -252,8 +227,7 @@ func _a_key_that_remaps_blows_and_a_refused_key_or_button_sounds_the_refusal() -
 			% [heard, expected, remapped, on_its_own_player])
 
 
-## The main menu's MenuFeedback has a player for the refusal's own sound, the one its scene sets, and
-## that sound lasts longer than the way back's: two thuds, never the way back's one.
+## The main menu's MenuFeedback has a player for the refusal's own sound, the one its scene sets.
 func _the_refusal_plays_a_sound_of_its_own_longer_than_the_way_back() -> bool:
 	var main: Node = await new_main()
 	var feedback: MenuFeedbackNode = _feedback_of(main)
@@ -270,8 +244,7 @@ func _the_refusal_plays_a_sound_of_its_own_longer_than_the_way_back() -> bool:
 			% [own_player, refuse_ms, back_ms])
 
 
-## Every menu's MenuFeedback, the main menu's and the pause's, has something to play for each sound:
-## each player's stream, or each stream of its random set, lasts.
+## Every menu's MenuFeedback, the main menu's and the pause's.
 func _no_menu_sound_is_empty() -> bool:
 	var main: Node = await new_main()
 	var feedbacks: int = 0
@@ -289,9 +262,7 @@ func _no_menu_sound_is_empty() -> bool:
 			"%d menus' feedback (2 expected); empty sounds: %s" % [feedbacks, empty])
 
 
-## The question before a new game over slot 1's save, opened straight from the menu's code rather
-## than through the slots, with No selected: Enter on No answers it with the way back's thud, and
-## with nothing else.
+## The question before a new game over slot 1's save.
 func _no_to_replacing_the_save_only_thuds() -> bool:
 	var main: Node = await new_main()
 	var menu: Node = main.get_node(^"%MainMenu")
@@ -309,9 +280,7 @@ func _no_to_replacing_the_save_only_thuds() -> bool:
 			"Enter on No: the question answered %s, heard %s" % [answered, heard])
 
 
-## The menus' MenuFeedback scene, its players at 0 dB as its files hold their own mix, with its
-## sounds left empty: it plays the ones made in code, all at one peak, and their own mix keeps the
-## move's click well under the choice's blow.
+## The menus' MenuFeedback scene, its players at 0 dB as its files hold their own mix.
 func _the_made_sounds_keep_the_move_under_the_choice() -> bool:
 	var menu: CanvasLayer = CanvasLayer.new()
 	var feedback: MenuFeedbackNode = FEEDBACK_SCENE.instantiate() as MenuFeedbackNode
@@ -347,8 +316,7 @@ func _feedback_of(main: Node) -> MenuFeedbackNode:
 	return main.get_node(^"%MainMenu").get_node(^"MenuFeedback") as MenuFeedbackNode
 
 
-## As _listen, with the main menu's MenuFeedback on the test's clock, which only _tap_calmly moves:
-## the cases' sounds then never fall within one another's gaps, however fast the frames run.
+## As _listen, with the main menu's MenuFeedback on the test's clock, which only _tap_calmly moves.
 func _listen_on_the_test_clock(main: Node) -> void:
 	_listen(main)
 	_now_ms = 100000
@@ -370,8 +338,7 @@ func _tap_calmly(key: Key) -> void:
 	await tap(key)
 
 
-## The shortest of what stream can play, in s: its length, or for a random set its shortest stream's;
-## 0 with no stream.
+## The shortest of what stream can play, in s: its length.
 func _shortest_length(stream: AudioStream) -> float:
 	var randomizer: AudioStreamRandomizer = stream as AudioStreamRandomizer
 	if randomizer == null:

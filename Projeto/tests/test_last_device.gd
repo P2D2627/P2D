@@ -1,12 +1,4 @@
-# Checks the autoload LastDevice, which says whether the player last used the keyboard or a gamepad,
-# so the prompts show that device's keys. Only what would work an action counts: a key, mouse
-# button or pad button pressed on an action, or a stick or trigger pushed past that action's dead
-# zone; echoes, releases, mouse motion, unbound keys and a stick resting under the dead zone change
-# nothing. It hears every event, also while paused and when a node marks it handled. Connecting a
-# pad switches to it; disconnecting the pad used last goes back to the keyboard, and another pad
-# going away changes nothing. A pad left on in the background moves nothing in the game.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_last_device.gd
+# Checks the autoload LastDevice, which says whether the player last used the keyboard or a.
 extends "res://tests/support/base_test.gd"
 
 const IGNORE_UNFOCUSED_PADS: String = "input_devices/joypads/ignore_joypad_on_unfocused_application"
@@ -47,10 +39,7 @@ func _report(passed: bool, what: String) -> bool:
 	return passed
 
 
-## Pads are told apart by their names: "xbox" first, as an Xbox Wireless Controller also has Sony's
-## own name for a DualShock 4 in it; an unknown name is Xbox. With no pad, on Automatic, the family
-## is Xbox; the Gamepad buttons option overrides it. Jump's button, the bottom one, is named Cross on
-## a PlayStation pad, B on a Switch pad, where the letters go the other way, and A on the others.
+## Pads are told apart by their names: "xbox" first.
 func _a_pad_s_family_comes_from_its_name_or_the_option() -> bool:
 	var expected: Dictionary[String, GameLastDevice.PadFamily] = {
 		"PS4 Controller": GameLastDevice.PadFamily.PLAYSTATION,
@@ -85,8 +74,7 @@ func _a_pad_s_family_comes_from_its_name_or_the_option() -> bool:
 			GameLastDevice.PadFamily.find_key(forced), jump])
 
 
-## Every button, stick way and trigger PromptGlyph names has its picture in Kenney's pack, on every
-## family, but a PlayStation pad's PS button, which the pack does not draw.
+## Every button, stick way and trigger PromptGlyph names has its picture in Kenney's pack.
 func _every_part_of_every_family_has_its_picture() -> bool:
 	var parts: Array[String] = []
 	parts.append_array(PromptGlyph.BUTTON_PARTS.values())

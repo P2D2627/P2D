@@ -2,26 +2,6 @@ class_name AsmodeusDirector
 extends Node
 
 ## When Asmodeus talks in a level, and from which cue; what she says is all in the .dialogue file.
-## - The first time the man reaches a save point whose Starts Phase is in Phase Cues, she talks from
-##   that phase's cue: Lust's shortcut, at the start of phases 2 and 3. She waits for him to stand on
-##   the floor first, so a save reached in the air, as coming up a shaft, never has her talk to a man
-##   falling back down it.
-## - When RunStats holds offers for his deaths, each waits at the zone it is for, and she talks from
-##   Death Cue as soon as he stands in one, the zone the camera shows: at once if he comes back to
-##   life inside it, or as he walks in, before he tries it again. Several zones can wait at once, as one early on and one he
-##   struggles in later; each is made where it waits. While none waits, nothing is checked.
-## - At the level's Exit, she talks from each of Ending Cues in turn (the gift, then the stairs), and
-##   only then does the exit lead on, with Done Event marked and Done Arrival as where a Continue
-##   brings him. Exit must have Walk In Leads On off. With Done Event marked, the level is played on
-##   with no talks and the dogs still, until there is a next level to go to.
-## - With Home, her room at the level's end, she stands there in sight between talks and says the
-##   Ending Cues from there; any other talk brings her beside the man, and back home after it. The
-##   Exit then spans the room's floor, so walking in and arriving at Done Arrival both start the end.
-## A talk counts as had once he answers its offer, not when it starts: the answer marks it in
-## GameState, as ANSWERED_PREFIX and the cue, and Main saves at once. Left before the answer, as by
-## quitting, nothing of it is kept, and the talk comes again: a phase's cue as soon as he stands in
-## the phase, a death offer once he walks into its zone, an ending cue at the exit.
-## Once he accepts Shortcut, RunStats makes no more offers for his deaths.
 
 ## Before a cue, the GameState event that says its offer was answered.
 const ANSWERED_PREFIX: String = "answered_"
@@ -43,8 +23,7 @@ const ANSWERED_PREFIX: String = "answered_"
 @export var done_event: StringName = &"lust_done"
 ## The ArrivalPoint a Continue brings him to once the level is done.
 @export var done_arrival: StringName = &"asmodeus_tent"
-## Where she stands between talks, in sight, and says the Ending Cues from: her room. Empty: she
-## comes beside the man for every talk and goes after it.
+## Where she stands between talks, in sight, and says the Ending Cues from: her room.
 @export var home: Node2D
 
 ## True once the ending started, so walking in again does nothing.
@@ -93,10 +72,7 @@ func _ready() -> void:
 		exit.body_entered.connect(_on_exit_entered)
 
 
-## Only while a phase's cue is due or an offer for his deaths waits: once he stands on the floor
-## with room for her beside him on rock (Asmodeus.can_appear_next_to), she talks; for an offer, in
-## a zone it waits at, the zone the camera shows (Level.man_zone). On a platform, or with no room,
-## she waits for him to step on.
+## Only while a phase's cue is due or an offer for his deaths waits.
 func _physics_process(_delta: float) -> void:
 	if _due_cue.is_empty() and not _run_stats.has_death_offer():
 		return
@@ -135,8 +111,7 @@ func _say(cue: String, at_home: bool = false) -> void:
 	asmodeus.talk(cue)
 
 
-## Cue is said on the first physics frame he stands on the floor; areas report him outside the
-## physics step, where she could neither land nor look for a floor.
+## Cue is said on the first physics frame he stands on the floor.
 func _queue_cue(cue: String) -> void:
 	_due_cue = cue
 
@@ -167,8 +142,7 @@ func _on_exit_entered(_body: Node2D) -> void:
 	exit.lead_on()
 
 
-## The level is done, for now with no next one: he plays on in it, at Done Arrival, with nothing
-## left to say and Asmodeus's Stills (the dogs) standing still for good.
+## The level is done, for now with no next one: he plays on in it, at Done Arrival.
 func _stay_done() -> void:
 	_ending = true
 	set_physics_process(false)
@@ -177,7 +151,7 @@ func _stay_done() -> void:
 			node.process_mode = Node.PROCESS_MODE_DISABLED
 
 
-## He answered an offer in her talk: the talk was had. Main saves on the same answer, after this.
+## He answered an offer in her talk: the talk was had.
 func _on_offer_answered(offer: OfferData, accepted: bool) -> void:
 	if accepted and offer.id == shortcut:
 		_run_stats.close_death_offers()

@@ -1,20 +1,4 @@
-# Adds level 1's phase 3 to the level as it is now: the scene, scenes/levels/lust/level1.tscn, is edited by hand, so it is
-# not built again; phase 3 goes into the solid rock above phase 1 and left of phase 2, from its text map,
-# level1_phase3.txt (see that file). It carves the air and lays the platforms there, and adds the dogs, the biggest
-# dog, the collapsing platforms, the spikes (on the walls too, turned on their side), the three gates, the two
-# unlockers, the camera zones and a save point, so that a death in phase 3 starts over at its S. It opens phase 2's F
-# room into the new room after it, takes away the rim's stones that would stand across that door, and moves the
-# level's way out to phase 3's F. Its art goes where phase 3 opened the rock, and only there, so the art edited by
-# hand stays as it is: the rim's stones along the new outline, and the backdrop's loose rocks on the new floors and
-# ceilings, as phases 1 and 2 have them. Each tile it carves must be rock, and each gate must slide into rock;
-# otherwise it saves nothing. It runs once: with Phase3Save already in the scene, it saves nothing, unless asked
-# with --art, which only lays phase 3's art, once, in a scene that has phase 3 and none of its art yet, or with
-# --reshape and the path of the map phase 3 was laid from, which changes phase 3 in the scene to the map now where
-# the two maps differ, and only there (see _reshape). From the repository root, with the editor closed:
-# godot --headless --path Projeto --script res://scenes/levels/lust/builders/add_level1_phase3.gd
-# godot --headless --path Projeto --script res://scenes/levels/lust/builders/add_level1_phase3.gd -- --art
-# godot --headless --path Projeto --script res://scenes/levels/lust/builders/add_level1_phase3.gd -- --reshape <old map>
-# The exit code is 0 when the scene was saved, and 1 when it was not.
+# Adds level 1's phase 3 to the level as it is now: the scene, scenes/levels/lust/level1.tscn.
 extends "res://scenes/levels/lust/builders/build_level1.gd"
 
 ## What a character of the map is on the tiles: nothing, rock or a platform.
@@ -37,23 +21,16 @@ const SLIDE_WAYS: Dictionary[String, Gate.SlideWay] = {
 }
 ## Passed after -- to lay only phase 3's art, in a scene that already has phase 3.
 const ART_ARGUMENT: String = "--art"
-## Passed after --, then the path of the map phase 3 was laid from, to change phase 3 in the scene to the map now.
+## Passed after --, then the path of the map phase 3 was laid from.
 const RESHAPE_ARGUMENT: String = "--reshape"
-## What --reshape changes where the two maps differ: tiles, floor spikes and collapsing platforms. Anything else is
-## done by hand.
+## What --reshape changes where the two maps differ: tiles, floor spikes and collapsing platforms.
 const RESHAPED: String = "#.-^="
-## How far, in px, a loose rock's middle may be from the floor or ceiling it stands on: half the tallest drawing.
+## How far, in px, a loose rock's middle may be from the floor or ceiling it stands on.
 const ROCK_REACH: float = 384.0
 const RIM_PATH: NodePath = ^"Art/StoneRim"
-## The stones of a kind are drawn together, in this order (see scenes/levels/stone_rim.gd), so a stone laid goes after
-## the last one of its kind. Both corners are one kind: they are laid mixed, after the rest.
+## The stones of a kind are drawn together, in this order (see scenes/levels/stone_rim.gd).
 const STONE_KINDS: PackedStringArray = ["LeftWall", "RightWall", "Ceiling", "Floor", "Corner"]
-## The backdrop's loose rocks: the drawings (512 px squares, the rock in the middle) and, for each of the backdrop's
-## layers, how far it is, how big its rocks are and how many go on a run of floor or ceiling of a given length. All
-## measured from phases 1 and 2's rocks: "floor" and "ceiling" are (shortest run in tiles, tiles per rock); "fits"
-## is how tall a rock may be against the air over its floor (or under its ceiling): the far ones stand behind the
-## walls, the near ones fit in the room; "air" is the fewest tiles of air there for a rock at all (the far ones
-## only go in tall rooms). Only the first "drawings" drawings are used, as there.
+## The backdrop's loose rocks: the drawings (512 px squares, the rock in the middle) and.
 const ROCK_DRAWINGS: PackedStringArray = [
 	"res://assets/sprites/environment/rocha1.png", "res://assets/sprites/environment/rocha2.png",
 	"res://assets/sprites/environment/rocha3.png", "res://assets/sprites/environment/rocha4.png",
@@ -68,8 +45,7 @@ const ROCK_LAYERS: Array[Dictionary] = [
 	{"layer": ^"Backdrop/Near", "depth": 1.0, "scale": Vector2(0.2, 0.4), "drawings": 6,
 			"floor": Vector2i(4, 9), "ceiling": Vector2i(4, 9), "fits": 0.45, "air": 0},
 ]
-## How far a rock sinks past its foot, the lowest drawn pixel, as a share of half its drawing (256 px at scale 1):
-## into its floor, or, hanging, into its ceiling (measured there too).
+## How far a rock sinks past its foot, the lowest drawn pixel, as a share of half its drawing.
 const FLOOR_SINK: Vector2 = Vector2(0.11, 0.43)
 const CEILING_SINK: Vector2 = Vector2(0.31, 0.8)
 ## How far a rock may be from the middle of its share of the run, as a share of that share.
@@ -222,7 +198,7 @@ func _carve(tiles: TileMapLayer) -> void:
 				tiles.erase_cell(cell)
 
 
-## The new room at the end of phase 2, the door from phase 2's F room into it and the corridor on to phase 3's S.
+## The new room at the end of phase 2.
 func _open_the_room_after_phase_2(tiles: TileMapLayer) -> void:
 	for key: String in ["room", "door", "corridor"]:
 		var box: Rect2i = _box_of(key)
@@ -247,7 +223,7 @@ func _is_rock(tiles: TileMapLayer, cell: Vector2i) -> bool:
 	return tiles.get_cell_source_id(cell) == TILE_SOURCE and tiles.get_cell_alternative_tile(cell) == ROCK_ALTERNATIVE
 
 
-## The rim's stones that would stand across box, a door cut through a wall that had them: taken away.
+## The rim's stones that would stand across box, a door cut through a wall that had them.
 func _take_away_stones_across(level: Node, box: Rect2i) -> void:
 	var rim: Node = level.get_node_or_null(^"Art/StoneRim")
 	if rim == null:
@@ -260,8 +236,7 @@ func _take_away_stones_across(level: Node, box: Rect2i) -> void:
 			sprite.free()
 
 
-## Phase 3's art, in a scene that already has phase 3. The tiles before it are the ones now with phase 3's air and
-## platforms, the room, the door and the corridor back to rock, as they all were when phase 3 was added.
+## Phase 3's art, in a scene that already has phase 3.
 func _lay_art_only(level: Node) -> void:
 	var rim: Node = level.get_node_or_null(RIM_PATH)
 	if rim == null:
@@ -291,11 +266,7 @@ func _lay_art_only(level: Node) -> void:
 	before.free()
 
 
-## Changes phase 3, already in the scene, from the map it was laid from (old_map_path: level1_phase3.txt as it was
-## then) to the map now, where the two differ and only there: the tiles, the floor spikes, the collapsing platforms
-## and the camera zones, each only while it is still as the old map laid it; then the rim's stones and the loose rocks where the rock's outline
-## changed, as when phase 3 was added. What was edited by hand anywhere else stays as it is. Where the maps differ in
-## anything else, such as a dog or a gate, it changes nothing, and nothing is saved.
+## Changes phase 3, already in the scene, from the map it was laid from (old_map_path.
 func _reshape(level: Node2D, old_map_path: String) -> void:
 	var old_rows: PackedStringArray = PackedStringArray()
 	var old_zones: Dictionary[String, String] = {}
@@ -375,8 +346,7 @@ func _tile_kind(tiles: TileMapLayer, cell: Vector2i) -> TileKind:
 	return TileKind.OTHER
 
 
-## The floor spikes of the old map's grid (old_rows) that the map now no longer has, made into the ones it has
-## instead, each only while it is still as the old map laid it. How many strips changed.
+## The floor spikes of the old map's grid (old_rows) that the map now no longer has.
 func _reshape_floor_spikes(group: Node, old_rows: PackedStringArray) -> int:
 	var rows_now: PackedStringArray = _rows
 	# _runs reads _rows: the old grid for a moment.
@@ -413,9 +383,7 @@ func _reshape_floor_spikes(group: Node, old_rows: PackedStringArray) -> int:
 	return changed
 
 
-## The collapsing platforms of the old map's grid (old_rows) that the map now no longer has, taken away, each only
-## while it is still as the old map laid it, as wide and on the same tile, even if nudged off the grid by hand, and
-## the ones it has instead, laid. How many changed.
+## The collapsing platforms of the old map's grid (old_rows) that the map now no longer has.
 func _reshape_collapsing_platforms(group: Node, old_rows: PackedStringArray) -> int:
 	var rows_now: PackedStringArray = _rows
 	# _runs reads _rows: the old grid for a moment.
@@ -446,13 +414,12 @@ func _reshape_collapsing_platforms(group: Node, old_rows: PackedStringArray) -> 
 	return changed
 
 
-## Where floor spikes over run, on phase 3's grid, stand on level 1's: the middle of the floor under them.
+## Where floor spikes over run, on phase 3's grid, stand on level 1's.
 func _floor_spikes_position(run: Rect2i) -> Vector2:
 	return Vector2((run.position.x + _offset.x + run.size.x / 2.0) * TILE, (run.position.y + _offset.y + 1) * TILE)
 
 
-## The camera zones whose line changed from the old map (old_zones, each line by the zone's name) laid again from the
-## map now, in their place, each only while it is still as its old line laid it. How many changed.
+## The camera zones whose line changed from the old map (old_zones.
 func _reshape_zones(level: Node, old_zones: Dictionary[String, String]) -> int:
 	var group: Node = level.get_node(^"CameraZones")
 	var changed: int = 0
@@ -497,9 +464,7 @@ func _zone_is_as(zone: Area2D, value: String) -> bool:
 	return same
 
 
-## Phase 3's loose rocks again where its floors and ceilings changed: the rocks of a run of floor or ceiling that is no
-## longer there, with the same row and ends, are taken away, and each run there now that was not gets rocks as
-## _add_rocks lays them. How many were taken away and how many laid.
+## Phase 3's loose rocks again where its floors and ceilings changed.
 func _redo_rocks(level: Node, before: TileMapLayer) -> Vector2i:
 	var tiles: TileMapLayer = level.get_node(^"Tiles") as TileMapLayer
 	var box: Rect2i = Rect2i(_offset, Vector2i(_width, _height))
@@ -531,7 +496,7 @@ func _redo_rocks(level: Node, before: TileMapLayer) -> Vector2i:
 	return Vector2i(taken, _lay_rocks(level, floors, ceilings))
 
 
-## Every run of rock in box with air over it, or, hanging, under it, as (row, first column, last column).
+## Every run of rock in box with air over it, or, hanging, under it, as (row, first column.
 func _surface_runs(layer: TileMapLayer, box: Rect2i, hanging: bool) -> Array[Vector3i]:
 	var toward_air: Vector2i = Vector2i.DOWN if hanging else Vector2i.UP
 	var runs: Array[Vector3i] = []
@@ -548,14 +513,14 @@ func _surface_runs(layer: TileMapLayer, box: Rect2i, hanging: bool) -> Array[Vec
 	return runs
 
 
-## Whether rock was laid on run: its ends are the run's and it is near the run's floor, or, hanging, its ceiling.
+## Whether rock was laid on run: its ends are the run's and it is near the run's floor, or.
 func _sits_on(rock: ParallaxSprite, run: Vector3i, hanging: bool) -> bool:
 	var surface: float = (run.x + 1) * TILE if hanging else run.x * TILE
 	return is_equal_approx(rock.min_x, run.y * TILE) and is_equal_approx(rock.max_x, (run.z + 1) * TILE) \
 			and absf(rock.position.y - surface) < ROCK_REACH
 
 
-## wanted, or, when parent already has a child by that name, the name with the number after the highest there.
+## wanted, or, when parent already has a child by that name.
 func _free_name(parent: Node, wanted: String) -> String:
 	if not parent.has_node(NodePath(wanted)):
 		return wanted
@@ -573,10 +538,7 @@ func _last_number(parent: Node, base: String) -> int:
 	return highest
 
 
-## Lays the rim's stones where phase 3 changed the rock's outline, and only there: the stones a rim laid from the
-## tiles now has and one laid from the tiles before would not, named with P3 in front, each after the last stone of
-## its kind. The stones only the rim before would have, such as a wall's across the door, are taken away when they
-## are still as it laid them. The rest, edited by hand, stay as they are. How many were taken away and how many laid.
+## Lays the rim's stones where phase 3 changed the rock's outline, and only there.
 func _lay_rim(level: Node, before: TileMapLayer) -> Vector2i:
 	var rim: StoneRim = level.get_node_or_null(RIM_PATH) as StoneRim
 	if rim == null:
@@ -591,7 +553,7 @@ func _lay_rim(level: Node, before: TileMapLayer) -> Vector2i:
 	var new_keys: Dictionary[String, bool] = {}
 	for stone: Sprite2D in laid:
 		new_keys[_stone_key(stone)] = true
-	# The fade materials the saved stones share, so a new stone alike shares one instead of bringing its own.
+	# The fade materials the saved stones share.
 	var materials: Dictionary[String, ShaderMaterial] = {}
 	for child: Node in rim.get_children():
 		var saved: Sprite2D = child as Sprite2D
@@ -635,7 +597,7 @@ func _lay_rim(level: Node, before: TileMapLayer) -> Vector2i:
 	return Vector2i(taken, laid_count)
 
 
-## The stones a rim set as the level's would lay from layer's tiles, laid out of the tree and handed over.
+## The stones a rim set as the level's would lay from layer's tiles.
 func _stones_laid_from(rim: StoneRim, layer: TileMapLayer) -> Array[Sprite2D]:
 	var model: StoneRim = StoneRim.new()
 	for property: Dictionary in rim.get_property_list():
@@ -653,7 +615,7 @@ func _stones_laid_from(rim: StoneRim, layer: TileMapLayer) -> Array[Sprite2D]:
 	return stones
 
 
-## What a stone looks like and where: the same for a stone laid from the same outline, laid now or before.
+## What a stone looks like and where: the same for a stone laid from the same outline.
 func _stone_key(stone: Sprite2D) -> String:
 	var region: Rect2 = stone.region_rect if stone.region_enabled else Rect2()
 	return "%s %.2f %.2f %.4f %.4f %.2f %.2f %.2f %.2f %.2f %.2f %s" % [stone.texture.resource_path,
@@ -690,16 +652,14 @@ func _add_rocks(level: Node, before: TileMapLayer) -> void:
 	_lay_rocks(level, _opened_runs(tiles, before, false), _opened_runs(tiles, before, true))
 
 
-## The backdrop's loose rocks on floors and on ceilings, runs as (row, first column, last column). Each layer cuts a
-## run into even shares, one rock a little off the middle of each, sunk a little into the rock, and lets each slide
-## only between the run's ends. Each is named with the number after the last of its kind in its layer. How many.
+## The backdrop's loose rocks on floors and on ceilings, runs as (row, first column, last column).
 func _lay_rocks(level: Node, floors: Array[Vector3i], ceilings: Array[Vector3i]) -> int:
 	var tiles: TileMapLayer = level.get_node(^"Tiles") as TileMapLayer
 	var laid: int = 0
 	var random: RandomNumberGenerator = RandomNumberGenerator.new()
 	random.seed = ROCK_SEED
 	var drawings: Array[Texture2D] = []
-	# From each drawing's middle down to the rock's foot, and the rock's own height, in the drawing's px.
+	# From each drawing's middle down to the rock's foot, and the rock's own height.
 	var feet: PackedFloat32Array = PackedFloat32Array()
 	var heights: PackedFloat32Array = PackedFloat32Array()
 	for path: String in ROCK_DRAWINGS:
@@ -738,7 +698,7 @@ func _lay_rocks(level: Node, floors: Array[Vector3i], ceilings: Array[Vector3i])
 					rock.texture = drawings[drawing]
 					rock.use_parent_material = true
 					rock.flip_h = random.randf() < 0.5
-					# Hanging, the drawing is turned upside down, so its foot is at the top, in the ceiling.
+					# Hanging, the drawing is turned upside down, so its foot is at the top.
 					rock.flip_v = hanging
 					rock.scale = Vector2(rock_scale, rock_scale)
 					rock.position = Vector2(x, surface + foot - sunk if hanging else surface - foot + sunk)
@@ -756,7 +716,7 @@ func _lay_rocks(level: Node, floors: Array[Vector3i], ceilings: Array[Vector3i])
 	return laid
 
 
-## Runs of rock, as (row, first column, last column), under air phase 3 opened, or, hanging, over it.
+## Runs of rock, as (row, first column, last column), under air phase 3 opened, or, hanging.
 func _opened_runs(tiles: TileMapLayer, before: TileMapLayer, hanging: bool) -> Array[Vector3i]:
 	var toward_rock: Vector2i = Vector2i.UP if hanging else Vector2i.DOWN
 	var by_row: Dictionary[int, Array] = {}
@@ -780,7 +740,7 @@ func _opened_runs(tiles: TileMapLayer, before: TileMapLayer, hanging: bool) -> A
 	return runs
 
 
-## How many tiles of air there are from cell, rock, going away from it, up to the height of a tall room.
+## How many tiles of air there are from cell, rock, going away from it.
 func _air_from(tiles: TileMapLayer, cell: Vector2i, away: Vector2i) -> int:
 	const TALLEST: int = 40
 	var air: int = 0
@@ -832,7 +792,7 @@ func _add_collapsing_platform(group: Node, run: Rect2i) -> void:
 	platform.owner = group.owner
 
 
-## Spikes on floors, as everywhere, and on walls: the same strip turned a quarter round, its base on the wall.
+## Spikes on floors, as everywhere, and on walls: the same strip turned a quarter round.
 func _add_spikes(group: Node) -> void:
 	for run: Rect2i in _runs(SPIKES):
 		var spikes: LethalSpikes = _spikes(group, run.size.x)
@@ -843,7 +803,7 @@ func _add_spikes(group: Node) -> void:
 			var spikes: LethalSpikes = _spikes(group, run.size.y)
 			var face: float = (run.position.x + _offset.x + (0 if rock_on_the_left else 1)) * TILE
 			spikes.position = Vector2(face, (run.position.y + _offset.y + run.size.y / 2.0) * TILE)
-			# The teeth point up; a quarter round to the right points them right, away from rock on the left.
+			# The teeth point up; a quarter round to the right points them right.
 			spikes.rotation = PI / 2.0 if rock_on_the_left else -PI / 2.0
 
 

@@ -1,55 +1,11 @@
 class_name OptionsMenu
 extends VBoxContainer
 
-## The options screen, the same in the main menu and in the pause, titled Settings as the button that
-## opens it. A row of tabs (Audio, Display, Effects, Controls, Accessibility) shows one page at a
-## time, so the player never sees every option at once: Audio a volume slider for each audio bus,
-## Mono and Sound in background; Display the display mode, the window's size, V-Sync, the frame rate
-## limit and Pause when unfocused; Effects the screen shake, the flashes, Motion blur, Reduce motion,
-## Cinematic bars, Background motion and Fewer particles; Controls the crucifix's Hold or Toggle,
-## Hold To Escape, the vibration and the constant vibration, over the controls (ControlsMenu);
-## Accessibility Show Hidden. It opens on Audio with its tab selected; left and right on the tabs
-## scroll through them, round from the last to the first, and the page follows at once; down or Enter
-## go into the page, and up from its first row goes back to the tabs. The selection, a row, a tab or a
-## button, has a still shadow of the menu's smoke behind it (menu_row_shadow.gdshader), and the
-## menu's two crosses, one on each side of its row; on a tab, on each side of the row of tabs, as
-## the selected tab, white among grey ones, is the one with the focus. Both jump to it at once. The
-## screen draws them itself, in place of the menu's own crosses, and no white line: the band's line
-## and the tab's underline are off (Band Line Shown, Tab Underline Shown). The line under the pages
-## (Description) says what the selected option does. The mouse over a tab does not select it, so a
-## pointer on its way to the page leaves the page alone; a click selects it and keeps the focus on
-## it, as the arrows do, and Enter or A go on into the page. With the mouse, the
-## band marks the row under the pointer, any part of it or the gap to the next, and that row takes
-## the focus, unseen, so the keys go on from it; off the rows, or out of the window, the band goes,
-## and the first key after only brings it back onto the focus, so no key acts on a row the player
-## cannot see. A mouse button held down keeps the band where it is, as a slider is dragged. A click
-## on a switch's name or word switches it, as a click on the switch does.
-## Under everything sits a bar of prompts: on the left the tab's Reset, which names the tab (RESET
-## AUDIO), after R's key or Y's button; on the right Back, after Esc's key or B's button. Reset, R or
-## Y, from anywhere on the screen, asks first (MenuDialog), with Cancel selected and no time limit,
-## so a press too many never resets, and offers the tab's RESET and RESET ALL, in that order away
-## from Cancel: the tab's brings back the options its page shows, and RESET ALL every option, the
-## controls' profile, the gamepad's buttons and the custom bindings too. The focus then goes back to
-## where it was when the question was asked. The grids' titles all take
-## the widest one's width, so the pages' sliders and switches sit in the same column. Each switch
-## says its state in the value's column, On or Off, or Hold or Toggle for the crucifix's, so it reads
-## at a glance. Each change of the Vibration
-## slider plays a hit's pulse on the controller in use, so the player feels the strength they pick; a
-## drag with the mouse plays it once, as it ends. It shows what the autoload Settings holds and hands
-## every change straight to it; Settings applies and saves. Back, Esc or B close the screen from any
-## tab and say so with closed, and the menu it is in shows its own panel again.
-## A display mode or a window size picked from its list shows at once, and a question (MenuDialog)
-## asks whether to keep it, with Go back selected, so a press too many never keeps a screen the
-## player cannot see. Go back, Esc or B bring back the one kept before, and so does the question
-## when no key comes for Keep Seconds; each key starts those seconds again. Settings saves the mode
-## or size only once kept. A reset that changes the mode or the size asks the same question next.
-## The window's size is disabled in full screen, and its line says why.
+## The options screen, the same in the main menu and in the pause.
 
 signal closed
 
-## Where the autoload Settings is in the tree. The screen looks it up there once it is ready instead
-## of naming it in the code: a script that names an autoload only compiles once the autoload exists,
-## and a test, or any script that compiles before the autoloads, would break every menu with it.
+## Where the autoload Settings is in the tree.
 const SETTINGS_PATH: NodePath = ^"/root/Settings"
 ## The name shown for each bus; a bus missing here shows its own name.
 const BUS_TITLES: Dictionary[StringName, String] = {
@@ -61,18 +17,15 @@ const BUS_TITLES: Dictionary[StringName, String] = {
 }
 ## How much one press of the left or right arrow moves a volume.
 const VOLUME_STEP: float = 0.05
-## The width of a volume slider, in px: the longest title, a slider and a value fit the menu's half
-## of a 1920 px screen.
+## The width of a volume slider, in px: the longest title.
 const SLIDER_WIDTH: float = 400.0
 ## The theme's look for the rows' text: smaller than the menu's, so every row fits a 1080 px screen.
 const ROW_TEXT: StringName = &"OptionsLabel"
-## What the frame rate list shows for no cap, for the display's rate with its frames a second, and
-## for a fixed cap.
+## What the frame rate list shows for no cap, for the display's rate with its frames a second.
 const NO_CAP_TEXT: String = "No limit"
 const DISPLAY_RATE_TEXT: String = "Display rate (%d FPS)"
 const FPS_CAP_TEXT: String = "%s FPS"
-## What the display mode list shows for each mode, in the order of GameSettings.WINDOW_MODES:
-## exclusive full screen is the one players know as full screen.
+## What the display mode list shows for each mode, in the order of GameSettings.WINDOW_MODES.
 const WINDOW_MODE_TITLES: Dictionary[StringName, String] = {
 	GameSettings.WINDOW_EXCLUSIVE: "Fullscreen",
 	GameSettings.WINDOW_BORDERLESS: "Borderless",
@@ -82,7 +35,7 @@ const WINDOW_MODE_TITLES: Dictionary[StringName, String] = {
 const WINDOW_SIZE_TEXT: String = "%d × %d"
 ## What the question says, with the seconds left before it goes back.
 const KEEP_TEXT: String = "Keep these display settings?\nGoing back in %d s."
-## What a switch's value says. Both read the same: a dimmer Off would read as disabled.
+## What a switch's value says.
 const ON_TEXT: String = "On"
 const OFF_TEXT: String = "Off"
 ## How a switch shows its word: between arrows, as a choice left or right switches.
@@ -127,20 +80,17 @@ const TAB_STYLES: Array[StringName] = [&"normal", &"hover", &"pressed", &"hover_
 ## The pad's shoulder buttons step through the tabs, L1 back and R1 on.
 const PREVIOUS_TAB_ACTION: StringName = &"menu_previous_tab"
 const NEXT_TAB_ACTION: StringName = &"menu_next_tab"
-## What the tab's Reset and the question's answer for the tab say, with the tab's name, and what
-## the question's answer for every tab says.
+## What the tab's Reset and the question's answer for the tab say, with the tab's name.
 const RESET_TAB_TEXT: String = "RESET %s"
 const RESET_ALL_TEXT: String = "RESET ALL"
 ## R on the keyboard and Y on the controller ask to reset, from anywhere on the screen.
 const RESET_ACTION: StringName = &"menu_reset"
-## The actions that move the focus or act on what holds it: after the mouse left the band nowhere,
-## the first of them only shows where the focus is.
+## The actions that move the focus or act on what holds it: after the mouse left the band nowhere.
 const FOCUS_ACTIONS: Array[StringName] = [&"ui_up", &"ui_down", &"ui_left", &"ui_right",
 		&"ui_accept", &"ui_focus_next", &"ui_focus_prev"]
 ## What the question's RESET ALL answers with (custom_action).
 const RESET_ALL_ANSWER: StringName = &"reset_all"
-## What the question before a reset asks, with the tab's name. A second line names the custom
-## bindings: RESET ALL always takes them, and on the Controls tab its own RESET does too.
+## What the question before a reset asks, with the tab's name.
 const RESET_QUESTION: String = "Reset the %s tab, or every tab, to its defaults?"
 const CUSTOM_CONTROLS_EITHER: String = "\nEither one resets your custom controls too."
 const CUSTOM_CONTROLS_WITH_ALL: String = "\nRESET ALL resets your custom controls too."
@@ -182,29 +132,19 @@ const CRUCIFIX_DESCRIPTION: String = ("Hold keeps the crucifix up while you hold
 const SHOW_HIDDEN_DESCRIPTION: String = "Demons and spikes show even out of sight."
 
 @export_group("Row highlight")
-## How far the band reaches past its row, each way, across (x) and up and down (y), in px: across,
-## the room its ends fade out in; up and down, more than the shader's Ragged and Softness together,
-## so its torn edges never bite into the row. The shader takes it as its Margin.
+## How far the band reaches past its row, each way, across (x) and up and down (y), in px: across.
 @export var highlight_margin: Vector2 = Vector2(44.0, 8.0)
-## How far above and below its row the mouse still picks it, in px: half the widest gap between two
-## of a page's rows (20 px), so the rows' areas meet and the band never drops out between them.
-## Across, the band's own width picks it.
+## How far above and below its row the mouse still picks it, in px.
 @export_range(0.0, 40.0, 1.0, "suffix:px") var pointer_reach: float = 10.0
-## How far the mouse must travel, in px, to take the band from the keys or the controller, so a
-## knock on the desk never moves the selection; a click takes it at once.
+## How far the mouse must travel, in px, to take the band from the keys or the controller.
 @export_range(0.0, 64.0, 1.0, "suffix:px") var pointer_wake: float = 8.0
-## How tall each of the two crosses beside the selected row is, in px: three quarters of the rows'
-## text (32 px), the main menu's share; the same beside the tabs and the prompts, so they never
-## change size as they jump.
+## How tall each of the two crosses beside the selected row is, in px.
 @export_range(8.0, 64.0, 1.0, "suffix:px") var cross_height: float = 24.0
 ## The gap between each cross and its row, in px.
 @export_range(0.0, 64.0, 1.0, "suffix:px") var cross_gap: float = 8.0
-## The thin bone line along the band's foot, under a row or a button. Off since 2026-12-01: with the
-## tab's underline, two white lines weighed too much on the screen, and the crosses mark the
-## selection instead; kept to bring it back.
+## The thin bone line along the band's foot, under a row or a button.
 @export var band_line_shown: bool = false
-## The selected tab's white underline, thicker on the tab with the focus. Off since 2026-12-01, as
-## the band's line: the selected tab stands apart by its white text, and the crosses mark the focus.
+## The selected tab's white underline, thicker on the tab with the focus.
 @export var tab_underline_shown: bool = false:
 	set(shown):
 		tab_underline_shown = shown
@@ -212,8 +152,7 @@ const SHOW_HIDDEN_DESCRIPTION: String = "Demons and spikes show even out of sigh
 			_style_the_tabs()
 
 @export_group("Keep display")
-## How long the question waits for a key before it brings back the mode or size kept before, in
-## seconds; each key starts them again.
+## How long the question waits for a key before it brings back the mode or size kept before.
 @export_range(3, 30, 1, "suffix:s") var keep_seconds: int = 10
 
 var _sliders: Dictionary[StringName, HSlider] = {}
@@ -224,8 +163,7 @@ var _flashes_slider: HSlider
 var _flashes_text: Label
 var _vibration_slider: HSlider
 var _vibration_text: Label
-## The last switch of the Effects, Audio, Display and Accessibility pages, over Reset and Back, and
-## the Controls page's first, the crucifix's.
+## The last switch of the Effects, Audio, Display and Accessibility pages, over Reset and Back.
 var _fewer_particles_check: CheckButton
 var _crucifix_check: CheckButton
 var _background_sound_check: CheckButton
@@ -266,8 +204,7 @@ var _left_cross: TextureRect
 var _right_cross: TextureRect
 ## The switch whose name or word the left mouse button went down on; null otherwise.
 var _clicked_switch: CheckButton
-## True while the mouse was the last to move or click, after any key or button: the band then marks
-## the row under the pointer, or none, rather than wherever the focus is.
+## True while the mouse was the last to move or click, after any key or button.
 var _pointing: bool = false
 ## How far the mouse has travelled since the keys last had the band, against Pointer Wake.
 var _pointer_travel: float = 0.0
@@ -372,9 +309,7 @@ func _ready() -> void:
 	_vsync_check.toggled.connect(_settings.set_vsync)
 	_fps_cap_option.item_selected.connect(_on_fps_cap_selected)
 	_reset_button.pressed.connect(_ask_to_reset.bind(_reset_button))
-	# RESET ALL goes on the side away from Cancel, so the answers run Cancel, the tab's RESET, RESET
-	# ALL: the further from Cancel, the more it resets. Cancel's side is read off the dialog itself,
-	# as it follows the platform or the project's setting.
+	# RESET ALL goes on the side away from Cancel, so the answers run Cancel, the tab's RESET.
 	var cancel_on_the_left: bool = (_reset_dialog.get_cancel_button().get_index()
 			< _reset_dialog.get_ok_button().get_index())
 	_reset_dialog.add_button(RESET_ALL_TEXT, cancel_on_the_left, RESET_ALL_ANSWER)
@@ -399,8 +334,7 @@ func _ready() -> void:
 			_accessibility_page: GameSettings.SECTION_ACCESSIBILITY}
 	for tab: Button in _pages:
 		tab.focus_entered.connect(_select_tab.bind(tab))
-		# No mouse button presses a tab: a click only gives it the focus, which selects it, as the
-		# arrows do, and Enter or A press it to go into the page.
+		# No mouse button presses a tab: a click only gives it the focus, which selects it.
 		tab.button_mask = 0
 		tab.pressed.connect(_enter_page)
 	_link_the_tabs()
@@ -420,10 +354,7 @@ func _ready() -> void:
 	get_window().mouse_exited.connect(_on_pointer_left_window)
 
 
-## The band behind the selected row follows it, also as the layout moves, in place at once: it
-## disappears from the row the selection leaves and appears on the one it reaches. With the mouse,
-## the row under the pointer is the selected one, checked each frame, as a page can change under a
-## pointer that stands still.
+## The band behind the selected row follows it, also as the layout moves, in place at once.
 func _process(_delta: float) -> void:
 	if _pointing and _picks_by_pointer():
 		_mark_pointed(_row_under(_pointer_at) if _pointer_in_window else null)
@@ -438,11 +369,7 @@ func _process(_delta: float) -> void:
 	queue_redraw()
 
 
-## The band, drawn by the screen itself: a container draws before its children, so the band sits
-## behind the rows' text. The screen's material (menu_row_shadow.gdshader) gives it its look, and
-## only to it: children do not take their parent's material. The shader is told the band's size and
-## margin, in px, to cut its edges and fade its ends the same however wide the row is, and whether
-## to draw the line at its foot: only with Band Line Shown on, and never under a tab.
+## The band, drawn by the screen itself: a container draws before its children.
 func _draw() -> void:
 	if _highlighted == null:
 		return
@@ -454,9 +381,7 @@ func _draw() -> void:
 	draw_rect(band, Color.WHITE)
 
 
-## The mouse and the keys take turns at the band: a click, or a move of Pointer Wake px, hands it to
-## the pointer (_row_under), and any key or button press hands it back to the focus. If the mouse
-## had left the band nowhere, an arrow, Enter, A or the D-pad only brings it back, and stops there.
+## The mouse and the keys take turns at the band: a click, or a move of Pointer Wake px.
 func _input(event: InputEvent) -> void:
 	if not is_visible_in_tree():
 		return
@@ -487,12 +412,7 @@ func _input(event: InputEvent) -> void:
 			return
 
 
-## Esc or B close the screen from any tab while it shows, and the event stops here: in the pause,
-## that Esc goes back to the pause instead of resuming the game. L1 and R1 go to the tab before or
-## after, from anywhere on the screen, round from the last to the first, with the focus on that tab.
-## R and Y ask to reset the tab from anywhere on the screen, as its Reset does; with no focus, the
-## focus comes back to Reset after. An action waiting
-## for a key in the Controls tab takes every key and button first.
+## Esc or B close the screen from any tab while it shows, and the event stops here: in the pause.
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_visible_in_tree():
 		return
@@ -519,8 +439,7 @@ func _step_tab(steps: int) -> void:
 	tab.grab_focus()
 
 
-## Shows the screen with what Settings holds, on Audio with its tab selected. The pages are measured
-## again, as what they show may have grown since the screen was last open.
+## Shows the screen with what Settings holds, on Audio with its tab selected.
 func open() -> void:
 	_show_settings()
 	_select_tab(_audio_tab)
@@ -535,8 +454,7 @@ func highlight_rect() -> Rect2:
 	return _highlight_rect if _highlighted != null else Rect2()
 
 
-## Where the crosses beside the selected row are, in global coordinates, the left one first; none
-## while they are hidden.
+## Where the crosses beside the selected row are, in global coordinates, the left one first.
 func cross_rects() -> Array[Rect2]:
 	var rects: Array[Rect2] = []
 	if _left_cross.visible:
@@ -552,9 +470,7 @@ func _close() -> void:
 	closed.emit()
 
 
-## With Tab Underline Shown off, every tab takes the plain tab's look in each of its states, so the
-## theme's underlines never draw and only the text's colour tells the selected tab; on, the theme's
-## own looks come back. The plain look keeps the same room around the text, so nothing moves.
+## With Tab Underline Shown off, every tab takes the plain tab's look in each of its states.
 func _style_the_tabs() -> void:
 	var plain: StyleBox = get_theme_stylebox(&"normal", TAB)
 	for tab: Button in _pages:
@@ -565,9 +481,7 @@ func _style_the_tabs() -> void:
 				tab.add_theme_stylebox_override(style, plain)
 
 
-## Shows tab's page, and only it, marks tab as the selected one, names it on the Reset, and points
-## the way down from the tabs into the page, the way up from its first row back to tab, and the way
-## up from Reset and Back to its last row.
+## Shows tab's page, and only it, marks tab as the selected one, names it on the Reset.
 func _select_tab(tab: Button) -> void:
 	_selected_tab = tab
 	for other: Button in _pages:
@@ -599,9 +513,7 @@ func _enter_page() -> void:
 	_first_controls[_pages[_selected_tab]].grab_focus()
 
 
-## Left and right on a tab go to the tab beside it, and round from the last to the first. Each way is
-## set: where none is, Godot picks the nearest control that way, and from Controls that is the
-## profile list under the tabs.
+## Left and right on a tab go to the tab beside it, and round from the last to the first.
 func _link_the_tabs() -> void:
 	var count: int = _tabs.get_child_count()
 	for index: int in count:
@@ -618,17 +530,14 @@ func _size_the_pages() -> void:
 	_pages_box.custom_minimum_size.y = tallest
 
 
-## The height of Description Lines lines of the description, so the screen never moves as it changes:
-## the lines, the theme's spacing between wrapped lines and the label's own margins.
+## The height of Description Lines lines of the description.
 func _description_room() -> float:
 	return (_description.get_line_height() * DESCRIPTION_LINES
 			+ _description.get_theme_constant(&"line_spacing") * (DESCRIPTION_LINES - 1)
 			+ _description.get_theme_stylebox(&"normal").get_minimum_size().y)
 
 
-## The selected control's description, and the band behind it with the screen's own crosses, the
-## screen's mark of the selection (the menu's crosses stay out of it). With the mouse, the pointer
-## places them instead (_mark_pointed).
+## The selected control's description, and the band behind it with the screen's own crosses.
 func _on_focus_changed(control: Control) -> void:
 	if not is_ancestor_of(control) or _pointing:
 		return
@@ -636,8 +545,7 @@ func _on_focus_changed(control: Control) -> void:
 	_highlighted = control
 
 
-## The band back on the focus, with the control's own focus look, once the mouse left it nowhere;
-## with no focus on the screen, on the selected tab.
+## The band back on the focus, with the control's own focus look, once the mouse left it nowhere.
 func _show_the_focus() -> void:
 	var focused: Control = get_viewport().gui_get_focus_owner()
 	if focused == null or not is_ancestor_of(focused):
@@ -647,9 +555,7 @@ func _show_the_focus() -> void:
 	_description.text = _descriptions.get(focused, "")
 
 
-## The band onto control's row, the row under the pointer, or away with null, and the description
-## with it. control takes the focus with its focus look hidden, so the keys go on from it while the
-## band is the only mark.
+## The band onto control's row, the row under the pointer, or away with null.
 func _mark_pointed(control: Control) -> void:
 	if control == _highlighted:
 		return
@@ -663,14 +569,12 @@ func _mark_pointed(control: Control) -> void:
 	_description.text = _descriptions.get(control, "")
 
 
-## Whether the pointer may move the band now: not while a mouse button is down (a slider being
-## dragged), nor when it may not act on the rows at all.
+## Whether the pointer may move the band now: not while a mouse button is down.
 func _picks_by_pointer() -> bool:
 	return not _pointer_held and _pointer_acts_on_rows()
 
 
-## Whether the pointer may act on the rows now: not while the screen is hidden, a question or a list
-## is open, or an action waits for a key.
+## Whether the pointer may act on the rows now: not while the screen is hidden.
 func _pointer_acts_on_rows() -> bool:
 	if (not is_visible_in_tree() or _keep_dialog.visible or _reset_dialog.visible
 			or _controls_menu.is_waiting_for_a_key()):
@@ -679,11 +583,7 @@ func _pointer_acts_on_rows() -> bool:
 	return list == null or not list.get_popup().visible
 
 
-## A click on a switch's name or word switches it, as a click on the switch does: the left button
-## goes down there and comes up on the same switch's name or word. The switch is pressed as by a
-## click too, so it sounds as a switch (MenuFeedback listens to pressed). A half of a click on a
-## switch's name or word goes no further. A click that comes up elsewhere, on another switch's
-## name, or between two rows, switches nothing.
+## A click on a switch's name or word switches it, as a click on the switch does.
 func _click_a_switch_by_its_name(button: InputEventMouseButton) -> void:
 	if button == null or button.button_index != MOUSE_BUTTON_LEFT:
 		return
@@ -700,9 +600,7 @@ func _click_a_switch_by_its_name(button: InputEventMouseButton) -> void:
 		get_viewport().set_input_as_handled()
 
 
-## The switch on the shown page whose name or word is at at, in global coordinates; null if none, or
-## while the pointer may not act on the rows. A switch's name is the cell before it in its
-## grid's row.
+## The switch on the shown page whose name or word is at at, in global coordinates; null if none.
 func _switch_named_at(at: Vector2) -> CheckButton:
 	if not _pointer_acts_on_rows():
 		return null
@@ -716,10 +614,7 @@ func _switch_named_at(at: Vector2) -> CheckButton:
 	return null
 
 
-## The control whose row is at at, in global coordinates, among the shown page's rows: within the
-## band's width across, or only the control's own for the tabs, Reset and Back, which sit side by
-## side, and Pointer Reach up and down; the nearest where two reach; null on no row. A tab counts
-## only while it holds the focus, so pointing at one never selects it.
+## The control whose row is at at, in global coordinates, among the shown page's rows.
 func _row_under(at: Vector2) -> Control:
 	var nearest: Control = null
 	var nearest_distance: float = INF
@@ -741,8 +636,7 @@ func _row_under(at: Vector2) -> Control:
 	return nearest
 
 
-## The rows the pointer picks from on page: its controls that can take the focus, then the tabs,
-## Reset and Back.
+## The rows the pointer picks from on page: its controls that can take the focus, then the tabs.
 func _pointable_in(page: Control) -> Array[Control]:
 	var rows: Array[Control] = []
 	for node: Node in page.find_children("*", "Control", true, false):
@@ -761,8 +655,7 @@ func _on_pointer_left_window() -> void:
 	_pointer_in_window = false
 
 
-## The keys and the controller have the band again: it marks the focus until the mouse is clicked or
-## travels Pointer Wake px.
+## The keys and the controller have the band again.
 func _hand_band_to_keys() -> void:
 	_pointing = false
 	_pointer_travel = 0.0
@@ -776,9 +669,7 @@ func _hide_highlight() -> void:
 	queue_redraw()
 
 
-## The crosses on each side of the selected row, level with its middle, Cross Gap px off it and
-## Cross Height px tall, the right one mirrored, as the main menu marks an option; they jump with
-## the band.
+## The crosses on each side of the selected row, level with its middle.
 func _place_crosses() -> void:
 	var row: Rect2 = _cross_row(_highlighted)
 	var texture: Texture2D = MenuCrosses.CROSS
@@ -793,10 +684,7 @@ func _place_crosses() -> void:
 	_right_cross.show()
 
 
-## What the crosses stand beside for control, in global coordinates: on a tab, all the tabs, from
-## the first to the last, as the selected tab, the white one, is the one with the focus; on Reset or
-## Back, its prompt, the key and the word, so no cross covers the key; otherwise the band's row.
-## The tabs' own rects count, not their box's, which may be wider than they are.
+## What the crosses stand beside for control, in global coordinates: on a tab, all the tabs.
 func _cross_row(control: Control) -> Rect2:
 	var parts: Array[Control] = []
 	if control is Button and _pages.has(control as Button):
@@ -813,8 +701,7 @@ func _cross_row(control: Control) -> Rect2:
 	return row
 
 
-## The rect the band covers for control, in global coordinates: a grid's whole row, the Controls
-## tab's profile row, or the control alone, as a tab, Reset or Back.
+## The rect the band covers for control, in global coordinates: a grid's whole row.
 func _row_rect(control: Control) -> Rect2:
 	var row_box: Control = control.get_parent() as Control
 	if row_box is HBoxContainer and _pages_box.is_ancestor_of(control):
@@ -848,8 +735,7 @@ func _add_volume_row(bus: StringName) -> void:
 	_descriptions[slider] = BUS_DESCRIPTIONS.get(bus, "")
 
 
-## The effects' rows: the screen shake's and the flashes', each a slider and its strength in %, then
-## the switches.
+## The effects' rows: the screen shake's and the flashes', each a slider and its strength in %.
 func _add_effects_rows() -> void:
 	_screen_shake_slider = _new_slider(SCREEN_SHAKE_STEP)
 	_screen_shake_slider.value_changed.connect(_on_screen_shake_changed)
@@ -873,8 +759,7 @@ func _add_effects_rows() -> void:
 			_settings.set_reduced_particles)
 
 
-## The vibration's row of grid, the Controls tab's options: its name, its slider and its strength
-## in %.
+## The vibration's row of grid, the Controls tab's options: its name.
 func _add_vibration_row(grid: GridContainer) -> void:
 	_vibration_slider = _new_slider(VIBRATION_STEP)
 	_vibration_slider.value_changed.connect(_on_vibration_changed)
@@ -885,9 +770,7 @@ func _add_vibration_row(grid: GridContainer) -> void:
 	_add_row(grid, VIBRATION_TITLE, VIBRATION_DESCRIPTION, _vibration_slider, _vibration_text)
 
 
-## A switch's row of grid: its name, the switch and On or Off, or on_text or off_text where the
-## words say more, as the crucifix's Toggle and Hold. The switch hands each change to setter, and
-## shows what getter returns whenever the screen shows what Settings holds.
+## A switch's row of grid: its name, the switch and On or Off.
 func _add_switch_row(grid: GridContainer, title_text: String, description: String, getter: Callable,
 		setter: Callable, on_text: String = ON_TEXT, off_text: String = OFF_TEXT) -> CheckButton:
 	var switch: CheckButton = CheckButton.new()
@@ -900,11 +783,7 @@ func _add_switch_row(grid: GridContainer, title_text: String, description: Strin
 	return switch
 
 
-## From now on, value_text says whether switch is on, as the player switches it. The On or Off is
-## the switch's only look: its toggle picture is hidden, and the switch is as wide as a slider, so
-## the words line up with the other rows' values and a click where a slider would be switches it, as
-## A or Enter on the row does. The word sits between arrows, as a choice, and left or right on the
-## row switches it too. on_text and off_text are the words, On and Off unless the row says more.
+## From now on, value_text says whether switch is on, as the player switches it.
 func _say_on_or_off(switch: CheckButton, value_text: Label, on_text: String = ON_TEXT,
 		off_text: String = OFF_TEXT) -> void:
 	for icon: StringName in SWITCH_ICONS:
@@ -929,8 +808,7 @@ func _on_switch_input(event: InputEvent, switch: CheckButton) -> void:
 		switch.accept_event()
 
 
-## A row of grid: a title with title_text, then control and value_text; while control is selected,
-## the page's line shows description.
+## A row of grid: a title with title_text, then control and value_text; while control is selected.
 func _add_row(grid: GridContainer, title_text: String, description: String, control: Control,
 		value_text: Label) -> void:
 	var title: Label = _new_row_text()
@@ -949,8 +827,7 @@ func _new_row_text() -> Label:
 	return text
 
 
-## Each grid sizes its own columns, so the titles all take the widest one's width, and the sliders
-## and switches of the volumes, the display and the accessibility options line up.
+## Each grid sizes its own columns, so the titles all take the widest one's width.
 func _line_up_titles() -> void:
 	var widest: float = 0.0
 	for title: Label in _titles:
@@ -959,8 +836,7 @@ func _line_up_titles() -> void:
 		title.custom_minimum_size.x = widest
 
 
-## A slider from 0 to 1, as wide as the others and as tall as its row, so a click anywhere up the
-## row takes it; Godot still draws its track across its middle.
+## A slider from 0 to 1, as wide as the others and as tall as its row.
 func _new_slider(step: float) -> HSlider:
 	var slider: HSlider = HSlider.new()
 	slider.max_value = 1.0
@@ -987,9 +863,7 @@ func _show_settings() -> void:
 		_show_switch(switch)
 
 
-## Sets the display page's lists to what Settings holds: the mode; the window sizes that fit the
-## screen the game is on, with the one the window takes selected, disabled in full screen, where the
-## line says so; and the frame rate cap, with this screen's rate in its item.
+## Sets the display page's lists to what Settings holds: the mode.
 func _show_display() -> void:
 	_window_mode_option.select(GameSettings.WINDOW_MODES.keys().find(_settings.get_window_mode()))
 	_window_sizes = _settings.get_window_sizes_on_offer()
@@ -1051,8 +925,7 @@ func _on_flashes_changed(strength: float) -> void:
 	_show_flashes()
 
 
-## Hands the strength to Settings, shows it and, unless the mouse is still dragging, plays a hit's
-## pulse at it on the controller in use: a press of a direction on the controller plays it at once.
+## Hands the strength to Settings, shows it and, unless the mouse is still dragging.
 func _on_vibration_changed(strength: float) -> void:
 	_settings.set_vibration(strength)
 	_show_vibration()
@@ -1070,8 +943,7 @@ func _on_vibration_drag_ended(_value_changed: bool) -> void:
 	_sample_rumble.play(RUMBLE_STATS.hit)
 
 
-## Hidden mid-drag, as when the screen closes, the slider drops the drag without ending it, so the
-## drag is over here too, and the next change plays the sample.
+## Hidden mid-drag, as when the screen closes, the slider drops the drag without ending it.
 func _on_vibration_visibility_changed() -> void:
 	_dragging_vibration = false
 
@@ -1123,8 +995,7 @@ func _on_keep_second() -> void:
 	_go_back()
 
 
-## Any key or button on the question starts its seconds again: a player who is there to press one
-## can see the screen.
+## Any key or button on the question starts its seconds again.
 func _on_keep_dialog_input(event: InputEvent) -> void:
 	if not event.is_pressed() or event.is_echo():
 		return
@@ -1144,21 +1015,17 @@ func _go_back() -> void:
 	_end_question()
 
 
-## Cancel, Esc or B on a reset's question, or a question about the window answered: the page shows
-## what the window has now, and the focus is back where it was when the question was asked.
+## Cancel, Esc or B on a reset's question, or a question about the window answered.
 func _end_question() -> void:
 	_keep_timer.stop()
 	_show_display()
-	# The answer may have come from the keys, which the question's window takes, and the window may
-	# have changed size, so the pointer's last spot no longer says anything: the band goes back to
-	# the focus.
+	# The answer may have come from the keys, which the question's window takes.
 	_hand_band_to_keys()
 	if _asked_from != null:
 		_asked_from.grab_focus()
 
 
-## Asks whether to reset the selected tab, its RESET, or every tab, RESET ALL, with Cancel selected;
-## the question has no time limit. from, where the focus was, gets it back once it is answered.
+## Asks whether to reset the selected tab, its RESET, or every tab, RESET ALL.
 func _ask_to_reset(from: Control) -> void:
 	_asked_from = from
 	var custom_controls: String = (CUSTOM_CONTROLS_EITHER if _pages[_selected_tab] == _controls_menu
@@ -1182,10 +1049,7 @@ func _on_reset_confirmed() -> void:
 	_reset(false)
 
 
-## The selected tab's options, or every tab's, back to their defaults, the custom bindings too with
-## the controls, and shown. A display mode or window size it changes is only tried, and asked about
-## next, as one picked from its list is; one the screen does not show, as the size in full screen,
-## is kept at once, as no player could answer for it.
+## The selected tab's options, or every tab's, back to their defaults.
 func _reset(every_tab: bool) -> void:
 	var mode_before: StringName = _settings.get_window_mode()
 	var size_before: Vector2i = _settings.get_fitted_window_size()
@@ -1208,15 +1072,13 @@ func _reset(every_tab: bool) -> void:
 	_end_question()
 
 
-## Whether the window shows something new since it had mode_before and, fitted to the screen,
-## size_before: a new mode or, in a window, a new size.
+## Whether the window shows something new since it had mode_before and, fitted to the screen.
 func _window_looks_new(mode_before: StringName, size_before: Vector2i) -> bool:
 	return (_settings.get_window_mode() != mode_before
 			or (not _settings.is_fullscreen() and _settings.get_fitted_window_size() != size_before))
 
 
-## The options page shows, by Settings' section and key: every one of its section, as each tab
-## shows its section's options and only them.
+## The options page shows, by Settings' section and key: every one of its section.
 func _options_on(page: Control) -> Dictionary[String, PackedStringArray]:
 	var section: String = _sections[page]
 	var shown: Dictionary[String, PackedStringArray] = {}

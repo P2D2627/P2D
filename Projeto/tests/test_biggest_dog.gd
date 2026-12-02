@@ -1,22 +1,11 @@
-# Checks level 1's biggest dog and the ring that opens a gate when the man comes near. The ring alone: the man
-# outside it opens nothing; walking inside it opens every gate on its list, once, and leaving and coming back opens
-# nothing more. The biggest dog: the regular dog with its body, hit box, art and checks half again their size, a
-# ring around his middle, and the gates set on him (Opens) handed to that ring. Its stats are the regular dog's
-# with the distances to the man measured from its face, and it goes after him as he goes (#271): it notices him
-# as far beyond its face as the regular dog, comes and bites him, bites him on its back, never gives up on him,
-# jumps up a step as high as he jumps and no higher, leaps down after him, and attacks him only while it sees
-# him. Its own since #284: a faster chase, still slower than the man, bites that kill after a longer warning,
-# a lunge that leaps to other floors, and no crucifix (test_biggest_dog_threat.gd plays them).
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_biggest_dog.gd
+# Checks level 1's biggest dog and the ring that opens a gate when the man comes near.
 extends "res://tests/support/player_test.gd"
 
 const RING_SCENE: PackedScene = preload("res://scenes/objects/gates/proximity_unlocker.tscn")
 const GATE_SCENE: PackedScene = preload("res://scenes/objects/gates/gate.tscn")
 const DOG_SCENE: PackedScene = preload("res://scenes/characters/demon/demon.tscn")
 const BIGGEST_SCENE: PackedScene = preload("res://scenes/characters/demon/biggest_demon.tscn")
-## How many times the regular dog's size the biggest is: a little bigger than the big dog of phase 2,
-## 1.25, so it reads as the biggest, and small enough for the man to jump over (#271).
+## How many times the regular dog's size the biggest is.
 const SIZE: float = 1.5
 const FLOOR_LEFT: float = -3000.0
 const FLOOR_RIGHT: float = 3000.0
@@ -29,62 +18,49 @@ const INSIDE_X: float = 150.0
 ## Frames for the ring to see him, and for nothing to happen.
 const AREA_FRAMES: int = 5
 const WAIT: int = 30
-## Where a dog stands in the cases about its sight and its bite, facing left; how far beyond its
-## face the man's middle is when the regular dog sees him and when it does not, in px; and the
-## frames given to notice him, and to come and bite him.
+## Where a dog stands in the cases about its sight and its bite, facing left.
 const DOG_X: float = 1500.0
 const SEEN_BEYOND_FACE: float = 900.0
 const UNSEEN_BEYOND_FACE: float = 1200.0
 const NOTICE_FRAMES: int = 60
 const BITE_FRAMES: int = 240
 const BITE_FROM_BEYOND_FACE: float = 300.0
-## The stats' fields that measure, from the dog's middle, how far it is from the man: the biggest
-## dog's are the regular dog's measured from its face, its half width further out; and the attacks'
-## field that does the same. To within the 10 px step of those fields.
+## The stats' fields that measure, from the dog's middle, how far it is from the man.
 const FROM_THE_FACE: Array[String] = ["lose_distance", "retreat_distance"]
 const ATTACK_FROM_THE_FACE: Array[String] = ["attack_range"]
 const STAT_STEP: float = 10.0
-## The attack fields the biggest dog has its own of (#284), and the least warning before a bite that
-## kills, so the man can read it.
+## The attack fields the biggest dog has its own of (#284).
 const KILLING_ATTACK_FIELDS: Array[String] = ["warning_time", "kills", "leaps_to_other_floors"]
 const KILLING_WARNING_TIME: float = 0.35
-## How high above the biggest dog's back the man is dropped, in px, and the frames its back has to
-## bite him.
+## How high above the biggest dog's back the man is dropped, in px.
 const BACK_DROP_HEIGHT: float = 24.0
 const BACK_BITE_FRAMES: int = 60
 ## The states of a dog that has given up on the man, or never was after him.
 const GIVEN_UP: Array[int] = [Demon.State.IDLE, Demon.State.PATROL, Demon.State.SEARCH,
 		Demon.State.RETURN]
-## Where the man is put once a dog chases him: past any dog's Lose Distance, in px; and beyond its
-## face with a camera on him, zoomed in so the dog is off the screen; and the frames given to give
-## up, past its Give Up Time and Search Time.
+## Where the man is put once a dog chases him: past any dog's Lose Distance, in px.
 const PAST_LOSE: float = 2500.0
 const OFF_SCREEN_BEYOND_FACE: float = 900.0
 const OFF_SCREEN_ZOOM: float = 2.0
 const GIVE_UP_FRAMES: int = 240
-## The steps of the climb case: this much lower than the man's jump, and this much higher; how far
-## from the dog's face, and how wide; and the frames to climb.
+## The steps of the climb case: this much lower than the man's jump, and this much higher.
 const STEP_SHORT: float = 16.0
 const STEP_TOO_HIGH: float = 40.0
 const STEP_GAP: float = 200.0
 const STEP_WIDTH: float = 600.0
 const CLIMB_FRAMES: int = 240
-## The ledge of the drop case: how high above the floor, how far each side of the dog, how thick;
-## how far beyond the dog's face the man stands on it first, and how far past its end he is put on
-## the floor; and the frames to come down.
+## The ledge of the drop case: how high above the floor, how far each side of the dog, how thick.
 const DROP_DEPTH: float = 700.0
 const LEDGE_HALF_WIDTH: float = 300.0
 const LEDGE_MAN_GAP: float = 150.0
 const LEDGE_THICKNESS: float = 16.0
 const PAST_THE_LEDGE: float = 300.0
 const DROP_FRAMES: int = 240
-## The deepest drop Max Drop takes, in px: the deepest on the man's way back round from the last
-## hall of level 1's phase 3, the chimney behind gate 3 down into the hall, 31 tiles, and a tile more.
+## The deepest drop Max Drop takes, in px.
 const LOOP_DROP: float = 1536.0
 ## How near, in px, a dog's feet must be to a top to stand on it.
 const ON_TOP: float = 2.0
-## The man hidden behind a wall within its lunge's reach: the wall's gap to its face, its thickness
-## and height, how far beyond its face he stands, and how long it is watched.
+## The man hidden behind a wall within its lunge's reach: the wall's gap to its face.
 const HIDING_WALL_GAP: float = 40.0
 const HIDING_WALL_THICKNESS: float = 16.0
 const HIDING_WALL_HEIGHT: float = 400.0
@@ -187,8 +163,7 @@ func _the_biggest_dog_hands_his_gates_to_his_ring() -> bool:
 	return report(handed, "Opens: the ring opens %s" % [ring.gates])
 
 
-## The ActivityTracker keeps a demon awake while the rect it answers is near the screen; the man, always on the
-## screen, inside the ring of a biggest dog asleep would open nothing. So his rect holds his whole ring.
+## The ActivityTracker keeps a demon awake while the rect it answers is near the screen; the man.
 func _the_biggest_dog_is_awake_round_his_whole_ring() -> bool:
 	var big: BiggestDemon = BIGGEST_SCENE.instantiate() as BiggestDemon
 	big.position = Vector2(FLOOR_RIGHT - 1200.0, 0.0)
@@ -202,15 +177,7 @@ func _the_biggest_dog_is_awake_round_his_whole_ring() -> bool:
 			"Awake round the ring: activity rect %s, the ring's box %s" % [awake_for, ring_box])
 
 
-## The biggest dog has stats of its own: the regular dog's, but for how far it is from the man,
-## which the regular dog's measure from its middle. Its are the same distances from its face, its
-## half width further out than the regular dog's (#271): from its middle, no attack reached past its
-## own body, and it stood by the man and never bit. How far behind it notices him, also from its
-## back. How far it sees, from its eyes to the man's head, reaches as far beyond its face as the
-## regular dog's. Pack Variation varies its Retreat Distance by as many px as the regular dog's,
-## not by the same share of a longer distance. And it goes after the man as he goes: it never gives
-## up on him, jumps up as high as he jumps, leaps down any drop a demon can, follows his trail and
-## drops down shafts (#271, phase C).
+## The biggest dog has stats of its own: the regular dog's, but for how far it is from the man.
 func _its_stats_are_the_dog_s_measured_from_its_face() -> bool:
 	var dog: Demon = DOG_SCENE.instantiate() as Demon
 	var big: Demon = BIGGEST_SCENE.instantiate() as Demon
@@ -223,8 +190,7 @@ func _its_stats_are_the_dog_s_measured_from_its_face() -> bool:
 				"chase_speed", "ignores_crucifix"]
 		skip.append_array(FROM_THE_FACE)
 		wrong = _different_fields(dog.stats, big.stats, skip)
-		# Its own since #284: a faster chase, still slower than the man at the fastest of its draws,
-		# and no crucifix.
+		# Its own since #284: a faster chase.
 		if big.stats.chase_speed <= dog.stats.chase_speed \
 				or big.stats.chase_speed * (1.0 + big.stats.pack_variation) >= _man_top_speed():
 			wrong.append("chase_speed")
@@ -257,9 +223,7 @@ func _its_stats_are_the_dog_s_measured_from_its_face() -> bool:
 			% [own_file, wrong])
 
 
-## The man stands on the floor in front of a dog, facing him, SEEN_BEYOND_FACE px beyond its face
-## and then UNSEEN_BEYOND_FACE px: the regular dog notices him at the first and not at the second,
-## and so does the biggest dog, whose eyes are half again as high (#271).
+## The man stands on the floor in front of a dog, facing him.
 func _it_notices_the_man_as_far_beyond_its_face_as_the_dog() -> bool:
 	var passed: bool = true
 	for scene: PackedScene in [DOG_SCENE, BIGGEST_SCENE]:
@@ -281,9 +245,7 @@ func _it_notices_the_man_as_far_beyond_its_face_as_the_dog() -> bool:
 	return passed
 
 
-## The man stands BITE_FROM_BEYOND_FACE px beyond the biggest dog's face: it comes and bites him
-## within BITE_FRAMES, as the regular dog would. From its middle, its bite reached only 100 px, not
-## even out of its body, and it stood against him for good (#271).
+## The man stands BITE_FROM_BEYOND_FACE px beyond the biggest dog's face.
 func _it_bites_the_man_it_runs_into() -> bool:
 	var big: Demon = await _spawn_facing_left(BIGGEST_SCENE)
 	var player: Player = await spawn_on_floor(
@@ -301,9 +263,7 @@ func _it_bites_the_man_it_runs_into() -> bool:
 			% [BITE_FROM_BEYOND_FACE, BITE_FRAMES, bitten])
 
 
-## The man is dropped onto the biggest dog's back: it bites him, as a regular dog's back does. Its
-## back's bite once looked for him in the regular dog's space above its back, deep inside its body:
-## nothing bit him there, nothing shoved him off a back that bites either, and it was a safe perch.
+## The man is dropped onto the biggest dog's back: it bites him, as a regular dog's back does.
 func _the_man_on_its_back_is_bitten() -> bool:
 	var big: Demon = await _spawn_facing_left(BIGGEST_SCENE)
 	var top: float = big.position.y - _body_size_of(big).y
@@ -320,10 +280,7 @@ func _the_man_on_its_back_is_bitten() -> bool:
 			% [BACK_BITE_FRAMES, bitten])
 
 
-## A dog chases the man, standing BITE_FROM_BEYOND_FACE px beyond its face; then he is put PAST_LOSE
-## px away, past its Lose Distance, and then, in a run of its own, OFF_SCREEN_BEYOND_FACE px beyond
-## its face with a camera on him that leaves the dog off the screen. After GIVE_UP_FRAMES the regular
-## dog has given up both times, and the biggest dog never has: it is still after him (#271).
+## A dog chases the man, standing BITE_FROM_BEYOND_FACE px beyond its face.
 func _it_never_gives_up_on_the_man() -> bool:
 	var passed: bool = true
 	for scene: PackedScene in [DOG_SCENE, BIGGEST_SCENE]:
@@ -358,10 +315,7 @@ func _it_never_gives_up_on_the_man() -> bool:
 	return passed
 
 
-## A dog chases the man on its floor, and he is put on a step STEP_GAP px beyond its face, as high as
-## he jumps less STEP_SHORT, and then, in a run of its own, on one STEP_TOO_HIGH px higher than he
-## jumps: the biggest dog jumps up onto the first after him within CLIMB_FRAMES, as he could, and not
-## onto the second, which he can't reach either (#271).
+## A dog chases the man on its floor, and he is put on a step STEP_GAP px beyond its face.
 func _it_jumps_up_as_high_as_the_man_jumps() -> bool:
 	var man_jump: float = _man_jump_height()
 	var heights: Array[float] = [man_jump - STEP_SHORT, man_jump + STEP_TOO_HIGH]
@@ -385,9 +339,7 @@ func _it_jumps_up_as_high_as_the_man_jumps() -> bool:
 			+ "(false); he jumps %.0f px") % [heights[0], climbed[0], heights[1], climbed[1], man_jump])
 
 
-## A dog stands on a ledge DROP_DEPTH px above the floor and chases the man there; then he is put on
-## the floor PAST_THE_LEDGE px past the ledge's end: the biggest dog leaps down after him and lands on
-## the floor within DROP_FRAMES (#271).
+## A dog stands on a ledge DROP_DEPTH px above the floor and chases the man there.
 func _it_drops_down_after_the_man() -> bool:
 	var ledge: StaticBody2D = make_wall(DOG_X - LEDGE_HALF_WIDTH, DOG_X + LEDGE_HALF_WIDTH,
 			-DROP_DEPTH, -DROP_DEPTH + LEDGE_THICKNESS)
@@ -409,10 +361,7 @@ func _it_drops_down_after_the_man() -> bool:
 			% [DROP_DEPTH, DROP_FRAMES, down])
 
 
-## The biggest dog chases the man on its floor; then a wall HIDING_WALL_HEIGHT px high goes up
-## HIDING_WALL_GAP px beyond its face and he stands behind it, HIDDEN_BEYOND_FACE px beyond its face,
-## within its lunge's reach: through HIDDEN_FRAMES it never warns of an attack nor lunges, since it
-## attacks only a man it sees, chasing him for ever or not (#271).
+## The biggest dog chases the man on its floor.
 func _it_attacks_the_man_only_while_it_sees_him() -> bool:
 	var big: Demon = await _spawn_facing_left(BIGGEST_SCENE)
 	var player: Player = await spawn_on_floor(
@@ -460,8 +409,7 @@ func _man_jump_height() -> float:
 	return height
 
 
-## How far beyond its face, in px, a dog's sight reaches a man standing on its floor: from its
-## eyes, the SightArea, a circle of Sight Distance, down to the man's head when the eyes are higher.
+## How far beyond its face, in px, a dog's sight reaches a man standing on its floor.
 func _sight_beyond_face(dog: Demon) -> float:
 	var eyes: float = -(dog.get_node(^"SightArea") as Node2D).position.y
 	var man: Player = PLAYER_SCENE.instantiate() as Player
@@ -492,8 +440,7 @@ func _body_size_of(dog: Demon) -> Vector2:
 	return ((dog.get_node(^"CollisionShape2D") as CollisionShape2D).shape as RectangleShape2D).size
 
 
-## What differs between two lists of attacks, other than the fields of ATTACK_FROM_THE_FACE, which
-## in large must be small's further px out.
+## What differs between two lists of attacks, other than the fields of ATTACK_FROM_THE_FACE.
 func _different_attacks(small: Array[DemonAttack], large: Array[DemonAttack], further: float) -> Array[String]:
 	if small.size() != large.size():
 		return ["attacks: %d, not %d" % [large.size(), small.size()]]
@@ -504,8 +451,7 @@ func _different_attacks(small: Array[DemonAttack], large: Array[DemonAttack], fu
 	for i: int in small.size():
 		for field: String in _different_fields(small[i], large[i], skip):
 			wrong.append("%s %s" % [small[i].animation, field])
-		# Its own since #284: every bite kills, after a warning long enough to read, and its lunge
-		# leaps to other floors.
+		# Its own since #284: every bite kills, after a warning long enough to read.
 		if not large[i].kills or large[i].warning_time < KILLING_WARNING_TIME:
 			wrong.append("%s kills after %.2f s" % [large[i].animation, large[i].warning_time])
 		if not large[i].keeps_chasing and not large[i].leaps_to_other_floors:
@@ -517,7 +463,6 @@ func _different_attacks(small: Array[DemonAttack], large: Array[DemonAttack], fu
 
 
 ## Names of the saved script fields whose values differ between a and b, leaving out those in skip.
-## The same as test_big_dog.gd's.
 func _different_fields(a: Resource, b: Resource, skip: Array[String]) -> Array[String]:
 	var different: Array[String] = []
 	for property: Dictionary in a.get_property_list():

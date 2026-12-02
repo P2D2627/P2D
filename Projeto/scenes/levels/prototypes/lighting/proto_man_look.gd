@@ -1,42 +1,23 @@
 extends Node2D
 ## PROTOTYPE (#261): what ties the man into the cave, each part switched by the rig.
-## Scene light: his drawing leaves the light mask his own main light reaches, so his body takes the
-## cave's dark, the fires, his wide fill light and the crucifix's light, not the light he carries.
-## Outline: the scenery's dark ink round his drawing (proto_rim.gdshader's outline).
-## Contact shadow: a soft dark ellipse on the floor under him, fainter and smaller as he rises.
-## Squash: his drawing squashes as he lands, more the harder he lands, and comes back in a few held
-## steps, like drawn frames: squashed, half way, a little stretched, back. The drawing's origin is on
-## his feet (player.tscn), so they stay on the floor. There is no drawn landing frame yet.
-## Trail: moving fast, he leaves a short wake of ash behind his body (proto_smoke.gd), one smooth
-## body that erodes away; little while he walks, most in the air and as he falls, and never longer
-## than Trail Max Length, so it shows his momentum and does not make him light. It can be light
-## instead of ash, to compare, or light leaving his body (proto_soul_light.gd, #263).
 
 const ProtoContactDust := preload("res://scenes/levels/prototypes/lighting/proto_contact_dust.gd")
 const ProtoSmoke := preload("res://scenes/levels/prototypes/lighting/proto_smoke.gd")
 const ProtoSoulLight := preload("res://scenes/levels/prototypes/lighting/proto_soul_light.gd")
-## The shadow: its size on the floor, how dark it is there, and how high above the floor he can be
-## before it is gone.
+## The shadow: its size on the floor, how dark it is there.
 const SHADOW_SIZE := Vector2(72.0, 14.0)
 const SHADOW_ALPHA: float = 0.55
 const SHADOW_REACH: float = 160.0
 ## At the top of the reach, the shadow is this share of its size.
 const SHADOW_FAR_SCALE: float = 0.6
-## The ray starts this far above his feet, which rest on the floor's surface: a ray that starts on
-## or inside a shape does not see it.
+## The ray starts this far above his feet, which rest on the floor's surface.
 const SHADOW_RAY_LIFT: float = 8.0
 const SHADOW_TEXTURE_SIZE: int = 32
-## The squash at the hardest landing: the drawing this share wider and shorter. Below Squash From of
-## PlayerSounds' landing share (0 soft to 1 hardest), none. Each step holds for 1/Ink FPS s and is
-## this share of the squash; a negative one stretches.
+## The squash at the hardest landing: the drawing this share wider and shorter.
 const SQUASH_MAX: float = 0.14
 const SQUASH_FROM: float = 0.2
 const SQUASH_STEPS: Array[float] = [1.0, 0.7, 0.25, -0.15, 0.0]
-## Trail: a stamp every Trail Spacing px along his body's path, each living Trail Lifetime s or until
-## he has gone Trail Max Length px past it, whichever comes first, so the trail is never longer than
-## that (by time alone it would be 270 px at 600 px/s, and 630 falling at 1400). Each starts Trail
-## Size From px wide and ends Trail Size To, rising Trail Rise px/s and carrying Trail Inherit of his
-## velocity, slowed by Trail Drag (1/s).
+## Trail: a stamp every Trail Spacing px along his body's path.
 const TRAIL_SPACING: float = 8.0
 const TRAIL_LIFETIME: float = 0.45
 const TRAIL_MAX_LENGTH: float = 180.0
@@ -45,23 +26,18 @@ const TRAIL_SIZE_TO: float = 54.0
 const TRAIL_RISE: float = 25.0
 const TRAIL_INHERIT: float = 0.1
 const TRAIL_DRAG: float = 3.0
-## How strong it is: on the floor, nothing below Trail Run From px/s and Trail Floor Share at Trail
-## Run Full; in the air, nothing below Trail Air From px/s, all of it falling at Fast Fall Speed, and
-## at most Trail Air Share otherwise (a jump's take-off is faster than that, but it is no fall).
+## How strong it is: on the floor, nothing below Trail Run From px/s and Trail Floor Share at.
 const TRAIL_RUN_FROM: float = 150.0
 const TRAIL_RUN_FULL: float = 600.0
 const TRAIL_FLOOR_SHARE: float = 0.45
 const TRAIL_AIR_FROM: float = 200.0
 const TRAIL_AIR_SHARE: float = 0.85
-## Below this strength no stamp is left. A jump of more than Trail Jump px in one physics frame is a
-## teleport, and the trail does not cross it: his fastest, a 1400 px/s fall, is ~23 px a frame; the
-## rig's debug moves and his first frame jump further (a respawn reloads the level).
+## Below this strength no stamp is left.
 const TRAIL_MIN_STRENGTH: float = 0.05
 const TRAIL_JUMP: float = 80.0
 const TRAIL_MAX_PER_FRAME: int = 16
 const TRAIL_POOL: int = 48
-## Ash: lighter than the cave's dark, so it shows, and lit by the scene, its dense middle a little
-## lighter than its edge, as smoke that catches the light; light: the fires' warm.
+## Ash: lighter than the cave's dark, so it shows, and lit by the scene.
 const ASH_EDGE := Color(0.48, 0.43, 0.46)
 const ASH_CORE := Color(0.58, 0.53, 0.56)
 const ASH_OPACITY: float = 0.55
@@ -89,8 +65,7 @@ var _trail: ProtoSmoke
 var _soul: ProtoSoulLight
 ## From his feet to the middle of his drawing.
 var _body_center := Vector2.ZERO
-## His body's middle at the last two physics frames: the trail's head is drawn between them, where
-## physics interpolation draws his drawing.
+## His body's middle at the last two physics frames: the trail's head is drawn between them.
 var _body_before := Vector2.ZERO
 var _body_now := Vector2.ZERO
 var _last_stamp := Vector2.ZERO
@@ -128,12 +103,10 @@ func setup(player: CharacterBody2D, drawing: CanvasItem) -> void:
 	_ray.exclude = [player.get_rid()]
 
 
-## Scene light on: his drawing is on Own Mask, which his main light leaves out. Off: on the world's.
+## Scene light on: his drawing is on Own Mask, which his main light leaves out.
 func set_scene_light(on: bool, own_mask: int, world_mask: int) -> void:
 	_drawing.light_mask = own_mask if on else world_mask
-	# The ash stays on the world's mask, lit by the light he carries too: by the fires alone it is
-	# about the tone of the lit rock and is lost against it (seen in recordings); with his light it
-	# reads, and it stayed darker than his body.
+	# The ash stays on the world's mask, lit by the light he carries too.
 	_trail.light_mask = world_mask
 	# The light leaving his body is unshaded and added: no mask to follow.
 
@@ -167,7 +140,7 @@ func set_soul_trail(on: bool) -> void:
 	_soul.set_on(on)
 
 
-## Ink style: the squash goes in steps held 1/Ink FPS s. Off: smooth. The trail is always smooth.
+## Ink style: the squash goes in steps held 1/Ink FPS s.
 func set_ink(on: bool) -> void:
 	_ink = on
 
@@ -220,8 +193,7 @@ func _on_landed() -> void:
 	_squash_time = 0.0
 
 
-## Stamps along his body's path since the last one, up to where his drawing is drawn now. The
-## trail's distance grows by how far the head went, so the stamps behind him age by it too.
+## Stamps along his body's path since the last one, up to where his drawing is drawn now.
 func _emit_trail() -> void:
 	var head: Vector2 = _head()
 	_trail.distance += _last_head.distance_to(head)
@@ -245,8 +217,7 @@ func _head() -> Vector2:
 	return _body_before.lerp(_body_now, Engine.get_physics_interpolation_fraction())
 
 
-## On the floor, by how fast he runs, and never full; in the air, by how fast he falls, full when he
-## falls as fast as the drawing braces for the landing, and up to Trail Air Share by his speed.
+## On the floor, by how fast he runs, and never full; in the air, by how fast he falls.
 func _trail_strength_now() -> float:
 	if _player.is_on_floor():
 		return smoothstep(TRAIL_RUN_FROM, TRAIL_RUN_FULL, absf(_player.velocity.x)) * TRAIL_FLOOR_SHARE
@@ -277,8 +248,7 @@ func _make_trail(player: Node2D) -> void:
 	_soul.set_on(false)
 
 
-## The floor under his feet, straight down, within Shadow Reach; the shadow is his child, so it
-## moves with his drawing, and only its height and fade follow the floor.
+## The floor under his feet, straight down, within Shadow Reach; the shadow is his child.
 func _place_shadow() -> void:
 	_ray.from = _player.global_position - Vector2(0.0, SHADOW_RAY_LIFT)
 	_ray.to = _player.global_position + Vector2(0.0, SHADOW_REACH)

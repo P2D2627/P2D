@@ -1,26 +1,14 @@
 class_name MoralRecord
 extends RefCounted
 
-## The rules of the man's hidden moral record (#169), with no nodes, so they can be tested on their
-## own; the autoload Moral only puts them where the lines and the offers can reach them. Everything
-## he does adds to one total of points: each accepted temptation, by the Moral Weight of its offer
-## in the catalog, and each arrogant answer and each offer he listened to for too long before
-## refusing it, by the values in MoralStats. Two totals in the stats pick the stage, 0 to 2, that
-## chooses how badly he speaks. Humble answers take points off, but only what arrogant ones added,
-## as a balance and in any order: the points of a temptation or an offer heard never go, so the
-## speech they spoiled never mends. A refusal adds none and takes none away: it only counts, for
-## the judgment. Only reset() starts over, and a save
-## puts back what he had then, since what he did after it counts as not done. Nothing here is ever
-## shown on screen.
+## The rules of the man's hidden moral record (#169), with no nodes.
 
-## The stage changed after something he did: up, or down when a humble answer makes up for enough
-## pride (ADR 0081); or as a loaded save puts it, or back to 0 on reset().
+## The stage changed after something he did: up.
 signal stage_changed(stage: int)
 
 const HUMBLE: StringName = &"humble"
 const ARROGANT: StringName = &"arrogant"
-## How far below a threshold a total can be and still reach it: sums such as 0.7 + 0.1 come out a
-## hair short of 0.8.
+## How far below a threshold a total can be and still reach it.
 const POINTS_TOLERANCE: float = 0.0001
 
 var _stats: MoralStats
@@ -45,8 +33,7 @@ func _init(stats: MoralStats, catalog: OfferCatalog) -> void:
 	_catalog = catalog
 
 
-## He accepted the temptation id. One already taken does not count twice. An id missing from the
-## catalog counts Unknown Temptation Points, with a warning.
+## He accepted the temptation id.
 func take_temptation(id: StringName) -> void:
 	if id.is_empty():
 		push_warning("MoralRecord: a temptation with no id was left out.")
@@ -60,8 +47,7 @@ func take_temptation(id: StringName) -> void:
 	_update_stage()
 
 
-## He refused the offer id once more. It adds no points; an empty id changes nothing, with a
-## warning.
+## He refused the offer id once more.
 func record_refusal(id: StringName) -> void:
 	if id.is_empty():
 		push_warning("MoralRecord: a refusal with no offer id was left out.")
@@ -74,7 +60,7 @@ func get_refusal_count(id: StringName) -> int:
 	return _refusals.get(id, 0)
 
 
-## He answered in tone, HUMBLE or ARROGANT. Any other tone changes nothing, with a warning.
+## He answered in tone, HUMBLE or ARROGANT.
 func record_tone(tone: StringName) -> void:
 	match tone:
 		HUMBLE:
@@ -88,8 +74,7 @@ func record_tone(tone: StringName) -> void:
 	_update_stage()
 
 
-## He refused offer_id after listening to it for seconds. Heard again, as after a restart, only the
-## longest time counts. Negative, infinite or nan seconds change nothing, with a warning.
+## He refused offer_id after listening to it for seconds.
 func record_listening(offer_id: StringName, seconds: float) -> void:
 	if offer_id.is_empty() or not is_finite(seconds) or seconds < 0.0:
 		push_warning("MoralRecord: listening to %s for %s s was left out." % [offer_id, seconds])
@@ -98,8 +83,7 @@ func record_listening(offer_id: StringName, seconds: float) -> void:
 	_update_stage()
 
 
-## Whether he accepted the temptation id. An id missing from the catalog, likely mistyped in a
-## line, says so with a warning.
+## Whether he accepted the temptation id.
 func has_taken(id: StringName) -> bool:
 	if not _catalog.has(id):
 		push_warning("MoralRecord: has_taken asks for %s, which is not in the offer catalog." % id)
@@ -116,9 +100,7 @@ func stage() -> int:
 	return 0
 
 
-## The total of points, added up now from the stats, so a value tuned in the Remote tab counts at
-## once. Humble answers take points off, and only they do, but only what arrogant answers added
-## (ADR 0081): humility makes up for pride, never for a temptation taken nor an offer heard.
+## The total of points, added up now from the stats.
 func get_points() -> float:
 	var points: float = maxf(_arrogant_answers * _stats.arrogant_answer_points
 			- _humble_answers * _stats.humble_answer_points, 0.0)
@@ -131,8 +113,7 @@ func get_points() -> float:
 	return maxf(points, 0.0)
 
 
-## How many answers he gave in tone, HUMBLE or ARROGANT; 0 for any other. The judgment shows him
-## the numbers of both.
+## How many answers he gave in tone, HUMBLE or ARROGANT; 0 for any other.
 func get_tone_count(tone: StringName) -> int:
 	match tone:
 		HUMBLE:
@@ -142,8 +123,7 @@ func get_tone_count(tone: StringName) -> int:
 	return 0
 
 
-## Whether he gave more arrogant answers than humble ones. It adds no points: the lines read it
-## beside the stage, so a man who answered proudly speaks proudly even before the stage goes up.
+## Whether he gave more arrogant answers than humble ones.
 func leans_arrogant() -> bool:
 	return _arrogant_answers > _humble_answers
 
@@ -153,7 +133,7 @@ func get_listening_seconds(offer_id: StringName) -> float:
 	return _listening.get(offer_id, 0.0)
 
 
-## Back to an empty record, for a new game. Says stage_changed(0) if the stage was not 0.
+## Back to an empty record, for a new game.
 func reset() -> void:
 	_taken.clear()
 	_humble_answers = 0
@@ -183,8 +163,7 @@ func to_save() -> Dictionary:
 	}
 
 
-## Puts back what to_save() gave, in place of what he did so far. Says stage_changed if the stage
-## changes. Anything missing or of the wrong type counts as nothing done.
+## Puts back what to_save() gave, in place of what he did so far.
 func from_save(data: Dictionary) -> void:
 	_taken.clear()
 	var taken: Variant = data.get("taken")

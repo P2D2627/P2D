@@ -1,26 +1,4 @@
-# Checks the bite on a dog's back (ADR 0056): a demon with Bites Who Lands On It bites the man who
-# lands on it, as in an attack, so he can't ride a pack. Landing on one bites him at once, with the
-# SP of its bite, and hops him in place; staying on a back, he is bitten again every Back Bite
-# Interval, exactly, and never more than three times a second whatever the stats say, also by
-# another dog, and neither a shove nor a bite carries him along it, so a pack bites him until he
-# gets off or a grab takes him down (#271). Walking onto a back from a floor at its height bites. A bite on the back that
-# throws him along the floor, as a demon's stats can still have, throws him off the dog. Between
-# two dogs, only one bites; on a dog's edge, down to 1 px of him over it, it bites from any height;
-# on the same dog again, it bites again. Touching its side, jumping beside it, passing through it on the
-# floor and jumping out of it, or standing on a ledge just above it, does not bite. Without it, a
-# demon only shoves him off its top (ADR 0022). With his SP low, or when it would take them all,
-# the bite grabs him, as any hit, and he falls through the dog to the floor and sinks there, never
-# on a back: held on two backs, he falls through both, and on two dogs' backs at low SP, one bite
-# grabs him and one dog holds him; breaking free throws the dog off, and the two collide again once
-# apart; in a hole too deep for a throw to take him out, a grab ends the bites; by a wall that
-# leaves him no room beside the dog, it throws him to the open side. It bites him within
-# any blink, after a hit or after breaking free of a grab, but not with his Hurtbox closed. A
-# knockback on a demon's top throws the man up, off it, instead of the shove taking it over. The
-# bite turns on and off with its stats in the scene; both dogs' stats have it, and a demon's stats
-# have it off. The dogs are demon.tscn with stats made here that never see the man, so they never
-# chase nor attack him, and only the bite on the back can hurt him.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_dog_back_bite.gd
+# Checks the bite on a dog's back (ADR 0056).
 extends "res://tests/support/player_test.gd"
 
 const DEMON_SCENE: PackedScene = preload("res://scenes/characters/demon/demon.tscn")
@@ -37,28 +15,22 @@ const FLOOR_RIGHT: float = 2000.0
 ## How far to one side of a dog's middle the man is dropped, and from how high above its top, in px.
 const DROP_OFF_CENTRE: float = 8.0
 const DROP_HEIGHT: float = 24.0
-## How far apart the feet of the upper body and the top of the lower one, or the man's feet and the
-## floor, may be, in px, and still be resting on it.
+## How far apart the feet of the upper body and the top of the lower one.
 const STACK_TOLERANCE: float = 2.0
 ## How many frames a case watches for: three seconds.
 const WATCH_FRAMES: int = 180
 ## The bite of the cases' dogs, which gives the bite on the back its SP.
 const BITE_DAMAGE: float = 10.0
-## Bites watched in the case of the man who stays on a back, and how many frames more than Back
-## Bite Interval two of them are apart while he stays: the frame an armed bite takes to land.
+## Bites watched in the case of the man who stays on a back.
 const BITES_ON_THE_BACK: int = 3
 const ARM_TO_LAND_FRAMES: int = 1
-## A Back Bite Interval under Min Back Bite Interval, in seconds, which must count as that; and the
-## most bites in a second that this allows, the limit for flashes in the WCAG (2.3.1).
+## A Back Bite Interval under Min Back Bite Interval, in seconds, which must count as that.
 const UNDER_MIN_INTERVAL: float = 0.2
 const MOST_BITES_A_SECOND: int = 3
-## Where the man starts on the floor beside a dog, at the height of its back, in the walk-on case,
-## in px before its back; and the frames he runs onto the back for at most.
+## Where the man starts on the floor beside a dog, at the height of its back, in the walk-on case.
 const WALK_ON_START: float = 60.0
 const WALK_ON_FRAMES: int = 120
-## A bite on the back that throws the man along the floor, as the dogs' did before #271 and a
-## demon's stats still can, for the cases about where it throws him: the dogs' own hops him in
-## place. How far and how high, in px.
+## A bite on the back that throws the man along the floor.
 const THROW_DISTANCE: float = 300.0
 const THROW_HEIGHT: float = 100.0
 ## How far the man may drift along the floor while a pack's bites hop him in place, in px.
@@ -67,12 +39,10 @@ const MOST_DRIFT: float = 1.0
 const MOST_FRAMES_STACKED: int = 20
 ## Share of a knockback's height the man must rise above the top he was thrown from.
 const RISE_SHARE: float = 0.9
-## The pack: this many dogs, Pack Spacing apart as in lust_demon_stats.tres, so the man, wider than
-## the gaps, could be shoved from one back to the next all along it.
+## The pack: this many dogs, Pack Spacing apart as in lust_demon_stats.tres, so the man.
 const PACK_SIZE: int = 5
 const PACK_SPACING: float = 24.0
-## Where the man starts in the side case, and for how many frames he runs into the dog's side and
-## then watches his jump beside it.
+## Where the man starts in the side case.
 const SIDE_START_X: float = -150.0
 const SIDE_RUN_FRAMES: int = 60
 const SIDE_JUMP_FRAMES: int = 60
@@ -80,14 +50,11 @@ const SIDE_JUMP_FRAMES: int = 60
 const JUMP_FRAMES: int = PRESS_DELAY_FRAMES + 2
 ## Frames the case where the man and a dog pass through each other on the floor watches for.
 const THROUGH_FRAMES: int = 30
-## SP damage taken before the cases at low SP, to leave the man at 20 of 100, under Low Threshold,
-## so a hit grabs him.
+## SP damage taken before the cases at low SP, to leave the man at 20 of 100, under Low Threshold.
 const DAMAGE_TO_LOW: float = 80.0
 ## Frames the grab must still be on after the man has fallen through the dog: a second.
 const GRAB_HOLD_FRAMES: int = 60
-## The most frames the man is still held on dogs' backs once held: the frame he is held on them and
-## the next, on which he falls through the one under him, or the second of two; and the frames he
-## has to reach the floor below.
+## The most frames the man is still held on dogs' backs once held.
 const MOST_FRAMES_HELD_ON_A_BACK: int = 2
 const FALL_FRAMES: int = 60
 ## Frames between presses of Jump to break free of a grab, and the most presses before giving up.
@@ -95,36 +62,26 @@ const PRESS_GAP_FRAMES: int = 4
 const MOST_PRESSES: int = 40
 ## Frames the man and the dog have, once he breaks free, to be apart and collide again.
 const APART_FRAMES: int = 120
-## The hole of the hole case: a body's width and a little more, so the man falls in onto the dog,
-## and deep enough that the bite's throw can't take him out of it: the dog's height, Back Bite
-## Knockback Height and HOLE_RIM_ABOVE_THROW px more; and the frames to wait for the grab in it.
+## The hole of the hole case: a body's width and a little more, so the man falls in onto the dog.
 const HOLE_SLACK: float = 4.0
 const HOLE_RIM_ABOVE_THROW: float = 40.0
 const HOLE_WATCH_FRAMES: int = 600
-## How much more room than the man's width is between the dog and the wall in the wall case, in px:
-## under 0, he can't come down beside the dog there, down to half a pixel short; over 0, he can. And
-## the wall's thickness, and its top, higher than the bite throws him, in px; and how far below the
-## dog's top the top of a wall lower than the dog is, in px.
+## How much more room than the man's width is between the dog and the wall in the wall case, in px.
 const WALL_GAP_OFFSETS: Array[float] = [-31.0, -10.0, -0.5, 0.5, 10.0]
 const WALL_THICKNESS: float = 32.0
 const WALL_TOP: float = -600.0
 const LOW_WALL_BELOW_TOP: float = 36.0
-## Where the man is dropped between two dogs at low SP, from the left one's middle: at the middle of
-## the gap and to either side, always on both backs; and where he waits on the floor, far from them,
-## when he is added to the scene before them.
+## Where the man is dropped between two dogs at low SP, from the left one's middle.
 const LOW_SP_GAP_XS: Array[float] = [30.0, 36.0, 42.0]
 const PARKED_X: float = 1000.0
-## The ledge just above a dog's back: how far above its top, how thick and how wide each side of
-## the dog's middle, in px.
+## The ledge just above a dog's back: how far above its top.
 const LEDGE_GAP: float = 8.0
 const LEDGE_THICKNESS: float = 8.0
 const LEDGE_HALF_WIDTH: float = 40.0
-## The second dog of the blink case, this far from the first, and the frames after the first bite
-## before the man is put above it: well within the blink of a second after a hit.
+## The second dog of the blink case, this far from the first.
 const SECOND_DOG_X: float = 600.0
 const FRAMES_BEFORE_SECOND_DOG: int = 10
-## How high the bite throws the man in the case where its throw is too small to take him off the
-## dog, in px, straight up: well under the space above its top it looks in.
+## How high the bite throws the man in the case where its throw is too small to take him off the.
 const BOUNCE_HEIGHT: float = 16.0
 ## The knockback of the knock-off case, a bite's.
 const KNOCK_DISTANCE: float = 150.0
@@ -135,17 +92,12 @@ const SECOND_BITE_DAMAGE: float = 30.0
 const LUNGE_DAMAGE: float = 20.0
 ## Where the man is dropped between two dogs, besides the middle of the gap: nearer the left one.
 const BETWEEN_NEARER_X: float = 30.0
-## How much of the man is over the end of a dog's back in the edge case and in the case of its ends,
-## in px; the heights above its top he is dropped from in the edge case, in px; and the frames the
-## case of its ends watches each drop for: the fall from DROP_HEIGHT and the bite, with room.
+## How much of the man is over the end of a dog's back in the edge case and in the case of its.
 const END_OVERLAPS: Array[float] = [8.0, 4.0, 1.0]
 const EDGE_DROP_HEIGHTS: Array[float] = [24.0, 76.0, 89.0, 102.0, 115.0, 128.0]
 const END_WATCH_FRAMES: int = 30
 
-## The cases' dogs' Sight Distance, too short to see the man anywhere, his feet on a back included,
-## so they never chase nor attack him: half the way from their eyes up to their back, read from
-## demon.tscn the first time it is asked for (_blind_sight). A fixed 10 px reached a man on the
-## back once the dog's body was made lower.
+## The cases' dogs' Sight Distance, too short to see the man anywhere, his feet on a back included.
 var _blind_sight_distance: float = 0.0
 
 
@@ -177,11 +129,7 @@ func _initialize() -> void:
 	finish(results)
 
 
-## The man is dropped onto a dog whose bite on the back throws (_make_throwing_stats), a little to
-## either side of its middle. Its back bites him once, with the SP of its bite and the knockback of
-## the bite on the back, and throws him to that side: up, at least RISE_SHARE of Back Bite
-## Knockback Height above its top, and down on the floor at least Back Bite Knockback Distance from
-## its middle.
+## The man is dropped onto a dog whose bite on the back throws (_make_throwing_stats).
 func _landing_on_a_dog_bites_once_and_throws_the_man_off() -> bool:
 	var passed: bool = true
 	for side: float in [1.0, -1.0]:
@@ -213,11 +161,7 @@ func _landing_on_a_dog_bites_once_and_throws_the_man_off() -> bool:
 	return passed
 
 
-## PACK_SIZE dogs stand in a row, Pack Spacing apart, with the bite on the back of the game's dogs,
-## and the man is dropped a little to either side of the middle one's middle. For WATCH_FRAMES its
-## back bites him again and again, BITES_ON_THE_BACK times at least, never two bites closer than
-## Back Bite Interval, and neither a shove nor a bite carries him from one back to the next: he
-## stays where he landed, MOST_DRIFT px at most, until he moves or a grab takes him down (#271).
+## PACK_SIZE dogs stand in a row, Pack Spacing apart, with the bite on the back of the game's dogs.
 func _a_pack_does_not_carry_the_man_across() -> bool:
 	var passed: bool = true
 	for side: float in [1.0, -1.0]:
@@ -261,9 +205,7 @@ func _a_pack_does_not_carry_the_man_across() -> bool:
 	return passed
 
 
-## Two dogs side by side, Pack Spacing apart, and the man dropped between their middles: at the
-## middle of the gap and nearer the left one, so he stands on both backs at once. Their bites on the
-## back throw (_make_throwing_stats): only one bites, once, and throws him off.
+## Two dogs side by side, Pack Spacing apart, and the man dropped between their middles.
 func _landing_between_two_dogs_bites_once() -> bool:
 	var passed: bool = true
 	var apart: float = _body_width() + PACK_SPACING
@@ -288,10 +230,7 @@ func _landing_between_two_dogs_bites_once() -> bool:
 	return passed
 
 
-## The man is dropped onto a dog with only its right edge under him, END_OVERLAPS px of him over
-## its back, from the widths of their bodies, from each of EDGE_DROP_HEIGHTS above its top, onto a
-## new dog each time: every landing bites once, however fast he falls, and its throw
-## (_make_throwing_stats) takes him off.
+## The man is dropped onto a dog with only its right edge under him.
 func _landing_on_a_dog_s_edge_bites_from_any_height() -> bool:
 	var passed: bool = true
 	var reach: float = _body_width() / 2.0
@@ -318,11 +257,7 @@ func _landing_on_a_dog_s_edge_bites_from_any_height() -> bool:
 	return passed
 
 
-## The man is dropped onto either end of a dog's back with only END_OVERLAPS px of him over it,
-## from the widths of their bodies: the space the bite looks in covers the whole back, so each of
-## these landings bites once, and its throw (_make_throwing_stats) takes him off (#271). It was once
-## as narrow as the upright demon it was made for, 48 px, and a man on either end of the dog's back
-## was never bitten.
+## The man is dropped onto either end of a dog's back with only END_OVERLAPS px of him over it.
 func _landing_on_either_end_of_a_dog_s_back_bites() -> bool:
 	var passed: bool = true
 	var reach: float = _body_width() / 2.0
@@ -346,9 +281,7 @@ func _landing_on_either_end_of_a_dog_s_back_bites() -> bool:
 	return passed
 
 
-## The man dropped onto a dog whose bite on the back throws (_make_throwing_stats) is bitten and
-## thrown off. Once on the floor and no longer blinking, he is put above the same dog and dropped
-## onto it again: it bites him again.
+## The man dropped onto a dog whose bite on the back throws.
 func _landing_again_on_the_same_dog_bites_again() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var dog: Demon = await _spawn_dog_on_floor(0.0, _make_throwing_stats())
@@ -370,20 +303,14 @@ func _landing_again_on_the_same_dog_bites_again() -> bool:
 			second_landed, hits.size()])
 
 
-## The bite on a dog's back throws the man only BOUNCE_HEIGHT up, straight up, with Back Bite
-## Knockback Distance 0, so he stays on the dog, in the space above its top it looks in. It bites
-## him again every Back Bite Interval he stays, exactly that and the frame a bite takes to land,
-## and takes the SP of its bite each time, and nothing shoves him along its back meanwhile:
-## BITES_ON_THE_BACK bites are watched. With a Back Bite Interval under Min Back Bite Interval, the
-## bites come every Min Back Bite Interval, never more than MOST_BITES_A_SECOND in a second.
+## The bite on a dog's back throws the man only BOUNCE_HEIGHT up, straight up.
 func _staying_on_a_dog_s_back_is_bitten_every_interval() -> bool:
 	var stats: DemonStats = _make_stats(true)
 	var passed: bool = await _stay_on_a_back(stats.back_bite_interval, stats.back_bite_interval)
 	return await _stay_on_a_back(UNDER_MIN_INTERVAL, DemonStats.MIN_BACK_BITE_INTERVAL) and passed
 
 
-## One run of the case above, with Back Bite Interval at interval, whose bites must come every
-## expected seconds.
+## One run of the case above, with Back Bite Interval at interval.
 func _stay_on_a_back(interval: float, expected: float) -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var stats: DemonStats = _make_stats(true)
@@ -425,9 +352,7 @@ func _stay_on_a_back(interval: float, expected: float) -> bool:
 			MOST_BITES_A_SECOND, stayed, frames_shoved, damage, BITE_DAMAGE])
 
 
-## A floor at the height of a dog's back runs up to its side, and the man, on that floor
-## WALK_ON_START px before the back, runs onto it: standing on the back bites him, however he got
-## there, and the bite is the back's.
+## A floor at the height of a dog's back runs up to its side, and the man.
 func _walking_onto_a_dog_s_back_bites() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var dog: Demon = await _spawn_dog_on_floor(0.0, _make_stats(true))
@@ -454,10 +379,7 @@ func _walking_onto_a_dog_s_back_bites() -> bool:
 			bitten, by_the_back])
 
 
-## The man runs into a dog's side, and once against it, jumps straight up beside it and lands beside
-## it again; then he and the dog pass through each other on the floor, as in a hole one body wide
-## (ADR 0047), and he jumps out of it, up through its back, and falls back through it. Nothing
-## bites: the bite is only for who stands on the dog.
+## The man runs into a dog's side, and once against it.
 func _touching_a_dog_s_side_or_passing_through_it_does_not_bite() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var dog: Demon = await _spawn_dog_on_floor(0.0, _make_stats(true))
@@ -497,9 +419,7 @@ func _touching_a_dog_s_side_or_passing_through_it_does_not_bite() -> bool:
 			jumped_out, fell_back, through_hits])
 
 
-## A ledge stands just above a dog, LEDGE_GAP above its top, and the man lands on it, in the space
-## above the dog's top the bite looks in: standing on the ledge, he is not on the dog, so it does
-## not bite.
+## A ledge stands just above a dog, LEDGE_GAP above its top, and the man lands on it.
 func _standing_on_a_ledge_above_a_dog_does_not_bite() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var dog: Demon = await _spawn_dog_on_floor(0.0, _make_stats(true))
@@ -521,9 +441,7 @@ func _standing_on_a_ledge_above_a_dog_does_not_bite() -> bool:
 			+ "%s, %d hits (none)") % [LEDGE_GAP, on_ledge, in_space, hits.size()])
 
 
-## A dog without Bites Who Lands On It, the man dropped onto it a little to either side of its
-## middle: no hit, and he is shoved off its top as before (ADR 0022), on it MOST_FRAMES_STACKED
-## frames in a row at most, and on the floor after.
+## A dog without Bites Who Lands On It.
 func _a_dog_without_the_bite_only_shoves_the_man_off() -> bool:
 	var passed: bool = true
 	for side: float in [1.0, -1.0]:
@@ -556,10 +474,7 @@ func _a_dog_without_the_bite_only_shoves_the_man_off() -> bool:
 	return passed
 
 
-## With the man's SP low, and at full SP with a bite that would take them all, the bite on a dog's
-## back grabs him, as any hit would (ADR 0021), and takes no SP. He is held on its back
-## MOST_FRAMES_HELD_ON_A_BACK frames at most: he falls through the dog to the floor and sinks
-## there, held by it (GRAB) though it had not seen him, and a second later both still hold on.
+## With the man's SP low, and at full SP with a bite that would take them all.
 func _with_low_sp_the_bite_grabs_and_the_man_falls_through_the_dog() -> bool:
 	var passed: bool = true
 	for low: bool in [true, false]:
@@ -601,9 +516,7 @@ func _with_low_sp_the_bite_grabs_and_the_man_falls_through_the_dog() -> bool:
 	return passed
 
 
-## The man, held still as a demon's grab holds him, is dropped between two dogs without the bite,
-## Pack Spacing apart, so he lands held on both backs at once: he falls through both to the floor,
-## held on them MOST_FRAMES_HELD_ON_A_BACK frames at most.
+## The man, held still as a demon's grab holds him, is dropped between two dogs without the bite.
 func _held_on_two_backs_the_man_falls_through_both() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var apart: float = _body_width() + PACK_SPACING
@@ -634,10 +547,7 @@ func _held_on_two_backs_the_man_falls_through_both() -> bool:
 			held_on_backs, MOST_FRAMES_HELD_ON_A_BACK, on_floor])
 
 
-## The man at low SP is dropped between two dogs with the bite, onto both backs at once, at each of
-## LOW_SP_GAP_XS, added to the scene after the dogs and before them, as the physics runs them in
-## that order: one bite grabs him and only one dog holds him, though he falls through it and onto
-## the other's back on his way down.
+## The man at low SP is dropped between two dogs with the bite, onto both backs at once.
 func _with_low_sp_on_two_backs_one_bite_grabs() -> bool:
 	var passed: bool = true
 	var apart: float = _body_width() + PACK_SPACING
@@ -680,9 +590,7 @@ func _with_low_sp_on_two_backs_one_bite_grabs() -> bool:
 	return passed
 
 
-## The man at low SP is grabbed by the bite on a dog's back, falls through it, and breaks free with
-## presses of Jump: the dog lets go and is thrown off (THROWN), as from a grab of its own bite, and
-## within APART_FRAMES the two collide again, their boxes apart.
+## The man at low SP is grabbed by the bite on a dog's back, falls through it.
 func _breaking_free_of_the_bite_on_the_back_throws_the_dog_off() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var dog: Demon = await _spawn_dog_on_floor(0.0, _make_stats(true))
@@ -712,11 +620,7 @@ func _breaking_free_of_the_bite_on_the_back_throws_the_dog_off() -> bool:
 			+ "off %s, the two colliding again %s") % [grabbed, free, thrown, colliding])
 
 
-## A dog whose bite on the back throws (_make_throwing_stats) stands at the bottom of a hole one
-## body wide, too deep for the throw to take the man out of it, and with no room for him beside the
-## dog on either side. Dropped onto the dog, he is bitten each time he falls back onto it, until
-## his SP are low; then its bite grabs him, and he falls through it and is held on the hole's floor
-## within HOLE_WATCH_FRAMES: he is never thrown up and down in it for ever.
+## A dog whose bite on the back throws.
 func _in_a_hole_too_deep_to_be_thrown_out_of_a_grab_ends_the_bites() -> bool:
 	var box: Vector2 = _demon_box()
 	var stats: DemonStats = _make_throwing_stats()
@@ -745,12 +649,7 @@ func _in_a_hole_too_deep_to_be_thrown_out_of_a_grab_ends_the_bites() -> bool:
 			hits.size(), HOLE_WATCH_FRAMES, held_on_its_floor])
 
 
-## A dog stands by a wall, the man's width and WALL_GAP_OFFSETS px from it, and the man is dropped
-## onto the dog's half by the wall. With no room for him beside the dog there, its back, which
-## throws (_make_throwing_stats), bites him once and throws him to the open side, onto the floor
-## past the dog, never against the wall and back onto it (ADR 0056); with room, it throws him to the wall side, between the two, as anywhere
-## else. A wall lower than the dog, however near, leaves him room above it: he is thrown over it.
-## The wall is on either side of the dog.
+## A dog stands by a wall, the man's width and WALL_GAP_OFFSETS px from it.
 func _by_a_wall_the_bite_throws_the_man_to_the_open_side() -> bool:
 	var passed: bool = true
 	for side: float in [1.0, -1.0]:
@@ -760,8 +659,7 @@ func _by_a_wall_the_bite_throws_the_man_to_the_open_side() -> bool:
 	return passed
 
 
-## One drop of the wall case, with the wall on side of the dog, offset px more than the man's width
-## from it, and lower than the dog when low: whether its bite threw him the way it should.
+## One drop of the wall case, with the wall on side of the dog.
 func _drop_by_a_wall(side: float, offset: float, low: bool) -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var stats: DemonStats = _make_throwing_stats()
@@ -786,11 +684,7 @@ func _drop_by_a_wall(side: float, offset: float, low: bool) -> bool:
 			"right" if side > 0.0 else "left", hits.size(), flight.landed_x, thrown_to, expected])
 
 
-## The man is dropped onto one dog and, FRAMES_BEFORE_SECOND_DOG frames after its bite, within the
-## blink, put above another and dropped onto it: it bites him too and takes the SP of its bite
-## again, whether the dogs' attacks pierce the blink (ADR 0055) or not, so a pack bites him on every
-## back he lands on; but no sooner than Back Bite Interval after the first, so the bites never
-## flash more than three times a second (#271).
+## The man is dropped onto one dog and, FRAMES_BEFORE_SECOND_DOG frames after its bite.
 func _a_landing_in_the_blink_after_a_bite_is_bitten_again() -> bool:
 	var passed: bool = true
 	for pierces: bool in [true, false]:
@@ -829,10 +723,7 @@ func _a_landing_in_the_blink_after_a_bite_is_bitten_again() -> bool:
 	return passed
 
 
-## The man is dropped onto a dog while invulnerable to every hit, as for Invulnerable Time of his
-## GrabEscape once he breaks free of a grab: the bite on its back lands all the same, within that,
-## takes the SP of its bite and throws him off (_make_throwing_stats), up at least RISE_SHARE of
-## Back Bite Knockback Height above its top.
+## The man is dropped onto a dog while invulnerable to every hit.
 func _a_landing_after_breaking_free_of_a_grab_is_bitten() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var stats: DemonStats = _make_throwing_stats()
@@ -859,9 +750,7 @@ func _a_landing_after_breaking_free_of_a_grab_is_bitten() -> bool:
 			flight.rose, RISE_SHARE * stats.back_bite_knockback_height])
 
 
-## With the man's Hurtbox closed, as when held by as many demons as can hold him (ADR 0029), the
-## bite on the back of a dog he lands on does not land: no hit, no SP taken and no throw, so he
-## never rises above its top once on it.
+## With the man's Hurtbox closed, as when held by as many demons as can hold him (ADR 0029).
 func _with_his_hurtbox_closed_the_bite_does_not_land() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var dog: Demon = await _spawn_dog_on_floor(0.0, _make_stats(true))
@@ -884,10 +773,7 @@ func _with_his_hurtbox_closed_the_bite_does_not_land() -> bool:
 			damage, rose, STACK_TOLERANCE])
 
 
-## The man stands on a demon's top, which shoves him off it (ADR 0022), and a hit knocks him back as
-## he stands there, at the start of a frame, as a hit landed on the frame before does. The knockback
-## throws him up, off the top, instead of the shove taking it over: he rises at least RISE_SHARE of
-## its height above the top. To either side.
+## The man stands on a demon's top, which shoves him off it (ADR 0022).
 func _a_knockback_on_a_demon_s_top_throws_the_man_off_it() -> bool:
 	var passed: bool = true
 	for side: float in [1.0, -1.0]:
@@ -911,9 +797,7 @@ func _a_knockback_on_a_demon_s_top_throws_the_man_off_it() -> bool:
 	return passed
 
 
-## A dog made without Bites Who Lands On It, with the throw of _make_throwing_stats, is given it in
-## the scene, and the man dropped onto it is bitten and thrown off; it is taken away again, and the
-## man dropped onto it once more is only shoved off.
+## A dog made without Bites Who Lands On It, with the throw of _make_throwing_stats.
 func _the_bite_turns_on_and_off_with_its_stats() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var stats: DemonStats = _make_stats(false)
@@ -940,10 +824,7 @@ func _the_bite_turns_on_and_off_with_its_stats() -> bool:
 			landed_off])
 
 
-## Both dogs' stats bite who lands on them, with the SP of their bite, and hop him in place: up,
-## with no throw along the floor, so a pack never carries him (#271). A demon's stats have it off.
-## The bite on the back takes the SP of the first bite in Attacks, and none with no bite, whatever
-## the lunges take.
+## Both dogs' stats bite who lands on them, with the SP of their bite, and hop him in place: up.
 func _both_dogs_bite_who_lands_on_them() -> bool:
 	var passed: bool = true
 	for path: String in DOG_STATS_PATHS:
@@ -978,8 +859,7 @@ func _both_dogs_bite_who_lands_on_them() -> bool:
 			two_bites.get_back_bite_damage(), FIRST_BITE_DAMAGE, SECOND_BITE_DAMAGE]) and passed
 
 
-## Every Hitbox that lands on the man's Hurtbox from now on, in order, into hits, and his SP right
-## after each, once his HitReaction has taken what it takes, into sp_after.
+## Every Hitbox that lands on the man's Hurtbox from now on, in order, into hits.
 func _record_hits(man: Player, hits: Array[Hitbox], sp_after: Array[float]) -> void:
 	var hurtbox: Hurtbox = man.get_node(^"Hurtbox") as Hurtbox
 	hurtbox.hit_received.connect(func(hitbox: Hitbox) -> void:
@@ -1019,8 +899,7 @@ func _record_damage(man: Player) -> Array[float]:
 	return amounts
 
 
-## Waits for the man's first hit, then follows him until he lands on the floor of the cases,
-## WATCH_FRAMES in all at most: how high he rose above top meanwhile, and where he landed.
+## Waits for the man's first hit, then follows him until he lands on the floor of the cases.
 func _follow_the_throw(man: Player, top: float, hits: Array[Hitbox]) -> Flight:
 	var flight: Flight = Flight.new()
 	for _frame: int in WATCH_FRAMES:
@@ -1034,9 +913,7 @@ func _follow_the_throw(man: Player, top: float, hits: Array[Hitbox]) -> Flight:
 	return flight
 
 
-## The cases' dog stats: it never sees the man, so it never chases nor attacks him, its attacks
-## pierce his blink, and it has a bite of BITE_DAMAGE, which gives the bite on its back its SP; with
-## back_bite, it bites who lands on it.
+## The cases' dog stats: it never sees the man, so it never chases nor attacks him.
 func _make_stats(back_bite: bool) -> DemonStats:
 	var stats: DemonStats = DemonStats.new()
 	stats.sight_distance = _blind_sight()
@@ -1046,8 +923,7 @@ func _make_stats(back_bite: bool) -> DemonStats:
 	return stats
 
 
-## The cases' dog stats with a bite on the back that throws the man THROW_DISTANCE px along the
-## floor and THROW_HEIGHT px up, for the cases about where it throws him.
+## The cases' dog stats with a bite on the back that throws the man THROW_DISTANCE px along the.
 func _make_throwing_stats() -> DemonStats:
 	var stats: DemonStats = _make_stats(true)
 	stats.back_bite_knockback_distance = THROW_DISTANCE
@@ -1091,8 +967,7 @@ func _spawn_demon(at: Vector2, stats: DemonStats) -> Demon:
 	return demon
 
 
-## True while upper stands on lower: on a floor, overlapping it side to side, with its feet on
-## lower's top.
+## True while upper stands on lower: on a floor, overlapping it side to side.
 func _is_stacked(upper: CharacterBody2D, lower: CharacterBody2D) -> bool:
 	return upper.is_on_floor() and _overlap_side_to_side(upper, lower) \
 			and absf(upper.position.y - (lower.position.y - _height(lower))) <= STACK_TOLERANCE
@@ -1147,8 +1022,7 @@ func _clear(nodes: Array[Node]) -> void:
 	await physics_frame
 
 
-## How the man flew once bitten: how high he rose above the top he was thrown from, in px, and his x
-## when he landed on the floor, NAN if he never did.
+## How the man flew once bitten: how high he rose above the top he was thrown from, in px.
 class Flight:
 	var rose: float = 0.0
 	var landed_x: float = NAN

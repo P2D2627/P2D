@@ -1,22 +1,4 @@
-# Checks the name screen, NameEntry, as the player uses it. It opens empty, with Shift on and the
-# focus on the first letter. The Accept or Back still down from Velvet's line does not count, on the
-# keyboard or the gamepad, until both are up. The keyboard types any key that writes a character,
-# whatever key has the focus, Space included, which must not press the key in focus; Backspace
-# deletes and Enter is Done. The gamepad's A presses the key in focus and B deletes; holding either
-# repeats after a delay, while a key held on the keyboard types once and repeats only by the system's
-# echoes. Shift works once and comes back on when the name is empty. A refused character, a
-# thirteenth, the name of someone who speaks in the lines, or a name with no letter says why and
-# changes nothing; Done with nothing is taken, as "". Pause, Esc or Start, goes through, listening or
-# not, and after the pause the focus is back where it was and a key still down does not count.
-# Nothing closes it but Done. Each action sounds, with its pulse, as in the menus; the focus the
-# screen moves itself is silent, and a refusal sounds once per press, held or echoed.
-# What the player reads: a title over the field that says what it asks for, as the balloon hides;
-# 32 px or more; 4.5:1 or more on opaque backgrounds, Shift on in focus too;
-# the key in focus turned over, a light plate under a dark letter; Shift on a line three times as
-# thick as a key's; and every character the rules take drawn, by the menus' serif or its fallback.
-# The dialogues the taken names come from are every .dialogue in the dialogue folder.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_name_entry.gd
+# Checks the name screen, NameEntry, as the player uses it.
 extends "res://tests/support/player_test.gd"
 
 const Entry = preload("res://scenes/screens/name_entry/name_entry.gd")
@@ -28,8 +10,7 @@ const DIALOGUE_FOLDER: String = "res://dialogue/"
 const SCREEN_SIZE: Vector2i = Vector2i(1920, 1080)
 ## Process frames after a key or button goes down, and again after it comes up.
 const TAP_FRAMES: int = 2
-## Frames at 60 fps a gamepad button is held: with the press's own, less than the repeat delay, and
-## then about a second.
+## Frames at 60 fps a gamepad button is held: with the press's own, less than the repeat delay.
 const SHORT_HOLD_FRAMES: int = 18
 const LONG_HOLD_FRAMES: int = 60
 ## Fewest characters a long hold types, or deletes: the press and the repeats after the delay.
@@ -55,8 +36,7 @@ const WRONG_MESSAGE: String = "Only letters, spaces, hyphens and apostrophes."
 const NO_LETTER_MESSAGE: String = "A name needs at least one letter."
 ## The length message, with Max Length in it.
 const LONG_MESSAGE: String = "%d characters at most."
-## How far the feedback's clock moves each time it is read, in ms: past every gap between sounds and
-## between pulses, so each action sounds.
+## How far the feedback's clock moves each time it is read, in ms.
 const CALM_MS: int = 500
 ## The sounds of the actions in _each_action_sounds_as_the_menus, in order.
 const ACTION_SOUNDS: Array[StringName] = [&"move", &"switch", &"refuse", &"back", &"switch", &"switch",
@@ -347,10 +327,7 @@ func _it_waits_without_a_limit() -> bool:
 	return report(passed, "it waits without a limit: open after %d frames %s" % [IDLE_FRAMES, still_open])
 
 
-## Each action sounds, with its pulse, as in the menus: a move of the focus by the player clicks, a
-## character, Space or Shift clicks as a switch, a delete thuds, Done blows, and a refusal is the two
-## thuds. The focus the screen moves itself, and a delete with nothing to delete, are silent. The
-## feedback only plays what the screen asks, and its pulses come from its scene.
+## Each action sounds, with its pulse, as in the menus: a move of the focus by the player clicks.
 func _each_action_sounds_as_the_menus() -> bool:
 	var entry: Entry = await _open_new()
 	var feedback: MenuFeedback = entry.get_node_or_null(^"%Feedback") as MenuFeedback
@@ -383,8 +360,7 @@ func _each_action_sounds_as_the_menus() -> bool:
 			% [heard, ACTION_SOUNDS, asked_only, pulses])
 
 
-## A refusal sounds once for each press: A held on a letter at the limit stops repeating, the
-## keyboard's echoes of a refused character are silent, and a new press sounds again.
+## A refusal sounds once for each press: A held on a letter at the limit stops repeating.
 func _a_held_refusal_sounds_once_per_press() -> bool:
 	var entry: Entry = await _open_new()
 	var feedback: MenuFeedback = entry.get_node_or_null(^"%Feedback") as MenuFeedback
@@ -444,8 +420,7 @@ func _it_reads_large_with_the_focus_turned_over() -> bool:
 			turned_over, on_border])
 
 
-## The screen says what it asks for, as Velvet's balloon hides while it waits: a title over the
-## field, as large and as clear as the rest.
+## The screen says what it asks for, as Velvet's balloon hides while it waits.
 func _it_says_what_it_asks_for() -> bool:
 	var entry: Entry = await _open_new()
 	var title: Label = entry.get_node_or_null(^"%Title") as Label
@@ -592,7 +567,6 @@ func _border(box: StyleBoxFlat) -> int:
 
 
 ## The WCAG contrast ratio of two opaque sRGB colours, from 1 to 21.
-## What a key in focus shows behind its letters: the focus's plate, or with none, the key under it.
 func _behind(focus: StyleBoxFlat, under: StyleBoxFlat) -> Color:
 	return focus.bg_color if focus.draw_center else under.bg_color
 
@@ -604,8 +578,7 @@ func _contrast(first: Color, second: Color) -> float:
 			/ (minf(first_luminance, second_luminance) + 0.05))
 
 
-## Types each character as a keyboard does: its key goes down with the character, and comes up. A
-## character with no key of its own on an English keyboard, as ã, comes with no key code.
+## Types each character as a keyboard does: its key goes down with the character, and comes up.
 func _type(text: String) -> void:
 	for character: String in text:
 		var code: int = character.to_upper().unicode_at(0)
@@ -662,8 +635,7 @@ func _press_button(button: JoyButton, pressed: bool) -> void:
 	await _idle(TAP_FRAMES)
 
 
-## The audio server's time to free the screen's sounds before the test quits, as the menus' tests
-## give it; without it, Godot reports them as resources still in use at exit.
+## The audio server's time to free the screen's sounds before the test quits.
 func _let_the_sounds_go() -> void:
 	OS.delay_msec(MenuTest.AUDIO_SETTLE_MS)
 	await _idle(MenuTest.AUDIO_SETTLE_FRAMES)
@@ -674,9 +646,7 @@ func _idle(frames: int) -> void:
 		await process_frame
 
 
-## Counts the presses of Pause, Esc or Start, that reach it unhandled. Put in the tree before the
-## screen, it gets them only if the screen let them through. Always, as main.gd, so a pause does not
-## stop it.
+## Counts the presses of Pause, Esc or Start, that reach it unhandled.
 class PauseCounter extends Node:
 	var presses: int = 0
 

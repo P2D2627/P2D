@@ -1,9 +1,4 @@
-# Checks which keys the game's balloon lets through while it shows. The game's own keys stay with
-# it, so the man does not jump or interact under the lines: Jump (Space) and Interact (E) reach
-# nothing behind it. Pause (Esc) and the debug keys go through, so the game can be paused, and the
-# debug overlay shown, in the middle of a talk: Esc, F3 and F4 reach a node behind it.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_dialogue_balloon_input.gd
+# Checks which keys the game's balloon lets through while it shows.
 extends "res://tests/support/player_test.gd"
 
 const BALLOON_SCENE: PackedScene = preload("res://scenes/screens/dialogue_balloon.tscn")

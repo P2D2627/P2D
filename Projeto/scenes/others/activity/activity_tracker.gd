@@ -1,43 +1,23 @@
 class_name ActivityTracker
 extends Node
-## Puts to sleep what is at rest and far off the screen, and wakes it as the screen comes near, so a level only
-## pays on each frame for what the man can meet soon; what it draws is left to Godot, which already skips what is
-## off the screen. It runs the nodes that join it with join(): each answers get_activity_rect(), the rect of the
-## world where it is or acts on the man, and may answer can_sleep(), false while it is busy and has to go on
-## wherever it is, as a dog after the man. A member sleeps once its rect is further than Sleep Margin off the screen
-## and it can sleep, and wakes once its rect comes within Wake Margin of it; between the two it stays as it is, so
-## nothing by the edge keeps switching. Asleep, it is Godot's PROCESS_MODE_DISABLED: no _process nor
-## _physics_process, its animations, timers and tweens stop, and its areas leave the physics, but on the screen it is
-## still drawn. Woken, it gets back its own process mode. Each member is checked once every Cycle Frames physics
-## frames, a share of them on each frame, and all of them at once on the first frame, when the screen, or the
-## man, jumps further than Wake Margin in one frame, as on a respawn, and when a camera cutscene hands it the way
-## its next move takes (extra_views), which then counts as the screen too. The screen is the camera's view, from the
-## canvas transform, so it takes in the zones' zoom and works without a window; with no camera, as in the tests,
-## everything stays awake, as the demons' senses count all of the world as the screen. Around Focus, the man,
-## which GameCamera hands it, a screen's worth of the world counts as the screen too: put somewhere new, he can be
-## off the screen while the camera glides to him, and what is by him has to be awake all the same.
+## Puts to sleep what is at rest and far off the screen, and wakes it as the screen comes near.
 
-## The group the tracker is in, for the members to find it, and the one its members are in, for it to find those
-## that joined before it was ready.
+## The group the tracker is in, for the members to find it, and the one its members are in.
 const TRACKER_GROUP: StringName = &"activity_tracker"
 const MEMBER_GROUP: StringName = &"activity"
-## What a member answers: the world rect where it is or acts (required), and whether it may sleep now (optional;
-## without it, always).
+## What a member answers: the world rect where it is or acts (required).
 const RECT_METHOD: StringName = &"get_activity_rect"
 const SLEEP_METHOD: StringName = &"can_sleep"
-## Runs before the nodes it puts to sleep and wakes, so a member woken on a frame is not a frame behind.
+## Runs before the nodes it puts to sleep and wakes.
 const PHYSICS_PRIORITY: int = -100
 
-## How near the screen, in px, a member's rect has to come to wake it: far enough out that it is moving before the
-## man can see it.
+## How near the screen, in px, a member's rect has to come to wake it.
 @export_range(0.0, 4000.0, 8.0, "suffix:px") var wake_margin: float = 480.0
-## How far off the screen, in px, a member's rect has to be to put it to sleep, once it can sleep. More than Wake
-## Margin, so a member between the two keeps what it was.
+## How far off the screen, in px, a member's rect has to be to put it to sleep, once it can sleep.
 @export_range(0.0, 8000.0, 8.0, "suffix:px") var sleep_margin: float = 960.0
 ## Physics frames over which every member is checked once.
 @export_range(1, 60, 1) var cycle_frames: int = 6
-## Off, every member is awake, as with no tracker, so the cost can be compared while playing, in the Remote tab;
-## turned on again, every member is checked at once.
+## Off, every member is awake, as with no tracker, so the cost can be compared while playing.
 @export var enabled: bool = true:
 	set(value):
 		enabled = value
@@ -45,12 +25,9 @@ const PHYSICS_PRIORITY: int = -100
 		if not enabled:
 			_wake_all()
 
-## The man, or whatever the camera follows: a screen's worth round him counts as the screen, wherever the camera
-## is. GameCamera hands it its Player; without one, only the screen counts.
+## The man, or whatever the camera follows: a screen's worth round him counts as the screen.
 var focus: Node2D = null
-## More of the world that counts as the screen, in the level: the screens a camera cutscene's move is about to
-## show, which GameCamera hands it, so what is there is awake, and moving, before it shows. Setting it checks every
-## member at once on the next physics frame.
+## More of the world that counts as the screen, in the level.
 var extra_views: Array[Rect2] = []:
 	set(value):
 		extra_views = value
@@ -69,8 +46,7 @@ var _last_focus: Vector2 = Vector2.ZERO
 var _had_screen: bool = false
 
 
-## For a member: joins the tracker the level has, if any. Without one, as in a scene with no GameCamera, it is never
-## put to sleep. Call it in _ready; the tracker also takes in the members that joined before it was ready.
+## For a member: joins the tracker the level has, if any.
 static func join(member: Node) -> void:
 	member.add_to_group(MEMBER_GROUP)
 	var tracker: ActivityTracker = member.get_tree().get_first_node_in_group(TRACKER_GROUP) as ActivityTracker

@@ -1,12 +1,7 @@
 extends AnimatedSprite2D
 
-## The glutton's drawing (S3.36): its walk while it walks its patrol, and the walk's Stand Frame,
-## standing in for every other pose until their art comes (S3.37 to S3.39). The art faces left, so
-## it is mirrored while the glutton faces right. It is tinted by what the glutton does, so its
-## warning and its vomit read before their art: lighter while it warns, sick green while it vomits.
-## It only listens to the glutton, which never touches it.
+## The glutton's drawing (S3.36): its walk while it walks its patrol, and the walk's Stand Frame.
 
-## The walk.
 const WALK: StringName = &"walk"
 
 @export var glutton: Glutton

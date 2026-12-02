@@ -1,14 +1,4 @@
-# Checks the gate's art. A door (Slide Way up) is drawn as wide as the gate, at one scale, with the
-# still door's bottom middle on the gate's origin. Unlocked, its art stays where it barred the passage
-# while the gate's body slides into the rock: the opening cells play in order and the door is gone when
-# the gate says it is open, while its frame stays. Put out of the way at once, it shows no door; locked
-# back, the closing cells play in order and it ends on the still door when the gate says it is shut.
-# While it stays in place, its layers draw as the gate does, under what comes after the gate in the
-# level, as the man and the rock. A trapdoor (left or right) is the still door laid on its side, as
-# long as the gate is wide, its top on the gate's top, where the man stands, sliding with it, and with
-# no frame.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_gate_art.gd
+# Checks the gate's art.
 extends SceneTree
 
 const GATE_SCENE: PackedScene = preload("res://scenes/objects/gates/gate.tscn")
@@ -150,9 +140,7 @@ func _a_door_in_place_draws_under_what_comes_after_its_gate() -> bool:
 			"Draws under what comes after: layers over it when shut %s, mid-slide %s" % [shut_over, sliding_over])
 
 
-## The names of the layers drawn over Other, as Godot orders a canvas: an item that is Top Level, or
-## under one, over every item that is not; then by Z Index; then the later in the tree over the
-## earlier.
+## The names of the layers drawn over Other, as Godot orders a canvas: an item that is Top Level.
 func _drawn_over(layers: Array[Sprite2D], other: CanvasItem) -> Array[String]:
 	var over: Array[String] = []
 	for layer: Sprite2D in layers:

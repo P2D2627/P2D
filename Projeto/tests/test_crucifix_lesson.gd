@@ -1,16 +1,4 @@
-# Checks the crucifix's lesson in level 1's tutorial, CrucifixLesson. Before it, the crucifix stays
-# down, pressed or not, a press is refused aloud, and the band never shows its key; in his lines, no
-# press is refused. Walking at the corridor's dog, the man
-# stops where the crucifix reaches it, with the dog standing still, and talks to himself,
-# "dog_blocking": held, in the talk bars with the camera on him, the band hidden and the crucifix
-# down. Then the band shows only the crucifix's key, over the bars, and the game waits for it, with
-# him held and the bars in, for as long as it takes; the crucifix held through his lines raises
-# nothing until it is pressed again. One press throws the dog off, and after Cleared Delay he talks
-# again, "dog_cleared", with the band hidden; then he walks on, the bars go, and GameState keeps the
-# lesson as done, so it plays once a run. With the lesson done, no crucifix or no dog, nothing plays
-# and the dog is its own.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_crucifix_lesson.gd
+# Checks the crucifix's lesson in level 1's tutorial, CrucifixLesson.
 extends "res://tests/support/menu_test.gd"
 
 const Lesson = preload("res://scenes/levels/crucifix_lesson/crucifix_lesson.gd")
@@ -76,10 +64,7 @@ func _initialize() -> void:
 	finish(results)
 
 
-## He walks at the dog and stops where the crucifix reaches it, the dog standing still, and says his
-## lines alone and held, in the bars with the camera on him, the band hidden and the crucifix down.
-## Then the band shows only the crucifix's key, drawn over the bars, and the game waits, with him
-## held, the bars all in and the crucifix free, past ten seconds.
+## He walks at the dog and stops where the crucifix reaches it, the dog standing still.
 func _he_stops_by_the_dog_talks_and_waits_for_the_crucifix() -> bool:
 	var level: Level = await _start_level()
 	var lesson: Lesson = _lesson_of(level)
@@ -129,8 +114,7 @@ func _he_stops_by_the_dog_talks_and_waits_for_the_crucifix() -> bool:
 			still_waits, bars_in_wait, band_over_bars, moved_in_wait, free_crucifix, went_for_him])
 
 
-## Crucifix pressed during his lines, and held on past them, raises nothing and throws no dog; let go
-## and pressed again, it goes up and throws the dog off.
+## Crucifix pressed during his lines, and held on past them, raises nothing and throws no dog.
 func _the_crucifix_held_through_his_lines_raises_nothing_until_pressed_again() -> bool:
 	var level: Level = await _start_level()
 	var lesson: Lesson = _lesson_of(level)
@@ -161,9 +145,7 @@ func _the_crucifix_held_through_his_lines_raises_nothing_until_pressed_again() -
 			thrown])
 
 
-## One press throws the dog off; Cleared Delay later he talks again, held, with the band hidden, and
-## then he walks on, the crucifix free, the band no longer held to the crucifix, the bars gone, the
-## dog its own and the lesson kept as done.
+## One press throws the dog off; Cleared Delay later he talks again, held, with the band hidden.
 func _a_press_throws_the_dog_and_he_talks_then_walks_on() -> bool:
 	var level: Level = await _start_level()
 	var lesson: Lesson = _lesson_of(level)
@@ -223,8 +205,7 @@ func _a_press_throws_the_dog_and_he_talks_then_walks_on() -> bool:
 			band_on_crucifix, dog_free, bars_gone])
 
 
-## With the lesson done this run, as after a death or a Continue, he walks at the dog and it goes for
-## him, as anywhere else.
+## With the lesson done this run, as after a death or a Continue.
 func _once_done_it_does_not_play_again() -> bool:
 	var level: Level = await _start_level(true)
 	var lesson: Lesson = _lesson_of(level)
@@ -236,9 +217,7 @@ func _once_done_it_does_not_play_again() -> bool:
 			% [done, result[0], result[1]])
 
 
-## Past the tutorial's save point with no mark of the lesson, as a game saved before the lesson had one
-## or a debug jump to a later phase: the man starts after the lesson's area, so it counts as done and
-## leaves the crucifix free.
+## Past the tutorial's save point with no mark of the lesson.
 func _past_the_tutorial_it_counts_as_done() -> bool:
 	_progress().reset()
 	_progress().mark_event(Lesson.PASSED_EVENT)
@@ -255,8 +234,7 @@ func _past_the_tutorial_it_counts_as_done() -> bool:
 			% [done, free])
 
 
-## With no crucifix, the dog goes for him with no lesson; with the dog gone, as in the route tests,
-## he walks through the lesson's area and on.
+## With no crucifix, the dog goes for him with no lesson; with the dog gone, as in the route tests.
 func _with_no_crucifix_or_no_dog_nothing_plays() -> bool:
 	var level: Level = await _start_level(false, false)
 	var no_crucifix: Array = await _walk_at_the_dog(level, BEFORE_CORRIDOR)
@@ -289,9 +267,7 @@ func _with_no_crucifix_or_no_dog_nothing_plays() -> bool:
 			talked, lost_on_the_way[0], lost_on_the_way[1], dog_free, over])
 
 
-## Before the lesson, from the level's start, the crucifix stays down: pressed again and again as he
-## stands under its key, past the band's Min Show Time, and then walks at the dog, it never goes up
-## nor throws the dog, the band never shows its key, and the lesson plays.
+## Before the lesson, from the level's start, the crucifix stays down.
 func _before_it_the_crucifix_stays_down_and_its_key_hidden() -> bool:
 	var level: Level = await _start_level()
 	var lesson: Lesson = _lesson_of(level)
@@ -329,8 +305,7 @@ func _before_it_the_crucifix_stays_down_and_its_key_hidden() -> bool:
 			throws[0], key_shown, talks])
 
 
-## Before the lesson a press of Crucifix is refused aloud, so the key says it is not his yet; in his
-## lines no press is, as in any talk, where nobody expects the key to do anything.
+## Before the lesson a press of Crucifix is refused aloud, so the key says it is not his yet.
 func _a_press_is_refused_before_it_and_not_in_his_lines() -> bool:
 	var level: Level = await _start_level()
 	var lesson: Lesson = _lesson_of(level)
@@ -362,8 +337,7 @@ func _a_press_is_refused_before_it_and_not_in_his_lines() -> bool:
 			PRESSES_IN_LINES, still_talks, in_his_lines])
 
 
-## His last lines, once the dog is thrown, keep the crucifix down silently too: no press in them is
-## refused.
+## His last lines, once the dog is thrown, keep the crucifix down silently too.
 func _a_press_in_his_last_lines_is_not_refused() -> bool:
 	var level: Level = await _start_level()
 	var lesson: Lesson = _lesson_of(level)
@@ -401,8 +375,7 @@ func _a_press_in_his_last_lines_is_not_refused() -> bool:
 			in_his_lines])
 
 
-## Jump held as he walks into the area, as from a jump, skips none of his lines and counts none as
-## skipped: a hold counts from a press made once his balloon is up.
+## Jump held as he walks into the area, as from a jump.
 func _jump_held_into_it_skips_none_of_his_lines() -> bool:
 	var level: Level = await _start_level()
 	var lesson: Lesson = _lesson_of(level)
@@ -428,8 +401,7 @@ func _jump_held_into_it_skips_none_of_his_lines() -> bool:
 			+ " (%s expected); lines skipped %d") % [talks, still_first, speakers, expected, skipped[0]])
 
 
-## The dog gone, or the crucifix lost, while the lesson waits: nothing is left to teach with, so he
-## walks on, the crucifix free, the band no longer on the crucifix and, if it is there, the dog its own.
+## The dog gone, or the crucifix lost, while the lesson waits: nothing is left to teach with.
 func _the_dog_or_the_crucifix_gone_while_it_waits_lets_him_go() -> bool:
 	var outcomes: Array[String] = []
 	var passed: bool = true
@@ -471,9 +443,7 @@ func _the_dog_or_the_crucifix_gone_while_it_waits_lets_him_go() -> bool:
 	return report(passed, "Gone in the wait: %s" % "; ".join(outcomes))
 
 
-## Through Main: in a new game the crucifix stays down past the opening, until the lesson; the
-## lesson's end saves the game, as the opening's does, so a game closed before the next save point
-## keeps it done; and a death after it does not play it again.
+## Through Main: in a new game the crucifix stays down past the opening, until the lesson.
 func _a_death_after_it_does_not_play_it_again() -> bool:
 	_delete_save()
 	var main: Node = await new_main(_level_1_entry())
@@ -507,8 +477,7 @@ func _a_death_after_it_does_not_play_it_again() -> bool:
 			saved_events, new_copy, not_again])
 
 
-## Puts the man at spot, in the Tutorial's coordinates, and walks him right at the dog for Walk In
-## Frames. Gives whether the lesson talked and whether the dog went for him.
+## Puts the man at spot, in the Tutorial's coordinates.
 func _walk_at_the_dog(level: Level, spot: Vector2) -> Array:
 	var lesson: Lesson = _lesson_of(level)
 	var dog: Demon = level.get_node(DOG_PATH) as Demon
@@ -524,8 +493,7 @@ func _walk_at_the_dog(level: Level, spot: Vector2) -> Array:
 	return [talked, went_for_him]
 
 
-## Walks the man from Before Corridor through the whole lesson, with a press of the crucifix while it
-## waits. True once it is done.
+## Walks the man from Before Corridor through the whole lesson.
 func _through_the_lesson(level: Level) -> bool:
 	var lesson: Lesson = _lesson_of(level)
 	var stand_in: StandInInput = await _put_at(level, BEFORE_CORRIDOR)

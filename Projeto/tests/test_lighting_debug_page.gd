@@ -1,19 +1,10 @@
-# Checks the lighting prototype through the debug overlay, with the real rig on level 1. The
-# prototype puts no text of its own on the screen: its settings are on the overlay's lighting page.
-# There, Ctrl+F10 (the dogs' ash) changes the rig's setting; on the numbers page, the same key does
-# nothing to it. On the lighting page, Ctrl+F3 and Alt+F3 are the rig's, F3 alone turns the page,
-# and F8 alone is not the rig's, so it goes on to the debug action. The page chosen with F3 stays
-# when the level starts over. The rig keeps its settings in static variables, so a restart keeps
-# them; the test puts back the ones it changes.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_lighting_debug_page.gd
+# Checks the lighting prototype through the debug overlay, with the real rig on level 1.
 extends "res://tests/support/player_test.gd"
 
 const LightingRig := preload("res://scenes/levels/prototypes/lighting/lighting_rig.gd")
 
 const PROTOTYPE_SCENE: String = "res://scenes/levels/prototypes/lighting/lighting_level1.tscn"
-## Frames the rig gets to set itself up, which it does once the level is in the tree; it is ready
-## well before this.
+## Frames the rig gets to set itself up, which it does once the level is in the tree.
 const SETUP_FRAMES: int = 120
 ## Frames for the overlay to write its text, which it does in _process.
 const TEXT_FRAMES: int = 2
@@ -74,8 +65,7 @@ func _ctrl_f10_changes_the_rig_only_on_the_lighting_page(overlay: DebugOverlay) 
 			% [before, on_numbers, on_lighting])
 
 
-## On the lighting page: Ctrl+F3 is the rig's one air and Alt+F3 its painted shade, while F3 alone
-## turns the page and changes neither. F8 alone is not the rig's, so it goes on to the debug action.
+## On the lighting page: Ctrl+F3 is the rig's one air and Alt+F3 its painted shade.
 func _the_f3_keys_on_the_lighting_page(overlay: DebugOverlay, rig: LightingRig) -> bool:
 	var fog_before: bool = LightingRig.fog_on
 	var shade_before: bool = LightingRig.shade_on
@@ -96,8 +86,7 @@ func _the_f3_keys_on_the_lighting_page(overlay: DebugOverlay, rig: LightingRig) 
 			% [fog_changed, shade_changed, turned, f3_left_them, f8_not_the_rig_s])
 
 
-## The page chosen with F3 stays when the level starts over, as after a death: the prototype puts a
-## new copy of the level in, with a new overlay, on the same page.
+## The page chosen with F3 stays when the level starts over, as after a death.
 func _the_page_chosen_with_f3_stays_through_a_restart(prototype: Node,
 		overlay: DebugOverlay) -> bool:
 	overlay.show_page(DebugOverlay.Page.NUMBERS)

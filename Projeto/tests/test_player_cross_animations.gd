@@ -1,25 +1,11 @@
-# Checks the crucifix animations in player.tscn. cross_idle and cross_walk exist, and each frame is
-# the next 384 x 384 cell of its _384 sheet, in order, lasting one frame. Each loops like the
-# animation it follows and lasts as long per loop (frames over speed): PlayerAnimation scales walk
-# by its frames and speed to keep the feet on the ground, so the same scale then fits cross_walk.
-# The Sprite still starts on idle: a preview left on in the editor would change it.
-# Each crucifix sheet faces the way its plain sheet does: player.gd turns the Sprite for every
-# animation alike (wall_slide, stored turned over, is turned by PlayerAnimation), so a sheet drawn
-# facing the other way would walk backwards. The man's average pose over a sheet's cells is
-# compared with the plain sheet's, as drawn and mirrored, once their centres line up: as drawn must
-# match clearly better. Their bodies must also stand at the same x, the mean over the cycle of the
-# drawn pixels' x, each pixel weighing alike. The body, not the feet: cross_walk's stride differs
-# from walk's, so at a swap its feet jump whatever its x, and the body is what the eye follows.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_player_cross_animations.gd
+# Checks the crucifix animations in player.tscn.
 extends SceneTree
 
 const PLAYER_SCENE: String = "res://scenes/characters/player/player.tscn"
 const SHEET_DIR: String = "res://assets/sprites/player/"
 const CELL: float = 384.0
 const IDLE: StringName = &"idle"
-## Each crucifix animation: the one it follows, its sheet, its number of frames and the sheet of
-## the one it follows.
+## Each crucifix animation: the one it follows, its sheet.
 const CROSS: Dictionary = {
 	&"cross_idle": {"like": &"idle", "sheet": "main_character_cross_idle_384.png", "frames": 4,
 			"like_sheet": "main_character_idle_384.png"},
@@ -28,12 +14,9 @@ const CROSS: Dictionary = {
 }
 ## A pixel counts as drawn from this alpha up (0 to 255), as in make_player_cells.gd.
 const DRAWN_ALPHA: int = 128
-## Every POSE_STEP-th pixel across and down a cell is sampled to compare poses: a silhouette needs
-## no more.
+## Every POSE_STEP-th pixel across and down a cell is sampled to compare poses.
 const POSE_STEP: int = 2
-## As drawn, a crucifix pose must differ from its plain pose by less than this share of the
-## mirrored difference, so a sheet that faces neither way clearly fails. Measured: 0.76 walking,
-## 0.48 standing; with 2 of the 9 cross_walk cells turned the wrong way, 0.91.
+## As drawn, a crucifix pose must differ from its plain pose by less than this share of the.
 const FACING_MARGIN: float = 0.9
 
 var _failures: int = 0
@@ -107,8 +90,6 @@ func _check_facing(frames: SpriteFrames, animation: StringName, spec: Dictionary
 
 
 ## The man's average pose over a sheet's cells: how often each sampled pixel is drawn (0 to 1).
-## Read from the PNG, not the import, so the sheet on disk is what is checked. Empty if the sheet is
-## missing or is not a row of `cells` cells: reading past its end would stop the script, not fail.
 func _mean_pose(file_name: String, cells: int) -> PackedFloat32Array:
 	var pose := PackedFloat32Array()
 	var image := Image.load_from_file(_sheet_file(file_name))
@@ -128,8 +109,7 @@ func _mean_pose(file_name: String, cells: int) -> PackedFloat32Array:
 	return pose
 
 
-## Mean difference per sampled pixel between pose a and pose b, b mirrored or not and moved across
-## so its centre falls on a's.
+## Mean difference per sampled pixel between pose a and pose b.
 func _pose_difference(a: PackedFloat32Array, b: PackedFloat32Array, mirrored: bool) -> float:
 	var side := _pose_side()
 	var shift := roundi(_centre_x(a, false) - _centre_x(b, mirrored))
@@ -144,8 +124,7 @@ func _pose_difference(a: PackedFloat32Array, b: PackedFloat32Array, mirrored: bo
 	return total / (side * side)
 
 
-## Mean x of a pose, in sampled pixels, mirrored or not. Over a mean pose, it is the mean over the
-## cycle of the drawn pixels' x, each pixel weighing alike.
+## Mean x of a pose, in sampled pixels, mirrored or not.
 func _centre_x(pose: PackedFloat32Array, mirrored: bool) -> float:
 	var side := _pose_side()
 	var weight := 0.0

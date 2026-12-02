@@ -1,16 +1,4 @@
-# Checks DemonAnimation and the dog's drawing in demon.tscn. The choice alone, from the demon's state
-# as the man's comes from his: standing ones (idle, alert, warning, repelled, stunned, grab) show
-# idle; moving ones (chase, patrol, return, search, retreat, out of reach) walk from Run Min Speed and
-# run from Walk Max Speed, and show idle slower; leaping ones (lunge, thrown, jump, drop) and any state
-# off the floor show the run's stretched frame. The walk and the run keep pace with the ground: one loop
-# of their frames for every stride, at any speed. In the scene: the body lies down, wider than high, as
-# the dog is drawn; the drawing has the run and the walk, looping, with their frames, and idle, looping
-# with its frames; the stand-in rectangle no longer shows; the dog faces the way the demon faces;
-# standing it plays idle, and chasing the man it runs. The stand-in's shapes never reach the dog:
-# squashed for a warning or flat while stunned, the dog keeps its size, while it takes the stand-in's
-# tint and Z Index.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_demon_animation.gd
+# Checks DemonAnimation and the dog's drawing in demon.tscn.
 extends "res://tests/support/player_test.gd"
 
 const DEMON_SCENE: PackedScene = preload("res://scenes/characters/demon/demon.tscn")
@@ -25,8 +13,7 @@ const PATROL: float = 150.0
 const SLOW: float = 5.0
 const RUN_MIN_SPEED: float = 20.0
 const WALK_MAX_SPEED: float = 250.0
-## The run's frames as drawn in dog_movement.png, the walk's in dog_walk_full.png and idle's in
-## dog_idle_full.png.
+## The run's frames as drawn in dog_movement.png.
 const RUN_FRAMES: int = 8
 const WALK_FRAMES: int = 8
 const IDLE_FRAMES: int = 4
@@ -157,8 +144,7 @@ func _in_the_scene_the_dog_lies_down_stands_and_runs() -> bool:
 			standing_state, stands_idle, faces_as_the_demon, ran])
 
 
-## The stand-in lying flat while stunned and drawn over the man while it grabs: the dog keeps its
-## own scale, and takes the stand-in's tint and Z Index on the next frame drawn.
+## The stand-in lying flat while stunned and drawn over the man while it grabs.
 func _the_dog_keeps_its_size_and_takes_the_stand_in_s_tint() -> bool:
 	var demon: Demon = DEMON_SCENE.instantiate() as Demon
 	demon.position = START

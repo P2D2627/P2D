@@ -1,40 +1,24 @@
 extends Node2D
-## PROTOTYPE (#261): the crucifix's light on its events, drawn as proto_puff.gdshaderinc shards
-## (proto_shard.gdshader, unshaded since they are light). Each effect is an answer to something the
-## crucifix does, never a stream while it is only held: its own light says that. The shards are a
-## fixed pool of Sprite2D this script moves, not particles: in ink style it holds each image for
-## 1/Ink FPS s itself, like drawn frames, and the motion is exact. (CPUParticles2D here drew nothing
-## in recorded runs, for a reason not found; the pool needs none of it.)
-## Raised: a short burst of thin shards out of it, flying fast and stopping hard, most of the move in
-## the first quarter of their life, then eaten away.
-## Struck: a few shards from the crucifix's side of the dog that came into its radius, towards it.
-## Warning: at the bottom of each dip of the light's pulse near the end of a use, a few chips fall
-## off it, tumbling. Ran out: the last chips fall.
-## Flashing: the raise cannot come again before the crucifix's cooldown (15 s). A strike can come on
-## any physics frame a dog comes in, but its few shards cover a fraction of a percent of the screen,
-## far under the flash area of WCAG 2.3.1 (~10 % of the central field).
+## PROTOTYPE (#261): the crucifix's light on its events, drawn as proto_puff.gdshaderinc shards.
 
 const ProtoContactDust := preload("res://scenes/levels/prototypes/lighting/proto_contact_dust.gd")
 const SHADER: Shader = preload("res://scenes/levels/prototypes/lighting/proto_shard.gdshader")
 const LIGHT_PATH := ^"Light"
 ## Near white and warm, as the crucifix's light, the one light that never takes the level's colour.
 const LIGHT_COLOR := Color(1.0, 0.93, 0.82)
-## The line round each shard and chip: a deeper warm colour, and how far in it reaches (shape units).
+## The line round each shard and chip: a deeper warm colour, and how far in it reaches.
 const LIGHT_LINE_COLOR := Color(0.95, 0.5, 0.3)
 const LIGHT_LINE_WIDTH: float = 0.08
-## The shards are drawn on a quad Shard Quad px; the shader's diamond fills it, so they are long and
-## thin and, aligned to their velocity, point the way they fly.
+## The shards are drawn on a quad Shard Quad px; the shader's diamond fills it.
 const SHARD_QUAD := Vector2i(16, 64)
 ## Chips are slivers, not squares: square ones read as confetti.
 const CHIP_QUAD := Vector2i(16, 40)
-## The raise: how many shards, their length in px (min, max), speed in px/s, how hard they stop
-## (px/s²) and how long they live.
+## The raise: how many shards, their length in px (min, max), speed in px/s, how hard they stop.
 const RAISE_AMOUNT: int = 10
 const RAISE_LENGTH := Vector2(36.0, 64.0)
 const RAISE_SPEED := Vector2(520.0, 820.0)
 const RAISE_LIFETIME: float = 0.4
-## The raise's shards go all round, evenly spaced, each turned up to this share of its slot either
-## way, so the burst has no gap and no clump.
+## The raise's shards go all round, evenly spaced.
 const RAISE_JITTER: float = 0.3
 ## How hard every shard stops, in px/s².
 const SHARD_DAMPING := Vector2(2200.0, 2800.0)
@@ -46,18 +30,14 @@ const STRIKE_LENGTH := Vector2(24.0, 44.0)
 const STRIKE_SPEED := Vector2(380.0, 620.0)
 const STRIKE_SPREAD: float = 35.0
 const STRIKE_LIFETIME: float = 0.3
-## Where on a dog the strike shows: up from its feet to its middle (the body is 56 px tall), then
-## this far back towards the crucifix, on the dog's edge.
+## Where on a dog the strike shows: up from its feet to its middle (the body is 56 px tall).
 const DOG_MIDDLE: float = 28.0
 const DOG_EDGE: float = 40.0
-## A dog shows a strike only within the crucifix's repel radius plus this much (half its body, 112
-## px long): the one that just came in, never one far away.
+## A dog shows a strike only within the crucifix's repel radius plus this much (half its body.
 const DOG_REACH: float = 60.0
-## A dog fainter than this (hidden by the man's sight) shows no strike, so the light gives no hidden
-## dog away.
+## A dog fainter than this (hidden by the man's sight) shows no strike.
 const DOG_SEEN_ALPHA: float = 0.5
-## The chips: length in px, how far round the crucifix they come off, how many fall at each dip and
-## when it runs out, how they fall and tumble.
+## The chips: length in px, how far round the crucifix they come off.
 const CHIP_SIZE := Vector2(12.0, 20.0)
 const CHIP_SPREAD_PX: float = 24.0
 const DIP_AMOUNT: int = 3
@@ -68,8 +48,7 @@ const CHIP_CONE: float = 80.0
 const CHIP_GRAVITY: float = 320.0
 const CHIP_SPIN: float = 240.0
 const CHIP_LIFETIME: float = 0.8
-## How much of each shard and chip the erosion eats by the end of its life: past the tallest part
-## of the diamond, so nothing is left when it goes.
+## How much of each shard and chip the erosion eats by the end of its life.
 const EROSION: float = 1.5
 ## The noise the shards are chipped by.
 const NOISE_SIZE: int = 64
@@ -125,8 +104,7 @@ func setup(crucifix: Crucifix, dogs: Array[Demon]) -> void:
 	_material.set_shader_parameter(&"noise_texture", _make_noise())
 	_material.set_shader_parameter(&"erosion", EROSION)
 	_material.set_shader_parameter(&"shard", true)
-	# Light is not drawn in dark ink but with a line of a deeper warm colour, so it reads on a lit man
-	# as well as on the dark; its two tones are near white and the warm body.
+	# Light is not drawn in dark ink but with a line of a deeper warm colour.
 	_material.set_shader_parameter(&"ink_width", LIGHT_LINE_WIDTH)
 	_material.set_shader_parameter(&"ink_color", LIGHT_LINE_COLOR)
 	_material.set_shader_parameter(&"core_tone", 1.0)
@@ -151,7 +129,7 @@ func set_on(on: bool) -> void:
 				shard.sprite.visible = false
 
 
-## Ink style (proto_puff.gdshaderinc): two flat tones, each image held for 1/Ink FPS s. Off: soft.
+## Ink style (proto_puff.gdshaderinc): two flat tones, each image held for 1/Ink FPS s.
 func set_ink(on: bool) -> void:
 	_ink = on
 	_material.set_shader_parameter(&"ink_style", on)
@@ -267,8 +245,7 @@ func _take(pool: Array[Shard]) -> Shard:
 	return oldest
 
 
-## Where the shard is at its age, held in steps of 1/Ink FPS s in ink style: the travel stops when
-## the damping has eaten the speed, gravity pulls chips down, and a shard shrinks as it is eaten.
+## Where the shard is at its age, held in steps of 1/Ink FPS s in ink style.
 func _move(shard: Shard, delta: float) -> void:
 	shard.age += delta
 	if shard.age >= shard.lifetime:

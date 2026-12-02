@@ -1,14 +1,4 @@
-# Checks RockMap, the reading of a level's tiles that the camera with one zoom and the measure of the screen's rock
-# share, on a small map of rock tiles built here. A rock tile and a ramp are rock, also flipped or turned; an
-# empty cell and a one-way platform, also flipped, are open, and so is the cell around the tiles, which the grid
-# takes in. The open space joined to a cell
-# in a room is the room, its platform included, but not an open cell that touches its corner only on the diagonal,
-# with the box around the room, and it does not reach past the map; from rock there is none, and from a tunnel to
-# the map's edge it reaches past it. In a shaft between rock, with a platform across it, the chimney's axis is its
-# middle, also with the rule at exactly the shaft's width and height; a rule a tile narrower or a row taller finds
-# none, nor does a row open to the outside.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --path Projeto --script res://tests/test_rock_map.gd
+# Checks RockMap, the reading of a level's tiles that the camera with one zoom and the measure of.
 extends "res://tests/support/player_test.gd"
 
 const TILE_SET: TileSet = preload("res://scenes/others/tilesets/cave_placeholder_tiles.tres")
@@ -16,25 +6,23 @@ const TILE: float = 48.0
 ## The tile set's one-way platform, the rock tile's other alternative, and one of its ramps.
 const ONE_WAY_ALTERNATIVE: int = 1
 const RAMP_ATLAS: Vector2i = Vector2i(1, 0)
-## The map, in cells: rock all over, with a room, a shaft and a tunnel to the left edge carved in it, and an open
-## cell that touches the room's lower right corner only on the diagonal.
+## The map, in cells: rock all over, with a room.
 const ROCK: Rect2i = Rect2i(0, 0, 30, 20)
 const ROOM: Rect2i = Rect2i(2, 2, 10, 8)
 const SHAFT: Rect2i = Rect2i(14, 2, 4, 14)
 const TUNNEL: Rect2i = Rect2i(0, 12, 6, 2)
 const CORNER_CELL: Vector2i = Vector2i(12, 10)
-## A ramp in the room's lower left corner, a one-way platform across the room and one across the shaft.
+## A ramp in the room's lower left corner.
 const RAMP_CELL: Vector2i = Vector2i(2, 9)
 const ROOM_PLATFORM: Rect2i = Rect2i(4, 6, 4, 1)
 const SHAFT_PLATFORM: Rect2i = Rect2i(14, 10, 4, 1)
-## In the room's top row, painted flipped or turned as the TileMap editor's Z and X keys paint them: a rock tile,
-## a ramp and a one-way platform.
+## In the room's top row, painted flipped or turned as the TileMap editor's Z and X keys paint.
 const FLIPPED_ROCK: Vector2i = Vector2i(8, 2)
 const TURNED_RAMP: Vector2i = Vector2i(9, 2)
 const FLIPPED_PLATFORM: Vector2i = Vector2i(10, 2)
 const FLIP_H: int = TileSetAtlasSource.TRANSFORM_FLIP_H
 const TURN: int = TileSetAtlasSource.TRANSFORM_FLIP_V | TileSetAtlasSource.TRANSFORM_TRANSPOSE
-## Cells looked at: in the room above and below its platform, in the shaft, in the tunnel and in the rock.
+## Cells looked at: in the room above and below its platform, in the shaft.
 const ABOVE_PLATFORM: Vector2i = Vector2i(5, 3)
 const BELOW_PLATFORM: Vector2i = Vector2i(5, 8)
 const SHAFT_CELL: Vector2i = Vector2i(15, 8)
@@ -56,8 +44,7 @@ func _initialize() -> void:
 	finish(results)
 
 
-## A rock tile and a ramp are rock, also flipped or turned; an empty cell and a one-way platform, also flipped,
-## are open, and so is the cell around the tiles, where the grid starts.
+## A rock tile and a ramp are rock, also flipped or turned; an empty cell and a one-way platform.
 func _check_what_is_rock() -> bool:
 	var platform: Vector2i = ROOM_PLATFORM.position
 	var around: Vector2i = ROCK.position - Vector2i.ONE
@@ -73,9 +60,7 @@ func _check_what_is_rock() -> bool:
 			+ "cells (expected %s, %s)") % [rock, open, _rocks.origin, _rocks.size, around, grid])
 
 
-## From a cell in the room the open space is the room, its platform and the cells under it included, but not the
-## open cell past its corner, with the box from its first cell to its last, and it does not reach past the map.
-## From rock there is none; from the tunnel it reaches past the map.
+## From a cell in the room the open space is the room.
 func _check_the_open_space() -> bool:
 	var space: RockMap.OpenSpace = _rocks.open_space(ABOVE_PLATFORM)
 	var platform_reached: bool = (space.cells[_rocks.index_of(ROOM_PLATFORM.position)] == RockMap.REACHED
@@ -92,9 +77,7 @@ func _check_the_open_space() -> bool:
 			ROOM.position, last, space.reaches_edge, from_rock, tunnel.reaches_edge])
 
 
-## In the shaft, with the platform across it, the chimney's axis is its middle, with the rule of the camera's
-## Stats and with the rule at exactly the shaft's width and height. A rule a tile narrower or a row taller finds
-## none, nor does a row open to the outside, however wide the rule.
+## In the shaft, with the platform across it, the chimney's axis is its middle.
 func _check_the_chimneys() -> bool:
 	var point: Vector2 = _point(SHAFT_CELL)
 	var axis: float = (SHAFT.position.x + SHAFT.size.x / 2.0) * TILE
@@ -110,8 +93,7 @@ func _check_the_chimneys() -> bool:
 			+ "nan)") % [found, exact, axis, too_wide, too_short, open_row])
 
 
-## Rock over ROCK with the room, the shaft, the tunnel and the corner cell carved out, then the ramp and the
-## platforms.
+## Rock over ROCK with the room, the shaft, the tunnel and the corner cell carved out.
 func _build_map() -> TileMapLayer:
 	var tiles: TileMapLayer = TileMapLayer.new()
 	tiles.tile_set = TILE_SET

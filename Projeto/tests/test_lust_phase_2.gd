@@ -1,11 +1,4 @@
-# Checks Lust phase 2, built from its text map. The scene holds what the map says: its dogs and big dogs,
-# the big ones painted black; spikes, collapsing platforms, and each gate with its own unlocker. With the
-# gates shut, the air splits so that each gate can only be reached with its unlocker already reached: the
-# start joins unlocker B and gate B's near side, and gate B's far side joins unlocker A and gate A's near
-# side, and only gate A's far side joins the finish. The camera zones pass the checks every level shares,
-# and none shows another path.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_lust_phase_2.gd
+# Checks Lust phase 2, built from its text map.
 extends "res://tests/support/player_test.gd"
 
 const Checks = preload("res://tests/support/level_camera_checks.gd")
@@ -83,7 +76,7 @@ func _each_gate_has_its_own_unlocker(level: Node) -> bool:
 	return report(paired, "Gates: A opens %s, B opens %s" % [unlocker_a.gates, unlocker_b.gates])
 
 
-## Floods the air from the start with the gates shut, then again past each gate in the order of the game.
+## Floods the air from the start with the gates shut.
 func _the_gates_cannot_be_skipped(level: Node) -> bool:
 	var tiles: TileMapLayer = level.get_node("Tiles") as TileMapLayer
 	var gate_a: Gate = level.get_node("Gates/GateA") as Gate

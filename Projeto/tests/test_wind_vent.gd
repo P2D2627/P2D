@@ -1,10 +1,4 @@
-# Checks the WindVent: a narrower vent blows stronger and a wider one weaker; it blows nothing while
-# it rests or breathes in, only once the gust starts; a wall narrower than the column shades only the
-# lanes behind it, and the wind goes past its side; a body on the enemy layer, as a glutton, shades
-# its lanes too; nothing blows behind the mouth; and the man in the column gets the gust, and loses
-# it once it ends. The vent is turned a quarter, so it blows right, and nothing falls into it.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_wind_vent.gd
+# Checks the WindVent: a narrower vent blows stronger and a wider one weaker.
 extends "res://tests/support/player_test.gd"
 
 const VENT_SCENE: PackedScene = preload("res://scenes/objects/wind/wind_vent.tscn")
@@ -68,8 +62,7 @@ func _no_wind_before_the_gust() -> bool:
 			"resting %s, breathing in %s, then blowing %s" % [resting, warning, wind])
 
 
-## A wall across the top half of the column, 400 px out: behind it the top half is still, the bottom
-## half blows on past it, and in front of it both do. Behind the mouth nothing blows.
+## A wall across the top half of the column, 400 px out: behind it the top half is still.
 func _a_narrow_wall_shades_its_lanes() -> bool:
 	var player: Player = spawn_player(Vector2(-2000.0, -100.0))
 	var wall: StaticBody2D = make_wall(400.0, 440.0, MOUTH.y - WIDTH / 2.0 - 10.0, MOUTH.y)
@@ -120,8 +113,7 @@ func _the_man_gets_the_gust() -> bool:
 			"in the column the man gets %s, after the gust %s" % [during, after])
 
 
-## A vent at MOUTH blowing right, with a short loop: a moment's rest and warning, then a long gust,
-## at full strength at once.
+## A vent at MOUTH blowing right, with a short loop: a moment's rest and warning, then a long gust.
 func _make_vent(player: Player) -> WindVent:
 	var vent: WindVent = VENT_SCENE.instantiate() as WindVent
 	vent.player = player

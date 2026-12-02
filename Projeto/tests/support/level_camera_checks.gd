@@ -1,6 +1,4 @@
-# The camera checks every level shares: overlapping zones never tie in area, every floor tile is in a
-# zone, and every lookout has somewhere to stand in its rectangles and shows only its own way. Each
-# check returns [passed, what was found], for the test to report.
+# The camera checks every level shares: overlapping zones never tie in area.
 extends RefCounted
 
 const TILE: float = 48.0
@@ -39,8 +37,7 @@ static func overlapping_zones_differ_in_area(zones: Array[CameraZone]) -> Array:
 			% [zones.size(), overlapping, ties if not ties.is_empty() else "none"]]
 
 
-## Every air tile with rock right under it, where the player can stand, has a zone. Outside every
-## zone the camera falls back to the whole level's limits.
+## Every air tile with rock right under it, where the player can stand, has a zone.
 static func every_floor_is_in_a_zone(tiles: TileMapLayer, zones: Array[CameraZone]) -> Array:
 	var used: Rect2i = tiles.get_used_rect()
 	var floors: int = 0
@@ -58,9 +55,7 @@ static func every_floor_is_in_a_zone(tiles: TileMapLayer, zones: Array[CameraZon
 			% [floors, missing if not missing.is_empty() else "none"]]
 
 
-## Each lookout has a floor tile, or the start of a moving platform, inside its rectangles, and its
-## View has no air that is not joined, through air inside the View, to the air of its rectangles: no
-## other path shows.
+## Each lookout has a floor tile, or the start of a moving platform, inside its rectangles.
 static func every_lookout_has_a_floor_and_shows_only_its_way(tiles: TileMapLayer,
 		lookouts: Array[CameraLookout], platforms: Array[Node2D]) -> Array:
 	var problems: Array[String] = []
@@ -101,9 +96,7 @@ static func every_lookout_has_a_floor_and_shows_only_its_way(tiles: TileMapLayer
 			% [lookouts.size(), problems if not problems.is_empty() else "none"]]
 
 
-## With the player anywhere in a zone's air and the camera leading either way, every air tile the
-## screen shows is joined, through air it also shows, to the zone's own air: no zone shows another
-## path, not across a thin wall nor past its sides.
+## With the player anywhere in a zone's air and the camera leading either way.
 static func no_zone_shows_another_path(tiles: TileMapLayer, zones: Array[CameraZone],
 		camera: GameCamera) -> Array:
 	var problems: Array[String] = []
@@ -150,9 +143,7 @@ static func no_zone_shows_another_path(tiles: TileMapLayer, zones: Array[CameraZ
 			% [zones.size(), problems if not problems.is_empty() else "none"]]
 
 
-## A zone that limits the screen across and is narrower than it keeps the screen's edge on the side
-## of the level's inside, so the rest of the screen falls on wall: past the zone's sides, the screen
-## shows no more air with its Horizontal Anchor than with the mirrored one.
+## A zone that limits the screen across and is narrower than it keeps the screen's edge on the.
 static func every_zone_shows_wall_past_its_sides(tiles: TileMapLayer, zones: Array[CameraZone],
 		camera: GameCamera) -> Array:
 	var problems: Array[String] = []
@@ -173,12 +164,7 @@ static func every_zone_shows_wall_past_its_sides(tiles: TileMapLayer, zones: Arr
 			% [limited, problems if not problems.is_empty() else "none"]]
 
 
-## A zone's floor is its lower limit: in each of its columns, under the zone's lowest air, what the
-## box and its Bottom Margin show is rock, or air that goes straight on down from the zone's own air
-## (an opening). Air after some rock would be the level below, seen through the floor. Shafts, whose
-## margin is there to show the room they lead down to, are left out. A one-way platform counts as air
-## here: the screen shows past it, and the air under it is the room it stands in, not a level below
-## (#271).
+## A zone's floor is its lower limit: in each of its columns, under the zone's lowest air.
 static func every_floor_is_the_lower_limit(tiles: TileMapLayer, zones: Array[CameraZone]) -> Array:
 	var problems: Array[String] = []
 	var level: Rect2i = tiles.get_used_rect()
@@ -217,8 +203,7 @@ static func _overlap(first: CameraZone, second: CameraZone) -> bool:
 	return false
 
 
-## The air tiles the screen shows past the zone's sides, at every height the camera takes in the
-## zone. A screen that would pass the camera's own limits is pushed back inside them, as in the game.
+## The air tiles the screen shows past the zone's sides.
 static func _air_past_the_sides(tiles: TileMapLayer, zone: CameraZone, camera: GameCamera) -> int:
 	var level: float = camera.get_zone_view(zone)["zoom"]
 	var centres: GameCamera.CentreRange = camera._centre_range_in(zone, level)
@@ -240,8 +225,7 @@ static func _is_air(tiles: TileMapLayer, cell: Vector2i) -> bool:
 	return tiles.get_cell_source_id(cell) == -1
 
 
-## True when cell is air, or a platform, which the screen shows past: a tile with collision polygons,
-## on any of the TileSet's physics layers, every one of them one-way.
+## True when cell is air, or a platform, which the screen shows past.
 static func _is_air_or_platform(tiles: TileMapLayer, cell: Vector2i) -> bool:
 	if _is_air(tiles, cell):
 		return true

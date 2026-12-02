@@ -1,21 +1,9 @@
 class_name DeathOfferPacer
 extends RefCounted
 
-## The rules of when a level's demon offers the shortcut again after the man keeps dying, with no
-## nodes, so they can be tested on their own; RunStats feeds it every death. Deaths in a phase
-## before First Phase With Offers add nothing: that phase is always played through. Each other
-## death adds 1, plus Same Spot Bonus for each death he already had at that spot. When the pressure
-## reaches the threshold, the zone of that death is marked, to be offered the shortcut the next time
-## he is there, and the pressure goes back to 0. The first threshold is drawn between First Offer
-## Min and Max; each next one is the last one's base times Gap Shrink, never below Min Gap, drawn
-## within Gap Jitter of it. Deaths count always, also while zones are marked: one he struggles in
-## later is marked too, and each marked zone waits for him, in the order they were marked, until
-## its offer is made. Dying again in a zone that waits adds to the pressure, but marks it no more:
-## the threshold is for the next zone. Once he accepts, close() ends the offers for good. Nothing
-## here is moral, nor ever shown.
+## The rules of when a level's demon offers the shortcut again after the man keeps dying.
 
-## How far below the threshold the pressure can be and still reach it: sums such as 1.5 + 2.5 can
-## come out a hair short.
+## How far below the threshold the pressure can be and still reach it.
 const PRESSURE_TOLERANCE: float = 0.0001
 
 var _stats: DeathOfferStats
@@ -41,8 +29,7 @@ func _init(stats: DeathOfferStats, rng: RandomNumberGenerator) -> void:
 	reset()
 
 
-## He died in phase, inside zone, where he had already died deaths_before times. True when this
-## death reached the threshold, and zone now waits for an offer.
+## He died in phase, inside zone, where he had already died deaths_before times.
 func record_death(phase: int, zone: StringName, deaths_before: int) -> bool:
 	if _closed or phase < _stats.first_phase_with_offers or zone.is_empty():
 		return false
@@ -78,8 +65,7 @@ func get_pending_zones() -> Array[StringName]:
 	return _pending_zones.duplicate()
 
 
-## The offer at zone was made: it no longer waits. Empty takes the first zone marked. Gives back
-## the zone taken, or empty if none waited there.
+## The offer at zone was made: it no longer waits.
 func take_pending(zone: StringName = &"") -> StringName:
 	if zone.is_empty():
 		zone = get_pending_zone()
@@ -138,8 +124,7 @@ func to_save() -> Dictionary:
 	}
 
 
-## Puts back what to_save() gave. A save without a threshold keeps the one drawn now; one from
-## before several zones could wait puts back its one zone.
+## Puts back what to_save() gave.
 func from_save(data: Dictionary) -> void:
 	reset()
 	var pressure: Variant = data.get("pressure")

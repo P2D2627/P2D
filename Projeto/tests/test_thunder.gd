@@ -1,18 +1,4 @@
-# Checks the thunder of the ambience. The thunders play on buses of their own, which send to a
-# Thunder bus and that to Ambience, so the Ambience option and the alerts' ducking apply to them;
-# the background and the main thunders' buses have a Panner, which BusPan sets. A thunder layer
-# flashes first and plays the thunder Thunder Delay later, the same strike, panned Pan to the
-# flash's side, at a pitch inside Random Pitch, with each wait between flashes inside Min Gap and
-# Max Gap; stop() holds the flashes but not a thunder still to come, and the pause holds both. The
-# lightning flash lights from the strike's side, as bright as the strike's flash at each moment,
-# last in the backdrop, and goes out when the flash ends; the Flashes option dims it, and at 0 it
-# draws nothing while the layer still strikes. An ambience layer with Side Pan pans each
-# unpanned sound to a side, inside the range, and says it travels to the other. Level 1's two
-# strikes flash no more than three times in any one second (the WCAG rule), and its three thunder
-# layers have the gaps, the files, the buses and the pans asked for, with gaps long enough that two
-# sounds of one layer never overlap.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_thunder.gd
+# Checks the thunder of the ambience.
 extends "res://tests/support/base_test.gd"
 
 const THUNDER_LAYER_PATH: String = "res://scenes/others/ambience/thunder_layer.tscn"
@@ -53,8 +39,7 @@ const RANDOM_SEED: int = 2026
 const EXIT_FRAMES: int = int(SHORT_SOUND_LENGTH / FRAME_TIME) + 10
 ## Real milliseconds to wait before quitting, for the audio server's thread.
 const EXIT_DELAY_MS: int = 200
-## The WCAG rule: no more than three flashes in any one second, a flash being a rise and a fall of
-## a tenth or more of the brightest light.
+## The WCAG rule: no more than three flashes in any one second.
 const FLASH_LIMIT: int = 3
 const FLASH_CHANGE: float = 0.1
 ## The Flashes option's strength a case dims the light to.
@@ -73,8 +58,7 @@ const MAIN_FILES: Array[String] = ["thunder_1.wav", "thunder_2.wav"]
 var _thunder_scene: PackedScene
 var _ambience_layer_scene: PackedScene
 var _flash_scene: PackedScene
-## Process frames since the last _watch() began, and what happened in them: each flash's frame,
-## strike and side, each thunder's frame, strike, side, the pan on its bus and its pitch.
+## Process frames since the last _watch() began, and what happened in them: each flash's frame.
 var _frame: int = 0
 var _flash_frames: Array[int] = []
 var _flash_strikes: Array[ThunderStrike] = []
@@ -110,8 +94,7 @@ func _initialize() -> void:
 	results.append(_level1_has_the_thunder_layers())
 	BusPan.set_pan(BACKGROUND_BUS, 0.0)
 	BusPan.set_pan(MAIN_BUS, 0.0)
-	# Lets the last nodes' queue_free() happen, and the audio server let go of their sounds, before
-	# quitting: it does in its own thread, in real time, and with --fixed-fps the frames run faster.
+	# Lets the last nodes' queue_free() happen, and the audio server let go of their sounds.
 	await _wait_frames(EXIT_FRAMES)
 	OS.delay_msec(EXIT_DELAY_MS)
 	await process_frame
@@ -143,9 +126,7 @@ func _bus_pan_sets_the_panner_on_a_bus() -> bool:
 			% read_back + "bus without one")
 
 
-## Many strikes in a row: each thunder follows its own flash, the same strike on the same side,
-## within Thunder Delay, panned to that side, at a pitch inside Random Pitch; the flashes come from
-## both sides, Min Gap to Max Gap apart, and both strikes are picked.
+## Many strikes in a row: each thunder follows its own flash, the same strike on the same side.
 func _a_flash_comes_first_and_its_thunder_follows() -> bool:
 	var first: ThunderStrike = _test_strike()
 	var second: ThunderStrike = _test_strike()
@@ -209,8 +190,7 @@ func _the_pause_holds_the_thunder() -> bool:
 			% [held, came])
 
 
-## A flash from the left, then one from the right: the light is drawn last in the backdrop, comes
-## from the strike's side, follows the strike's flash frame by frame and goes out when it ends.
+## A flash from the left, then one from the right: the light is drawn last in the backdrop.
 func _the_light_follows_the_strike_from_its_side() -> bool:
 	var strike: ThunderStrike = _test_strike()
 	var layer: ThunderLayer = _new_thunder_layer([strike], false)
@@ -256,9 +236,7 @@ func _the_light_follows_the_strike_from_its_side() -> bool:
 			% [flash_time, ended])
 
 
-## The Flashes option of the autoload Settings dims the light: at Dimmed Flashes a strike starts at
-## that share of its brightest, and stays at it as the flash fades; at 0 nothing is drawn and the
-## light is not flashing, though the layer still strikes. The option goes back to its default.
+## The Flashes option of the autoload Settings dims the light.
 func _the_flashes_option_dims_the_light_and_zero_draws_none() -> bool:
 	var settings: GameSettings = root.get_node_or_null(^"Settings") as GameSettings
 	if settings == null:
@@ -298,8 +276,7 @@ func _the_flashes_option_dims_the_light_and_zero_draws_none() -> bool:
 			+ "layer strikes %s and the light stays dark %s" % [struck[0], dark])
 
 
-## An ambience layer with Side Pan pans each unpanned sound to a side picked at random, inside the
-## range, and says it travels to the other side; without it, the bus's pan is left as it is.
+## An ambience layer with Side Pan pans each unpanned sound to a side picked at random.
 func _side_pan_pans_each_unpanned_sound_to_a_side() -> bool:
 	var layer: AmbienceLayer = _ambience_layer_scene.instantiate() as AmbienceLayer
 	layer.unpanned_sounds = _short_sound()
@@ -410,8 +387,7 @@ func _level1_has_the_thunder_layers() -> bool:
 			% "; ".join(lines))
 
 
-## The most flashes in any one second of strike's flash, sampled at 60 frames a second, a flash
-## being a rise and then a fall of FLASH_CHANGE or more; and whether it stays inside 0 and 1.
+## The most flashes in any one second of strike's flash, sampled at 60 frames a second.
 func _most_flashes_in_a_second(strike: ThunderStrike) -> Array:
 	var turns: Array[float] = []
 	var inside: bool = true
@@ -454,9 +430,7 @@ func _new_thunder_layer(strikes: Array[ThunderStrike], autostart: bool = true) -
 	return layer
 
 
-## Waits up to frames process frames, and keeps what the layer does in them, counting frames from
-## now. It stops early once enough thunders have played, each after its flash, if enough is more
-## than 0.
+## Waits up to frames process frames, and keeps what the layer does in them.
 func _watch(layer: ThunderLayer, frames: int, enough: int = 0) -> void:
 	_frame = 0
 	_flash_frames.clear()
@@ -488,8 +462,7 @@ func _watch(layer: ThunderLayer, frames: int, enough: int = 0) -> void:
 	layer.thunder_played.disconnect(on_played)
 
 
-## A strike with a silent sound and a flash that falls in a straight line from its brightest to
-## dark over TEST_FLASH_LENGTH.
+## A strike with a silent sound and a flash that falls in a straight line from its brightest to.
 func _test_strike() -> ThunderStrike:
 	var strike := ThunderStrike.new()
 	strike.sound = _short_sound()

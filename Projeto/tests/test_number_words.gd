@@ -1,10 +1,4 @@
-# Checks NumberWords on its own (#284): a whole number in English words, as the lines say it. Zero
-# to nineteen have their own words; the tens join their unit with a hyphen, as "twenty-one"; the
-# hundreds read "a hundred" and "three hundred", with "and" before what is left, as "a hundred and
-# five". Past 999 and below 0 it keeps the digits. opening() gives the same words with the first
-# letter in capitals, to start a line: "Three falls on the way to me."
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_number_words.gd
+# Checks NumberWords on its own (#284): a whole number in English words, as the lines say it.
 extends "res://tests/support/player_test.gd"
 
 ## Each number with the words it must give.

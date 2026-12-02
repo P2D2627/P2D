@@ -1,10 +1,7 @@
 class_name DemonTarget
 extends RefCounted
 
-## The man a demon is after, and what it remembers of him (ADR 0037): his body box, his Hurtbox, his
-## speed along the floor, and where and when it last saw him. It only keeps what the demon tells it:
-## the demon looks through its DemonSenses and decides in its states. Letting go of the man keeps
-## where the demon last saw him, which its search goes to afterwards (ADR 0035).
+## The man a demon is after, and what it remembers of him (ADR 0037): his body box, his Hurtbox.
 
 ## How many physics frames after the one the demon saw the man on it still counts as seeing him.
 const SEEN_FRAMES: int = 1
@@ -16,8 +13,7 @@ var _box: CollisionShape2D = null
 var _half_size: Vector2 = Vector2.ZERO
 ## The man's Hurtbox while the demon is after him, or null if he has none.
 var _hurtbox: Hurtbox = null
-## The man's x on the last physics frame, and his speed along the floor from it, in px/s, + to the
-## right: how far he went, whatever moved him, so a platform that carries him counts too.
+## The man's x on the last physics frame, and his speed along the floor from it, in px/s.
 var _last_x: float = 0.0
 var _speed: float = 0.0
 ## Physics frames in a row the demon has been after the man without seeing him.
@@ -82,7 +78,7 @@ func get_speed() -> float:
 	return _speed
 
 
-## The demon saw the man on physics frame frame. Only while has_man(): it reads where he is.
+## The demon saw the man on physics frame frame.
 func saw_him(frame: int) -> void:
 	_unseen_frames = 0
 	_last_seen_x = _man.global_position.x
@@ -119,15 +115,12 @@ func takes_no_hits() -> bool:
 	return is_instance_valid(_hurtbox) and not _hurtbox.takes_hits()
 
 
-## True while a hit that pierces invulnerability can land on the man: his Hurtbox is not closed, as
-## with as many demons holding him as can (ADR 0029), nor invulnerable past piercing, as just after
-## he breaks free of a hold (ADR 0055).
+## True while a hit that pierces invulnerability can land on the man: his Hurtbox is not closed.
 func can_be_pierced() -> bool:
 	return is_instance_valid(_hurtbox) and _hurtbox.can_be_pierced()
 
 
-## The first Hurtbox among the man's children, where its scene puts it, or null. Looked for once,
-## as the demon takes him, by index, so no list is made.
+## The first Hurtbox among the man's children, where its scene puts it, or null.
 func _hurtbox_of(man: Node2D) -> Hurtbox:
 	for index: int in man.get_child_count():
 		var hurtbox: Hurtbox = man.get_child(index) as Hurtbox

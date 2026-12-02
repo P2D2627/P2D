@@ -1,10 +1,4 @@
-# Checks the offers with the main scene, in a new game in the test room. An upgrade, once accepted,
-# is saved at once, so a death before the next checkpoint keeps it and keeps the crucifix lost. A
-# level left with a balloon showing, as by the pause's Main Menu, forgets the offers waiting on it:
-# an upgrade accepted afterwards, with no balloon, is given at once, and a shortcut accepted in the
-# balloon that was cut short never takes him anywhere. The tests use a save file of their own.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_offers_in_main.gd
+# Checks the offers with the main scene, in a new game in the test room.
 extends "res://tests/support/menu_test.gd"
 
 const SAVE_PATH: String = "user://test_offers_in_main.cfg"

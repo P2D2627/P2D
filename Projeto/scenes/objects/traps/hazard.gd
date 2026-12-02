@@ -1,13 +1,9 @@
 class_name Hazard
 extends Area2D
 
-## Something in a level that hurts the player on touch: spikes, a trap, a falling rock. There is no
-## health system yet, so a hazard only says that it hit, through player_hit, with the share of the
-## player's health the hit takes, and plays its hit sound. A health system can later find every
-## hazard in the group and listen to them. While the player stays inside, it hits again every
-## Rehit Interval.
+## Something in a level that hurts the player on touch: spikes, a trap, a falling rock.
 
-## The player touched the hazard. health_fraction is the share of the player's full health it takes.
+## The player touched the hazard.
 signal player_hit(player: Node2D, health_fraction: float)
 
 ## The group every hazard joins, where a health system can find them.
@@ -17,7 +13,7 @@ const GROUP: StringName = &"hazards"
 @export_range(0.0, 1.0, 0.05) var health_fraction: float = 0.25
 ## How often the hazard hits again while the player stays inside it.
 @export_range(0.1, 5.0, 0.1, "suffix:s") var rehit_interval: float = 1.0
-## Played on every hit. Optional.
+## Played on every hit.
 @export var hit_sound: AudioStreamPlayer2D
 
 ## Time left until the player, still inside, is hit again.

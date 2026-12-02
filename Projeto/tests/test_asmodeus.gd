@@ -1,15 +1,4 @@
-# Checks Asmodeus as a node, with the man on a floor. She starts hidden. talk() shows her, says
-# talk_started with its cue, keeps the man from running and jumping and his crucifix down, with no
-# refusal at a press, and opens the game's balloon; a second talk() meanwhile does nothing. Once
-# her last line goes, on the next physics frame, the man runs, jumps and can raise the crucifix
-# again, she hides, and she says talk_ended with the same cue. appear_at() puts her on the man's
-# floor Appear Distance in front of him, nearer down to Min Appear Distance on a small ledge, or
-# behind him when the front has a pit, a gap, a wall, brambles, a platform or no room for her, with
-# her feet on rock (never a platform), a step up too, and turns the two to face each other; with
-# room on neither side, or the man on a platform, find_spot() finds nothing and she stands in front
-# of him at his height.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_asmodeus.gd
+# Checks Asmodeus as a node, with the man on a floor.
 extends "res://tests/support/player_test.gd"
 
 const ASMODEUS_SCENE: PackedScene = preload("res://scenes/characters/demon/asmodeus.tscn")
@@ -200,7 +189,7 @@ func _spots_on_other_floors() -> bool:
 	return passed
 
 
-## Moves body to the levels' one-way platform layer, where the platforms and collapsing platforms are.
+## Moves body to the levels' one-way platform layer.
 func _on_platform_layer(body: StaticBody2D) -> StaticBody2D:
 	body.collision_layer = ONE_WAY_LAYER
 	return body
@@ -231,8 +220,7 @@ func _balloon_of(asmodeus: Asmodeus) -> DialogueBalloon:
 	return found[0] if not found.is_empty() else null
 
 
-## Skips the lines and picks the first answer at each choice, until the talk says it ended (ended
-## gets its cue); whether it did.
+## Skips the lines and picks the first answer at each choice, until the talk says it ended.
 func _talk_to_the_end(balloon: DialogueBalloon, ended: Array[String]) -> bool:
 	for i: int in MAX_CHOICES:
 		if not is_instance_valid(balloon) or not ended.is_empty():

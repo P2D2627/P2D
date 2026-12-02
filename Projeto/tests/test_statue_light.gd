@@ -1,9 +1,4 @@
-# Checks the light of a gate statue (GateUnlocker) on level 1 with the lighting rig (#284): unlit, the
-# statue gives no light; once used, its flame lights the cave round it as a fire does, in the fires'
-# colour and fainter than a fire, on the same layers (the world, the backdrop, the man and the rock). As
-# the fires' lights, they are off in the rig's other modes and on again back in the lit one.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_statue_light.gd
+# Checks the light of a gate statue (GateUnlocker) on level 1 with the lighting rig (#284): unlit.
 extends "res://tests/support/base_test.gd"
 
 const LightingRig := preload("res://scenes/levels/prototypes/lighting/lighting_rig.gd")

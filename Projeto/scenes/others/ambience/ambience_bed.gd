@@ -2,51 +2,35 @@ class_name AmbienceBed
 extends Node
 
 ## A level's steady ambience: one long sound, played pass after pass under the one-shot layers.
-## A level takes two or more beds of different lengths, which play together and rarely line up the
-## same way twice. A pass does not loop the file: it runs from Loop Start to Loop End, and the next
-## pass starts on the other player Crossfade seconds before that, so the two overlap and cross-fade.
-## Loop Start and Loop End skip a file's own fade-in, fade-out and silent tail, so a file needs no
-## seamless loop. The bed's volume also drifts slowly between Quiet dB and Loud dB, so it breathes
-## instead of sitting at one level.
-## It counts in its frame, so the pause holds it too: inside a level, under the LevelSlot. It counts
-## in real time, not the game's, because the audio keeps playing through the hitstop of a death.
 
-## The most real time one frame counts for, in seconds. On the frame the game's time scale changes,
-## the frame's delta still has the old scale, so delta / Engine.time_scale can come out far too long
-## (0.83 s as the hitstop's 0.02 begins, at 60 frames a second).
+## The most real time one frame counts for, in seconds.
 const MAX_STEP: float = 0.1
 
-## The sound of the bed: a long one, such as wind, ideally an Ogg Vorbis file, which streams from
-## disk. It replaces the stream of both players.
+## The sound of the bed: a long one, such as wind, ideally an Ogg Vorbis file.
 @export var sound: AudioStream
-## The two players a pass takes turns on, so one can fade out while the next fades in. Their bus is
-## set in them; their volume is the bed's.
+## The two players a pass takes turns on, so one can fade out while the next fades in.
 @export var first_player: AudioStreamPlayer
 @export var second_player: AudioStreamPlayer
-## The bus both players play on, such as one that a compressor turns down under the gusts; empty,
-## their own.
+## The bus both players play on, such as one that a compressor turns down under the gusts; empty.
 @export var bus: StringName = &""
-## Fades the bed in on entering the tree. Without it, the bed waits for start().
+## Fades the bed in on entering the tree.
 @export var autostart: bool = true
-## The first pass after start() begins at a random point of the loop, so a level never opens on
-## the same second of the sound, and two beds start out of step.
+## The first pass after start() begins at a random point of the loop.
 @export var random_start: bool = true
 
 @export_group("Loop")
 ## Where each pass after the first starts, in seconds from the start of the file: past its fade-in.
 @export_range(0.0, 600.0, 0.1, "suffix:s") var loop_start: float = 0.0
-## Where each pass ends, in seconds from the start of the file: before its fade-out and silent
-## tail. 0, or past the end, is the end of the file.
+## Where each pass ends, in seconds from the start of the file: before its fade-out and silent tail.
 @export_range(0.0, 600.0, 0.1, "suffix:s") var loop_end: float = 0.0
-## How long a pass and the next play together, one fading out as the other fades in. At most half
-## of the loop.
+## How long a pass and the next play together, one fading out as the other fades in.
 @export_range(0.0, 30.0, 0.1, "suffix:s") var crossfade: float = 3.0
 
 @export_group("Volume")
 ## The lowest and the highest the drift takes the bed's volume.
 @export_range(-60.0, 0.0, 0.5, "suffix:dB") var quiet_db: float = -12.0
 @export_range(-60.0, 0.0, 0.5, "suffix:dB") var loud_db: float = -4.0
-## How fast the volume drifts: about one swell every 1 / Drift Rate seconds. 0 keeps it halfway.
+## How fast the volume drifts: about one swell every 1 / Drift Rate seconds.
 @export_range(0.0, 2.0, 0.005, "suffix:Hz") var drift_rate: float = 0.08
 ## How long start() takes to bring the bed in, and stop() to take it out.
 @export_range(0.0, 30.0, 0.1, "suffix:s") var fade_time: float = 4.0
@@ -128,8 +112,7 @@ func _process(delta: float) -> void:
 		set_process(false)
 
 
-## Fades the bed in, from a random point of the loop if Random Start is on. A bed fading out comes
-## back from where it is.
+## Fades the bed in, from a random point of the loop if Random Start is on.
 func start() -> void:
 	if _passes.is_empty() or sound == null:
 		return
@@ -155,8 +138,7 @@ func is_running() -> bool:
 	return _target_share > 0.0 and is_processing()
 
 
-## Seconds from the start of one pass to the start of the next: what decides how often the bed
-## repeats, and how rarely two beds line up. 0 without a sound.
+## Seconds from the start of one pass to the start of the next.
 func get_pass_period() -> float:
 	if sound == null:
 		return 0.0
@@ -179,8 +161,7 @@ func _end_pass(run: Pass) -> void:
 	run.player.stop()
 
 
-## A pass's share of the volume: rising over its first Crossfade seconds if it fades in, and
-## falling over its last. Sine and cosine, so two overlapping passes keep the power steady.
+## A pass's share of the volume: rising over its first Crossfade seconds if it fades in.
 func _pass_share(run: Pass, overlap: float) -> float:
 	if overlap <= 0.0:
 		return 1.0

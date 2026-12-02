@@ -1,29 +1,11 @@
-# Checks Lust phase 3. The player starts on the start ledge. Both slides carry the player down with
-# no input: the hill's side to the left, the ramp under the rock ledge to the right. Dropping off the
-# pillar's top while holding left, the player slides down the wall beside it and lands on the hill;
-# the pit beside the pillar has spikes all across. In the crossing, the four platforms keep looping
-# on one clock with the player away, First too, and each pair gets to its meeting together, neither
-# waiting for the other: First and Second in the middle, Second at the wall with Lift at the bottom,
-# Lift at the top with Ferry. A player who boards First at its end and jumps at each meeting crosses
-# it: from First to Second as they meet in the middle, from Second up to Lift when Second is back at
-# its end, from Lift to Ferry at the top; from Ferry, back at its end, the player walks onto the
-# ramp, slides down it and jumps from its end onto the first new step. A player who stays on First
-# falls when it flips, and one who stays on Second rides it back to the middle and sees Lift come
-# back down beside it again and again. From the walkway after the
-# new steps, the player walks into the chimney by the right wall, climbs it by wall jumps out through
-# the hole in the rock ledge and lands on the ledge. Every other chimney on the way can be climbed
-# too: the retry chimney by the left block, the shaft by the pillar up to the hole into the side
-# corridor, the one at the end of the spike ledge and the spiked shaft to the finish tunnel.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_lust_phase3.gd
+# Checks Lust phase 3.
 extends "res://tests/support/player_test.gd"
 
 const LEVEL_SCENE: PackedScene = preload("res://scenes/levels/lust/LustLevel_Phase3.tscn")
 const TILE: float = 48.0
 ## The start ledge's top, where the player begins.
 const START_LEDGE_TOP: float = 112.0 * TILE
-## Spots just above each slide, and how far a slide must carry the player in SLIDE_FRAMES with no
-## input.
+## Spots just above each slide, and how far a slide must carry the player in SLIDE_FRAMES with no.
 const ON_THE_HILL_SLIDE: Vector2 = Vector2(2592.0, 5040.0)
 const ON_THE_RAMP: Vector2 = Vector2(5400.0, 2190.0)
 const SLIDE_FRAMES: int = 60
@@ -38,8 +20,7 @@ const WALL_RIGHT: float = 76.0 * TILE
 const HILL_TOP: float = 101.0 * TILE
 ## A spot over the left end of the pit beside the pillar.
 const OVER_THE_PIT: Vector2 = Vector2(76.5 * TILE, 110.0 * TILE)
-## The walkway after the new steps, the chimney's floor at its right end, the rock ledge's top and
-## its end by the hole, where the chimney comes out.
+## The walkway after the new steps, the chimney's floor at its right end.
 const WALKWAY: Vector2 = Vector2(148.5 * TILE, 50.0 * TILE)
 const CHIMNEY_FLOOR_X: float = 155.5 * TILE
 const LEDGE_TOP: float = 35.0 * TILE
@@ -50,8 +31,7 @@ const FIRST_STEP_LEFT: float = 136.0 * TILE
 const FIRST_STEP_RIGHT: float = 140.0 * TILE
 ## Half a platform's height, above its centre, in px.
 const PLATFORM_HALF_HEIGHT: float = 12.0
-## How far the player keeps drifting after letting go of the direction in the air, in px; the bot
-## lets go this far before the middle of what it jumps to.
+## How far the player keeps drifting after letting go of the direction in the air, in px.
 const DRIFT: float = 70.0
 ## How long before First and Second meet the bot jumps across, in s.
 const EARLY_JUMP: float = 0.3
@@ -59,24 +39,20 @@ const EARLY_JUMP: float = 0.3
 const DROPPED_DEPTH: float = 2.0 * TILE
 ## Physics frames for a platform's rider sensor to see the player who just landed.
 const SENSOR_FRAMES: int = 2
-## How long after First and Second meet the watch of the meetings starts, in s: a moment when no
-## platform is arriving anywhere.
+## How long after First and Second meet the watch of the meetings starts, in s.
 const QUIET_AFTER_MEETING: float = 0.5
-## How far apart in time the two platforms of a meeting may get there, in s: a few frames, as each
-## eases in over its own distance.
+## How far apart in time the two platforms of a meeting may get there, in s: a few frames.
 const ARRIVAL_TOLERANCE: float = 0.1
 ## Room for a platform's position at its rest, in px.
 const REST_TOLERANCE: float = 1.0
-## Each chimney: its name, the spot at its bottom where the climb starts (in tiles, feet) and the
-## height the feet must reach to step out at the top (in tiles).
+## Each chimney: its name, the spot at its bottom where the climb starts (in tiles.
 const CHIMNEYS: Array = [
 	["retry chimney", Vector2(4.0, 116.0), 80.0],
 	["shaft by the pillar", Vector2(104.5, 116.0), 93.0],
 	["chimney at the end of the spike ledge", Vector2(157.0, 86.0), 78.0],
 	["spiked shaft", Vector2(4.5, 21.0), 8.0],
 ]
-## How long a player who stays on Second watches the crossing, in physics frames, and how many
-## times Lift must come down beside Second and Ferry go to meet Lift meanwhile.
+## How long a player who stays on Second watches the crossing, in physics frames.
 const WATCH_FRAMES: int = 30 * 60
 const MIN_MEETINGS: int = 2
 ## Physics frames a chimney climb may take.
@@ -171,8 +147,7 @@ func _pit_beside_the_pillar_hits_at_its_left_end() -> bool:
 			% (hits[0] if hit else "nothing"))
 
 
-## Watching a whole loop with the player away: all four platforms move, First too, and each is back
-## where it was when the loop is over.
+## Watching a whole loop with the player away: all four platforms move, First too.
 func _crossing_loops_with_the_player_away() -> bool:
 	_stand_in.run_direction = 0.0
 	_teleport(ON_THE_HILL_SLIDE)
@@ -198,9 +173,7 @@ func _crossing_loops_with_the_player_away() -> bool:
 			% [moved, off_by])
 
 
-## Watching a loop from just after First and Second meet: each pair gets to its meeting together,
-## so neither waits for the other. First and Second in the middle, Second at the wall with Lift at
-## the bottom, Lift at the top with Ferry beside it.
+## Watching a loop from just after First and Second meet: each pair gets to its meeting together.
 func _each_pair_gets_to_its_meeting_together() -> bool:
 	await _wait_for_time(_cycle.get_next_meeting(_cycle.get_clock()) + QUIET_AFTER_MEETING)
 	var ends: Array = [
@@ -266,9 +239,7 @@ func _staying_on_first_drops_the_player_when_it_flips() -> bool:
 	return report(dropped, "Staying on First: dropped below it after the flip %s" % dropped)
 
 
-## The bug: the crossing used to stop after one run, so a player who missed the jump from Second to
-## Lift stayed on Second for good. A player who stays on Second must ride it back to the middle and
-## see Lift come down beside it again and again, and Ferry keep going to meet Lift.
+## The bug: the crossing used to stop after one run.
 func _missing_the_jump_to_lift_brings_it_back() -> bool:
 	if not await _stand_on(_second):
 		return report(false, "the player never stood on Second")
@@ -303,8 +274,7 @@ func _at(platform: CyclePlatform, point: Marker2D) -> bool:
 	return platform.global_position.distance_to(point.global_position) <= REST_TOLERANCE
 
 
-## Walks from the walkway into the chimney, climbs it like any chimney until the feet are above the
-## ledge, then holds left to land on it.
+## Walks from the walkway into the chimney.
 func _chimney_by_the_right_wall_leads_onto_the_rock_ledge() -> bool:
 	_stand_in.run_direction = 0.0
 	_teleport(WALKWAY + Vector2(0.0, -2.0))
@@ -324,8 +294,7 @@ func _chimney_by_the_right_wall_leads_onto_the_rock_ledge() -> bool:
 			% [walked_in, climbed, at.x, at.y, LEDGE_TOP, LEDGE_END])
 
 
-## A climber who jumps whenever it touches a wall and keeps flying the way it goes, from the bottom
-## of the chimney until its feet reach the top.
+## A climber who jumps whenever it touches a wall and keeps flying the way it goes.
 func _chimney_can_be_climbed(chimney: String, bottom: Vector2, top: float) -> bool:
 	_teleport(Vector2(bottom.x * TILE, bottom.y * TILE - 2.0))
 	await wait_until_on_floor(_player)
@@ -348,8 +317,7 @@ func _chimney_can_be_climbed(chimney: String, bottom: Vector2, top: float) -> bo
 			% [chimney, highest / TILE, top])
 
 
-## Waits for First to be back at its end and stands on it. Returns when First next meets Second in
-## the middle, or -1 if the player never stood on it.
+## Waits for First to be back at its end and stands on it.
 func _board_first() -> float:
 	if not await wait_until(func() -> bool: return _at(_first, _first.point_a), MAX_FRAMES * 3):
 		return -1.0
@@ -365,8 +333,7 @@ func _stand_on(platform: CyclePlatform) -> bool:
 	return await wait_until(func() -> bool: return platform.has_rider() and _player.is_on_floor())
 
 
-## Jumps towards platform, holding the direction until DRIFT before its middle, and waits for the
-## landing. True if the player ends up standing on it.
+## Jumps towards platform, holding the direction until DRIFT before its middle.
 func _jump_onto(platform: CyclePlatform) -> bool:
 	var direction: float = signf(platform.global_position.x - _player.global_position.x)
 	_stand_in.run_direction = direction

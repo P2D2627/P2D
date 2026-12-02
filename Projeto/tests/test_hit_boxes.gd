@@ -1,19 +1,4 @@
-# Checks the Hitbox and Hurtbox components on their own, without a demon or a player. An active
-# Hitbox that overlaps a Hurtbox lands once per activation, however long it stays on and
-# overlapping, and both say so, each naming the other. An inactive one, or one too far away, lands
-# nothing; one turned on while it already overlaps lands at once, and turning it off and on again
-# lands again. While the Hurtbox is invulnerable no hit lands, and an active, overlapping Hitbox
-# lands on the physics frame the invulnerability ends: its frames after the frame it started in,
-# also when the owner starts it from hit_received. A pause adds its frames, and a shorter time never
-# cuts a longer one short. A Hitbox that pierces invulnerability lands at once through one started
-# as pierceable, but not through one that is not, which it waits out to the frame (ADR 0055).
-# Closed, the Hurtbox lets no hit land, not even one that pierces, but is not invulnerable; opened,
-# the Hitbox that overlapped all along lands at once (ADR 0029). Two Hitboxes on the same frame land
-# both, unless the first hit makes the Hurtbox invulnerable. A Hitbox freed while it overlaps leaves
-# the Hurtbox working. The scenes are on the layers the README names: the Hitbox on enemy_hitbox,
-# looking for nothing; the Hurtbox on player_hurtbox, looking only on enemy_hitbox.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_hit_boxes.gd
+# Checks the Hitbox and Hurtbox components on their own, without a demon or a player.
 extends "res://tests/support/base_test.gd"
 
 const HITBOX_SCENE: PackedScene = preload("res://scenes/characters/components/hitbox.tscn")
@@ -55,8 +40,7 @@ class HitLog:
 
 
 func _initialize() -> void:
-	# Before the first frame the root is not ready yet, and a node added to it only runs _ready()
-	# when the root does.
+	# Before the first frame the root is not ready yet.
 	await process_frame
 	var results: Array[bool] = []
 	results.append(await _an_active_hitbox_lands_once_and_both_say_so())
@@ -139,8 +123,7 @@ func _off_and_on_again_it_lands_again() -> bool:
 			% [after_a_second_activate, hits.hitboxes.size()])
 
 
-## Started before the frame's physics, Invulnerable Time's frames go by with no hit, and the
-## Hitbox that has been on and overlapping all along lands on the next.
+## Started before the frame's physics, Invulnerable Time's frames go by with no hit.
 func _a_hit_lands_on_the_frame_the_invulnerability_ends() -> bool:
 	var hurtbox: Hurtbox = _new_hurtbox()
 	var hits: HitLog = HitLog.new(hurtbox)
@@ -156,8 +139,7 @@ func _a_hit_lands_on_the_frame_the_invulnerability_ends() -> bool:
 			% [frames, start_frame, hits.frames, expected])
 
 
-## Started from hit_received, Invulnerable Time lasts as many frames: a new activation of the same
-## Hitbox, made right after the hit, lands that many frames after it.
+## Started from hit_received, Invulnerable Time lasts as many frames.
 func _invulnerability_started_by_a_hit_lasts_as_long() -> bool:
 	var hurtbox: Hurtbox = _new_hurtbox()
 	var hits: HitLog = HitLog.new(hurtbox)
@@ -212,10 +194,7 @@ func _a_shorter_invulnerability_never_cuts_a_longer_one() -> bool:
 			% [INVULNERABLE_TIME, SHORTER_INVULNERABLE_TIME, still, after])
 
 
-## Through an invulnerability started as pierceable, as the man's after a hit, a Hitbox that pierces
-## lands at once and one that does not lands nothing; through one not started so, also with a
-## pierceable one started over it, or on a closed Hurtbox, the one that pierces lands nothing either
-## (ADR 0055). The Hurtbox stays invulnerable all along, so it blinks.
+## Through an invulnerability started as pierceable, as the man's after a hit.
 func _a_piercing_hitbox_lands_only_through_a_pierceable_invulnerability() -> bool:
 	var pierced: int = await _hits_through_invulnerability(true, true)
 	var not_piercing: int = await _hits_through_invulnerability(false, true)
@@ -228,9 +207,7 @@ func _a_piercing_hitbox_lands_only_through_a_pierceable_invulnerability() -> boo
 			% [SETTLE_FRAMES, pierced, not_piercing, unpierceable, over_unpierceable, closed])
 
 
-## Through a pierceable invulnerability started over a shorter unpierceable one, a Hitbox that
-## pierces, on and overlapping all along, lands on the frame the unpierceable one ends, while the
-## Hurtbox still blinks.
+## Through a pierceable invulnerability started over a shorter unpierceable one.
 func _a_piercing_hitbox_lands_on_the_frame_the_unpierceable_time_ends() -> bool:
 	var hurtbox: Hurtbox = _new_hurtbox()
 	var hits: HitLog = HitLog.new(hurtbox)
@@ -250,8 +227,7 @@ func _a_piercing_hitbox_lands_on_the_frame_the_unpierceable_time_ends() -> bool:
 			% [frames, start_frame, _frames_in(INVULNERABLE_TIME), hits.frames, expected, blinks])
 
 
-## Closed for a whole second with a Hitbox on and overlapping it all along, the Hurtbox takes no hit
-## and is not invulnerable, so nothing blinks; opened, the Hitbox lands on that same frame.
+## Closed for a whole second with a Hitbox on and overlapping it all along.
 func _closed_no_hit_lands_and_opened_it_lands_at_once() -> bool:
 	var hurtbox: Hurtbox = _new_hurtbox()
 	var hits: HitLog = HitLog.new(hurtbox)
@@ -288,8 +264,7 @@ func _two_hitboxes_on_one_frame_land_both() -> bool:
 			% [hits.frames])
 
 
-## The owner makes the Hurtbox invulnerable from the first hit, so the second Hitbox of the frame
-## lands nothing: two demons biting together take SP once.
+## The owner makes the Hurtbox invulnerable from the first hit.
 func _a_hit_that_protects_stops_the_second_of_the_frame() -> bool:
 	var hurtbox: Hurtbox = _new_hurtbox()
 	var hits: HitLog = HitLog.new(hurtbox)
@@ -349,8 +324,7 @@ func _new_hurtbox() -> Hurtbox:
 	return hurtbox
 
 
-## A Hitbox from its scene, offset px from the Hurtbox's position, with a round shape, in the tree;
-## on if active.
+## A Hitbox from its scene, offset px from the Hurtbox's position, with a round shape, in the tree.
 func _new_hitbox(offset: Vector2, active: bool) -> Hitbox:
 	var hitbox: Hitbox = HITBOX_SCENE.instantiate() as Hitbox
 	hitbox.position = HURTBOX_POSITION + offset
@@ -361,10 +335,7 @@ func _new_hitbox(offset: Vector2, active: bool) -> Hitbox:
 	return hitbox
 
 
-## The hits a Hitbox on and overlapping lands in the first SETTLE_FRAMES of an invulnerability of
-## INVULNERABLE_TIME: a Hitbox that pierces or not; the invulnerability pierceable or not, started
-## over an unpierceable one or not, on a Hurtbox closed or not. -1 if the Hurtbox is no longer
-## invulnerable by then, so no hit counts as landed through it.
+## The hits a Hitbox on and overlapping lands in the first SETTLE_FRAMES of an invulnerability of.
 func _hits_through_invulnerability(pierces: bool, pierceable: bool,
 		over_unpierceable: bool = false, closed: bool = false) -> int:
 	var hurtbox: Hurtbox = _new_hurtbox()
@@ -399,8 +370,7 @@ func _free(nodes: Array[Node]) -> void:
 		node.queue_free()
 
 
-## Waits for count physics frames. Code after it runs before the nodes' physics of the frame it
-## stops on.
+## Waits for count physics frames.
 func _wait_physics_frames(count: int) -> void:
 	for i: int in count:
 		await physics_frame

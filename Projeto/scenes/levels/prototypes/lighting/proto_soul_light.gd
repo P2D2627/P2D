@@ -1,71 +1,38 @@
 extends Node2D
-## PROTOTYPE (#263): the man's trail as light leaving his body. It comes off him as wide as his body
-## across his motion (his height moving sideways, his width moving up), white at the body and the
-## halo colour at its edges, added to the scene so it is never grey or opaque. Its edges are flame
-## tongues that roll up through the world and change every frame; it tapers as it ages, and age eats
-## it along the same noise, so the tail comes apart in wisps and is gone in Lifetime s. Flakes of the
-## same light come loose along it and drift up. His body keeps a faint glow of the same light, which
-## grows while the trail lives, so he belongs to the light he leaves.
-## Only with real momentum: fast in the air (not a hop) or a wall jump; a run kept at top speed could
-## start one too, but Run Strength is 0, as on the floor it looked like a leash (kept to compare). It
-## comes in over a moment and, when the momentum ends or he lands, stops growing and burns away. A
-## turn sharper than Turn Angle (a wall jump, a wall or a ceiling hit in the air) starts a new ribbon
-## and leaves the old one to burn away alone: as wide as his body, a ribbon bent that sharply would
-## fold over itself, and the folds add up to white. A bend tighter than its half width, as two kicks
-## in a chimney, narrows it to the bend's radius instead.
-## A ribbon of its own mesh: his path is kept once a physics frame and drawn through a Catmull-Rom
-## curve, the head where physics interpolation draws his body; each vertex carries its age and his
-## momentum in its colour, and in its UV the distance he had gone and the side, so the streaks stay
-## put along the ribbon (proto_soul_light.gdshader). Drawn behind him, so the head hides under him.
+## PROTOTYPE (#263): the man's trail as light leaving his body.
 
 const SHADER: Shader = preload("res://scenes/levels/prototypes/lighting/proto_soul_light.gdshader")
 ## His body's size, in px: the ribbon is his extent across its motion.
 const BODY_SIZE := Vector2(48.0, 96.0)
 ## The mesh reaches this many times past his body, so the flame tongues have room.
 const MESH_MARGIN: float = 1.35
-## A point lives Lifetime s or until he has gone Max Length px past it, whichever comes first; the
-## ribbon's width follows (1 - life) to Taper Power, so the tail ends in a point.
+## A point lives Lifetime s or until he has gone Max Length px past it, whichever comes first.
 const LIFETIME: float = 0.22
 const MAX_LENGTH: float = 170.0
 const TAPER_POWER: float = 0.8
-## Momentum. In the air: none below Air From px/s, all of it at Air Full (a jump leaves the floor at
-## ~1070 px/s, a running one at ~1220, and a fall reaches 1400). On the floor: Run Strength once he
-## has run at Run Share of his top speed for Run Hold s; none, because he has one speed only, so his
-## top speed kept is his walk. A wall jump: all of it for Wall Jump Hold s.
 const AIR_FROM: float = 800.0
 const AIR_FULL: float = 1250.0
 const RUN_SHARE: float = 0.95
 const RUN_HOLD: float = 0.4
 const RUN_STRENGTH: float = 0.0
 const WALL_JUMP_HOLD: float = 0.25
-## The strength rises at most Ramp In and falls at most Ramp Out a second. A ribbon begins at Start,
-## which a hop's moment of speed is too short to reach, and stops growing below Stop: so low that it
-## follows his whole arc, narrowing to nothing at his body as the momentum goes, instead of stopping
-## where the jump slowed and staying behind as a straight stub. Once it begins, it reaches back along
-## the last History physics frames to where the momentum began (the take-off), at full strength, so
-## it does not start in mid-air. The ribbon's width also follows the strength.
+## The strength rises at most Ramp In and falls at most Ramp Out a second.
 const RAMP_IN: float = 5.0
 const RAMP_OUT: float = 6.0
 const START: float = 0.3
 const STOP: float = 0.02
 const HISTORY: int = 16
-## A point every Min Step px of his path at least; a jump of more than Teleport px in one physics
-## frame cuts every ribbon (his fastest, a 1400 px/s fall, is ~23 px a frame). A turn of more than
-## Turn Angle degrees from one point to the next is a hit, not his arc, which bends a few a frame.
+## A point every Min Step px of his path at least.
 const MIN_STEP: float = 3.0
 const TURN_ANGLE: float = 45.0
 const TELEPORT: float = 80.0
-## The curve gets a vertex every Draw Step px. Its oldest end rounds off over Tail Cap px and its
-## newest, inside his body, over Head Cap px.
+## The curve gets a vertex every Draw Step px.
 const DRAW_STEP: float = 5.0
 const TAIL_CAP: float = 40.0
 const HEAD_CAP: float = 20.0
-## Where the curve bends tighter than its half width, the half width drops to the bend's radius and
-## widens back by at most Fold Slope px per px along it: then neither side folds over the other at a
-## bend of up to ~125 degrees (atan of 1 / Fold Slope, twice).
+## Where the curve bends tighter than its half width.
 const FOLD_SLOPE: float = 0.5
-## The light, in the level's own pinks: a pinkish white core, as the tips of the drawn flames, and a
-## light pink halo. A cool halo stood apart from the drawn cave, as if added from outside it.
+## The light, in the level's own pinks: a pinkish white core, as the tips of the drawn flames.
 const CORE := Color(1.0, 0.92, 0.96)
 const HALO := Color(1.0, 0.45, 0.78)
 ## The flames' clock steps at the ink rate the prototype holds its drawn frames at.
@@ -73,9 +40,7 @@ const INK_FPS: float = 20.0
 const NOISE_SIZE: int = 128
 const NOISE_FREQUENCY: float = 0.05
 const NOISE_OCTAVES: int = 3
-## Flakes: one about every Flake Spacing px of his path while a ribbon grows, each living a random
-## time in Flake Life s, rising Flake Rise px/s and carried back by Flake Drag of his velocity;
-## Flake Size is its length and width at birth, in px.
+## Flakes: one about every Flake Spacing px of his path while a ribbon grows.
 const FLAKE_SPACING: float = 28.0
 const FLAKE_LIFE := Vector2(0.3, 0.6)
 const FLAKE_RISE: float = 70.0
@@ -238,9 +203,7 @@ func _target_strength(delta: float) -> float:
 	return smoothstep(AIR_FROM, AIR_FULL, _player.velocity.length())
 
 
-## Starts, grows or stops the growing ribbon by the strength, at Body. On the floor with no momentum
-## (Target), his arc is over: the ribbon stops where he landed, and none begins until he has momentum
-## again, though the strength takes a moment to fall.
+## Starts, grows or stops the growing ribbon by the strength, at Body.
 func _grow(body: Vector2, target: float) -> void:
 	var ribbon: Ribbon = _ribbons.back() if not _ribbons.is_empty() else null
 	if ribbon != null and not ribbon.growing:
@@ -268,8 +231,7 @@ func _grow(body: Vector2, target: float) -> void:
 	_keep(ribbon, body)
 
 
-## A new ribbon from where the momentum began, among the last physics frames, to his body now, each
-## point at the momentum it had; the strength jumps to the momentum now, so the head matches.
+## A new ribbon from where the momentum began, among the last physics frames, to his body now.
 func _begin_ribbon() -> void:
 	var ribbon: Ribbon = _new_ribbon()
 	var last: int = _history_targets.size() - 1
@@ -355,8 +317,7 @@ func _draw_ribbon(ribbon: Ribbon) -> void:
 	if points.is_empty():
 		return
 	if ribbon.growing:
-		# The head is drawn a little behind his body's last physics place, which is usually the
-		# last point kept: appended after it, the curve would fold back and draw a spike.
+		# The head is drawn a little behind his body's last physics place.
 		var last_kept: int = points.size() - 1
 		if points[last_kept] == _body_now:
 			points[last_kept] = _head()
@@ -391,8 +352,7 @@ func _draw_ribbon(ribbon: Ribbon) -> void:
 	_add_ribbon(centers, vertex_lives, vertex_strengths, vertex_marks)
 
 
-## A strip of triangles along Centers, his body's extent across each normal to each side, tapering
-## with life; colour red = life, green = strength; UV x = distance gone / 100, UV y = side (0 or 1).
+## A strip of triangles along Centers, his body's extent across each normal to each side.
 func _add_ribbon(centers: PackedVector2Array, lives: PackedFloat32Array,
 		strengths: PackedFloat32Array, marks: PackedFloat32Array) -> void:
 	var count: int = centers.size()
@@ -408,8 +368,7 @@ func _add_ribbon(centers: PackedVector2Array, lives: PackedFloat32Array,
 	for index: int in range(1, count):
 		lengths[index] = lengths[index - 1] + centers[index].distance_to(centers[index - 1])
 	var total: float = lengths[last]
-	# The widest each vertex may be: its bend's radius, or a neighbour's limit plus Fold Slope of the
-	# way between them, from both sides.
+	# The widest each vertex may be: its bend's radius.
 	var limits := PackedFloat32Array()
 	limits.resize(count)
 	for index: int in count:
@@ -451,8 +410,7 @@ func _add_ribbon(centers: PackedVector2Array, lives: PackedFloat32Array,
 	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), indices, corners, colors, uvs)
 
 
-## The radius of the curve's bend at a vertex: the mean of its two segments over the angle between
-## them; INF at the ends and where it runs straight.
+## The radius of the curve's bend at a vertex.
 func _bend_radius(centers: PackedVector2Array, index: int) -> float:
 	if index == 0 or index == centers.size() - 1:
 		return INF
@@ -464,8 +422,7 @@ func _bend_radius(centers: PackedVector2Array, index: int) -> float:
 	return 0.5 * (before.length() + after.length()) / angle
 
 
-## While a ribbon grows, a flake about every Flake Spacing px of his path, somewhere on his body,
-## carried back a little by his velocity.
+## While a ribbon grows, a flake about every Flake Spacing px of his path, somewhere on his body.
 func _shed_flakes(body: Vector2, step: float) -> void:
 	if _ribbons.is_empty() or not _ribbons.back().growing:
 		_since_flake = 0.0

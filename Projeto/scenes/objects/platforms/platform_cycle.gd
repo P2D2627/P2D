@@ -1,20 +1,7 @@
 class_name PlatformCycle
 extends Node
 
-## The timing of a crossing of four platforms. All four loop on one clock for as long as the level
-## runs, the player there or not, each going from its Point A to its Point B and back without
-## stopping: every trip takes Travel Time, so each platform goes as fast as its path is long, and
-## the platforms that meet always get there together, neither waiting for the other. A jump missed
-## is only a wait for the next loop:
-## 1. First and Second get to the middle together. At the same moment Lift gets to the top and
-##    Ferry beside it.
-## 2. Second goes back to the wall and Lift comes down to meet it there, while Ferry goes back to its
-##    end, where the way on starts.
-## 3. Second goes back to the middle, Lift back up to the top and Ferry to meet it, as in 1.
-## Second, Lift and Ferry wait Hold Time at each end. First wobbles over the last Wobble Time before
-## the middle, as a warning, flips over once there, dropping whoever is still on it, goes back to
-## its end and waits there for the rest of the loop, for the player to step on. After a fall, the
-## player climbs back and waits for First at its end.
+## The timing of a crossing of four platforms.
 
 @export var first: CyclePlatform
 @export var second: CyclePlatform
@@ -24,8 +11,7 @@ extends Node
 @export_group("Timing")
 ## How long every platform takes to go from one end to the other; First takes it to the middle.
 @export_range(0.5, 10.0, 0.1, "suffix:s") var travel_time: float = 3.0
-## How long Second, Lift and Ferry wait at each end, side by side with the platform they meet there,
-## for the player to jump across. A loop lasts two trips and two waits.
+## How long Second, Lift and Ferry wait at each end.
 @export_range(0.0, 5.0, 0.05, "suffix:s") var hold_time: float = 1.0
 
 @export_group("First")
@@ -38,7 +24,6 @@ extends Node
 @export_range(0.05, 2.0, 0.05, "suffix:s") var flip_time: float = 0.3
 @export_range(45.0, 180.0, 1.0, "suffix:°") var flip_angle: float = 100.0
 ## How long First stays flipped, and how long it takes to go back to its end, levelling out first.
-## The loop must leave it time to wait there: see get_first_wait.
 @export_range(0.0, 5.0, 0.05, "suffix:s") var flipped_time: float = 0.6
 @export_range(0.5, 10.0, 0.1, "suffix:s") var first_return_time: float = 2.0
 
@@ -69,8 +54,7 @@ func get_loop_time() -> float:
 	return 2.0 * (travel_time + hold_time)
 
 
-## The first time on the clock, at or after time, when First and Second get to the middle. They
-## set off from their ends when the level starts, so the first meeting is a trip later.
+## The first time on the clock, at or after time, when First and Second get to the middle.
 func get_next_meeting(time: float) -> float:
 	var loop: float = get_loop_time()
 	return travel_time + ceilf((time - travel_time) / loop) * loop
@@ -86,14 +70,12 @@ func get_lift_meeting_after(meeting: float) -> float:
 	return meeting + hold_time + travel_time
 
 
-## When Ferry is beside Lift, back up at the top, after Second was in the middle at meeting: a loop
-## later, as First and Second meet again.
+## When Ferry is beside Lift, back up at the top, after Second was in the middle at meeting.
 func get_ferry_meeting_after(meeting: float) -> float:
 	return get_lift_meeting_after(meeting) + hold_time + travel_time
 
 
-## How long First waits at its end in each loop, for the player to step on. Below 0, the loop is too
-## short for First's trip and First jumps from its way back to its way out.
+## How long First waits at its end in each loop, for the player to step on.
 func get_first_wait() -> float:
 	return get_loop_time() - travel_time - _first_return_start() - first_return_time
 
@@ -112,8 +94,7 @@ func _since(time: float) -> float:
 	return fposmod(_clock - time, get_loop_time())
 
 
-## Where a shuttling platform is when it gets to its Point B at arrival, and every loop after: it
-## waits there, goes back to Point A, waits there and comes back.
+## Where a shuttling platform is when it gets to its Point B at arrival, and every loop after.
 func _shuttle(arrival: float) -> float:
 	var time: float = _since(arrival)
 	if time <= hold_time:
@@ -127,8 +108,7 @@ func _shuttle(arrival: float) -> float:
 	return CyclePlatform.smooth(time / travel_time)
 
 
-## Where First is, time into the loop that starts when it meets Second in the middle: there until it
-## has flipped and stayed flipped, then back to its end, waiting there and out again to the middle.
+## Where First is, time into the loop that starts when it meets Second in the middle.
 func _first_progress(time: float) -> float:
 	var set_off: float = get_loop_time() - travel_time
 	if time >= set_off:
@@ -139,9 +119,7 @@ func _first_progress(time: float) -> float:
 	return 1.0 - CyclePlatform.smooth((time - return_start) / first_return_time)
 
 
-## First's tilt, time into the same loop: level on the way out, then wobbling harder and harder over
-## the last Wobble Time before the middle and on until the flip, then the flip, then level again on
-## the way back.
+## First's tilt, time into the same loop: level on the way out.
 func _first_tilt(time: float) -> float:
 	var wobble_start: float = get_loop_time() - wobble_time
 	if time >= wobble_start:

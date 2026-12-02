@@ -1,36 +1,4 @@
-# Checks the controller's vibration (ADR 0062). The rules on their own: a pulse holds its two motors
-# for its time and then ends, and the first advance after it starts, the frame it starts on, takes no
-# time off it; pulses that overlap keep the strongest level of each motor, never their sum, and a
-# weaker one never cuts a stronger one short; a motor out of 0 to 1 is kept in range, one that is not
-# a number counts as 0, and a pulse with both motors at 0, or with no time, a negative one, or one
-# that is not a number or never ends, starts nothing; clearing ends every pulse at once; a pulse with
-# a fade falls in a straight line over the end of its time. A sustained vibration throbs from the top
-# of each throb, takes new levels and keeps its throb, gives each motor the stronger of two, gives
-# way to a pulse only on the motors the pulse runs, coming back in step with its fade, has its whole
-# level once the pulses end, outlives the pulses being cleared and ends by its key, with both motors
-# at 0 or with everything; its values out of range are kept in range. The node: only the controller
-# used last vibrates, none after a key or a mouse button, and not one whose stick barely moved; an
-# unplugged one is no longer in use, and the next level starts with the one in use; with two nodes,
-# each moves its own vibration to the controller in use; no pulse asks nothing; a pulse asks the
-# controller for its motors at once and for as long as it lasts, the controller is told to stop when
-# it ends, and the node then stops running; an equal pulse that starts while one runs asks again, so fast presses
-# vibrate until the last, while the game's own tick, ten presses a second, ends before each next
-# press; the controller is asked again only when what the pulses give changes; the Vibration option
-# scales both motors, and at 0 the controller is never asked to vibrate; a pause, leaving the window
-# and leaving the level stop it at once and drop the pulses, with the window out of focus no pulse
-# starts, and back in focus none of those comes back. A sustained vibration asks at once, at its share, and again before its request runs
-# out, and ends; Constant Vibration off leaves it out but not the pulses; a pause or leaving the
-# window keeps it for later. The Vibration option is 1 with no file, stays in 0 to 1, takes the
-# default for a value that is not a number, is saved and read back apart from the screen shake, and
-# Reset brings it back; a file with a word, nan, inf or a number out of range gives each strength the
-# default or the nearest limit; Constant Vibration is on with no file, is saved, read back and reset,
-# and a wrong value gives the default. The options screen shows the Vibration slider under the screen
-# shake and changes it, and the Constant vibration switch under it; moving the slider plays a hit's
-# pulse on the controller in use, and a real mouse drag plays it once as it ends, on the controller
-# used last; closed mid-drag, the screen still plays it at the next change. Which moments and states
-# vibrate, and how, is in test_rumble_moments.gd.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_controller_rumble.gd
+# Checks the controller's vibration (ADR 0062).
 extends "res://tests/support/player_test.gd"
 
 const OPTIONS_SCENE: PackedScene = preload("res://scenes/screens/options_menu.tscn")
@@ -43,8 +11,7 @@ const TEST_PATH: String = "user://test_controller_rumble.cfg"
 const TOLERANCE: float = 0.0001
 ## The tests' fixed frames a second.
 const FRAMES_PER_SECOND: float = 60.0
-## The controller the cases use and a second one: ids no controller plugged into the computer running
-## the tests is likely to have, so no real controller vibrates.
+## The controller the cases use and a second one.
 const PAD: int = 6
 const OTHER_PAD: int = 7
 ## A button no action uses, pressed to make a controller the one in use.
@@ -62,30 +29,24 @@ const PULSE_TIME: float = 0.25
 const END_MARGIN_FRAMES: int = 3
 ## The Vibration option in the case that scales it.
 const HALF: float = 0.5
-## A tick on the weak motor alone, longer than the gap between the fast presses: those come every
-## FAST_PRESS_FRAMES frames, FAST_PRESSES of them. Ten presses a second come every
-## TEN_A_SECOND_FRAMES frames, SLOW_PRESSES of them.
+## A tick on the weak motor alone, longer than the gap between the fast presses.
 const TICK_WEAK: float = 0.5
 const TICK_TIME: float = 0.1
 const FAST_PRESS_FRAMES: int = 4
 const FAST_PRESSES: int = 4
 const TEN_A_SECOND_FRAMES: int = 6
 const SLOW_PRESSES: int = 3
-## Two pulses that overlap in the case that watches the requests: a short one on the weak motor and
-## a long one on the strong motor. MARKER is written straight to the controller, to see whether the
-## node asks it again.
+## Two pulses that overlap in the case that watches the requests.
 const SHORT_WEAK: Vector3 = Vector3(0.6, 0.0, 0.1)
 const LONG_STRONG: Vector3 = Vector3(0.0, 0.8, 0.4)
 const MARKER: Vector2 = Vector2(0.123, 0.321)
 ## A request time far longer than any case.
 const MARKER_TIME: float = 9.0
-## The sustained vibration the node's cases hold, flat so its level reads the same on every frame,
-## and enough frames for its request to come within RENEW_BEFORE of running out.
+## The sustained vibration the node's cases hold, flat so its level reads the same on every frame.
 const HELD_WEAK: float = 0.3
 const HELD_STRONG: float = 0.6
 const RENEW_FRAMES: int = 12
-## The Vibration slider's values in the sample case: one a controller moves it to, and one a mouse
-## drags it to.
+## The Vibration slider's values in the sample case: one a controller moves it to.
 const SAMPLE_STEPPED: float = 0.5
 const SAMPLE_DRAGGED: float = 0.8
 
@@ -122,9 +83,7 @@ func _initialize() -> void:
 	finish(results)
 
 
-## A pulse holds its two motors while it runs, says how long it has left, and ends once its time is
-## up: both motors are back to 0. The first advance after it starts, the frame it starts on, takes no
-## time off it.
+## A pulse holds its two motors while it runs, says how long it has left.
 func _a_pulse_runs_for_its_time() -> bool:
 	var rules: RumbleRules = RumbleRules.new()
 	rules.add(0.3, 0.6, 0.2)
@@ -145,10 +104,7 @@ func _a_pulse_runs_for_its_time() -> bool:
 			% [at_start, whole, running, time_left, after, rules.is_running()])
 
 
-## Pulses that overlap: each motor runs at the strongest running level, never at the sum, so the same
-## pulse twice is no stronger than once; a weaker pulse that comes later does not cut a stronger one
-## short, and once the stronger ends, the weaker goes on alone until its own time is up. An advance
-## of 0 after each start stands for the frame the pulses start on.
+## Pulses that overlap: each motor runs at the strongest running level, never at the sum.
 func _overlapping_pulses_keep_the_strongest_level_of_each_motor() -> bool:
 	var rules: RumbleRules = RumbleRules.new()
 	rules.add(0.0, 0.8, 0.3)
@@ -176,9 +132,7 @@ func _overlapping_pulses_keep_the_strongest_level_of_each_motor() -> bool:
 			% [together, twice, long_alone, weaker_later, weaker_goes_on, all_over])
 
 
-## A motor above 1 or below 0 is kept in range, one that is not a number counts as 0, and clear()
-## ends every pulse at once. A pulse with both motors at 0, or with no time, a negative one, or one
-## that is not a number or never ends, starts nothing.
+## A motor above 1 or below 0 is kept in range, one that is not a number counts as 0.
 func _a_pulse_out_of_range_is_kept_in_range_or_starts_nothing() -> bool:
 	var rules: RumbleRules = RumbleRules.new()
 	rules.add(2.0, -1.0, 0.1)
@@ -205,9 +159,7 @@ func _a_pulse_out_of_range_is_kept_in_range_or_starts_nothing() -> bool:
 			+ "started but should not: %s") % [kept, cleared, not_a_number, started])
 
 
-## A pulse with a fade holds its levels until the fade begins and then falls in a straight line, to
-## nothing as its time runs out; one with a fade of 1 falls from the start. The first advance, the
-## frame it starts on, takes no time off it.
+## A pulse with a fade holds its levels until the fade begins and then falls in a straight line.
 func _a_pulse_fades_over_the_end_of_its_time() -> bool:
 	var rules: RumbleRules = RumbleRules.new()
 	rules.add(0.8, 0.4, 1.0, 0.5)
@@ -232,15 +184,7 @@ func _a_pulse_fades_over_the_end_of_its_time() -> bool:
 			+ "0.05 s (0.45, 0)") % [at_start, before_fade, halfway_down, after, from_start])
 
 
-## A sustained vibration starts at the top of a throb and dips by its depth halfway through it, 2
-## throbs a second here; called again, it takes the new levels and keeps the throb where it was. Two
-## of them give each motor the stronger. A pulse makes it give way only on the motors the pulse runs:
-## there it keeps duck_share of its level and each motor runs at the stronger of the two, while on a
-## motor the pulse leaves alone it runs whole, so a tick on the weak motor does not hide a strong
-## one. As a pulse fades, it comes back in step: halfway down a pulse that fades from its start, it
-## keeps halfway between duck_share and all of it. Without sustains, only the pulses count; once they
-## end, it is back to its whole level. Clearing the pulses leaves it running; end_sustain(), both
-## motors at 0 and clear() end it.
+## A sustained vibration starts at the top of a throb and dips by its depth halfway through it.
 func _a_sustained_vibration_throbs_and_gives_way_to_a_pulse() -> bool:
 	var rules: RumbleRules = RumbleRules.new()
 	rules.duck_share = 0.25
@@ -303,9 +247,7 @@ func _a_sustained_vibration_throbs_and_gives_way_to_a_pulse() -> bool:
 			after_pulses, half_faded, pulses_cleared, still_sustaining, ended, zero_ends, cleared])
 
 
-## A sustained vibration's motors above 1 or below 0 are kept in range and one that is not a number
-## counts as 0; a depth above 1 dips to nothing, and a rate that is negative, not a number or
-## infinite holds it flat.
+## A sustained vibration's motors above 1 or below 0 are kept in range and one that is not a.
 func _a_sustained_vibration_out_of_range_is_kept_in_range() -> bool:
 	var rules: RumbleRules = RumbleRules.new()
 	rules.sustain(&"held", 2.0, NAN, 2.0, 3.0)
@@ -323,11 +265,7 @@ func _a_sustained_vibration_out_of_range_is_kept_in_range() -> bool:
 			+ "rates that should hold it flat but do not: %s") % [deepest, flat])
 
 
-## Only the controller used last vibrates. With the keyboard in use, a pulse asks nothing of any
-## controller. After a press on PAD, PAD vibrates; a stick that barely moves on OTHER_PAD changes
-## nothing, and one that moves well makes OTHER_PAD the one in use: PAD stops, and OTHER_PAD takes the
-## running pulse. After a key, OTHER_PAD stops and a new pulse asks nothing of either; a mouse button
-## does the same to PAD. Unplugged while in use, PAD stops and is no longer in use.
+## Only the controller used last vibrates.
 func _only_the_controller_used_last_vibrates() -> bool:
 	var rumble: ControllerRumble = _new_rumble()
 	await process_frame
@@ -377,8 +315,7 @@ func _only_the_controller_used_last_vibrates() -> bool:
 			pad_after_unplug])
 
 
-## The controller in use is kept for the next level: a node made after the first one has gone starts
-## with it, and its first pulse vibrates it before any new input.
+## The controller in use is kept for the next level.
 func _the_next_level_starts_with_the_controller_in_use() -> bool:
 	var first: ControllerRumble = _new_rumble()
 	await process_frame
@@ -399,11 +336,7 @@ func _the_next_level_starts_with_the_controller_in_use() -> bool:
 			% [kept, PAD, asked, pulse])
 
 
-## Each node moves its own vibration to the controller in use, whichever node sees the input first,
-## as in the game, where the level's node and the options screens' samples are in the tree together.
-## With two nodes, a pulse on the first and a press on OTHER_PAD: PAD stops and OTHER_PAD takes the
-## pulse at once; a pulse on the second and a press on PAD: the same the other way round. A key stops
-## the controller at once, a sustained vibration too.
+## Each node moves its own vibration to the controller in use, whichever node sees the input first.
 func _every_node_moves_its_vibration_to_the_controller_in_use() -> bool:
 	var first: ControllerRumble = _new_rumble()
 	var second: ControllerRumble = ControllerRumble.new()
@@ -437,9 +370,7 @@ func _every_node_moves_its_vibration_to_the_controller_in_use() -> bool:
 			OTHER_PAD, second_on_pad, PAD, held, held_after_key])
 
 
-## Idle, the node does not run, and no pulse asks nothing. A pulse asks the controller in use for its
-## two motors at once, for as long as it lasts, and the node runs; once its time is up, the controller
-## is told to stop and the node stops running.
+## Idle, the node does not run, and no pulse asks nothing.
 func _a_pulse_asks_at_once_and_the_controller_stops_when_it_ends() -> bool:
 	var rumble: ControllerRumble = _new_rumble()
 	await process_frame
@@ -463,12 +394,7 @@ func _a_pulse_asks_at_once_and_the_controller_stops_when_it_ends() -> bool:
 			idle_after])
 
 
-## A pulse equal to one that runs, started later, asks the controller again for the whole of its
-## time, so presses every FAST_PRESS_FRAMES frames with a tick longer than that keep the controller
-## vibrating from the first press until the last tick ends: MARKER, written straight to the
-## controller before each press, gives way to the tick's motors and time at every press. The game's
-## own tick for a press to break free, at ten presses a second, ends before each next press: the
-## controller is told to stop between them.
+## A pulse equal to one that runs, started later.
 func _equal_pulses_ask_again_and_ticks_ten_a_second_stay_apart() -> bool:
 	var rumble: ControllerRumble = _new_rumble()
 	await process_frame
@@ -505,10 +431,7 @@ func _equal_pulses_ask_again_and_ticks_ten_a_second_stay_apart() -> bool:
 			apart, SLOW_PRESSES])
 
 
-## The controller is asked again only when what the pulses give changes. With a short pulse on the
-## weak motor and a long one on the strong motor running, MARKER written straight to the controller
-## stays there for frames in which neither ends; once the short one ends, the node asks for the long
-## one's motors in its place.
+## The controller is asked again only when what the pulses give changes.
 func _the_controller_is_asked_again_only_when_its_levels_change() -> bool:
 	var rumble: ControllerRumble = _new_rumble()
 	await process_frame
@@ -530,8 +453,7 @@ func _the_controller_is_asked_again_only_when_its_levels_change() -> bool:
 			+ "node asks %s (%s)") % [both, marker_kept, after_short, long_alone])
 
 
-## The Vibration option scales both motors: at a half, the controller is asked for half of each; at
-## 0 it is never asked to vibrate.
+## The Vibration option scales both motors: at a half, the controller is asked for half of each.
 func _the_option_scales_the_vibration_and_at_zero_asks_for_none() -> bool:
 	var settings: GameSettings = root.get_node_or_null(^"Settings") as GameSettings
 	if settings == null:
@@ -556,10 +478,7 @@ func _the_option_scales_the_vibration_and_at_zero_asks_for_none() -> bool:
 			% [HALF, at_half, half_pulse, at_zero, at_zero_for])
 
 
-## A pause, leaving the window and leaving the level each stop the controller at once and drop the
-## running pulses: after the pause it stays still, and the node does not run. While the window is out
-## of focus a pulse starts nothing; back in focus, neither the pulse that was running as it left nor
-## the one played meanwhile comes back, and new pulses vibrate again.
+## A pause, leaving the window and leaving the level each stop the controller at once and drop the.
 func _a_pause_leaving_the_window_or_the_level_stops_it() -> bool:
 	var rumble: ControllerRumble = _new_rumble()
 	await process_frame
@@ -596,10 +515,7 @@ func _a_pause_leaving_the_window_or_the_level_stops_it() -> bool:
 			after_focus_out, out_of_focus, back_in_focus, before_leaving, after_leaving])
 
 
-## A sustained vibration asks the controller in use at once, at the share its progress gives, for
-## SUSTAIN_REQUEST_TIME; called again at its worst, it asks for all of it. With nothing changed, the
-## next frame asks nothing, but before the request runs out the node asks again, so the controller
-## never stops while the state lasts. Ended, the controller is told to stop and the node goes idle.
+## A sustained vibration asks the controller in use at once, at the share its progress gives.
 func _a_sustained_vibration_is_asked_for_and_renewed_until_it_ends() -> bool:
 	var rumble: ControllerRumble = _new_rumble()
 	await process_frame
@@ -634,8 +550,7 @@ func _a_sustained_vibration_is_asked_for_and_renewed_until_it_ends() -> bool:
 			renewed, running, ended, idle])
 
 
-## With Constant Vibration off, a sustained vibration asks nothing, while a pulse over it still asks
-## for its own levels alone; on again, the sustained vibration is back on its next request.
+## With Constant Vibration off, a sustained vibration asks nothing.
 func _the_constant_option_leaves_sustained_vibrations_out() -> bool:
 	var settings: GameSettings = root.get_node_or_null(^"Settings") as GameSettings
 	if settings == null:
@@ -664,9 +579,7 @@ func _the_constant_option_leaves_sustained_vibrations_out() -> bool:
 			Vector2(PULSE_WEAK, PULSE_STRONG), held_on, Vector2(HELD_WEAK, HELD_STRONG)])
 
 
-## A pause and leaving the window stop the controller at once and drop the pulses, but a sustained
-## vibration waits: once the game goes on, it vibrates again, and so it does once the window is back
-## in focus, even after its state changed meanwhile. Leaving the level ends it.
+## A pause and leaving the window stop the controller at once and drop the pulses.
 func _a_pause_or_leaving_the_window_keeps_a_sustained_vibration_for_later() -> bool:
 	var rumble: ControllerRumble = _new_rumble()
 	await process_frame
@@ -729,9 +642,7 @@ func _the_option_is_one_by_default_kept_in_range_and_saved() -> bool:
 			after_reset])
 
 
-## A file written by hand with a word, nan, inf, a number above 1 or one below 0 for both the screen
-## shake and the vibration: each strength takes its default for the word, nan and inf, and the
-## nearest limit for the numbers out of range.
+## A file written by hand with a word, nan, inf.
 func _a_file_with_wrong_values_gives_the_default_or_the_nearest_limit() -> bool:
 	# What the file says, whether each strength must take its default, and otherwise the limit.
 	var cases: Array[Array] = [
@@ -757,8 +668,7 @@ func _a_file_with_wrong_values_gives_the_default_or_the_nearest_limit() -> bool:
 			"a file with a word, nan, inf, 3 or -1 for both strengths; wrong: %s" % [wrong])
 
 
-## Constant Vibration is on with no file; turned off, it is saved and read back off, apart from the
-## Vibration option; Reset turns it back on; a file with a word or a number for it gives the default.
+## Constant Vibration is on with no file; turned off, it is saved and read back off.
 func _the_constant_option_is_on_by_default_saved_and_read_back() -> bool:
 	_delete_test_file()
 	var settings: GameSettings = await _new_settings()
@@ -791,12 +701,7 @@ func _the_constant_option_is_on_by_default_saved_and_read_back() -> bool:
 			% [with_no_file, default_on, vibration_alone, read_back, after_reset, wrong_values])
 
 
-## The options screen on its own, opened with Vibration at 0.3: its slider is the only one of the
-## Controls tab's options (#340), in their third row, with its title before it; it goes from 0 to 1
-## in steps of the screen's own step and shows 0.3 and "30%"; moving it to 0.6 hands 0.6 to
-## Settings, shows "60%" and leaves the screen shake alone; Controls' Reset asks first, changing
-## nothing yet, and
-## once said yes to brings back the default on both.
+## The options screen on its own, opened with Vibration at 0.3.
 func _the_options_screen_shows_and_changes_the_option() -> bool:
 	var settings: GameSettings = root.get_node_or_null(^"Settings") as GameSettings
 	if settings == null:
@@ -841,12 +746,7 @@ func _the_options_screen_shows_and_changes_the_option() -> bool:
 	return report(passed, what)
 
 
-## The options screen on its own, opened with Constant Vibration off: its switch, in the Controls
-## tab's options, sits under the Vibration slider, with its title before it, and shows the option off; pressed, it
-## hands the option on to Settings. With PAD in use, moving the Vibration slider as a controller does
-## plays a hit's pulse at the new strength on PAD at once. The mouse then drags it, with real mouse
-## events, which also take the game off the controller: nothing plays while it drags, and as the drag
-## ends the pulse plays once on PAD, the controller used last, at the strength it ended on.
+## The options screen on its own, opened with Constant Vibration off: its switch.
 func _the_options_screen_switches_constant_vibration_and_plays_a_sample() -> bool:
 	var settings: GameSettings = root.get_node_or_null(^"Settings") as GameSettings
 	if settings == null:
@@ -899,9 +799,7 @@ func _the_options_screen_switches_constant_vibration_and_plays_a_sample() -> boo
 	return report(passed, what)
 
 
-## The options screen closed while the mouse drags the Vibration slider, as Esc or B can do, and the
-## button let go once it is closed: when it opens again, a move of the slider with the controller
-## plays the sample at once, as before the drag.
+## The options screen closed while the mouse drags the Vibration slider, as Esc or B can do.
 func _the_options_closed_mid_drag_still_play_the_sample() -> bool:
 	var settings: GameSettings = root.get_node_or_null(^"Settings") as GameSettings
 	if settings == null:
@@ -943,9 +841,7 @@ func _levels(rules: RumbleRules) -> Vector2:
 	return rules.get_levels()
 
 
-## A ControllerRumble of its own, in the tree, with both of the cases' controllers at rest and the
-## keyboard in use: the controller in use is kept from one node to the next, as from one level to the
-## next, so a key makes each case start from none.
+## A ControllerRumble of its own, in the tree.
 func _new_rumble() -> ControllerRumble:
 	Input.stop_joy_vibration(PAD)
 	Input.stop_joy_vibration(OTHER_PAD)
@@ -1029,8 +925,7 @@ func _mouse_release_on(slider: HSlider, ratio: float) -> void:
 	root.push_input(release, true)
 
 
-## Where slider's value is ratio, out of its range of 0 to 1, halfway down it: the grabber's middle
-## travels the slider's width less the grabber's own.
+## Where slider's value is ratio, out of its range of 0 to 1, halfway down it.
 func _point_on(slider: HSlider, ratio: float) -> Vector2:
 	var grabber_width: float = slider.get_theme_icon(&"grabber").get_width()
 	var area: Rect2 = slider.get_global_rect()
@@ -1043,8 +938,7 @@ func _frames(count: int) -> void:
 		await process_frame
 
 
-## Selects the options screen's Controls tab, as the arrows do, so its page shows, and waits a frame
-## for the page's layout: the mouse can only reach a slider that shows, where it is drawn.
+## Selects the options screen's Controls tab, as the arrows do, so its page shows.
 func _show_controls(options: OptionsMenu) -> void:
 	(options.get_node(^"%ControlsTab") as Button).grab_focus()
 	await process_frame

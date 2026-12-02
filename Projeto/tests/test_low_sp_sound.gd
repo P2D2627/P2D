@@ -1,10 +1,4 @@
-# Checks the low SP warning in PlayerSounds. A full man hears nothing. When the SP falls to Low
-# Threshold the warning plays from its start, on its own bus, PlayerLowSP, into Alerts, and when its file ends it starts
-# again while the SP is still low. Healed above Low Threshold, it fades out in Low SP Fade Out and
-# stops, with its volume back as set for the next time; falling low again during the fade starts
-# it again at once. When the SP runs out it stops at once, without the fade.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_low_sp_sound.gd
+# Checks the low SP warning in PlayerSounds.
 extends "res://tests/support/player_test.gd"
 
 ## Where the man stands, on a floor far from anything.
@@ -52,9 +46,7 @@ func _low_plays_on_alerts_and_starts_again_at_the_end() -> bool:
 	_hit_to_low(player)
 	var started: bool = sounds.is_low_sp_playing()
 	var bus: StringName = sounds.low_sp.bus
-	# Headless, the dummy audio driver never moves a sound on (put 0.1 s before its end, it is still
-	# there 0.5 s later), so the file never ends by itself. The case does what Godot does at the end:
-	# stops the player and emits finished.
+	# Headless, the dummy audio driver never moves a sound on (put 0.1 s before its end.
 	sounds.low_sp.seek(sounds.low_sp.stream.get_length() - NEAR_THE_END)
 	sounds.low_sp.stop()
 	sounds.low_sp.finished.emit()

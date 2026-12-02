@@ -1,15 +1,4 @@
-# Checks the tutorial's prompts at the bottom of the screen. A PromptGlyph shows an action's key, or
-# its pad button once the pad is the device used last, and goes back to the key with a key press.
-# Every pad binding the prompts show has its picture, on every family of pad; a part with none keeps
-# its name in a key. A
-# KeyPrompt in the world follows the device used last too, also with a pad still connected. The
-# PromptBand sits at the bottom centre, Bottom Gap above the edge, and its caption reads at 4.5:1 or
-# better even over a white screen. With a band, the TutorialHints draw their hints there and not in
-# the world, one at a time: the first one on screen that the man has not passed, each kept at least
-# Min Show Time, and none once no hint is on screen. While Velvet talks the band hides. Level 1's
-# tutorial has its band, which shows the Move hint where the man wakes.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_prompt_band.gd
+# Checks the tutorial's prompts at the bottom of the screen.
 extends "res://tests/support/base_test.gd"
 
 const GLYPH_SCENE: PackedScene = preload("res://scenes/levels/prompt_glyph.tscn")
@@ -28,8 +17,7 @@ const HINT_B_X: float = 1500.0
 const HINT_C_X: float = 3000.0
 const HIDE_MARGIN: float = 300.0
 const MIN_SHOW_TIME: float = 0.5
-## Physics frames, at 60 per second, against the 0.5 s of Min Show Time: 5 is well short of it, 40
-## well past it.
+## Physics frames, at 60 per second, against the 0.5 s of Min Show Time: 5 is well short of it.
 const SHORT_WAIT: int = 5
 const LONG_WAIT: int = 40
 ## Physics frames for the level's camera to settle on the man where he wakes.
@@ -91,9 +79,7 @@ func _a_glyph_shows_the_key_then_the_pad_button() -> bool:
 			% [key, pad, shows_pad, key_again, key_framed, expected_key, expected_key])
 
 
-## With the pad used last, each pad binding the prompts show and the pause's has its picture, on
-## every family of pad. A part with no picture, as a PlayStation pad's PS button, keeps its name in a
-## key; on the keyboard no glyph shows a picture.
+## With the pad used last, each pad binding the prompts show and the pause's has its picture.
 func _the_prompted_pad_bindings_show_their_picture() -> bool:
 	await _press(_pad_button(JOY_BUTTON_A))
 	var settings: GameSettings = root.get_node(^"Settings") as GameSettings
@@ -126,7 +112,6 @@ func _the_prompted_pad_bindings_show_their_picture() -> bool:
 
 
 ## With a pad connected, a key press brings the keys back: the prompts follow the device used last.
-## Aligned left, the glyph keeps its left edge on the node whatever its size.
 func _a_key_prompt_follows_the_device_used_last() -> bool:
 	var prompt: KeyPrompt = KEY_PROMPT_SCENE.instantiate() as KeyPrompt
 	prompt.action = &"jump"
@@ -179,8 +164,7 @@ func _the_band_sits_at_the_bottom_centre() -> bool:
 			long_width])
 
 
-## The plate is drawn only with a hint and while not held: no empty plate after a talk, and none
-## while Velvet talks.
+## The plate is drawn only with a hint and while not held: no empty plate after a talk.
 func _the_plate_is_drawn_only_with_a_hint_not_held() -> bool:
 	var band: PromptBand = BAND_SCENE.instantiate() as PromptBand
 	root.add_child(band)
@@ -203,8 +187,7 @@ func _the_plate_is_drawn_only_with_a_hint_not_held() -> bool:
 			+ "hint %s (expected 1, 0, 1, 0, 0)") % drawn)
 
 
-## The plate is see-through: over a white screen it is at its lightest. The key's name against
-## its key's frame, see-through too, likewise.
+## The plate is see-through: over a white screen it is at its lightest.
 func _the_caption_reads_over_a_white_screen() -> bool:
 	var band: PromptBand = BAND_SCENE.instantiate() as PromptBand
 	root.add_child(band)
@@ -303,8 +286,7 @@ func _level_1_shows_its_hints_in_the_band() -> bool:
 			"Level 1 where he wakes: band %s, hints hidden in the world %s" % [shown, world_hidden])
 
 
-## A hint as the level has one: a plain Node2D with a KeyPrompt for each action and a Label for
-## each line of its caption.
+## A hint as the level has one: a plain Node2D with a KeyPrompt for each action and a Label for.
 func _hint(x: float, actions: Array[StringName], lines: Array[String]) -> Node2D:
 	var hint: Node2D = Node2D.new()
 	hint.position.x = x

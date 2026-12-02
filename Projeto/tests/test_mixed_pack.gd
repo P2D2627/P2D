@@ -1,12 +1,4 @@
-# Checks a pack of dogs of different sizes (#271): the gap between two dogs' bodies is Pack Spacing
-# whatever the size of each, as between two of the same size. At a man standing still, a regular dog
-# waits Pack Spacing behind the body of a big one at his side, and a big one Pack Spacing behind a
-# regular one; one put with its body inside the other's steps back until the gap is Pack Spacing.
-# Each dog took the other for one of its own size before, so with Pack Spacing at 24 a regular dog
-# went through a big one at the man's side, not taking it for one at his side, and a big one stopped
-# 38 px behind a regular one.
-# Run from the repository root:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_mixed_pack.gd
+# Checks a pack of dogs of different sizes (#271).
 extends "res://tests/support/player_test.gd"
 
 const DOG_SCENE: PackedScene = preload("res://scenes/characters/demon/demon.tscn")
@@ -42,9 +34,7 @@ func _initialize() -> void:
 	finish(results)
 
 
-## A dog of front_scene at the side of a man standing still, its body solid to his, and one of
-## back_scene coming after him from behind it: the second stops Pack Spacing behind the first's body,
-## and is never nearer to it than that on the way.
+## A dog of front_scene at the side of a man standing still, its body solid to his.
 func _waits_pack_spacing_behind(front_scene: PackedScene, back_scene: PackedScene,
 		label: String) -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
@@ -64,9 +54,7 @@ func _waits_pack_spacing_behind(front_scene: PackedScene, back_scene: PackedScen
 			% [label.capitalize(), gap, PACK_SPACING, narrowest])
 
 
-## A dog of front_scene at the side of a man standing still, its body solid to his, and one of
-## back_scene put behind it with its body SECOND_DOG_INSIDE px inside the first's, as after crossing
-## it: the second steps back until Pack Spacing is between their bodies.
+## A dog of front_scene at the side of a man standing still, its body solid to his.
 func _steps_back_to_pack_spacing(front_scene: PackedScene, back_scene: PackedScene,
 		label: String) -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
@@ -84,8 +72,7 @@ func _steps_back_to_pack_spacing(front_scene: PackedScene, back_scene: PackedSce
 			% [label.capitalize(), SECOND_DOG_INSIDE, gap, FRAMES_TO_WATCH, PACK_SPACING])
 
 
-## A dog of scene at x with stats of its own: no attacks, the level's Pack Spacing, no pack
-## variation, and its body not colliding with the man's. Comes back once it has landed.
+## A dog of scene at x with stats of its own: no attacks, the level's Pack Spacing.
 func _spawn_dog(scene: PackedScene, x: float) -> Demon:
 	var stats: DemonStats = DemonStats.new()
 	stats.sight_distance = SIGHT_DISTANCE

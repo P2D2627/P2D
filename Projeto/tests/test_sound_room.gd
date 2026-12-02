@@ -1,15 +1,4 @@
-# Checks the sound test room. By the rule of the names, a file's event is its name without a last
-# "_<number>", and the files of one folder with one event are its versions, in natural order; the
-# first folder picks the bus (music, sfx, ambience, textures and ui to Music, SFX, Ambience and UI),
-# and a new file with the right name is an event with no change to the code. The real audio folder
-# gives the events of the files there: hard_land with its two versions, player_jump with one, and
-# every event on one of the four buses, which exist. An event with versions plays through an
-# AudioStreamRandomizer that never repeats the last one, with Random Pitch 1.05; one file plays as
-# it is. The room lists a button per event; the mouse, Enter and the play by name play an event on
-# its bus, by the table in its Inspector; a loop stops when pressed again; Search keeps only the
-# events with its text, and a letter typed on the list goes there; Esc stops everything.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_sound_room.gd
+# Checks the sound test room.
 extends "res://tests/support/base_test.gd"
 
 const ROOM_PATH: String = "res://scenes/others/debug/sound_room.tscn"
@@ -25,10 +14,7 @@ const BUS_BY_FOLDER: Dictionary[String, StringName] = {
 	"ui": &"UI",
 }
 const FALLBACK_BUS: StringName = &"SFX"
-## Files as a folder could hold them, from the root: a new event with two versions, ten steps out of
-## order, one with no number and one with, a name that ends in a number with no "_" before it, one
-## event in two folders, a music layer, a UI sound, a folder not in the table and a file that is no
-## sound.
+## Files as a folder could hold them, from the root: a new event with two versions.
 const FAKE_FILES: PackedStringArray = [
 	"sfx/new_sound_2.wav", "sfx/new_sound_1.wav",
 	"sfx/footstep_10.wav", "sfx/footstep_2.wav", "sfx/footstep_1.wav", "sfx/footstep_3.wav",
@@ -58,8 +44,7 @@ const FAKE_EVENTS: Dictionary[String, Array] = {
 ## The order of the steps' versions, natural: 2 before 10.
 const STEP_ORDER: Array[String] = ["footstep_1", "footstep_2", "footstep_3", "footstep_4",
 		"footstep_5", "footstep_6", "footstep_7", "footstep_8", "footstep_9", "footstep_10"]
-## Events of the real folder: one with two versions, one of one file, one that loops by its import,
-## and the least number of versions of the steps.
+## Events of the real folder: one with two versions, one of one file, one that loops by its import.
 const TWO_VERSIONS: String = "hard_land"
 const ONE_VERSION: String = "player_jump"
 const LOOPING: String = "crucifix_hold_loopable"
@@ -87,8 +72,7 @@ func _initialize() -> void:
 	if room_scene == null:
 		_finish([false])
 		return
-	# Without a window, the root takes the game's viewport only after a frame (see the commands'
-	# notes).
+	# Without a window, the root takes the game's viewport only after a frame.
 	await process_frame
 	root.size = SCREEN_SIZE
 	await process_frame
@@ -192,7 +176,6 @@ func _room_plays_each_event(room_scene: PackedScene) -> bool:
 			room.get_events().size()]) and ok
 	ok = _report(buttons.size() > 0 and buttons[0].has_focus(),
 			"the first event has the focus, for the keyboard") and ok
-	# The mouse.
 	var landing_button := _button_of(room, TWO_VERSIONS)
 	if landing_button != null:
 		landing_button.grab_focus()
@@ -223,7 +206,6 @@ func _room_plays_each_event(room_scene: PackedScene) -> bool:
 	ok = _report(loop_player != null and not loop_player.playing,
 			"%s stops when pressed again" % LOOPING) and ok
 	ok = _report(not room.play_by_name("no_such_sound"), "a name with no event plays nothing") and ok
-	# Esc.
 	room.play_by_name(TWO_VERSIONS)
 	room.play_by_name(LOOPING)
 	await process_frame
@@ -263,9 +245,7 @@ func _room_plays_each_event(room_scene: PackedScene) -> bool:
 	return ok
 
 
-## Stops the room's sounds and frees it once the audio server has let go of them, so nothing is
-## left in use at exit. The server lets go in its own thread, in real time, and the frames of a
-## headless run take far less than their 1/60 s, so it waits real time.
+## Stops the room's sounds and frees it once the audio server has let go of them.
 func _free_room(room: SoundRoom) -> void:
 	room.stop_all()
 	var until := Time.get_ticks_msec() + AUDIO_RELEASE_MS

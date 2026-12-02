@@ -1,12 +1,3 @@
-# Measure (#263). Prints what level 1 costs to start over, as Main does it after a death: the old
-# copy goes and a new one is made and added on the same frame. Each round prints the time to
-# instantiate and to add the new copy, in ms, and the length of the frames around the swap, so a
-# hitch shows next to an ordinary frame. Five rounds, the first one cold.
-# It runs with a window, since a headless run draws nothing: 1920 x 1080 with vsync off, so the frame
-# time is what a frame really takes on this PC.
-# It checks nothing.
-# Run from the repository root, with a window (no --headless):
-# godot --path Projeto --script res://tests/measures/measure_restart.gd
 extends SceneTree
 
 const LEVEL_PATH: String = "res://scenes/levels/lust/level1.tscn"

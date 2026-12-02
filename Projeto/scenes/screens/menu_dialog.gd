@@ -1,16 +1,9 @@
 class_name MenuDialog
 extends ConfirmationDialog
 
-## A question a menu asks, in the menus' look: no window of its own, the menu's corners round it, the
-## menu's crosses beside the selected answer, and its text centred. What lies behind it is blurred
-## while it shows, so the text reads over the rows it covers: the menu that asks it hands it a node
-## with the screen blur shader (blur), which it puts over its own place. The main menu asks before a
-## new game replaces a save; the options ask before a reset, and whether to keep a new display mode
-## or window size.
-## Esc and the controller's B both answer Cancel: Godot's dialog takes only a key as its way back.
+## A question a menu asks, in the menus' look: no window of its own, the menu's corners round it.
 
-## The node that blurs what lies behind the question, in the menu that asks it; none leaves the
-## background as it is.
+## The node that blurs what lies behind the question, in the menu that asks it.
 @export var blur: Control
 
 

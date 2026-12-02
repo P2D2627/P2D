@@ -1,9 +1,4 @@
-# Test of the gym's sign (ADR 0036). The sign scene is linked to its label and hidden with no text;
-# its text shows on the label and shows the sign, and an empty one hides it again; a long text wraps
-# inside the sign's width instead of widening it; and the text stands out from the panel by at least
-# the 4.5:1 contrast of WCAG AA, so it reads on any background.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_gym_hint.gd
+# Test of the gym's sign (ADR 0036).
 extends "res://tests/support/player_test.gd"
 
 const HINT_SCENE: PackedScene = preload("res://scenes/levels/gym/gym_hint.tscn")

@@ -5,12 +5,8 @@ extends Resource
 
 ## The name on the level's button.
 @export var title: String = ""
-## The level's scene.
 @export var scene: PackedScene
-## On, this level is the start of the game: choosing it starts a new game, and the save follows it
-## from there. Off, as in a test room, it plays with nothing saved.
+## On, this level is the start of the game: choosing it starts a new game.
 @export var starts_game: bool = false
-## Off, the main menu leaves this level out, as it does the rooms made for development: the entry
-## stays in the list, so switching it back on brings its button back, and its scene still runs on
-## its own with F6.
+## Off, the main menu leaves this level out, as it does the rooms made for development.
 @export var in_menu: bool = true

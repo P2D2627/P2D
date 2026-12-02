@@ -1,16 +1,8 @@
-# Checks that the man's death starts the level over (ADR 0026). The death comes through his
-# GrabEscape's died, which his scene passes on as his own. In the game, the level stays as it is for
-# Restart Delay, so the death shows, and then Main puts a new copy of the same level in its slot,
-# with the menu still hidden and the old copy gone. The wait stops while the game is paused, and
-# Main Menu in the pause takes the level out for good: none comes back behind the menu. On its own,
-# as F6 runs it, the level reloads itself as the current scene.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_level_restart.gd
+# Checks that the man's death starts the level over (ADR 0026).
 extends "res://tests/support/menu_test.gd"
 
 const TEST_ROOM_PATH: String = "res://scenes/levels/test_room/test_room.tscn"
-## Physics frames on either side of the end of the wait: the swap comes at the end of the frame the
-## wait ends on, and the old copy is freed at the end of the next.
+## Physics frames on either side of the end of the wait.
 const SETTLE_FRAMES: int = 3
 
 
@@ -23,8 +15,7 @@ func _initialize() -> void:
 	finish(results)
 
 
-## The level is the same one up to SETTLE_FRAMES before the wait ends, and a new copy of it,
-## alone in the slot, SETTLE_FRAMES after; the old one is gone and the menu still hidden.
+## The level is the same one up to SETTLE_FRAMES before the wait ends, and a new copy of it.
 func _a_death_starts_the_level_over_after_the_delay() -> bool:
 	var main: Node = await new_main_in_a_level()
 	var level: Level = level_in(main) as Level
@@ -49,8 +40,7 @@ func _a_death_starts_the_level_over_after_the_delay() -> bool:
 			swapped, menu_hidden])
 
 
-## Paused SETTLE_FRAMES into the wait, for longer than the whole wait: the level stays. Resumed, it
-## starts over once the rest of the wait is up.
+## Paused SETTLE_FRAMES into the wait, for longer than the whole wait: the level stays.
 func _paused_during_the_wait_it_waits() -> bool:
 	var main: Node = await new_main_in_a_level()
 	var level: Level = level_in(main) as Level
@@ -73,8 +63,7 @@ func _paused_during_the_wait_it_waits() -> bool:
 			% [kept_while_paused, swapped])
 
 
-## Main Menu in the pause, SETTLE_FRAMES into the wait: the slot is empty and the menu shows, and
-## after the whole wait it still is and still does.
+## Main Menu in the pause, SETTLE_FRAMES into the wait: the slot is empty and the menu shows.
 func _main_menu_during_the_wait_brings_no_level_back() -> bool:
 	var main: Node = await new_main_in_a_level()
 	var level: Level = level_in(main) as Level
@@ -97,8 +86,7 @@ func _main_menu_during_the_wait_brings_no_level_back() -> bool:
 			% [out_at_once, still_out])
 
 
-## The test room as the current scene, with no Main: SETTLE_FRAMES after the wait, a new copy of it
-## is the current scene, and the old one is gone.
+## The test room as the current scene, with no Main: SETTLE_FRAMES after the wait.
 func _on_its_own_it_reloads_itself() -> bool:
 	var level: Level = (load(TEST_ROOM_PATH) as PackedScene).instantiate() as Level
 	root.add_child(level)
@@ -116,8 +104,7 @@ func _on_its_own_it_reloads_itself() -> bool:
 	return report(reloaded, "On its own: reloaded as the current scene %s" % reloaded)
 
 
-## The man dies as a grab that runs out of time makes him: through his GrabEscape's died, which his
-## scene passes on as his own.
+## The man dies as a grab that runs out of time makes him: through his GrabEscape's died.
 func _die(player: Player) -> void:
 	(player.get_node(^"GrabEscape") as GrabEscape).died.emit()
 

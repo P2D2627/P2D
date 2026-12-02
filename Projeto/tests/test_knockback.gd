@@ -1,15 +1,4 @@
-# Checks what a demon's hit does to the man (ADR 0021). Player.knock_back() throws him up to its
-# height and lands him its distance away on flat floor, to either side, with Jump held or not, so
-# letting go never cuts it short. While it lasts the run and the jump do nothing, and landing gives
-# them back; in the air, Knockback Max Time does. A press of Jump during it never jumps, but one just
-# before landing jumps as he lands. A hit through his Hurtbox takes its damage and throws him away
-# from the Hitbox, and no other hit lands for Invulnerable Time. With SP low, or when the hit would
-# take the SP to 0, it takes nothing, throws nothing and says so with grab_hit. The drawing blinks
-# while he is invulnerable, never more than three times a second, and the scene's Hurtbox is his body.
-# His body and a demon's stop each other (ADR 0022), and landing on a demon's top shoves him off it
-# sideways, to the side he is on, never up, and he lands clear of it.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_knockback.gd
+# Checks what a demon's hit does to the man (ADR 0021).
 extends "res://tests/support/player_test.gd"
 
 const HITBOX_SCENE: PackedScene = preload("res://scenes/characters/components/hitbox.tscn")
@@ -21,7 +10,7 @@ const HIGH_IN_THE_AIR: Vector2 = Vector2(0.0, -100000.0)
 const KNOCKBACKS: Array[Vector2] = [Vector2(150.0, 40.0), Vector2(250.0, 70.0)]
 ## How far the measured peak may miss the knockback's height, in px, as for the jump.
 const PEAK_TOLERANCE: float = 1.0
-## How far a speed may drift and still count as kept, in px/s. Speeds are stored as 32-bit floats.
+## How far a speed may drift and still count as kept, in px/s.
 const SPEED_TOLERANCE: float = 0.01
 ## The hit of the hit cases: SP taken, and its knockback.
 const HIT_DAMAGE: float = 10.0
@@ -30,15 +19,14 @@ const HIT_HEIGHT: float = 40.0
 ## A knockback that leaves the man where he is, so a Hitbox in place keeps overlapping him.
 const IN_PLACE_DISTANCE: float = 0.0
 const IN_PLACE_HEIGHT: float = 1.0
-## The Hitbox of every hit case: a demon's, 96 px square, its feet this far to one side of the man's.
+## The Hitbox of every hit case: a demon's, 96 px square.
 const HITBOX_SIZE: Vector2 = Vector2(96.0, 96.0)
 const HITBOX_OFFSET: float = 30.0
 ## Frames to wait for a hit to land after the Hitbox is turned on.
 const HIT_FRAMES: int = 10
 ## SP damage taken before the low SP case, to leave the man at 20 of 100, under Low Threshold.
 const DAMAGE_TO_LOW: float = 80.0
-## SP damage taken before the case of the hit that would take the SP to 0, to leave him at 30 of 100,
-## above Low Threshold; then a hit of exactly 30 grabs and one of a little less hurts.
+## SP damage taken before the case of the hit that would take the SP to 0.
 const DAMAGE_TO_THIRTY: float = 70.0
 const HIT_TO_ZERO: float = 30.0
 const HIT_JUST_UNDER_ZERO: float = 29.5
@@ -55,13 +43,11 @@ const DEMON_BODY_SIZE: Vector2 = Vector2(48.0, 96.0)
 ## How far to one side of that body's middle the man drops onto it, and from how high above its top.
 const DROP_OFF_CENTRE: float = 8.0
 const DROP_HEIGHT: float = 100.0
-## Frames the man may stay on a demon's top beyond the slide off it at Knock Off Speed: the landing
-## frame, and one for rounding.
+## Frames the man may stay on a demon's top beyond the slide off it at Knock Off Speed.
 const SLIDE_SLACK_FRAMES: int = 2
 ## How far the man may rise off a demon's top and still count as shoved sideways, in px.
 const RISE_TOLERANCE: float = 1.0
-## The body that stops the shove in the case of the stopped shove, as another demon in a lunge: this
-## far past the man's side as he drops, in px, and its bottom this far above the first demon's top.
+## The body that stops the shove in the case of the stopped shove, as another demon in a lunge.
 const BLOCK_GAP: float = 1.0
 const BLOCK_LIFT: float = 1.0
 ## The frame on which a stopped shove turns the other way.
@@ -129,8 +115,7 @@ func _a_knockback_peaks_at_its_height_and_lands_its_distance_away() -> bool:
 	return passed
 
 
-## Running back towards the hit changes nothing while he flies, and changes the speed at once after
-## the landing, which comes before Knockback Max Time does.
+## Running back towards the hit changes nothing while he flies.
 func _the_run_does_nothing_until_the_man_lands() -> bool:
 	var passed: bool = true
 	for knockback: Vector2 in KNOCKBACKS:
@@ -183,8 +168,7 @@ func _in_the_air_the_knockback_ends_after_its_max_time() -> bool:
 			% [frames_kept, max_frames])
 
 
-## A press on the hit's own frame is dropped by the landing; one PRESS_BEFORE_LANDING_FRAMES before
-## it, within Jump Buffer, jumps within JUMP_AFTER_LANDING_FRAMES of it.
+## A press on the hit's own frame is dropped by the landing.
 func _a_press_during_it_never_jumps_but_one_just_before_landing_does() -> bool:
 	var man: Player = await spawn_on_floor(Vector2(0.0, SPAWN_Y))
 	var stand_in: StandInInput = put_a_stand_in(man)
@@ -250,8 +234,7 @@ func _a_hit_takes_its_damage_and_throws_the_man_away_from_the_hitbox() -> bool:
 	return passed
 
 
-## The Hitbox stays on him, turned off and on every frame, and the next hit lands on the frame the
-## invulnerability ends: its frames after the frame of the first hit.
+## The Hitbox stays on him, turned off and on every frame.
 func _after_a_hit_no_other_hit_lands_for_invulnerable_time() -> bool:
 	var man: Player = await spawn_on_floor(Vector2(0.0, SPAWN_Y))
 	var reaction: HitReaction = man.get_node(^"HitReaction") as HitReaction
@@ -300,8 +283,7 @@ func _at_low_sp_a_hit_grabs_and_takes_nothing() -> bool:
 	return verdict
 
 
-## A hit of exactly the SP left grabs; one of a little less hurts and throws. Each hit has a man of
-## its own at the same SP, since a grabbed man takes no SP from any hit until he breaks free.
+## A hit of exactly the SP left grabs; one of a little less hurts and throws.
 func _a_hit_that_would_take_the_sp_to_0_grabs_instead() -> bool:
 	var man: Player = await spawn_on_floor(Vector2(0.0, SPAWN_Y))
 	var grabs: Array[Hitbox] = _grabs_of(man)
@@ -333,10 +315,7 @@ func _a_hit_that_would_take_the_sp_to_0_grabs_instead() -> bool:
 	return verdict
 
 
-## Counts the times the drawing goes dim, frame by frame, while the Hurtbox is invulnerable, with a
-## Blink Rate above the most allowed; the first frame must already be dim, and the drawing whole at
-## the end. It reads after each physics frame, by which time the blink's _process of the frame before
-## has run; process_frame comes before it.
+## Counts the times the drawing goes dim, frame by frame, while the Hurtbox is invulnerable.
 func _the_blink_is_at_most_three_a_second_and_ends_with_the_invulnerability() -> bool:
 	var man: Player = await spawn_on_floor(Vector2(0.0, SPAWN_Y))
 	var hurtbox: Hurtbox = man.get_node(^"Hurtbox") as Hurtbox
@@ -386,10 +365,7 @@ func _the_man_s_hurtbox_is_his_body_and_is_wired() -> bool:
 			% [same_box, wired])
 
 
-## The man drops onto a demon's body a little to one side of its middle, to both sides, and runs the
-## other way once on it: landing on its top shoves him along it to that side at Knock Off Speed, never up, and
-## the run changes nothing. He is off it in the frames the slide takes, and lands on the floor clear
-## of it. The body is a stand-in on the demons' layer.
+## The man drops onto a demon's body a little to one side of its middle, to both sides.
 func _landing_on_a_demon_shoves_the_man_off_it_sideways() -> bool:
 	var passed: bool = true
 	for side: float in [1.0, -1.0]:
@@ -434,10 +410,7 @@ func _landing_on_a_demon_shoves_the_man_off_it_sideways() -> bool:
 	return passed
 
 
-## The man drops onto a demon's body as above, but another demon's body, off the floor as in a lunge,
-## stands just past his side the way he is shoved, and stops him: he is shoved the other way at once,
-## never stays on the top, and lands on the floor clear of it on that side. Both bodies are stand-ins
-## on the demons' layer.
+## The man drops onto a demon's body as above, but another demon's body.
 func _a_shove_stopped_on_one_side_turns_to_the_other() -> bool:
 	var passed: bool = true
 	for side: float in [1.0, -1.0]:
@@ -484,7 +457,7 @@ func _a_shove_stopped_on_one_side_turns_to_the_other() -> bool:
 	return passed
 
 
-## The scene's body collides with the world, one-way platforms and demons, and can't stand on demons.
+## The scene's body collides with the world, one-way platforms and demons.
 func _the_man_s_body_collides_with_demons_and_can_t_stand_on_them() -> bool:
 	var man: Player = spawn_player(Vector2(0.0, SPAWN_Y))
 	var enemy_bit: int = _bit_of(ENEMY_LAYER_NAME)

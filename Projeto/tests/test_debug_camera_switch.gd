@@ -1,12 +1,4 @@
-# Checks the debug key that switches the camera (#282). Debug Camera Next is F10 in the Input Map, and F10 is
-# reserved, so no action of the game can take it. In a debug build, F10 goes to the camera's next way of framing
-# the man (its own, each CameraBrain child, its own again), also with the overlay's text hidden, and the numbers
-# page names the way in use on a line of its own, above the camera's usual line. The way chosen stays in the
-# next copy of the level, as after a death: its new overlay gives it to its new camera. The balloon of the lines
-# lets F10 through, as the other debug keys. Outside debug builds the overlay frees itself and F10 leaves the
-# camera as it was.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_debug_camera_switch.gd
+# Checks the debug key that switches the camera (#282).
 extends "res://tests/support/player_test.gd"
 
 const CAMERA_SCENE: PackedScene = preload("res://scenes/others/camera/game_camera.tscn")
@@ -72,8 +64,7 @@ func _initialize() -> void:
 	finish(results)
 
 
-## A camera scene with the stand-in brain as its only one, for player: the scene's own are taken out, so the cycle
-## is the same whatever brains the scene comes with.
+## A camera scene with the stand-in brain as its only one, for player.
 func _new_camera(player: Player) -> GameCamera:
 	var brain: StandInBrain = StandInBrain.new()
 	brain.name = BRAIN_NAME
@@ -129,9 +120,7 @@ func _check_the_numbers_page_names_the_way(player: Player) -> bool:
 			% [shows_own, shows_brain, usual.search(own_text) != null])
 
 
-## F10 picks the brain; the level starts over as a new copy, with a new camera and a new overlay, added in the
-## level's order (camera first, overlay after, as in level 1), and the new camera frames the man with the brain
-## too. Back to the camera's own way, the next copy keeps that.
+## F10 picks the brain; the level starts over as a new copy, with a new camera and a new overlay.
 func _check_the_way_stays_in_the_next_copy(player: Player) -> bool:
 	DebugOverlay.camera_mode = ""
 	var overlay: DebugOverlay = await _spawn(player, DebugOverlay)
@@ -159,7 +148,7 @@ func _check_the_way_stays_in_the_next_copy(player: Player) -> bool:
 			% [chosen, kept, DebugOverlay.camera_mode])
 
 
-## With a line on screen the balloon gets the keys before the overlay, and lets Debug Camera Next through.
+## With a line on screen the balloon gets the keys before the overlay.
 func _check_a_line_lets_f10_through() -> bool:
 	var balloon: DialogueBalloon = (load(BALLOON_PATH) as PackedScene).instantiate() as DialogueBalloon
 	root.add_child(balloon)
@@ -181,7 +170,7 @@ func _check_release_builds_ignore_f10(player: Player) -> bool:
 			% [freed, _camera.get_framing_name()])
 
 
-## An overlay with the text hidden, linked to the man and the camera, with script in place of its own.
+## An overlay with the text hidden, linked to the man and the camera.
 func _spawn(player: Player, script: GDScript) -> DebugOverlay:
 	var overlay: DebugOverlay = OVERLAY_SCENE.instantiate() as DebugOverlay
 	if script != DebugOverlay:

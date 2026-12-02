@@ -1,27 +1,12 @@
 extends Node2D
-## PROTOTYPE (#257): dust where the man and the dogs touch the floor or a wall, made only by listening
-## to their signals; rewritten, never copied, in its own issue. The rig hangs it from the level before
-## the tiles, so the floor hides the lower part of each puff, the rock hides what drifts into it, and
-## it is drawn behind the man and the dogs.
-## Each puff is drawn by proto_puff.gdshader: a cloud shape out of noise, lighter on top, eaten from its
-## edges as it ages. Clouds roll out along what was touched and stop fast, then drift up.
-## The man: a small cloud to each side on each jump; off a wall, up and down the wall's face; on each
-## landing, a cloud to each side as big as PlayerSounds' last landing share says, and specks that fall
-## back after a hard one; a thin trail while he slides down a wall.
-## Each dog: a puff kicked back from the man when it warns of attack, unshaded so it shows in the dark
-## too; a cloud to each side when it lands; dark smoke rising while the crucifix repels it. A dog's dust
-## takes the dog's opacity, so it shows only while the dog does (#253).
-## The autoload Settings' Fewer particles thins every emitter; it answers the man and the dogs, so
-## Background motion leaves it.
+## PROTOTYPE (#257): dust where the man and the dogs touch the floor or a wall.
 
 const SHAPE_PATH := ^"CollisionShape2D"
-## Where the autoload Settings is in the tree. Looked up there instead of named in the code, as the
-## options screen does, so this script compiles before the autoloads exist.
+## Where the autoload Settings is in the tree.
 const SETTINGS_PATH: NodePath = ^"/root/Settings"
 ## The meta each emitter keeps its full amount in, so Fewer particles can thin it and give it back.
 const FULL_AMOUNT_META: StringName = &"full_amount"
-## The floor's rim of stones (Art/StoneRim) is drawn over the man's feet and over this dust: the dust
-## starts this many px above the feet, so it shows over the stones.
+## The floor's rim of stones (Art/StoneRim) is drawn over the man's feet and over this dust.
 const FEET_LIFT: float = 14.0
 const SOUNDS_PATH := ^"PlayerSounds"
 const PUFF_SHADER: Shader = preload("res://scenes/levels/prototypes/lighting/proto_puff.gdshader")
@@ -35,19 +20,14 @@ const NOISE_FREQUENCY: float = 0.025
 ## How much of a cloud its age eats away (proto_puff.gdshaderinc): dust, and the slower smoke.
 const DUST_EROSION: float = 0.75
 const SMOKE_EROSION: float = 0.9
-## Dust comes off the floor, so it takes the floor's color: a greyed mauve, darker and duller than the
-## man and the lit walls, so it never reads as part of him; lit by the level's lights.
+## Dust comes off the floor, so it takes the floor's color: a greyed mauve.
 const PUFF_COLOR := Color(0.66, 0.58, 0.66)
 ## Played on 16/11: only a hint of dust, never a cloud that draws the eye.
 const PUFF_ALPHA: float = 0.4
 const PUFF_LIFETIME: float = 0.6
-## Ink style (#261): each image of an effect is held for 1/Ink FPS s, like a drawing animated on
-## threes at 60 fps, close to the man's walk (18 fps). Every effect of the rig in ink style uses it.
+## Ink style (#261): each image of an effect is held for 1/Ink FPS s.
 const INK_FPS: int = 20
-## A landing rolls a cloud out to each side along the floor: Land Amount particles per side, sizes in
-## px (min, max) for the hardest; a softer one is smaller (down to Soft Land Size times) and slower,
-## from the first to the second px/s, by how hard it was (0 to 1). The amount never changes, so no
-## emitter is rebuilt on a landing.
+## A landing rolls a cloud out to each side along the floor: Land Amount particles per side.
 const LAND_AMOUNT: int = 2
 const LAND_SIZE := Vector2(14.0, 28.0)
 const SOFT_LAND_SIZE: float = 0.6
@@ -123,10 +103,7 @@ func setup(player: Player, dogs: Array[Demon], speck: Texture2D) -> void:
 	_speck = speck
 	_settings = get_node_or_null(SETTINGS_PATH) as GameSettings
 	_fewer = _settings != null and _settings.is_reduced_particles_on()
-	# The project interpolates physics (project.godot): an emitter moved to a new spot in a physics
-	# signal would be drawn sliding in from its last spot, so each cloud first showed where the one
-	# before it had been. These emitters are placed by hand, never moved by physics: nothing of this
-	# node and its children is interpolated.
+	# The project interpolates physics (project.godot).
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_sounds = player.get_node_or_null(SOUNDS_PATH) as PlayerSounds
 	_quad = _make_quad()
@@ -134,7 +111,7 @@ func setup(player: Player, dogs: Array[Demon], speck: Texture2D) -> void:
 	_lit = _make_material(PUFF_SHADER, noise, DUST_EROSION)
 	_glow = _make_material(PUFF_UNSHADED_SHADER, noise, DUST_EROSION)
 	_smoke_material = _make_material(PUFF_SHADER, noise, SMOKE_EROSION)
-	# Two landing clouds taking turns, so a landing right after another does not cut the first short.
+	# Two landing clouds taking turns, so a landing right after another does not cut the first.
 	for k: int in 2:
 		_man_lands.append(_make_roll(self, LAND_AMOUNT, LAND_SIZE, PUFF_ALPHA, _lit))
 	_man_debris = _make_debris(self)
@@ -163,8 +140,7 @@ func setup(player: Player, dogs: Array[Demon], speck: Texture2D) -> void:
 		dog.state_changed.connect(_on_dog_state_changed.bind(dog))
 
 
-## Ink style (#261, proto_puff.gdshaderinc): the clouds in two flat tones with an ink line, each
-## image held for 1/Ink FPS s. Off, the soft clouds of #257.
+## Ink style (#261, proto_puff.gdshaderinc): the clouds in two flat tones with an ink line.
 func set_ink(on: bool) -> void:
 	_ink = on
 	for shader_material: ShaderMaterial in [_lit, _glow, _smoke_material]:
@@ -281,8 +257,7 @@ func _make_roll(parent: Node, amount: int, size_px: Vector2, alpha: float, look:
 	return roll
 
 
-## A cloud that bursts out, stops hard, drifts up and grows as its edges are eaten away. The random
-## anim offset only seeds which patch of noise each cloud is cut from (proto_puff.gdshaderinc).
+## A cloud that bursts out, stops hard, drifts up and grows as its edges are eaten away.
 func _make_puff(parent: Node, amount: int, size_px: Vector2, alpha: float, look: Material) -> CPUParticles2D:
 	var puff := CPUParticles2D.new()
 	puff.texture = _quad
@@ -310,15 +285,13 @@ func _make_puff(parent: Node, amount: int, size_px: Vector2, alpha: float, look:
 	return puff
 
 
-## Gives emitter full particles, or fewer with the autoload Settings' Fewer particles on, and keeps
-## full on it, to fit a change of the option later.
+## Gives emitter full particles, or fewer with the autoload Settings' Fewer particles on.
 func _give_amount(emitter: CPUParticles2D, full: int) -> void:
 	emitter.set_meta(FULL_AMOUNT_META, full)
 	emitter.amount = _settings.particle_amount(full) if _settings != null else full
 
 
-## Fewer particles, read each frame from the Settings found once: a change gives every emitter, the
-## dogs' made so far too, its new amount.
+## Fewer particles, read each frame from the Settings found once: a change gives every emitter.
 func _fit_the_amounts() -> void:
 	if _settings == null or _settings.is_reduced_particles_on() == _fewer:
 		return

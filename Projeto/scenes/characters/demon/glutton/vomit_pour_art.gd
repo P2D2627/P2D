@@ -1,18 +1,8 @@
 extends Node2D
 
-## The glutton's pour drawn (S3.50), from the artist's 15 frames (glutton_pour_sheet.png). They were
-## drawn as a short pour onto the floor right in front of the glutton; the stream falls much further
-## off a ledge, so each frame is cut in three bands: the Head, the bend from the mouth, kept at the
-## mouth as drawn; the Splash, kept where the stream lands, on a floor or on the man's head; and the
-## Body between them, stretched down to fill the fall. The phases follow the stream, not a clock,
-## so the art always shows where it hurts: the first frames while its front falls, by how far down
-## it is; the middle ones in a loop while it pours and lies landed; the last ones while its tail
-## falls, by how far down that is. It is drawn facing left, so it is mirrored for a stream going
-## right, and at twice the game's size, so at half scale. It only reads its stream, which never
-## touches it. Its origin is the stream's, the mouth.
+## The glutton's pour drawn (S3.50), from the artist's 15 frames (glutton_pour_sheet.png).
 
-## The sheet's frames: the start, in which the stream comes out and falls; the loop, in which it
-## pours; and the end, in which it thins out.
+## The sheet's frames: the start, in which the stream comes out and falls; the loop.
 const START_FIRST: int = 0
 const START_COUNT: int = 6
 const LOOP_FIRST: int = 6
@@ -28,8 +18,7 @@ const END_COUNT: int = 4
 @export var frame_size: Vector2 = Vector2(132.0, 136.0)
 ## Where the mouth is in a frame, in px of the sheet: where the stream leaves it.
 @export var mouth_in_frame: Vector2 = Vector2(129.0, 4.0)
-## Where, down a frame in px of the sheet, the Head ends and the Body begins, and where the Body ends
-## and the Splash begins.
+## Where, down a frame in px of the sheet, the Head ends and the Body begins.
 @export var head_bottom: float = 69.0
 @export var body_bottom: float = 88.0
 ## Frames a second of the loop.
@@ -66,8 +55,7 @@ func _process(delta: float) -> void:
 		_draw_frame(LOOP_FIRST + int(_loop_time * loop_fps) % LOOP_COUNT, landing, true)
 
 
-## Draws frame down to bottom px under the mouth, in the game's px; with its splash there if
-## landed.
+## Draws frame down to bottom px under the mouth, in the game's px; with its splash there if landed.
 func _draw_frame(frame: int, bottom: float, landed: bool) -> void:
 	var left: float = frame * frame_size.x
 	var top: float = -mouth_in_frame.y

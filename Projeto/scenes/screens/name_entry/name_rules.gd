@@ -1,11 +1,7 @@
 class_name NameRules
 extends RefCounted
 
-## What the player may call the man, on the name screen. The spaces at a name's ends are cut; what is
-## left has at most Max Length characters, all letters of the Latin script, spaces, hyphens or
-## apostrophes, with at least one letter, and is not the name of anyone who speaks in the levels'
-## lines, in any case. Nothing at all is a verdict of its own, Empty: the screen takes it and Velvet
-## asks again. The rules know nothing of the screen nor of the game's state.
+## What the player may call the man, on the name screen.
 
 enum Verdict {
 	## A name the man can take.
@@ -18,17 +14,13 @@ enum Verdict {
 	WRONG_CHARACTERS,
 	## Only hyphens, apostrophes and spaces: characters a name may have, but no letter.
 	NO_LETTER,
-	## The name of someone who speaks in the levels' lines, in any case. The balloon tells the man's
-	## lines by his name, so a speaker's name would make her lines his.
+	## The name of someone who speaks in the levels' lines, in any case.
 	TAKEN,
 }
 
 ## The most characters a name can have, spaces, hyphens and apostrophes included.
 const MAX_LENGTH: int = 12
-## A name's characters: letters up to the end of Latin Extended-B (U+024F), which covers the
-## languages written in the Latin script and which the lines' font draws, spaces, hyphens and
-## apostrophes. Not "[", which would open a BBCode tag in the lines that say the name, nor "{", which
-## would open an expression.
+## A name's characters: letters up to the end of Latin Extended-B (U+024F).
 const ALLOWED_PATTERN: String = "^(?:(?=\\p{L})[\\x{41}-\\x{24F}]|[ '\\-])+$"
 ## At least one letter, so a hyphen or an apostrophe alone is no name.
 const LETTER_PATTERN: String = "\\p{L}"
@@ -66,15 +58,12 @@ func check(typed: String) -> Verdict:
 	return Verdict.ACCEPTED
 
 
-## Whether a name can have this one character, as the screen types it: a letter, a space, a hyphen
-## or an apostrophe.
+## Whether a name can have this one character, as the screen types it: a letter, a space.
 func allows(character: String) -> bool:
 	return character.length() == 1 and _allowed.search(character) != null
 
 
-## Everyone who speaks in the dialogues, as the lines write them, once each, in the order the files
-## give them. The man's lines are said by {{GameState.player_name}}, an expression and not a name, so
-## any speaker with an expression in it is left out.
+## Everyone who speaks in the dialogues, as the lines write them, once each.
 static func speakers_of(dialogues: Array[DialogueResource]) -> PackedStringArray:
 	var speakers: PackedStringArray = []
 	for dialogue: DialogueResource in dialogues:

@@ -2,18 +2,6 @@ class_name DemonOutOfReachState
 extends DemonState
 
 ## OUT_OF_REACH: while the man stands out of the demon's reach (ADR 0033).
-## With Out Of Reach Pace Width it never stands stiff (ADR 0039): it pauses turned to him and barks,
-## then paces to and fro across that stretch around where it stopped, at Patrol Speed, and at each
-## end, or sooner at another demon with Pack Spacing (ADR 0046), pauses turned to him and barks
-## again; where a wall or the end of its floor stops it on his
-## side, it hops at it. Once he is past half that stretch from where it paces around, where it last
-## saw him, it runs after him at Chase Speed to below that spot, or as near as its floor lets it, and
-## paces around there: his steps within the stretch never move it, so it never mirrors him (ADR
-## 0045). With none, it stands facing him. It chases him again as soon as he is back within its
-## reach, on a floor or in the air. It never gives up while it sees him; it gives up as the chase
-## does, but only once a ledge or a wall has hidden him for Out Of Reach Wait, since it knows he is
-## up or down there (ADR 0044). With Follows Trail and a step of his trail to take from its floor, it
-## goes back to the chase, which takes it (#271).
 
 ## The x the demon paces around: where it stopped, or where it stopped going after him.
 var _anchor_x: float = 0.0
@@ -21,8 +9,7 @@ var _anchor_x: float = 0.0
 var _follows: bool = false
 ## 1 for right and -1 for left: the way it paces next, drawn as it stops.
 var _direction: float = 1.0
-## Physics frames it still pauses where it stopped or at the end it reached, turned to the man; at 0
-## it paces. Each pause is drawn, so two demons stopped together set off and bark apart.
+## Physics frames it still pauses where it stopped or at the end it reached, turned to the man.
 var _pause_frames_left: int = 0
 ## True through the first pause, which ends with a bark as it sets off.
 var _barks_as_it_sets_off: bool = false
@@ -72,8 +59,7 @@ func physics_update(delta: float) -> void:
 		_pace(delta)
 
 
-## Walks to the end of the stretch it paces to, and stops there, or sooner at a wall or the end of
-## its floor, to pause and bark.
+## Walks to the end of the stretch it paces to, and stops there.
 func _pace(delta: float) -> void:
 	var gap: float = _anchor_x + _direction * _demon.stats.out_of_reach_pace_width / 2.0 \
 			- _demon.global_position.x
@@ -86,9 +72,7 @@ func _pace(delta: float) -> void:
 	_demon.velocity.x = _direction * minf(_demon.stats.patrol_speed, absf(gap) / delta)
 
 
-## Runs after the man as the chase does, to below where it last saw him, and stops there, or sooner
-## at a wall, the end of its floor or a packmate, to pace around there, setting off back the way it
-## came.
+## Runs after the man as the chase does, to below where it last saw him, and stops there.
 func _follow(delta: float) -> void:
 	_follows = true
 	var gap: float = _demon.get_last_seen_x() - _demon.global_position.x
@@ -97,7 +81,7 @@ func _follow(delta: float) -> void:
 			and not _demon.is_packmate_in_the_way(direction):
 		_demon.turn_to(direction)
 		_demon.go_after(gap, delta)
-		# No further in a frame than Pack Spacing from a packmate that way, so it never steps into it.
+		# No further in a frame than Pack Spacing from a packmate that way.
 		_demon.velocity.x = direction * minf(absf(_demon.velocity.x),
 				_demon.room_before_a_packmate(direction) / delta)
 		if _demon.velocity.x != 0.0:
@@ -108,9 +92,7 @@ func _follow(delta: float) -> void:
 	_stop(-direction if direction != 0.0 else _direction)
 
 
-## True when, with Pack Spacing, another demon stands between it and below where it last saw the man,
-## Pack Spacing from its body: that one holds the spot, so it paces where it is instead of pushing on
-## and being pushed back on every frame (ADR 0046).
+## True when, with Pack Spacing, another demon stands between it and below where it last saw the.
 func _packmate_holds_its_spot() -> bool:
 	var way: float = signf(_demon.get_last_seen_x() - _demon.global_position.x)
 	return way != 0.0 and _demon.is_packmate_in_the_way(way)

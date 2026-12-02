@@ -1,16 +1,7 @@
 class_name GameOffers
 extends Node
 
-## Every temptation of the game, as the autoload Offers, so the .dialogue lines reach it by that
-## name: $> Offers.present(&"lust_shortcut") as the offer is made, then Offers.accept or
-## Offers.refuse with his answer. What each offer is, who makes it and what it does, is data, in
-## offer_catalog.tres; a new offer needs a file there and its lines, and no code.
-## Accepting counts the temptation in Moral, once however often he says yes, says accepted, and
-## applies the offer's effect once the lines are over, so a shortcut never changes the phase under
-## an open balloon. Refusing counts the refusal and how long he listened, and says refused. Whoever
-## cares listens to these signals, as Main for a shortcut and the level for the crucifix; Offers
-## knows nothing of them. Each answer also adds a line to a log on disk, for playtests. No script
-## names this autoload: they go to /root/Offers, so they compile before the autoloads exist.
+## Every temptation of the game, as the autoload Offers.
 
 ## The offer was made and waits for his answer.
 signal presented(offer: OfferData)
@@ -18,24 +9,20 @@ signal presented(offer: OfferData)
 signal accepted(offer: OfferData)
 ## He refused the offer.
 signal refused(offer: OfferData)
-## An accepted offer takes him to the phase at scene_path, at its ArrivalPoint arrival, or at its
-## start if arrival is empty.
+## An accepted offer takes him to the phase at scene_path, at its ArrivalPoint arrival.
 signal scene_requested(scene_path: String, arrival: StringName)
 
-## Loaded with load() when asked for, not preloaded: the effects in it name this script, so a
-## preload here would need this script compiled to compile itself.
+## Loaded with load() when asked for, not preloaded: the effects in it name this script.
 const CATALOG_PATH: String = "res://scenes/autoload/offers/offer_catalog.tres"
 const MS_PER_SECOND: float = 1000.0
 const LOG_HEADER: String = "time,offer,choice,listened_s,run_s"
 
-## The log every new Offers writes the answers to; empty keeps none. tests/support/base_test.gd
-## empties it, so the tests never write to the playtests' log.
+## The log every new Offers writes the answers to; empty keeps none.
 static var default_log_path: String = "user://offers_log.csv"
 
 ## The last offer made, for the debug keys; null until one is.
 var last_presented: OfferData
-## What gives the time, in ms since the game started: real time, since what counts is how long the
-## player hesitates, paused or not. A test puts a clock of its own here.
+## What gives the time, in ms since the game started: real time.
 var clock: Callable = Time.get_ticks_msec
 
 ## When each offer that waits for an answer was made, in ms since the game started.
@@ -69,9 +56,7 @@ func present(id: StringName) -> void:
 	presented.emit(offer)
 
 
-## He accepted the offer id. Accepted before, it does nothing: it counted the first time. An id
-## missing from the catalog still counts in Moral, as an unknown temptation, but says nothing and
-## does nothing more.
+## He accepted the offer id.
 func accept(id: StringName) -> void:
 	var offer: OfferData = _find(id)
 	if offer != null and _moral.has_taken(id):
@@ -90,8 +75,7 @@ func accept(id: StringName) -> void:
 		offer.effect.apply(self)
 
 
-## He refused the offer id: it counts once more, and, if it was presented, so does how long he
-## listened.
+## He refused the offer id: it counts once more, and, if it was presented.
 func refuse(id: StringName) -> void:
 	var offer: OfferData = _find(id)
 	var was_presented: bool = _presented_at.has(id)
@@ -109,20 +93,17 @@ func has_accepted(id: StringName) -> bool:
 	return _moral.has_taken(id)
 
 
-## For the effects: gives him the upgrade id, through GameState, which keeps the rule of the
-## crucifix.
+## For the effects: gives him the upgrade id, through GameState.
 func grant_upgrade(id: StringName) -> void:
 	_progress.grant_upgrade(id)
 
 
-## For the effects: asks whoever listens, Main, to take him to the phase at scene_path, at its
-## ArrivalPoint arrival, or at its start if arrival is empty.
+## For the effects: asks whoever listens, Main, to take him to the phase at scene_path.
 func request_scene(scene_path: String, arrival: StringName) -> void:
 	scene_requested.emit(scene_path, arrival)
 
 
-## Forgets the offers waiting for an answer or for their effect. Main calls it each time a level
-## leaves the slot, since a balloon freed with its level never says its lines are over.
+## Forgets the offers waiting for an answer or for their effect.
 func clear() -> void:
 	_presented_at.clear()
 	_pending.clear()
@@ -130,7 +111,7 @@ func clear() -> void:
 	last_presented = null
 
 
-## Every offer of the game. load() keeps it in its cache, so asking again costs nothing.
+## Every offer of the game.
 static func get_catalog() -> OfferCatalog:
 	return load(CATALOG_PATH) as OfferCatalog
 
