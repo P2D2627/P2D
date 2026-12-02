@@ -7,10 +7,12 @@ extends CharacterBody2D
 ## clinging to the wall, and is gone; a ceiling only stops it. As a puddle's spill (spill_from), it
 ## is what was left of a puddle past an edge, a thick drop that falls off it: it hurts no one, slides
 ## down a wall it meets, never sticking to it, and on a floor makes a puddle as wide as what was left.
-## Meeting the man's raised crucifix's shield, a spit or a spill turns to a drip: it hurts no one,
-## runs down the shield's curve no faster than Shield Slide Speed, drips off its side and makes a
-## puddle of Puddle Width on the floor, outside the shield; one inside the shield as it goes up is
-## put out of it by the physics engine first, and runs down it from there.
+## The man's raised crucifix reaches it through its Repellable, a ReachRepellable, which moves nothing:
+## the spit bounces off the edge of that reach as a ball off a wall, with no speed gained, and it is
+## a drip from then on: it hurts no one, and it falls with gravity and makes a puddle of Puddle Width
+## where it lands. As spray (spray), it is a bit of the pour that was inside the crucifix's reach as
+## it went up: it bounces off as the spit does, hurts no one and is gone where it lands, with no
+## puddle.
 ## It moves with move_and_collide, so a one-way platform lets it up through and stops it coming
 ## down, and it is on no layer, so nothing stops on it. It goes in the glutton's parent, so it flies
 ## on whatever the glutton does next.
@@ -27,23 +29,22 @@ const MAX_FLIGHT_TIME: float = 5.0
 ## Speed, in px/s, at which a spill leaves the edge it falls off: enough to clear it, as thick vomit
 ## flows off rather than leaping.
 const SPILL_SPEED: float = 120.0
-## The physics layer of the crucifix's shield.
-const SHIELD_LAYER: String = "shield"
 
 ## The glutton's Stats: its gravity, its damage and the puddle it leaves.
 var _stats: GluttonStats
-## As a spill, the width of the puddle it makes, what was left past the edge; 0 for a spit.
+## As a spill or a drip, the width of the puddle it makes; 0 for a spit.
 var _spill_width: float = 0.0
+## True as the pour's spray: no puddle where it lands.
+var _spray: bool = false
 ## Physics frames left before a spit that falls on nothing is gone.
 var _frames_left: int = 0
 ## True once it has hit something, so it hits once.
 var _done: bool = false
-## The bit of SHIELD_LAYER, found as it comes in.
-var _shield: int = 0
 
 @onready var _hit_area: Area2D = $HitArea
 ## The spit's body, whose edge, not its middle, comes down on the floor.
 @onready var _shape: CollisionShape2D = $CollisionShape2D
+@onready var _repellable: Repellable = $Repellable
 
 
 ## The take-off velocity of a spit from from to to, both in the world, for an arc that peaks
@@ -61,8 +62,8 @@ static func get_launch_velocity(from: Vector2, to: Vector2, arc_height: float,
 
 
 func _ready() -> void:
-	_shield = VomitPuddle.bits_of([SHIELD_LAYER])
 	_hit_area.body_entered.connect(_on_hit_area_body_entered)
+	_repellable.repelled.connect(_on_repellable_repelled)
 
 
 ## Flings the spit, in the tree, from where it is onto to, in the world, with the glutton's stats:
@@ -90,9 +91,17 @@ func spill_from(stats: GluttonStats, edge: Vector2, along: Vector2, width: float
 	launch(stats, along * SPILL_SPEED)
 
 
-## True while it is a puddle's spill, not a spit.
+## As the pour's spray, in the tree: a drop of the stream flying at launch_velocity from where it
+## is, inside the crucifix's reach, for the crucifix to bounce off as it bounces a spit. It hurts no
+## one and is gone where it lands, with no puddle.
+func spray(stats: GluttonStats, launch_velocity: Vector2) -> void:
+	_spray = true
+	launch(stats, launch_velocity)
+
+
+## True while it is a puddle's spill, a drip the crucifix pushed or spray: nothing that hurts.
 func is_spill() -> bool:
-	return _spill_width > 0.0
+	return _spill_width > 0.0 or _spray
 
 
 func _physics_process(delta: float) -> void:
@@ -106,8 +115,8 @@ func _physics_process(delta: float) -> void:
 	var hit: KinematicCollision2D = move_and_collide(velocity * delta)
 	if hit == null:
 		return
-	if _is_the_shield(hit.get_collider()):
-		_run_down_the_shield(hit)
+	if _spray:
+		_end()
 		return
 	var surface: Vector2 = hit.get_normal()
 	if surface.y <= -FLOOR_NORMAL_UP:
@@ -133,28 +142,26 @@ func _leave_puddle(at: Vector2, facing: Vector2) -> void:
 	add_sibling(puddle)
 
 
-## True for the crucifix's shield.
-func _is_the_shield(collider: Object) -> bool:
-	var body: CollisionObject2D = collider as CollisionObject2D
-	return body != null and body.collision_layer & _shield != 0
-
-
-## On the shield, it is a drip from now on, as wide a puddle as a spit's: its speed into the shield
-## goes, the rest of this frame's move runs along the curve, and it never runs faster than Shield
-## Slide Speed. Gravity, on the next frames, takes it down the curve and off its side.
-func _run_down_the_shield(hit: KinematicCollision2D) -> void:
-	if not is_spill():
-		_spill_width = _stats.puddle_width
-	var normal: Vector2 = hit.get_normal()
-	velocity = velocity.slide(normal).limit_length(_stats.shield_slide_speed)
-	var rest: KinematicCollision2D = move_and_collide(hit.get_remainder().slide(normal))
-	if rest != null and _is_the_shield(rest.get_collider()):
-		velocity = velocity.slide(rest.get_normal())
-
-
 func _end() -> void:
 	_done = true
 	queue_free()
+
+
+## The crucifix at origin reached it, through its Repellable: it is a drip from now on, and it
+## bounces off the edge of that reach as a ball off a wall: what of its flight went at the crucifix
+## turns round, as fast, and the rest goes on. It gains no speed, and it does nothing while it already
+## flies away.
+func _on_repellable_repelled(origin: Vector2) -> void:
+	if _stats == null:
+		return
+	if not is_spill():
+		_spill_width = _stats.puddle_width
+	var normal: Vector2 = origin.direction_to(global_position)
+	if normal == Vector2.ZERO:
+		normal = Vector2.UP
+	var into: float = velocity.dot(normal)
+	if into < 0.0:
+		velocity -= 2.0 * into * normal
 
 
 func _on_hit_area_body_entered(body: Node2D) -> void:

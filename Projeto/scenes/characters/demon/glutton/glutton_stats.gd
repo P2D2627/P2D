@@ -1,7 +1,7 @@
 class_name GluttonStats
 extends Resource
 
-## What a glutton is (S3.27, S3.28): how it walks, how it vomits, how its spit runs off the crucifix and
+## What a glutton is (S3.27, S3.28): how it walks, how it vomits and
 ## how high it throws the man who touches it. The gluttons of level 2 share one file,
 ## glutton_stats.tres; where each is put and which way it faces are not here. Every value is read
 ## each time it is used, so it can be tuned in the Remote tab while the game runs; Sight Distance
@@ -50,9 +50,6 @@ const ENDLESS_FALL: float = 20000.0
 @export_range(1.0, 1000.0, 1.0, "suffix:px") var spit_arc_height: float = 160.0
 ## Downward acceleration of the spit, in px/s².
 @export_range(100.0, 10000.0, 10.0, "suffix:px/s²") var spit_gravity: float = 2400.0
-## The fastest, in px/s, the spit runs down the man's raised crucifix's shield, as thick vomit does,
-## before it drips off its side onto the floor.
-@export_range(10.0, 3000.0, 10.0, "suffix:px/s") var shield_slide_speed: float = 300.0
 
 @export_group("Pour")
 ## Shortest and longest wait, in seconds, from one pour to the next, drawn anew each time; the

@@ -9,8 +9,9 @@
 #   the edge of the glutton's floor, gets down to the man below only after a while, and goes on
 #   taking SP after the mouth stops, until its last drop goes past him; it is then gone;
 # - the glutton pours at an edge with no man about, and never away from an edge;
-# - the raised crucifix is a shield: the stream lands on it and falls on once it goes down, and a
-#   spit, flung at it or inside it as it goes up, runs off it and puddles outside it, hurting no one;
+# - the raised crucifix's reach is a surface to the vomit: the stream stops at its edge, an umbrella,
+#   splashing out once what was already inside, and falls on once it goes down; a spit, flung at it
+#   or inside it as it goes up, bounces off and puddles outside its reach, hurting no one;
 # - its Attacks switch holds: neither, only the spit, only the pour;
 # - the vomit kills a man whose SP it runs out, the death put down to the vomit;
 # - the glutton, its spit, its puddle and its pour are on the README's collision layers;
@@ -47,7 +48,7 @@ const MEASURE_FRAMES: int = 60
 const SP_TOLERANCE: float = 0.5
 ## How many frames off Puddle Time the puddle may go.
 const FRAME_TOLERANCE: int = 2
-## The pour cases: a short one, to measure, and a long one, for the shield to stop.
+## The pour cases: a short one, to measure, and a long one, for the crucifix to stop.
 const SHORT_POUR: float = 1.0
 const LONG_POUR: float = 5.0
 ## The pour case of the switch: a short pour, and the frames watched, long enough for both waits.
@@ -88,16 +89,18 @@ const SHORT_SIGHT: float = 300.0
 const OUT_OF_SIGHT_X: float = 700.0
 const IN_SIGHT_X: float = 250.0
 const QUICK_WAIT: float = 0.1
-## The shield cases: the floor far under the ledge, so the shield is well below the mouth; frames
-## for the shield to be up and the stream to land on it; how far off the shield's top, in px, the
-## stream may land; the least share of Repel Radius the puddle of a spit run off the shield is from
-## the man; and the spit already inside the shield, from the crucifix, and its speed, at the man.
-const SHIELD_FLOOR_Y: float = 600.0
-const SHIELD_SETTLE_FRAMES: int = 10
-const SHIELD_TOLERANCE: float = 3.0
-const SHIELD_OUTSIDE_SHARE: float = 0.8
+## The crucifix cases: the floor far under the ledge, so its reach is well below the mouth; frames
+## for it to be up and the stream to stop; how far off the top of its reach, in px, the stream may
+## stop; the least share of Repel Radius the puddle of a spit pushed off is from the man; and the
+## spit already inside its reach, from the crucifix, and its speed, at the man.
+const REACH_FLOOR_Y: float = 600.0
+const REACH_SETTLE_FRAMES: int = 10
+const REACH_TOLERANCE: float = 3.0
+const REACH_OUTSIDE_SHARE: float = 0.8
 const INSIDE_SPIT_OFFSET: Vector2 = Vector2(120.0, -40.0)
 const INSIDE_SPIT_VELOCITY: Vector2 = Vector2(-300.0, 0.0)
+## The spit's radius, in px: a drop is out of the crucifix's reach once that far past it.
+const SPIT_RADIUS: float = 12.0
 
 
 func _initialize() -> void:
@@ -114,8 +117,8 @@ func _initialize() -> void:
 	results.append(await _it_pours_with_no_man_about())
 	results.append(await _it_never_pours_away_from_an_edge())
 	results.append(await _it_never_pours_into_a_wall())
-	results.append(await _the_pour_lands_on_the_shield_and_falls_on_when_it_goes_down())
-	results.append(await _a_spit_runs_off_the_shield_and_puddles_outside_it())
+	results.append(await _the_crucifix_stops_the_pour_at_its_reach_and_sprays_it())
+	results.append(await _the_crucifix_pushes_the_spit_off_to_puddle_outside_its_reach())
 	results.append(await _its_attacks_switch_holds())
 	results.append(await _the_vomit_kills_him_once_his_sp_runs_out())
 	results.append(_the_vomit_is_on_the_readme_layers())
@@ -457,15 +460,17 @@ func _it_never_pours_into_a_wall() -> bool:
 
 
 ## The man stands under the stream, far below the ledge, and raises his crucifix once it hurts him:
-## the stream comes to rest on his shield, its top, as on a floor, and takes no more SP from him; let
-## down, the stream falls on from there onto him, and hurts him again.
-func _the_pour_lands_on_the_shield_and_falls_on_when_it_goes_down() -> bool:
+## the stream's fall stops at the edge of the crucifix's reach, as on a floor, an umbrella over him,
+## and what of it was already inside splashes out once, as harmless spray; it takes no more SP
+## from him. Let down, it falls on from there onto him, and hurts
+## him again.
+func _the_crucifix_stops_the_pour_at_its_reach_and_sprays_it() -> bool:
 	var stats: GluttonStats = _pouring_stats(LONG_POUR)
 	var floors: Array[Node] = [make_platform(-FLOOR_HALF_WIDTH, LEDGE_RIGHT),
-			make_platform(-FLOOR_HALF_WIDTH, FLOOR_HALF_WIDTH, SHIELD_FLOOR_Y)]
+			make_platform(-FLOOR_HALF_WIDTH, FLOOR_HALF_WIDTH, REACH_FLOOR_Y)]
 	var glutton: Glutton = await _spawn_glutton(stats, Glutton.ATTACK_POUR)
 	var man: Player = await spawn_on_floor(Vector2(_stream_x(glutton, stats),
-			SHIELD_FLOOR_Y + SPAWN_Y))
+			REACH_FLOOR_Y + SPAWN_Y))
 	var stand_in: StandInInput = put_a_stand_in(man)
 	var crucifix: Crucifix = man.get_node(^"Crucifix") as Crucifix
 	var start_sp: float = man.soul_points.get_sp()
@@ -473,18 +478,30 @@ func _the_pour_lands_on_the_shield_and_falls_on_when_it_goes_down() -> bool:
 			WAIT_FRAMES)
 	stand_in.crucifix_held = true
 	await wait_until(crucifix.is_raised, MEASURE_FRAMES)
-	await wait_frames(SHIELD_SETTLE_FRAMES)
+	await wait_frames(REACH_SETTLE_FRAMES)
 	var streams: Array[VomitPour] = _streams()
 	var stream: VomitPour = streams[0] if not streams.is_empty() else null
 	var top: float = crucifix.global_position.y - crucifix.stats.repel_radius + VomitPour.CONTACT_DEPTH
 	var landed_at: float = _drop_end(stream)
-	var on_the_shield: bool = absf(landed_at - top) <= SHIELD_TOLERANCE
-	var under_shield_sp: float = man.soul_points.get_sp()
-	var lowest_sp: float = under_shield_sp
-	for _frame: int in MEASURE_FRAMES:
+	var at_the_edge: bool = absf(landed_at - top) <= REACH_TOLERANCE \
+			and stream != null and stream.is_held_off()
+	var held_sp: float = man.soul_points.get_sp()
+	var lowest_sp: float = held_sp
+	var spray: Array[VomitSpit] = []
+	var watch: Array[bool] = [true, false]
+	var splashed_late: bool = false
+	for frame: int in MEASURE_FRAMES:
 		await physics_frame
 		lowest_sp = minf(lowest_sp, man.soul_points.get_sp())
-	var kept_off: bool = lowest_sp >= under_shield_sp
+		for drop: VomitSpit in _spits():
+			if drop not in spray:
+				spray.append(drop)
+				watch[0] = watch[0] and drop.is_spill()
+				splashed_late = splashed_late or frame > 0
+		_watch_flung_off(spray, crucifix, watch)
+	var kept_off: bool = lowest_sp >= held_sp
+	var sprays_off: bool = watch[0] and not watch[1]
+	var sprayed: bool = spray.size() > 1 and sprays_off and not splashed_late
 	stand_in.crucifix_held = false
 	await wait_until(func() -> bool: return not crucifix.is_raised(), MEASURE_FRAMES)
 	var let_down_sp: float = man.soul_points.get_sp()
@@ -492,15 +509,39 @@ func _the_pour_lands_on_the_shield_and_falls_on_when_it_goes_down() -> bool:
 			func() -> bool: return man.soul_points.get_sp() < let_down_sp, WAIT_FRAMES)
 	floors.append_array([glutton, man])
 	await _clear(floors)
-	return report(hit and on_the_shield and kept_off and hurt_again,
-			"Pour on the shield: hurt first %s; landed at y %.1f (shield top %.1f) %s; no SP lost under it %s; let down, hurt again %s"
-			% [hit, landed_at, top, on_the_shield, kept_off, hurt_again])
+	return report(hit and at_the_edge and sprayed and kept_off and hurt_again,
+			"Pour and the crucifix: hurt first %s; stopped at y %.1f (edge of its reach %.1f) %s; splashed %d drops once %s, all harmless and out for good %s; no SP lost %s; let down, hurt again %s"
+			% [hit, landed_at, top, at_the_edge, spray.size(), not splashed_late, sprays_off, kept_off,
+			hurt_again])
+
+
+## Marks, in watch[1], any of drops that has been out of crucifix's reach and is back in it: what
+## the crucifix flings off never comes back. A drop is out once its body is past the reach.
+func _watch_flung_off(drops: Array[VomitSpit], crucifix: Crucifix, watch: Array[bool]) -> void:
+	for drop: VomitSpit in drops:
+		if not is_instance_valid(drop) or drop.is_queued_for_deletion():
+			continue
+		var gap: float = drop.global_position.distance_to(crucifix.global_position)
+		var outside: bool = gap > crucifix.stats.repel_radius + SPIT_RADIUS
+		if outside:
+			drop.set_meta(&"was_out", true)
+		elif drop.has_meta(&"was_out") and gap < crucifix.stats.repel_radius:
+			watch[1] = true
+
+
+## The spits in root, spray included.
+func _spits() -> Array[VomitSpit]:
+	var found: Array[VomitSpit] = []
+	for child: Node in root.get_children():
+		if child is VomitSpit and not child.is_queued_for_deletion():
+			found.append(child as VomitSpit)
+	return found
 
 
 ## The man's crucifix up, a spit flung at him from outside its radius, and one already inside it
-## going at him: neither takes SP from him; each runs down the shield and makes a puddle on the
-## floor, outside the shield.
-func _a_spit_runs_off_the_shield_and_puddles_outside_it() -> bool:
+## going at him: neither takes SP from him; each bounces off the edge of the crucifix's reach, never
+## back in it, and makes a puddle on the floor, outside it.
+func _the_crucifix_pushes_the_spit_off_to_puddle_outside_its_reach() -> bool:
 	var lines: PackedStringArray = []
 	var all_right: bool = true
 	for inside: bool in [false, true]:
@@ -511,30 +552,39 @@ func _a_spit_runs_off_the_shield_and_puddles_outside_it() -> bool:
 		var crucifix: Crucifix = man.get_node(^"Crucifix") as Crucifix
 		stand_in.crucifix_held = true
 		await wait_until(crucifix.is_raised, MEASURE_FRAMES)
-		await wait_frames(SHIELD_SETTLE_FRAMES)
+		await wait_frames(REACH_SETTLE_FRAMES)
 		var start_sp: float = man.soul_points.get_sp()
+		var spit: VomitSpit = null
 		if inside:
-			var spit: VomitSpit = SPIT_SCENE.instantiate() as VomitSpit
+			spit = SPIT_SCENE.instantiate() as VomitSpit
 			spit.position = crucifix.global_position + INSIDE_SPIT_OFFSET
 			root.add_child(spit)
 			spit.launch(stats, INSIDE_SPIT_VELOCITY)
 		else:
-			_fling(stats, man.global_position)
-		var puddled: bool = await wait_until(func() -> bool: return not _puddles().is_empty(),
-				WAIT_FRAMES)
+			spit = _fling(stats, man.global_position)
+		var watch: Array[bool] = [true, false]
+		var puddled: bool = false
+		for _frame: int in WAIT_FRAMES:
+			await physics_frame
+			_watch_flung_off([spit], crucifix, watch)
+			if not _puddles().is_empty():
+				puddled = true
+				break
+		var once: bool = not watch[1]
 		var lost: bool = man.soul_points.get_sp() < start_sp
 		var gap: float = absf(_puddles()[0].global_position.x - man.global_position.x) \
 				if puddled else 0.0
-		var outside: bool = gap >= crucifix.stats.repel_radius * SHIELD_OUTSIDE_SHARE
+		var outside: bool = gap >= crucifix.stats.repel_radius * REACH_OUTSIDE_SHARE
 		stand_in.crucifix_held = false
 		var nodes: Array[Node] = [ground, man]
 		nodes.append_array(_puddles())
 		await _clear(nodes)
-		var right: bool = puddled and not lost and outside
+		var right: bool = puddled and not lost and outside and once
 		all_right = all_right and right
-		lines.append("%s: puddle %s, %.0f px from him, outside %s, SP lost %s"
-				% ["already inside" if inside else "flung from outside", puddled, gap, outside, lost])
-	return report(all_right, "Spit on the shield: " + "; ".join(lines))
+		lines.append("%s: puddle %s, %.0f px from him, outside %s, never back in its reach %s, SP lost %s"
+				% ["already inside" if inside else "flung from outside", puddled, gap, outside, once,
+				lost])
+	return report(all_right, "Spit and the crucifix: " + "; ".join(lines))
 
 
 ## On a ledge's edge, with the man in its sight below where its stream falls and quick waits, a
@@ -581,9 +631,9 @@ func _the_vomit_kills_him_once_his_sp_runs_out() -> bool:
 
 ## The README's layers: the glutton's body on enemy, against world, player and one-way platforms;
 ## what its vomit hurts with on enemy_hitbox, looking for the man's body on player; the spit itself
-## on no layer, against world, one-way platforms and the crucifix's shield, which the stream also
-## lands on; its Repellable on repellable, looking for nothing; its sight and its bounce pad looking
-## for the man on player.
+## on no layer, against world and one-way platforms, and the stream landing on those and the man;
+## the Repellables of the glutton, the spit and the stream on repellable, looking for nothing; its
+## sight and its bounce pad looking for the man on player.
 func _the_vomit_is_on_the_readme_layers() -> bool:
 	var glutton: Glutton = GLUTTON_SCENE.instantiate() as Glutton
 	var spit: VomitSpit = SPIT_SCENE.instantiate() as VomitSpit
@@ -593,19 +643,20 @@ func _the_vomit_is_on_the_readme_layers() -> bool:
 	var player: int = _bit_of("player")
 	var one_way: int = _bit_of("one_way_platform")
 	var hurts: int = _bit_of("enemy_hitbox")
-	var shield: int = _bit_of("shield")
 	var repellable: Area2D = glutton.get_node(^"%Repellable") as Area2D
 	var checks: Dictionary[String, bool] = {
 		"body": glutton.collision_layer == _bit_of("enemy")
 				and glutton.collision_mask == world | player | one_way,
 		"pour": _is_on(pour, hurts, player)
 				and (pour.get_node(^"Landing") as ShapeCast2D).collision_mask
-						== world | player | one_way | shield,
-		"spit": spit.collision_layer == 0 and spit.collision_mask == world | one_way | shield,
+						== world | player | one_way,
+		"spit": spit.collision_layer == 0 and spit.collision_mask == world | one_way,
 		"spit's hit": _is_on(spit.get_node(^"HitArea") as Area2D, hurts, player),
 		"puddle": _is_on(puddle, hurts, player),
 		"repellable": repellable.collision_layer == _bit_of("repellable")
 				and repellable.collision_mask == 0,
+		"spit's repellable": _is_repellable(spit.get_node(^"Repellable") as Area2D),
+		"pour's repellable": _is_repellable(pour.get_node(^"Repellable") as Area2D),
 		"sight": _is_on(glutton.get_node(^"%SightArea") as Area2D, 0, player),
 		"bounce pad": _is_on(glutton.get_node(^"%BouncePad") as Area2D, 0, player),
 	}
@@ -749,3 +800,9 @@ func _clear(nodes: Array[Node]) -> void:
 		if is_instance_valid(node):
 			node.queue_free()
 	await physics_frame
+
+
+## True when area is on the repellable layer, looking for nothing, as the crucifix finds it.
+func _is_repellable(area: Area2D) -> bool:
+	return area.collision_layer == _bit_of("repellable") and area.collision_mask == 0 \
+			and not area.monitoring

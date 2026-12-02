@@ -11,8 +11,12 @@ extends SpDrainArea
 ## what it rests on go, as the man stepping out from under it, it falls on from there, from no speed
 ## again. Once stop() is called, as the glutton stops pouring, its tail leaves the mouth and runs the
 ## same way, so the last drop makes the whole trip, and the stream is gone once the tail is down,
-## on the floor or on the man. The man's raised crucifix is a shield it lands on as on a floor, so
-## it never gets to him under it; with the end of its foot inside the shield, it has no fall at all.
+## on the floor or on the man. The man's raised crucifix pushes it as it pushes all else, through its
+## ReachRepellable: the stream, more of it at once than a spit, weighs more (its Weight), but not
+## enough to get in, so its fall stops at the edge of the crucifix's reach, as on a floor, an
+## umbrella over the man; what of it was already inside as the crucifix went up splashes out as
+## spray (VomitSpit.spray), once. With the end of its foot inside that reach, it has no fall at all.
+## The crucifix let down, it falls on from where it stopped.
 ## Only what lies between its tail and its front takes Pour SP Per Second
 ## from the man in it. It goes in the world, by the glutton, as the spit does, so it falls on
 ## whatever the glutton does next. Its origin is the mouth; only its own physics frames count, so the
@@ -22,8 +26,7 @@ extends SpDrainArea
 const CONTACT_DEPTH: float = 6.0
 ## How long, in px, the second, close look for what the stream lands on is.
 const CLOSE_LOOK: float = 128.0
-## The physics layer of the crucifix's shield.
-const SHIELD_LAYER: String = "shield"
+const SPRAY_SCENE: PackedScene = preload("res://scenes/characters/demon/glutton/vomit_spit.tscn")
 
 ## On, it draws over its art the pieces that take SP, to see where the stream hurts; off for the
 ## game once the art is tuned to them.
@@ -46,8 +49,10 @@ var _stopped_at: float = -1.0
 var _front: float = 0.0
 var _rested_at: float = -1.0
 var _rested_since: float = 0.0
-## The bit of SHIELD_LAYER, found as it comes in.
-var _shield: int = 0
+## True while the crucifix stops its fall short of what it would land on.
+var _held_off: bool = false
+## How far it would fall with no crucifix, in px.
+var _open_fall: float = 0.0
 
 ## The stream's two pieces: the foot of the L, ahead of the mouth, and its fall.
 @onready var _foot: CollisionShape2D = $Foot
@@ -55,6 +60,10 @@ var _shield: int = 0
 ## Looks down from the end of the foot, as wide as the stream, for what it lands on: the world,
 ## one-way platforms and the man's body.
 @onready var _landing: ShapeCast2D = $Landing
+## What the crucifix pushes: the whole of its fall, down to what it would land on with no crucifix,
+## so the crucifix finds it before its front gets there and still does once it has stopped it.
+@onready var _repellable: ReachRepellable = $Repellable
+@onready var _repellable_shape: CollisionShape2D = $Repellable/RepellableShape
 
 
 ## How the stream's front and tail stand along its L, in px from the mouth, at t seconds since they
@@ -72,10 +81,11 @@ static func distance_at(t: float, speed: float, gravity: float, reach: float) ->
 
 func _ready() -> void:
 	super()
-	_shield = VomitPuddle.bits_of([SHIELD_LAYER])
 	_foot.shape = RectangleShape2D.new()
 	_drop.shape = RectangleShape2D.new()
 	_landing.shape = RectangleShape2D.new()
+	_repellable_shape.shape = RectangleShape2D.new()
+	_repellable_shape.disabled = true
 	draining = false
 	_show(0.0, 0.0)
 
@@ -153,7 +163,11 @@ func _physics_process(delta: float) -> void:
 	if _stats == null:
 		return
 	_time += delta
+	var was_held_off: bool = _held_off
+	var front_before: float = _front
 	_find_what_it_falls_on()
+	if _held_off and not was_held_off and front_before > _reach + _fall:
+		_splash(_fall, front_before, get_tail())
 	_move_the_front()
 	var tail: float = get_tail()
 	if tail >= get_length():
@@ -179,14 +193,32 @@ func _draw() -> void:
 		draw_rect(rect, hitbox_outline, false, 1.0)
 
 
-## How far the fall goes now: down to the first thing Landing finds under the end of the foot, and
-## CONTACT_DEPTH into it, or the fall's limit with nothing there; none with the end of the foot
-## inside the crucifix's shield. A long cast finds its contact only roughly, so a second one,
-## CLOSE_LOOK px long, looks again round where the first stopped.
+## How far the fall goes now: down to what it would land on (_find_the_landing), cut short at the
+## edge of the reach of a crucifix that pushes it, CONTACT_DEPTH inside, so the crucifix goes on
+## finding it; none with the end of its foot inside that reach.
 func _find_what_it_falls_on() -> void:
-	if _is_in_a_shield(global_position + Vector2(_way * _reach, 0.0)):
-		_fall = 0.0
+	_find_the_landing()
+	_open_fall = _fall
+	_lay_the_open_fall()
+	_held_off = false
+	if not _repellable.is_pushed():
 		return
+	var centre: Vector2 = _repellable.get_origin()
+	var radius: float = _repellable.get_reach()
+	var across: float = global_position.x + _way * _reach - centre.x
+	if absf(across) >= radius:
+		return
+	var edge_y: float = centre.y - sqrt(radius * radius - across * across)
+	var cut: float = maxf(edge_y - global_position.y + CONTACT_DEPTH, 0.0)
+	if cut < _fall:
+		_fall = cut
+		_held_off = true
+
+
+## Down to the first thing Landing finds under the end of the foot, and CONTACT_DEPTH into it, or
+## the fall's limit with nothing there. A long cast finds its contact only roughly, so a second one,
+## CLOSE_LOOK px long, looks again round where the first stopped.
+func _find_the_landing() -> void:
 	var limit: float = _stats.get_pour_fall_limit()
 	_fall = limit
 	if not _cast(0.0, limit):
@@ -201,12 +233,37 @@ func _find_what_it_falls_on() -> void:
 	_fall = maxf(top - global_position.y + CONTACT_DEPTH, 1.0)
 
 
-## True when point, in the world, is inside a raised crucifix's shield.
-func _is_in_a_shield(point: Vector2) -> bool:
-	var query: PhysicsPointQueryParameters2D = PhysicsPointQueryParameters2D.new()
-	query.position = point
-	query.collision_mask = _shield
-	return not get_world_2d().direct_space_state.intersect_point(query, 1).is_empty()
+## Lays what the crucifix pushes along the whole fall it would make with no crucifix, while its
+## mouth pours or its tail runs.
+func _lay_the_open_fall() -> void:
+	var half: float = _stats.pour_width / 2.0
+	_repellable_shape.disabled = _fall <= 0.0
+	(_repellable_shape.shape as RectangleShape2D).size = Vector2(2.0 * half, _fall)
+	_repellable_shape.position = Vector2(_way * _reach, _fall / 2.0)
+
+
+## As the crucifix first stops its fall, what of the stream was already inside its reach, from the
+## cut down to where its front was, splashes: a drop of spray every Pour Width along it, each
+## falling as fast as the stream was there, for the crucifix to bounce off as it bounces a spit.
+## After that it splashes no more: the crucifix only holds it, as an umbrella.
+func _splash(cut: float, front_before: float, tail: float) -> void:
+	var from: float = maxf(_reach + cut, tail)
+	var to: float = minf(front_before, _reach + _open_fall)
+	var along: float = from + _stats.pour_width / 2.0
+	while along < to:
+		var depth: float = along - _reach
+		var at: Vector2 = global_position + Vector2(_way * _reach, depth)
+		var drop: VomitSpit = SPRAY_SCENE.instantiate() as VomitSpit
+		var parent: Node2D = get_parent() as Node2D
+		drop.position = parent.to_local(at) if parent != null else at
+		add_sibling(drop)
+		drop.spray(_stats, Vector2(0.0, sqrt(2.0 * _stats.pour_gravity * depth)))
+		along += _stats.pour_width
+
+
+## True while the crucifix stops its fall short of what it would land on.
+func is_held_off() -> bool:
+	return _held_off
 
 
 ## Casts Landing down from from px under the end of the foot, length px long; true if it hits.
