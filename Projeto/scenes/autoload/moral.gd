@@ -6,7 +6,8 @@ extends Node
 ## and the temptations' weights in the offer catalog; the rules, and their tests, are there.
 ## Nothing on screen reads it.
 
-## The stage his speech takes went up, or back to 0 on reset(); for portraits or sounds that react.
+## The stage his speech takes went up, or down when a humble answer makes up for enough pride, or
+## changed as a loaded save put it, or back to 0 on reset(); for portraits or sounds that react.
 signal stage_changed(stage: int)
 
 const STATS: MoralStats = preload("res://scenes/autoload/moral_stats.tres")

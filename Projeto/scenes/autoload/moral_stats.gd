@@ -15,8 +15,8 @@ extends Resource
 @export_group("Tone")
 ## Points each arrogant answer adds.
 @export_range(0.0, 2.0, 0.05) var arrogant_answer_points: float = 0.5
-## Points each humble answer takes off. Nothing else takes points off, and the total never goes
-## below 0.
+## Points each humble answer takes off, only from what arrogant answers added (ADR 0081): never from
+## a temptation nor from listening. Nothing else takes points off.
 @export_range(0.0, 2.0, 0.05) var humble_answer_points: float = 0.5
 
 @export_group("Listening")

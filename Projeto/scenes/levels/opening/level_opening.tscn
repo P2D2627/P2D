@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/levels/opening/level_opening.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://scenes/screens/dialogue_balloon.tscn" id="2_balloon"]
+[ext_resource type="PackedScene" path="res://scenes/screens/name_entry/name_entry.tscn" id="3_name_entry"]
+
+[node name="Opening" type="Node"]
+script = ExtResource("1_script")
+balloon_scene = ExtResource("2_balloon")
+
+[node name="CoverLayer" type="CanvasLayer" parent="."]
+layer = 7
+
+[node name="Cover" type="ColorRect" parent="CoverLayer"]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="NameEntry" parent="." instance=ExtResource("3_name_entry")]
+unique_name_in_owner = true

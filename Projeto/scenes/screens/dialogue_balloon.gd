@@ -84,6 +84,9 @@ var temporary_game_states: Array = []
 var is_waiting_for_input: bool = false
 ## A long mutation hides the balloon until the next line.
 var will_hide_balloon: bool = false
+## Whether the answers, once their line is typed, wait for show_answers() instead of showing at once: the
+## camera's TalkFraming asks it in a close shot, to make room for them first.
+var answers_wait: bool = false
 ## The line on screen; null closes the balloon.
 var dialogue_line: DialogueLine:
 	set(value):
@@ -107,6 +110,12 @@ var _held: float = 0.0
 ## True once a hold skipped, until the key comes up: one hold skips once.
 var _hold_spent: bool = false
 var _skipping: bool = false
+## True while a mutation runs, from the DialogueManager's mutated until the next line: the lines wait
+## on it, so a hold is not for them.
+var _mutating: bool = false
+## True once that mutation has lasted the cooldown, as the name screen does: a key down from then on
+## was for it, and its hold counts only once it comes up.
+var _mutation_lasts: bool = false
 
 ## The x each mirrored part has with the speaker on the right, as laid out in the scene.
 var _right_x: Dictionary[Control, float] = {}
@@ -117,6 +126,8 @@ var _scene_pop_out: Rect2 = Rect2()
 ## of the text on either side, away from the vignette.
 var _next_inset: float = 0.0
 var _on_left: bool = false
+## Whether the line's answers are due but held back by Answers Wait.
+var _answers_due: bool = false
 ## True from telling the Talk Watchers the talk began until telling them it finished.
 var _watched: bool = false
 
@@ -131,7 +142,8 @@ var _watched: bool = false
 @onready var _wheel: DialogueWheel = %Wheel
 ## The wheel's click, blow and pulses, the menus' own (#284), playing only what the balloon asks. It
 ## lives in the balloon, which stays after an answer to write it (Write The Answer), so the blow is
-## only cut when a short answer ends the talk and Next comes again within the blow's 0.15 s.
+## cut when the talk ends right after the answer: an intent that leads to the end, which is not
+## written, or a short answer that ends it when Next comes again within the blow's 0.15 s.
 @onready var _answer_feedback: MenuFeedback = %AnswerFeedback
 @onready var _progress: CanvasItem = %Progress
 @onready var _audio_stream_player: AudioStreamPlayer = %AudioStreamPlayer
@@ -202,6 +214,12 @@ func start(with_dialogue_resource: DialogueResource = null, cue: String = "",
 		extra_game_states: Array = []) -> void:
 	temporary_game_states = [self] + extra_game_states
 	is_waiting_for_input = false
+	_mutating = false
+	_mutation_lasts = false
+	# A key already down, as from a jump into a talk that starts by itself, skips nothing until it is
+	# let go and held again.
+	_held = 0.0
+	_hold_spent = Input.is_action_pressed(next_action)
 	if is_instance_valid(with_dialogue_resource):
 		dialogue_resource = with_dialogue_resource
 	if not cue.is_empty():
@@ -228,7 +246,9 @@ func is_at_a_choice() -> bool:
 
 
 ## Runs through the lines up to the next one with answers, or to the end, and says how many went by.
-## The mutations on the way run as they would have; no answer is ever chosen.
+## The mutations on the way run as they would have; no answer is ever chosen. One that lasts, as the
+## name screen, asked the player for something, as answers do: the skip stops at the line after it,
+## the answer to what the player gave.
 func skip_to_the_next_choice() -> void:
 	if _skipping or not is_instance_valid(dialogue_line) or is_at_a_choice():
 		return
@@ -238,6 +258,8 @@ func skip_to_the_next_choice() -> void:
 	while line != null and line.responses.is_empty():
 		line = await dialogue_resource.get_next_dialogue_line(line.next_id, temporary_game_states)
 		skipped += 1
+		if _mutation_lasts:
+			break
 	_skipping = false
 	lines_skipped.emit(skipped)
 	if _run_stats != null:
@@ -282,14 +304,35 @@ func is_on_left() -> bool:
 	return _on_left
 
 
-## Whether the man has the turn: the answers are his to choose, or the line on screen is his.
+## Whether the man has the turn: the answers show for him to choose, or wait to, or the line on screen is
+## his. A line that ends in answers is still hers while it is typed, as the wheel only shows after it.
 func is_mans_turn() -> bool:
-	return is_at_a_choice() or _on_left
+	return _wheel.visible or _answers_due or _on_left
+
+
+## Whether the line's answers are due and wait, with Answers Wait on, for show_answers().
+func are_answers_due() -> bool:
+	return _answers_due
+
+
+## Shows the answers that are due; with none due, it does nothing.
+func show_answers() -> void:
+	if not _answers_due:
+		return
+	_answers_due = false
+	_wheel.show()
 
 
 ## Where the answers show on the screen: all the wheel's slots, whether or not any shows now.
 func get_answers_rect() -> Rect2:
 	return _wheel.get_slots_rect()
+
+
+## Whether an answer is what the man means or does, not his words: wholly in parentheses, as
+## "(Ask who she is)" or "(Say nothing)". His words, if any, are the lines under it.
+static func is_intent(answer: String) -> bool:
+	var text: String = answer.strip_edges()
+	return text.begins_with("(") and text.ends_with(")")
 
 
 func _stand_in_color(speaker: String) -> Color:
@@ -364,7 +407,8 @@ func _follow_the_hold(delta: float) -> void:
 		_hold_spent = false
 		_skip_bar.hide()
 		return
-	if _hold_spent or _skipping or not is_instance_valid(dialogue_line) or is_at_a_choice():
+	_hold_spent = _hold_spent or _mutation_lasts
+	if _hold_spent or _skipping or _mutating or not is_instance_valid(dialogue_line) or is_at_a_choice():
 		_skip_bar.hide()
 		return
 	_held += delta
@@ -378,6 +422,11 @@ func _follow_the_hold(delta: float) -> void:
 
 func _apply_dialogue_line() -> void:
 	_mutation_cooldown.stop()
+	# The answer that ends a lasting mutation can come in the frame its key goes down, the gamepad's A
+	# on Done, before _process sees the key: so the key down as the line comes counts as spent too.
+	_hold_spent = _hold_spent or (_mutation_lasts and Input.is_action_pressed(next_action))
+	_mutating = false
+	_mutation_lasts = false
 	_progress.hide()
 	is_waiting_for_input = false
 	_balloon.focus_mode = Control.FOCUS_ALL
@@ -391,6 +440,7 @@ func _apply_dialogue_line() -> void:
 		_fit_text()
 		_dialogue_label.dialogue_line = dialogue_line
 	_wheel.hide()
+	_answers_due = false
 	_wheel.responses = dialogue_line.responses
 	_balloon.show()
 	will_hide_balloon = false
@@ -405,7 +455,9 @@ func _apply_dialogue_line() -> void:
 		next(dialogue_line.next_id)
 	elif not dialogue_line.responses.is_empty():
 		_balloon.focus_mode = Control.FOCUS_NONE
-		_wheel.show()
+		_answers_due = true
+		if not answers_wait:
+			show_answers()
 	elif dialogue_line.time != "":
 		var time: float = (dialogue_line.text.length() * 0.02 if dialogue_line.time == "auto"
 				else dialogue_line.time.to_float())
@@ -418,6 +470,7 @@ func _apply_dialogue_line() -> void:
 
 
 func _on_mutation_cooldown_timeout() -> void:
+	_mutation_lasts = true
 	if will_hide_balloon:
 		will_hide_balloon = false
 		_balloon.hide()
@@ -425,6 +478,7 @@ func _on_mutation_cooldown_timeout() -> void:
 
 func _on_mutated(mutation: Dictionary) -> void:
 	if not mutation.is_inline:
+		_mutating = true
 		is_waiting_for_input = false
 		will_hide_balloon = true
 		_mutation_cooldown.start(0.1)
@@ -451,9 +505,10 @@ func _on_balloon_gui_input(event: InputEvent) -> void:
 
 
 ## Goes on from the answer he picked: first, with Write The Answer, his line saying it, in the box
-## as any other; the lines after the answer come once he moves on from it.
+## as any other; the lines after the answer come once he moves on from it. An intent is never
+## written: the lines under it go on at once.
 func _on_responses_menu_response_selected(response: DialogueResponse) -> void:
-	if not write_the_answer:
+	if not write_the_answer or is_intent(response.text):
 		next(response.next_id)
 		return
 	var speaker: String = _progress_state.player_name if _progress_state != null else ""

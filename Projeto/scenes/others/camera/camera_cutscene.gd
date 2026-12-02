@@ -334,7 +334,7 @@ func _hold_the_man() -> void:
 	player.hold_still()
 	var crucifix: Crucifix = player.get_node_or_null(^"Crucifix") as Crucifix
 	if crucifix != null:
-		crucifix.block(SOURCE)
+		crucifix.block(SOURCE, true)
 	var hurtbox: Hurtbox = _find_hurtbox()
 	if hurtbox != null:
 		hurtbox.set_closed(true)
