@@ -124,6 +124,8 @@ func _initialize() -> void:
 	results.append(await _esc_with_a_list_open_closes_the_list_and_then_the_screen())
 	results.append(await _the_tabs_keep_their_places_as_the_selection_moves())
 	results.append(await _each_description_fits_and_two_lines_leave_the_screen_still())
+	results.append(await _every_description_the_screen_holds_fits())
+	results.append(_reduce_motion_s_description_names_what_it_stills())
 	finish(results)
 
 
@@ -1446,6 +1448,36 @@ func _each_description_fits_and_two_lines_leave_the_screen_still() -> bool:
 
 ## One paragraph that wraps onto lines lines of label, at its width, as a long description does: words
 ## are added until one more would start another line. At most MAX_WORDS words.
+## Every description the screen keeps for its rows, the switches' included, which the case above does
+## not list, takes no more lines than the screen keeps room for.
+func _every_description_the_screen_holds_fits() -> bool:
+	var main: Node = await _new_main_with_defaults()
+	await _open_options_in_the_main_menu(main)
+	var options: Control = _options_in_the_main_menu(main)
+	var line: Label = options.get_node_or_null(^"%Description") as Label if options != null else null
+	var held: Dictionary = options.get(&"_descriptions") if options != null else {}
+	var too_long: Array[String] = []
+	var measured: bool = line != null and held.size() > 0
+	if measured:
+		for description: String in held.values():
+			line.text = description
+			if line.get_line_count() > OptionsMenu.DESCRIPTION_LINES:
+				too_long.append("%s (%d lines)" % [description, line.get_line_count()])
+		line.text = ""
+	await remove_main(main)
+	return report(measured and too_long.is_empty(),
+			"Of the %d descriptions the screen holds, longer than the room: %s" % [held.size(), too_long])
+
+
+## Reduce motion's description names each thing the option stills: the camera, in the cutscenes and
+## in conversations, and the smoke behind the answer pointed at on the wheel.
+func _reduce_motion_s_description_names_what_it_stills() -> bool:
+	var text: String = OptionsMenu.REDUCE_MOTION_DESCRIPTION
+	var names: bool = text.contains("camera") and text.contains("smoke behind the answers")
+	return report(names, "Reduce motion's description names the camera and the answers' smoke: \"%s\""
+			% text)
+
+
 func _wrapped_text(label: Label, lines: int) -> String:
 	const MAX_WORDS: int = 1000
 	var text: String = "word"

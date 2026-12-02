@@ -164,7 +164,7 @@ const FLASHES_DESCRIPTION: String = ("How bright the lightning and the flash on 
 		+ "turns them off.")
 const MOTION_BLUR_DESCRIPTION: String = "Blurs the camera's fast moves in the cutscenes."
 const REDUCE_MOTION_DESCRIPTION: String = ("The camera cuts instead of travelling and keeps still "
-		+ "in conversations.")
+		+ "in conversations. The smoke behind the answers stops.")
 const CINEMATIC_BARS_DESCRIPTION: String = "Black bars above and below the screen in conversations."
 const BACKGROUND_MOTION_DESCRIPTION: String = ("Embers, dust, smoke and the menus' figure move on "
 		+ "their own. Off stills or hides them.")
