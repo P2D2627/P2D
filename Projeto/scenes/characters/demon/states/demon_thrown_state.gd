@@ -16,13 +16,17 @@ var _started: bool = false
 var _direction: float = 0.0
 ## True when the crucifix threw the demon off: once it lands, it stays still for Repelled Time.
 var _repelled_on_landing: bool = false
+## How far it goes, against Throw Distance: less for a heavy dog the crucifix throws.
+var _share: float = 1.0
 
 
 ## Sets up the throw, right before the demon changes to THROWN: direction 1 to the right and -1 to
-## the left, and with repelled_on_landing, still for Repelled Time once it lands.
-func aim(direction: float, repelled_on_landing: bool) -> void:
+## the left, with repelled_on_landing, still for Repelled Time once it lands, and share of Throw
+## Distance, as high and as long as any throw.
+func aim(direction: float, repelled_on_landing: bool, share: float = 1.0) -> void:
 	_direction = direction
 	_repelled_on_landing = repelled_on_landing
+	_share = share
 
 
 func enter() -> void:
@@ -32,7 +36,7 @@ func enter() -> void:
 func physics_update(delta: float) -> void:
 	if not _started:
 		var fall: float = maxf(_demon.velocity.y, 0.0)
-		_demon.velocity = _demon.stats.get_throw_velocity() * Vector2(_direction, 1.0)
+		_demon.velocity = _demon.stats.get_throw_velocity() * Vector2(_direction * _share, 1.0)
 		if not _demon.is_on_floor():
 			_demon.velocity.y = fall
 		_started = true

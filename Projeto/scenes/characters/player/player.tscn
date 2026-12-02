@@ -488,7 +488,6 @@ position = Vector2(0, -84)
 script = ExtResource("17_sight_eyes")
 
 [connection signal="died" from="." to="Hurtbox" method="set_closed" binds= [true]]
-[connection signal="healed" from="Crucifix" to="SoulPoints" method="heal"]
 [connection signal="broke_free" from="GrabEscape" to="Crucifix" method="unblock" binds= [&"grab"]]
 [connection signal="died" from="GrabEscape" to="." method="_on_grab_escape_died"]
 [connection signal="grabbed" from="GrabEscape" to="Crucifix" method="block" binds= [&"grab"]]

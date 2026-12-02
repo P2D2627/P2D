@@ -11,9 +11,10 @@ extends DemonBase
 ## it as it pushes the dogs, through its Repellable, but it is heavy (Weight): the push only slows it
 ## as it walks toward the crucifix, hurries it away and slides it off slowly as it stands, never past
 ## the end of its floor, and never throws it; it goes on with what it does, vomit and all. The
-## crucifix's shield keeps its vomit off the man (VomitSpit, VomitPour). What it does in each State
-## is that state's own GluttonState, in states/, as with the dogs (ADR 0034): it makes one of each in
-## _ready, changes between them only through change_state, and says so with state_changed, for the
+## crucifix pushes its vomit too, by the vomit's own weight (VomitSpit, VomitPour). What it does in
+## each State is that state's own GluttonState, in states/, as with the dogs (ADR 0034): it makes one
+## of each in _ready, changes between them only through change_state, and says so with
+## state_changed, for the
 ## art, the sounds and the tests. When it spits and pours next is drawn in _draw_next_spit and
 ## _draw_next_pour alone, so a fixed pattern for each glutton can take the draws' place with nothing
 ## else changed. Its values are its Stats, such as glutton_stats.tres; where it lives, which way it

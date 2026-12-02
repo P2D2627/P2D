@@ -13,5 +13,5 @@ func _ready() -> void:
 
 
 ## Says the crucifix at origin reached it, and moves nothing.
-func push_away_from(origin: Vector2, _distance: float) -> void:
+func push_away_from(origin: Vector2, _distance: float, _reach: float) -> void:
 	repelled.emit(origin)

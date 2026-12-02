@@ -5,13 +5,25 @@
 # dog's in every field, and in every field of each attack but the damage; its bite and lunge take
 # BITE_DAMAGE and LUNGE_DAMAGE; a big dog put down right by the man bites him for BITE_DAMAGE; and its
 # art is drawn in a tone of its own, at about the regular dog's value, in every tint its stand-in gives
-# it, with the same tint (#271).
+# it, with the same tint (#271). The crucifix throws it less far than the regular dog, by its
+# Weight, 15 to the regular dog's 10; the biggest dog, of 1000, it never reaches.
 # Run from the repository root; the exit code is 0 on pass and 1 on fail:
 # godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_big_dog.gd
 extends "res://tests/support/player_test.gd"
 
 const DOG_SCENE: PackedScene = preload("res://scenes/characters/demon/demon.tscn")
 const BIG_SCENE: PackedScene = preload("res://scenes/characters/demon/big_demon.tscn")
+const BIGGEST_SCENE: PackedScene = preload("res://scenes/characters/demon/biggest_demon.tscn")
+## The Weights of the three dogs, and how far, as a share, a heavier dog's throw may be off the
+## regular dog's times their Weights: the throws land on whole frames, all a little past their sums
+## alike.
+const DOG_WEIGHTS: Array[float] = [10.0, 15.0]
+## The biggest dog's Weight: as heavy as a Repellable goes, and it ignores the crucifix anyway.
+const BIGGEST_WEIGHT: float = 1000.0
+const THROW_SHARE_TOLERANCE: float = 0.01
+## Where a dog is put for the throw, and the crucifix's spot to its left.
+const THROW_AT: Vector2 = Vector2(-1000.0, -2.0)
+const CRUCIFIX_GAP: float = 60.0
 ## How many times the regular dog's size the big dog is.
 const SIZE: float = 1.25
 ## SP the big dog's bite and lunge take: the regular dog's 10 and 20, a quarter more.
@@ -50,6 +62,7 @@ func _initialize() -> void:
 	results.append(_its_bite_and_lunge_take_more())
 	results.append(await _it_bites_the_man_for_its_damage())
 	results.append(await _its_art_is_drawn_in_its_tone_in_every_tint())
+	results.append(await _the_crucifix_throws_a_heavier_dog_less_far())
 	finish(results)
 
 
@@ -276,3 +289,44 @@ func _different_fields(a: Resource, b: Resource, skip: Array[String]) -> Array[S
 		if a.get(field) != b.get(field):
 			different.append(field)
 	return different
+
+
+## The touch of the crucifix throws each dog off as far as its Weight lets it: the regular dog, of
+## Weight 10, about Throw Distance; the big one, of 15, two thirds of the regular dog's throw. The
+## biggest dog, of Weight 1000, is on no layer the crucifix looks on: it is never reached at all.
+func _the_crucifix_throws_a_heavier_dog_less_far() -> bool:
+	var lines: PackedStringArray = []
+	var all_right: bool = true
+	var regular: float = 0.0
+	var scenes: Array[PackedScene] = [DOG_SCENE, BIG_SCENE]
+	for index: int in scenes.size():
+		var dog: Demon = scenes[index].instantiate() as Demon
+		dog.position = THROW_AT
+		root.add_child(dog)
+		await wait_until(dog.is_on_floor)
+		var repellable: Repellable = dog.get_node(^"Repellable") as Repellable
+		var start_x: float = dog.position.x
+		repellable.repelled.emit(dog.global_position + Vector2(-CRUCIFIX_GAP, 0.0))
+		var landed: bool = await wait_until(
+				func() -> bool: return dog.get_state() == Demon.State.REPELLED)
+		var thrown: float = dog.position.x - start_x
+		if index == 0:
+			regular = thrown
+		var expected: float = regular * DOG_WEIGHTS[0] / DOG_WEIGHTS[index]
+		var right: bool = landed and is_equal_approx(repellable.weight, DOG_WEIGHTS[index]) \
+				and absf(thrown - expected) <= THROW_SHARE_TOLERANCE * expected
+		all_right = all_right and right
+		lines.append("Weight %.0f (%.0f expected): thrown %.1f px, %.1f expected %s"
+				% [repellable.weight, DOG_WEIGHTS[index], thrown, expected, right])
+		dog.queue_free()
+		await physics_frame
+	var biggest: Demon = BIGGEST_SCENE.instantiate() as Demon
+	var biggest_repellable: Repellable = biggest.get_node(^"Repellable") as Repellable
+	root.add_child(biggest)
+	var ignored: bool = biggest_repellable.collision_layer == 0 \
+			and is_equal_approx(biggest_repellable.weight, BIGGEST_WEIGHT)
+	var biggest_weight: float = biggest_repellable.weight
+	biggest.queue_free()
+	await physics_frame
+	lines.append("biggest: Weight %.0f, out of the crucifix's reach %s" % [biggest_weight, ignored])
+	return report(all_right and ignored, "The crucifix's throw by weight: " + "; ".join(lines))

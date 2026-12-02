@@ -35,16 +35,6 @@ monitorable = false
 [node name="RepelShape" type="CollisionShape2D" parent="RepelArea"]
 unique_name_in_owner = true
 
-[node name="Shield" type="StaticBody2D" parent="."]
-unique_name_in_owner = true
-editor_description = "The shield: the repel radius, on the shield layer, which only the gluttons' vomit looks on. Its shape is RepelShape's own circle, set by the code, on only while the crucifix is up."
-collision_layer = 2048
-collision_mask = 0
-
-[node name="ShieldShape" type="CollisionShape2D" parent="Shield"]
-unique_name_in_owner = true
-disabled = true
-
 [node name="Light" type="PointLight2D" parent="."]
 unique_name_in_owner = true
 enabled = false

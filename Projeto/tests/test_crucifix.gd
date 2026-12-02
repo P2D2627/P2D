@@ -2,8 +2,8 @@
 # others', a value changed while it is on takes effect at once, a share of the jump's height lowers
 # the full jump and a share of the speed slows the wall jump. The crucifix's action is Shift and R2,
 # with no mouse button. A press of Crucifix on the floor raises it, through the player's own input or
-# a stand-in; up, it slows the run by Crucifix Stats, stops every jump, lights up and heals the
-# man's SP, and letting go gives the full movement back with no jump left over. A press a moment
+# a stand-in; up, it slows the run by Crucifix Stats, stops every jump and lights up, and
+# letting go gives the full movement back with no jump left over. A press a moment
 # before landing raises it on landing; one made long before raises nothing until Crucifix is pressed
 # again. It never goes up on a wall, and leaving the floor lowers it with the rest of its charge. Its
 # charge is Max Use Time: a use spends only its own time of it and fills back in its share of
@@ -46,10 +46,6 @@ const BUFFER_MARGIN_FRAMES: int = 2
 ## How far a peak may be from the expected height, in px. The half-frame correction is exact only at
 ## the full take-off speed, so a scaled one lands a little off.
 const HEIGHT_TOLERANCE: float = 3.0
-## How far the healing of one second may be from Heal Per Second, in SP.
-const HEAL_TOLERANCE: float = 0.01
-## SP the man loses before the case where the crucifix heals him, so he has room to heal.
-const HIT_DAMAGE: float = 30.0
 ## Radius of the stand-in demon's Repellable, in px.
 const DEMON_RADIUS: float = 16.0
 ## Where the near stand-in demon starts, from the crucifix: well inside the radius.
@@ -59,7 +55,7 @@ const FAR_OFFSET: Vector2 = Vector2(-600.0, 0.0)
 ## The weight case: the two stand-ins either side of the crucifix, the heavy one's Weight, and the
 ## frames of pushing, few enough that the light one is still inside the radius.
 const WEIGHT_OFFSET: float = 40.0
-const HEAVY_WEIGHT: float = 4.0
+const HEAVY_WEIGHT: float = 40.0
 const WEIGHT_FRAMES: int = 4
 ## Max Use Time and Cooldown Time of the timing cases, in s: 30 and 60 frames.
 const SHORT_USE_TIME: float = 0.5
@@ -79,7 +75,6 @@ const TUNED_SPEED_MULTIPLIER: float = 0.5
 const PAUSE_FRAMES: int = 30
 ## The name the project gives the physics layer of Repellable.
 const REPELLABLE_LAYER_NAME: String = "repellable"
-const SHIELD_LAYER_NAME: String = "shield"
 ## The number of named 2D physics layers the project settings can hold.
 const PHYSICS_LAYERS: int = 32
 
@@ -118,11 +113,8 @@ func _initialize() -> void:
 	results.append(await _the_pause_stops_the_use_and_letting_go_in_it_lowers_it())
 	results.append(await _lost_it_goes_down_says_so_once_and_leaves_the_game())
 	results.append(await _lost_during_the_cooldown_it_also_leaves_the_game())
-	results.append(await _one_second_up_heals_heal_per_second())
-	results.append(await _one_second_up_gives_the_man_heal_per_second_sp())
 	results.append(await _it_pushes_a_repellable_inside_out_and_leaves_one_outside())
 	results.append(await _a_heavy_repellable_is_pushed_weight_times_less_far())
-	results.append(await _the_shield_is_up_only_with_the_crucifix())
 	results.append(_the_repellable_scene_is_on_the_layer_the_crucifix_looks_on())
 	results.append(await _a_new_radius_or_slowdown_in_stats_takes_effect_at_once())
 	finish(results)
@@ -661,59 +653,6 @@ func _lost_during_the_cooldown_it_also_leaves_the_game() -> bool:
 			% [cooling, times_lost[0], gone])
 
 
-## With the crucifix up, healed comes once per physics frame, and a second's worth of frames adds
-## up to Heal Per Second. The calls are counted, because a function connected during a frame also
-## hears that frame.
-func _one_second_up_heals_heal_per_second() -> bool:
-	var player: Player = await spawn_on_floor(FLOOR_START)
-	if player == null:
-		return report(false, "Healing: the player never landed")
-	var crucifix: Crucifix = _crucifix_of(player)
-	var stand_in: StandInInput = put_a_stand_in(player)
-	stand_in.crucifix_held = true
-	await wait_frames(SETTLE_FRAMES)
-	var healed: Array[float] = [0.0]
-	var calls: Array[int] = [0]
-	crucifix.healed.connect(func(amount: float) -> void:
-		healed[0] += amount
-		calls[0] += 1)
-	var frames: int = Engine.physics_ticks_per_second
-	await wait_frames(frames)
-	var per_second: float = healed[0] / calls[0] * frames if calls[0] > 0 else 0.0
-	var expected: float = crucifix.stats.heal_per_second
-	await remove_player(player)
-	return report(calls[0] >= frames and absf(per_second - expected) <= HEAL_TOLERANCE,
-			"Healing: %.3f SP per second over %d frames, Heal Per Second %.3f SP"
-			% [per_second, calls[0], expected])
-
-
-## The player's scene links healed to the man's SoulPoints, so after a hit a second with the
-## crucifix up gives him Heal Per Second SP. His own regeneration is off in a copy of his stats, so
-## only the crucifix heals him, whatever Regen Delay is.
-func _one_second_up_gives_the_man_heal_per_second_sp() -> bool:
-	var player: Player = await spawn_on_floor(FLOOR_START)
-	if player == null:
-		return report(false, "Healing the SP: the player never landed")
-	var crucifix: Crucifix = _crucifix_of(player)
-	var soul_points: SoulPoints = player.soul_points
-	soul_points.stats = soul_points.stats.duplicate() as SoulPointsStats
-	soul_points.stats.regen_start_per_second = 0.0
-	soul_points.stats.regen_top_per_second = 0.0
-	soul_points.take_damage(HIT_DAMAGE)
-	var stand_in: StandInInput = put_a_stand_in(player)
-	stand_in.crucifix_held = true
-	await wait_frames(SETTLE_FRAMES)
-	var before: float = soul_points.get_sp()
-	await wait_frames(Engine.physics_ticks_per_second)
-	var gained: float = soul_points.get_sp() - before
-	var was_raised: bool = crucifix.is_raised()
-	var expected: float = crucifix.stats.heal_per_second
-	await remove_player(player)
-	return report(was_raised and absf(gained - expected) <= HEAL_TOLERANCE,
-			"Healing the SP: %.3f SP in a second, crucifix up %s, Heal Per Second %.3f SP"
-			% [gained, was_raised, expected])
-
-
 ## With the crucifix up, a stand-in demon inside the radius is pushed until it is out of it, and
 ## says so with repelled; one outside the radius does not move.
 func _it_pushes_a_repellable_inside_out_and_leaves_one_outside() -> bool:
@@ -741,8 +680,8 @@ func _it_pushes_a_repellable_inside_out_and_leaves_one_outside() -> bool:
 			% [near_distance, outside_at, times_repelled[0], far_moved])
 
 
-## Two stand-in demons inside the radius, one of Weight 1 and one heavier: each push moves each its
-## Repel Speed's frame over its Weight, so the heavy one goes Weight times less far.
+## Two stand-in demons inside the radius, one of a common dog's Weight and one heavier: each push
+## moves each Repel Force's frame over its own Weight, so the heavy one goes less far.
 func _a_heavy_repellable_is_pushed_weight_times_less_far() -> bool:
 	var player: Player = await spawn_on_floor(FLOOR_START)
 	if player == null:
@@ -763,50 +702,18 @@ func _a_heavy_repellable_is_pushed_weight_times_less_far() -> bool:
 	await wait_until(crucifix.is_raised, SETTLE_FRAMES)
 	await wait_frames(WEIGHT_FRAMES)
 	stand_in.crucifix_held = false
-	var step: float = crucifix.stats.repel_speed / Engine.physics_ticks_per_second
+	var step: float = crucifix.stats.repel_force / Engine.physics_ticks_per_second
 	var light_moved: float = light.global_position.distance_to(light_start)
 	var heavy_moved: float = heavy.global_position.distance_to(heavy_start)
-	var light_expected: float = pushes[0] * step
+	var light_expected: float = pushes[0] * step / Repellable.REFERENCE_WEIGHT
 	var heavy_expected: float = pushes[1] * step / HEAVY_WEIGHT
 	light.queue_free()
 	heavy.queue_free()
 	await remove_player(player)
 	return report(pushes[1] > 0 and absf(light_moved - light_expected) <= 0.01
 			and absf(heavy_moved - heavy_expected) <= 0.01,
-			"Weight: %d pushes; Weight 1 moved %.2f px (%.2f), Weight %.0f moved %.2f px (%.2f)"
+			"Weight: %d pushes; Weight 10 moved %.2f px (%.2f), Weight %.0f moved %.2f px (%.2f)"
 			% [pushes[1], light_moved, light_expected, HEAVY_WEIGHT, heavy_moved, heavy_expected])
-
-
-## The shield is a body on the layer the project names shield, looking for nothing, with the repel
-## area's own circle, so Repel Radius sizes both; it is on only while the crucifix is up.
-func _the_shield_is_up_only_with_the_crucifix() -> bool:
-	var player: Player = await spawn_on_floor(FLOOR_START)
-	if player == null:
-		return report(false, "Shield: the player never landed")
-	var crucifix: Crucifix = _crucifix_of(player)
-	var shield: StaticBody2D = crucifix.get_node(^"%Shield") as StaticBody2D
-	var shield_shape: CollisionShape2D = crucifix.get_node(^"%ShieldShape") as CollisionShape2D
-	var repel_shape: CollisionShape2D = crucifix.get_node(^"%RepelShape") as CollisionShape2D
-	var layer: int = _layer_named(SHIELD_LAYER_NAME)
-	var on_layer: bool = layer > 0 and shield.collision_layer == 1 << (layer - 1) \
-			and shield.collision_mask == 0
-	var same_circle: bool = shield_shape.shape == repel_shape.shape \
-			and is_equal_approx((shield_shape.shape as CircleShape2D).radius,
-			crucifix.stats.repel_radius)
-	var off_down: bool = shield_shape.disabled
-	var stand_in: StandInInput = put_a_stand_in(player)
-	stand_in.crucifix_held = true
-	await wait_until(crucifix.is_raised, FRAMES_TO_WATCH)
-	await physics_frame
-	var on_up: bool = not shield_shape.disabled
-	stand_in.crucifix_held = false
-	await wait_until(func() -> bool: return not crucifix.is_raised(), FRAMES_TO_WATCH)
-	await physics_frame
-	var off_again: bool = shield_shape.disabled
-	await remove_player(player)
-	return report(on_layer and same_circle and off_down and on_up and off_again,
-			"Shield: on layer %d, %s, looking for nothing %s; the repel circle %s; off down %s, on up %s, off let down %s"
-			% [layer, SHIELD_LAYER_NAME, on_layer, same_circle, off_down, on_up, off_again])
 
 
 ## The Repellable scene is on the layer the project names repellable, looks for nothing itself, and
@@ -814,6 +721,7 @@ func _the_shield_is_up_only_with_the_crucifix() -> bool:
 func _the_repellable_scene_is_on_the_layer_the_crucifix_looks_on() -> bool:
 	var layer: int = _layer_named(REPELLABLE_LAYER_NAME)
 	var repellable: Repellable = REPELLABLE_SCENE.instantiate() as Repellable
+	repellable.weight = Repellable.REFERENCE_WEIGHT
 	var on_it: bool = layer > 0 and repellable.get_collision_layer_value(layer)
 	var looks_for_nothing: bool = repellable.collision_mask == 0 and not repellable.monitoring
 	repellable.free()
@@ -866,6 +774,7 @@ func _make_demon(at: Vector2) -> CharacterBody2D:
 	var shape: CircleShape2D = CircleShape2D.new()
 	shape.radius = DEMON_RADIUS
 	var repellable: Repellable = REPELLABLE_SCENE.instantiate() as Repellable
+	repellable.weight = Repellable.REFERENCE_WEIGHT
 	repellable.name = "Repellable"
 	repellable.target = demon
 	var collision: CollisionShape2D = CollisionShape2D.new()

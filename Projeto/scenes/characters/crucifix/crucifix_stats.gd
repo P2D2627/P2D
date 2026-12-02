@@ -43,17 +43,14 @@ extends Resource
 
 @export_group("Repel")
 ## Distance from the crucifix, in px, inside which demons and lost souls are pushed out and the
-## gluttons' vomit is kept off, by its shield. The light shows it.
+## gluttons' vomit pushed off. The light shows it.
 @export_range(10.0, 1000.0, 10.0, "suffix:px") var repel_radius: float = 200.0:
 	set(value):
 		repel_radius = value
 		emit_changed()
-## Speed at which whatever is inside the radius is pushed out of it, in px/s.
-@export_range(0.0, 5000.0, 50.0, "suffix:px/s") var repel_speed: float = 1500.0
-
-@export_group("Heal")
-## SP given back for every second the crucifix is up.
-@export_range(0.0, 100.0, 0.5, "suffix:SP/s") var heal_per_second: float = 5.0
+## How hard whatever is inside the radius is pushed out of it: each goes at Repel Force over its own
+## Weight, in px/s. 15000 sends a common dog, of Weight 10, at 1500 px/s.
+@export_range(0.0, 100000.0, 500.0) var repel_force: float = 15000.0
 
 
 ## raise_buffer_time in whole physics frames, rounded to the nearest one.

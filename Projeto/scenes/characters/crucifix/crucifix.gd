@@ -12,10 +12,9 @@ extends Node2D
 ## charge is full again. Something else, such as the grab, can keep it down with block(), without
 ## the crucifix knowing what it is. While up, it slows the player down, stops it from jumping,
 ## pushes every Repellable inside its radius out of it, saying struck as something it pushes comes
-## in, heals and lights up its radius. Its radius is then also a shield, Shield, a body on the
-## shield layer: the gluttons' pour lands on it and their spit runs off it. For the last Warning
-## Time of its charge, the light pulses, deeper as the end comes, to warn that it is about to come
-## down; the vibration and the sound read the same warning. _process() only runs while it is up.
+## in, and lights up its radius. For the last Warning Time of its charge, the light pulses,
+## deeper as the end comes, to warn that it is about to come down; the vibration and the sound read
+## the same warning. _process() only runs while it is up.
 ## Lost for good, it leaves the game. It goes as a child of the player and reads the player's own
 ## PlayerInput, so an AI, a cutscene or a test drives it too. The player does not know it exists:
 ## the crucifix changes it through a MovementModifier.
@@ -39,9 +38,6 @@ signal cooldown_finished
 ## The crucifix is gone for good, after the first upgrade accepted. It leaves the game at the end of
 ## this frame.
 signal lost
-## SP the crucifix gives back on this physics frame. The player's scene connects it to the man's
-## SoulPoints.
-signal healed(amount: float)
 ## Something it pushes, such as a demon or a lost soul, came into its radius while it is up: once a
 ## physics frame, however many come in on it, and not on every frame they are pushed. What is inside
 ## as it goes up says so then, just after raised. A Repellable it reaches but does not move, with no
@@ -57,7 +53,7 @@ const MODIFIER_SOURCE: StringName = &"crucifix"
 ## No physics frame yet.
 const NO_FRAME: int = -1
 
-## Movement, timing, repel and heal values. Every crucifix that uses the same file shares them. A
+## Movement, timing and repel values. Every crucifix that uses the same file shares them. A
 ## change to the radius or the slowdown takes effect at once, also while the game runs.
 @export var stats: CrucifixStats:
 	set(value):
@@ -98,7 +94,6 @@ var _struck_frame: int = NO_FRAME
 
 @onready var _repel_area: Area2D = %RepelArea
 @onready var _repel_shape: CollisionShape2D = %RepelShape
-@onready var _shield_shape: CollisionShape2D = %ShieldShape
 @onready var _light: PointLight2D = %Light
 
 
@@ -251,7 +246,7 @@ func _physics_ready(held: bool) -> void:
 
 
 ## Spends a frame of the charge; letting go or leaving the floor lowers it with the rest, and running
-## the charge out lowers it and starts the cooldown. Otherwise it repels and heals.
+## the charge out lowers it and starts the cooldown. Otherwise it repels.
 func _physics_raised(delta: float, held: bool) -> void:
 	_charge = maxi(_charge - _spend_per_frame(), 0)
 	var on_floor: bool = _is_on_floor()
@@ -264,7 +259,6 @@ func _physics_raised(delta: float, held: bool) -> void:
 			_start_cooldown()
 		return
 	_repel(delta)
-	_heal(delta)
 
 
 ## Fills the charge; once it is full, the crucifix is ready again.
@@ -323,8 +317,6 @@ func _apply_stats() -> void:
 		shape = CircleShape2D.new()
 		_repel_shape.shape = shape
 	shape.radius = stats.repel_radius
-	# The shield is the same circle, so the radius moves both.
-	_shield_shape.shape = shape
 	# The light's texture fades out at its edge, half its width from the middle.
 	_light.texture_scale = 2.0 * stats.repel_radius / _light.texture.get_width()
 	_modifier.speed_multiplier = stats.speed_multiplier
@@ -360,21 +352,18 @@ func _start_cooldown() -> void:
 	cooldown_started.emit(stats.cooldown_time)
 
 
-## Lights it up and puts up its shield, or takes both down. The shield changes at the end of the
-## frame, as the crucifix may go down during the physics engine's own work, such as the grab.
 func _show(value: bool) -> void:
 	_light.enabled = value
-	_shield_shape.set_deferred(&"disabled", not value)
 
 
-## Pushes every Repellable inside the radius away from the crucifix, at repel_speed, until it is
-## out.
+## Pushes every Repellable inside the radius away from the crucifix, at Repel Force over its Weight,
+## until it is out.
 func _repel(delta: float) -> void:
-	var distance: float = stats.repel_speed * delta
+	var distance: float = stats.repel_force * delta
 	for area: Area2D in _repel_area.get_overlapping_areas():
 		var repellable: Repellable = area as Repellable
 		if repellable != null:
-			repellable.push_away_from(global_position, distance)
+			repellable.push_away_from(global_position, distance, stats.repel_radius)
 
 
 ## The repel area senses all the time, and the physics engine says when something comes in, so
@@ -398,9 +387,3 @@ func _strike() -> void:
 		_struck_frame = frame
 		struck.emit()
 
-
-## Gives back heal_per_second SP for every second the crucifix is up. The crucifix only says how
-## much: the player's scene connects healed to the man's SoulPoints, which heal.
-func _heal(delta: float) -> void:
-	var amount: float = stats.heal_per_second * delta
-	healed.emit(amount)

@@ -854,6 +854,7 @@ func _add_soul() -> Node2D:
 	var shape: CollisionShape2D = CollisionShape2D.new()
 	shape.shape = circle
 	var repellable: Repellable = REPELLABLE_SCENE.instantiate() as Repellable
+	repellable.weight = Repellable.REFERENCE_WEIGHT
 	repellable.target = soul
 	repellable.add_child(shape)
 	soul.add_child(repellable)

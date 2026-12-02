@@ -1785,19 +1785,21 @@ func _on_hitbox_hold_ended(hurtbox: Hurtbox) -> void:
 
 
 ## Throws the demon off along the floor, away from from; right on it, the way it faces away from.
-## With repelled_on_landing, it stays still for Repelled Time once it lands.
-func _throw_off(from: Vector2, repelled_on_landing: bool) -> void:
+## With repelled_on_landing, it stays still for Repelled Time once it lands. Share scales how far it
+## goes: 1 for Throw Distance, less for a heavy dog thrown by the crucifix.
+func _throw_off(from: Vector2, repelled_on_landing: bool, share: float = 1.0) -> void:
 	var direction: float = signf(global_position.x - from.x)
 	if direction == 0.0:
 		direction = -_facing
-	(_states[State.THROWN] as DemonThrownState).aim(direction, repelled_on_landing)
+	(_states[State.THROWN] as DemonThrownState).aim(direction, repelled_on_landing, share)
 	change_state(State.THROWN)
 
 
-## The touch of the crucifix is a hit (ADR 0021): it throws the demon off, away from the crucifix.
+## The touch of the crucifix is a hit (ADR 0021): it throws the demon off, away from the crucifix, as
+## far as its Weight lets it: a bigger dog, heavier, goes less far (Repellable.get_push_share).
 ## While thrown, a push only moves it, so the crucifix pushing on in the first frames of the throw
 ## does not start the throw again.
 func _on_repellable_repelled(origin: Vector2) -> void:
 	if _state != State.THROWN:
-		_throw_off(origin, true)
+		_throw_off(origin, true, _repellable.get_push_share())
 		repelled.emit()

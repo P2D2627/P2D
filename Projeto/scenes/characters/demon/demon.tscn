@@ -391,6 +391,7 @@ collision_mask = 257
 unique_name_in_owner = true
 target = NodePath("..")
 along_floor = true
+weight = 10.0
 
 [node name="RepellableShape" type="CollisionShape2D" parent="Repellable" unique_id=1489270028]
 position = Vector2(0, -28)

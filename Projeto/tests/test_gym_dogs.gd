@@ -2,7 +2,7 @@
 # man but cannot reach him; behind the low wall it does not notice him; on the floor of the pack
 # station both dogs come after him; with his SP low a bite grabs him, pressing Jump frees him and
 # the dog lies stunned; at the crucifix station the raised crucifix throws the dog off before it
-# bites, and gives SP back; and at the SP station a grab with no presses kills the man, and the gym
+# bites; and at the SP station a grab with no presses kills the man, and the gym
 # starts over with him at that station.
 # Run from the repository root; the exit code is 0 on pass and 1 on fail:
 # godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_gym_dogs.gd
@@ -146,7 +146,7 @@ func _with_low_sp_a_bite_grabs_and_jump_frees() -> bool:
 
 
 ## With the man hurt but not low on the crucifix station's floor, holding Crucifix from the start,
-## the dog that comes is thrown off and stays still, the man is never bitten, and he gets SP back.
+## the dog that comes is thrown off and stays still, and the man is never bitten.
 func _the_raised_crucifix_throws_the_dog_off() -> bool:
 	var gym: Level = _make_gym()
 	var station: Node2D = gym.get_node(^"Stations/CrucifixStation") as Node2D
@@ -161,11 +161,9 @@ func _the_raised_crucifix_throws_the_dog_off() -> bool:
 	stand_in.crucifix_held = true
 	var repelled: bool = await wait_until(func() -> bool:
 		return dog.get_state() == Demon.State.REPELLED, REPEL_FRAMES)
-	var healed: bool = player.soul_points.get_sp() > HURT_SP
 	gym.free()
-	return report(repelled and not bitten[0] and healed,
-			"Crucifix: the dog thrown off and still %s, the man bitten %s, SP given back %s"
-			% [repelled, bitten[0], healed])
+	return report(repelled and not bitten[0],
+			"Crucifix: the dog thrown off and still %s, the man bitten %s" % [repelled, bitten[0]])
 
 
 ## With the man's SP low on the SP station's floor and no press of anything, the dog's grab kills

@@ -191,7 +191,7 @@ func _the_crucifix_never_pushes_it_off_its_floor() -> bool:
 
 ## How fast the glutton goes, in px/s + to the right, while the man's crucifix, to its left, is up:
 ## it walks way, 1 right or -1 left, with patrol_width, or stands with none. Also gives the push the
-## crucifix gives it, its Repel Speed over the glutton's Weight.
+## crucifix gives it, its Repel Force over the glutton's Weight.
 func _speed_by_the_crucifix(way: float, patrol_width: float) -> Array:
 	var ground: StaticBody2D = make_platform(-2000.0, 2000.0)
 	var man: Player = await spawn_on_floor(Vector2(MAN_X, SPAWN_Y))
@@ -207,7 +207,7 @@ func _speed_by_the_crucifix(way: float, patrol_width: float) -> Array:
 	await wait_until(glutton.is_on_floor)
 	var crucifix: Crucifix = man.get_node(CRUCIFIX_NODE) as Crucifix
 	var repellable: Repellable = glutton.get_node(^"%Repellable") as Repellable
-	var push: float = crucifix.stats.repel_speed / repellable.weight
+	var push: float = crucifix.stats.repel_force / repellable.weight
 	stand_in.crucifix_held = true
 	await wait_until(crucifix.is_raised, SETTLE_FRAMES)
 	for _frame: int in WEIGHT_SETTLE_FRAMES:

@@ -119,10 +119,10 @@ collision_mask = 257
 
 [node name="Repellable" parent="." unique_id=1307314813 node_paths=PackedStringArray("target") instance=ExtResource("4_repellable")]
 unique_name_in_owner = true
-editor_description = "The crucifix pushes the glutton as it pushes the dogs, but Weight 25 times less far: 60 px/s from its 1500. Keeps To Floor stops the push at the end of its floor."
+editor_description = "The crucifix pushes the glutton as it pushes the dogs, but Weight 250 to a common dog's 10: 60 px/s from Repel Force 15000. Keeps To Floor stops the push at the end of its floor."
 target = NodePath("..")
 along_floor = true
-weight = 25.0
+weight = 250.0
 keeps_to_floor = true
 
 [node name="RepellableShape" type="CollisionShape2D" parent="Repellable" unique_id=656282548]

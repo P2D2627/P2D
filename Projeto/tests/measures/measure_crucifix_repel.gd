@@ -184,6 +184,7 @@ func _make_demon(at: Vector2) -> CharacterBody2D:
 	var collision: CollisionShape2D = CollisionShape2D.new()
 	collision.shape = shape
 	var repellable: Repellable = REPELLABLE_SCENE.instantiate() as Repellable
+	repellable.weight = Repellable.REFERENCE_WEIGHT
 	repellable.target = demon
 	repellable.add_child(collision)
 	demon.add_child(repellable)
