@@ -2,7 +2,7 @@
 # After five minutes trying to get past that zone, she says how many minutes; after three deaths
 # in it, she says how many, with the number; with neither, she says the part was hard. When his
 # deaths brought her before, she says she asked before; the first time, she does not. Each way she
-# presents the shortcut and offers the four answers: two accept it and two refuse it.
+# presents the shortcut and offers two answers, no and yes.
 # Run from the repository root; the exit code is 0 on pass and 1 on fail:
 # godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_asmodeus_deaths.gd
 extends "res://tests/support/player_test.gd"
@@ -10,13 +10,13 @@ extends "res://tests/support/player_test.gd"
 const LUST: DialogueResource = preload("res://dialogue/lust.dialogue")
 const CUE: String = "asmodeus_deaths"
 const SHORTCUT: StringName = &"lust_shortcut"
-const ANSWERS: int = 4
+const ANSWERS: int = 2
 const ZONE: StringName = &"pit"
 ## The numbers in words, as NumberWords writes them (#284).
-const MINUTES_LINE: String = "Five minutes on this one stretch, darling. I watched every one."
-const DEATHS_LINE: String = "Three times, right here. I counted. Try not to give me another."
-const PLAIN_LINE: String = "This part was hard, wasn't it?"
-const ASKED_BEFORE_LINE: String = "I did ask you before. The offer still stands."
+const MINUTES_LINE: String = "Five minutes on this same stretch. I have been watching you the whole time."
+const DEATHS_LINE: String = "Three falls in this same place. Yes, I was counting them..."
+const PLAIN_LINE: String = "Oh, darling... this part was hard, wasn't it?"
+const ASKED_BEFORE_LINE: String = "I asked you before, remember? Well, I am asking you again."
 ## Lines read from one cue before giving up, in case a jump loops.
 const MAX_LINES: int = 20
 ## Deaths at most, in fresh zones, to bring a second offer.
@@ -78,7 +78,7 @@ func _start() -> void:
 
 
 ## Whether the cue opens with expected, by Asmodeus, says she asked before only when asked_before,
-## presents the shortcut and ends on four answers.
+## presents the shortcut and ends on its two answers.
 func _check(what: String, expected: String, asked_before: bool) -> bool:
 	_offers.clear()
 	var line: DialogueLine = await LUST.get_next_dialogue_line(CUE, [])

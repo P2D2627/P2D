@@ -1,15 +1,19 @@
 # Checks the talk as a scene. TalkShot alone: the zoom fits the figures between the answers' wheel and the
 # bottom bar, no closer than Max Zoom and no further than Min Zoom; the centre puts their feet on the room's
-# bottom, leaning no further than keeps them in the room; the moves ease in and out, and zoom evenly in scale.
+# bottom, leaning no further than keeps them in the room; the moves ease in and out, and zoom evenly in scale;
+# a speed carried toward a wall dies out inside it, sooner only as near the wall asks.
 # The drawn rects of the man, Velvet and Asmodeus are as tall as their scenes say. Then TalkFraming, in the
 # camera, in a small world: Velvet's first talk brings the bars in to Bar Share of the screen, takes the camera
 # to both of them at Max Zoom, with their heads under the wheel and their feet over the bar, and closes the
 # man's hurtbox; the shot holds still for Hold Time, then the camera leans Lean Share of the screen to her side
 # while she speaks, and to his once the answers show; when the balloon goes the camera is given back, the bars
-# slide out and the hurtbox opens. The wheel ends at y 613.6 of a 1080 px screen (its stage is drawn at 0.8),
-# and with Max Zoom raised Asmodeus's shot stops where that room fits her 150 px. With Reduce Motion the camera
+# slide out and the hurtbox opens. The wheel ends at y 696.8 of a 1080 px screen (its stage is drawn at 0.8),
+# and with Max Zoom raised Asmodeus's shot stops where that room fits her 150 px. Every answer of the levels'
+# lines, pointed at in a bottom place and grown, ends at most Head Gap under the wheel's rect, so the figures'
+# heads never go behind the answer pointed at. With Reduce Motion the camera
 # is never taken, the bars fade in at full height and the hurtbox still closes; with Show Bars off no bar shows,
-# the camera still frames them and the hurtbox closes. A talk while a cutscene has the camera leaves the camera
+# the camera still frames them and the hurtbox closes. The player's Reduce motion and Cinematic bars options
+# do the same as Reduce Motion on and Show Bars off. A talk while a cutscene has the camera leaves the camera
 # and the hurtbox to it; a cutscene that starts as a talk ends comes back to where the camera was on the man
 # before the talk, not to the talk's shot; a cutscene that starts during a talk keeps the hurtbox closed after
 # the talk ends; and a hurtbox already closed by something else stays closed after a talk.
@@ -17,6 +21,8 @@
 # godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_talk_framing.gd
 extends "res://tests/support/player_test.gd"
 
+const ScriptAnswers = preload("res://tests/support/script_answers.gd")
+const BALLOON_SCENE: PackedScene = preload("res://scenes/screens/dialogue_balloon.tscn")
 const CAMERA_SCENE: PackedScene = preload("res://scenes/others/camera/game_camera.tscn")
 const VELVET_SCENE: PackedScene = preload("res://scenes/characters/demon/tutorial_demon.tscn")
 const ASMODEUS_SCENE: PackedScene = preload("res://scenes/characters/demon/asmodeus.tscn")
@@ -39,9 +45,9 @@ const ASMODEUS_AT: float = 300.0
 const ASMODEUS_CUE: String = "velvet_again"
 ## A Max Zoom the room never allows the figures, so the wheel is what stops the camera.
 const RAISED_MAX_ZOOM: float = 4.0
-## The wheel's bottom on a 1080 px screen: its slots end at y 767 of the balloon's stage, drawn at 0.8 from the
-## top, and how far from it the measure may be, in px.
-const ANSWERS_BOTTOM: float = 767.0 * 0.8
+## The wheel's bottom on a 1080 px screen: its bottom platforms end at y 871 of the balloon's stage, drawn
+## at 0.8 from the top, and how far from it the measure may be, in px.
+const ANSWERS_BOTTOM: float = 871.0 * 0.8
 const ANSWERS_TOLERANCE: float = 1.0
 ## How far the lean may be from Lean Share of the screen, in px of the level.
 const LEAN_TOLERANCE: float = 0.5
@@ -56,6 +62,16 @@ const LOOK_RETURN: float = 0.5
 const SLACK_FRAMES: int = 6
 ## How far the man walks on half way back from a talk, in px.
 const MAN_STEP: float = 120.0
+## A speed carried toward a wall, in px a second, over a move as long as Return Time, read at 60 steps a
+## second, with the wall this many px ahead: unbraked, the carry would go 4/27 × 150 × 1.2 = 26.7 px.
+const CARRY_SPEED: float = 150.0
+const CARRY_MOVE_TIME: float = 1.2
+const CARRY_STEP: float = 1.0 / 60.0
+const CARRY_ROOM: float = 10.0
+## Room that never runs out, in px.
+const FAR_ROOM: float = 1000.0
+## How much longer than the carry's time found a carry passes the wall.
+const LONGER_CARRY: float = 1.02
 
 var _camera: GameCamera
 var _framing: TalkFraming
@@ -70,6 +86,7 @@ func _initialize() -> void:
 	results.append(_the_zoom_fits_the_figures_in_the_room())
 	results.append(_the_centre_puts_the_feet_on_the_room_bottom_and_leans_within_it())
 	results.append(_the_moves_ease_in_and_out_and_zoom_evenly())
+	results.append(_a_carry_toward_a_wall_dies_out_inside_it())
 	make_platform(-4000.0, 4000.0)
 	var player: Player = await spawn_on_floor(Vector2(0.0, -2.0))
 	if player == null:
@@ -84,10 +101,13 @@ func _initialize() -> void:
 	await physics_frame
 	put_a_stand_in(player)
 	results.append(_the_drawn_rects_are_as_tall_as_the_scenes_say(player))
+	results.append(await _no_answer_pointed_at_goes_past_the_head_gap())
 	results.append(await _velvet_s_talk_is_a_scene_and_ends_as_one(player))
 	results.append(await _asmodeus_s_shot_stops_at_the_wheel(player))
 	results.append(await _reduce_motion_leaves_the_camera_and_fades_the_bars(player))
 	results.append(await _without_bars_the_camera_still_frames(player))
+	results.append(await _the_reduce_motion_option_leaves_the_camera_and_fades_the_bars(player))
+	results.append(await _the_cinematic_bars_option_off_shows_no_bars(player))
 	results.append(await _a_cutscene_keeps_the_camera_and_the_hurtbox(player))
 	results.append(await _a_cutscene_after_a_talk_comes_back_to_the_man(player))
 	results.append(await _a_cutscene_during_a_talk_keeps_the_hurtbox_closed(player))
@@ -134,6 +154,44 @@ func _the_moves_ease_in_and_out_and_zoom_evenly() -> bool:
 			and is_equal_approx(middle_zoom, 2.0),
 			"A quarter of the time is %.3f of the way (slower than 0.25), the ends 0 and 1 %s, past the end 1 %s; half way from zoom 1 to 4 is %.3f (2.0)"
 			% [quarter, ends, past, middle_zoom])
+
+
+## A speed carried toward a wall carries all of a move's time with the wall far, going away from it, or
+## with a wall the move's eased way is already past at its first step, as with limits narrower than the
+## screen, where Camera2D holds the view whatever the carry; near it, the longest time whose carry fits at
+## every step in the room a move eased all the way to the wall leaves there: shorter than the move, and a
+## carry a little longer passes the wall.
+func _a_carry_toward_a_wall_dies_out_inside_it() -> bool:
+	var far: PackedFloat32Array = PackedFloat32Array()
+	var near: PackedFloat32Array = PackedFloat32Array()
+	var passed: PackedFloat32Array = PackedFloat32Array()
+	for steps: int in range(1, roundi(CARRY_MOVE_TIME / CARRY_STEP) + 1):
+		far.append(FAR_ROOM)
+		near.append(CARRY_ROOM * (1.0 - TalkShot.ease_along(steps * CARRY_STEP / CARRY_MOVE_TIME)))
+		passed.append(-CARRY_ROOM)
+	var with_far: float = TalkShot.carry_time_within(far, CARRY_SPEED, CARRY_STEP, CARRY_MOVE_TIME)
+	var away: float = TalkShot.carry_time_within(near, -CARRY_SPEED, CARRY_STEP, CARRY_MOVE_TIME)
+	var past_it: float = TalkShot.carry_time_within(passed, CARRY_SPEED, CARRY_STEP, CARRY_MOVE_TIME)
+	var braked: float = TalkShot.carry_time_within(near, CARRY_SPEED, CARRY_STEP, CARRY_MOVE_TIME)
+	var fits: bool = _carry_fits(near, braked)
+	var longer_fits: bool = _carry_fits(near, braked * LONGER_CARRY)
+	return report(is_equal_approx(with_far, CARRY_MOVE_TIME) and is_equal_approx(away, CARRY_MOVE_TIME)
+			and is_equal_approx(past_it, CARRY_MOVE_TIME) and braked < CARRY_MOVE_TIME and fits
+			and not longer_fits,
+			("A speed carried over a %.1f s move: for %.3f s with the wall far, %.3f s going away from it"
+			+ " and %.3f s with the move %d px past it; %d px from it for %.3f s, inside it %s, and %.0f%%"
+			+ " longer inside it %s") % [CARRY_MOVE_TIME, with_far, away, past_it, CARRY_ROOM, CARRY_ROOM,
+			braked, fits, (LONGER_CARRY - 1.0) * 100.0, longer_fits])
+
+
+## Whether a carry of Carry Speed over carry_time stays inside rooms at every step it lasts.
+func _carry_fits(rooms: PackedFloat32Array, carry_time: float) -> bool:
+	for index: int in rooms.size():
+		var at: float = (index + 1) * CARRY_STEP
+		var way: float = CARRY_SPEED * TalkShot.carry_along(at / carry_time) * carry_time
+		if at < carry_time and way > rooms[index]:
+			return false
+	return true
 
 
 func _the_drawn_rects_are_as_tall_as_the_scenes_say(player: Player) -> bool:
@@ -195,6 +253,47 @@ func _velvet_s_talk_is_a_scene_and_ends_as_one(player: Player) -> bool:
 			% [started, framed, zoom, bar, closed, in_room, held_still, _framing.hold_time - BEFORE_THE_HOLD,
 			leaned_to_her, leaned_to_him, lean, ended, _camera.global_position, _camera.zoom.x,
 			_framing.return_time, home])
+
+
+## Every answer of the three levels' lines, in both bottom places, pointed at and grown at the size it gets
+## alone (every place holds it), the largest it ever gets: its platform and its plate end no further below
+## the answers' rect than Head Gap, where the room for the figures starts. With every text above its
+## platform, what passes the bottom is the platform growing, half its height times Pointed Scale less
+## one (2.6 px); the lines guard against a text that goes back under. With three answers, the third
+## sits where it does with four. The answers grow at once here.
+func _no_answer_pointed_at_goes_past_the_head_gap() -> bool:
+	var balloon: DialogueBalloon = BALLOON_SCENE.instantiate()
+	root.add_child(balloon)
+	await wait_frames(2)
+	var wheel: DialogueWheel = balloon.get_node(^"%Wheel") as DialogueWheel
+	wheel.grow_time = 0.0
+	var answers_end: float = balloon.get_answers_rect().end.y
+	var aims: Array[Vector2] = [Vector2(-1.0, 1.0).normalized(), Vector2.ONE.normalized()]
+	var texts: Array[String] = ScriptAnswers.texts()
+	var pointed: bool = true
+	var lowest: float = -INF
+	var lowest_text: String = ""
+	for text: String in texts:
+		var same: Array[String] = []
+		same.resize(DialogueWheel.SLOTS)
+		same.fill(text)
+		wheel.responses = ScriptAnswers.as_responses(same)
+		await process_frame
+		for place: int in aims.size():
+			var index: int = DialogueWheel.COLUMNS + place
+			wheel.point(aims[place])
+			var slot: Control = wheel.slots[index]
+			var plate: Control = slot.get_node(^"Plate") as Control
+			pointed = pointed and wheel.selected == index and slot.scale.is_equal_approx(Vector2.ONE * wheel.pointed_scale)
+			var bottom: float = (slot.get_global_transform() * Rect2(Vector2.ZERO, slot.size).merge(plate.get_rect())).end.y
+			if bottom > lowest:
+				lowest = bottom
+				lowest_text = text
+	balloon.queue_free()
+	await wait_frames(2)
+	return report(not texts.is_empty() and pointed and lowest <= answers_end + _framing.head_gap,
+			"%d answers, each pointed at in a bottom place: the lowest ends at y %.1f, %.1f px under the answers' rect (y %.1f), Head Gap %.0f px (\"%s\"); all pointed at and grown %s"
+			% [texts.size(), lowest, lowest - answers_end, answers_end, _framing.head_gap, lowest_text, pointed])
 
 
 ## With Max Zoom raised past what the room allows her, so the wheel is what stops the camera.
@@ -262,6 +361,55 @@ func _without_bars_the_camera_still_frames(player: Player) -> bool:
 	return report(tallest_bar[0] == 0.0 and directed and closed,
 			"Show Bars off: tallest bar %.1f px (0), camera framing %s, hurtbox closed %s"
 			% [tallest_bar[0], directed, closed])
+
+
+## The Reduce motion option of the autoload Settings, with Reduce Motion here off: the camera is never taken
+## and the bars come in at full height, fading. The option goes back to its default.
+func _the_reduce_motion_option_leaves_the_camera_and_fades_the_bars(player: Player) -> bool:
+	var settings: GameSettings = root.get_node_or_null(^"Settings") as GameSettings
+	if settings == null:
+		return report(false, "Reduce motion option: the autoload Settings is missing")
+	settings.set_reduce_motion(true)
+	var asmodeus: Asmodeus = _add_asmodeus(player, player.global_position.x + ASMODEUS_AT)
+	asmodeus.talk(ASMODEUS_CUE)
+	var ever_taken: Array[bool] = [false]
+	var watch: Callable = func() -> void:
+			ever_taken[0] = ever_taken[0] or _camera.is_directed() or _framing.is_framing()
+	physics_frame.connect(watch)
+	# Half the fade, with no slack: the bars are on their way in.
+	await wait_frames(ceili(_framing.bars_fade_time / 2.0 * Engine.physics_ticks_per_second))
+	var mid_height: float = _framing.get_bar_height()
+	var mid_alpha: float = _framing.get_bar_alpha()
+	await wait_frames(_frames(maxf(_framing.enter_time, _framing.bars_fade_time)))
+	await _end_talk(asmodeus)
+	physics_frame.disconnect(watch)
+	settings.set_reduce_motion(GameSettings.DEFAULT_REDUCE_MOTION)
+	var full: float = _framing.bar_share * SCREEN.y
+	return report(not ever_taken[0] and absf(mid_height - full) < TOLERANCE and mid_alpha > 0.0
+			and mid_alpha < 1.0,
+			"Reduce motion option: camera taken %s; half way the bars %.1f px (%.1f) at alpha %.2f"
+			% [ever_taken[0], mid_height, full, mid_alpha])
+
+
+## The Cinematic bars option of the autoload Settings off, with Show Bars here on: no bar shows, and the
+## camera still frames them. The option goes back to its default.
+func _the_cinematic_bars_option_off_shows_no_bars(player: Player) -> bool:
+	var settings: GameSettings = root.get_node_or_null(^"Settings") as GameSettings
+	if settings == null:
+		return report(false, "Cinematic bars option: the autoload Settings is missing")
+	settings.set_cinematic_bars(false)
+	var asmodeus: Asmodeus = _add_asmodeus(player, player.global_position.x + ASMODEUS_AT)
+	asmodeus.talk(ASMODEUS_CUE)
+	var tallest_bar: Array[float] = [0.0]
+	var watch: Callable = func() -> void: tallest_bar[0] = maxf(tallest_bar[0], _framing.get_bar_height())
+	physics_frame.connect(watch)
+	await wait_frames(_frames(_framing.enter_time))
+	var directed: bool = _camera.is_directed()
+	await _end_talk(asmodeus)
+	physics_frame.disconnect(watch)
+	settings.set_cinematic_bars(GameSettings.DEFAULT_CINEMATIC_BARS)
+	return report(tallest_bar[0] == 0.0 and directed,
+			"Cinematic bars option off: tallest bar %.1f px (0), camera framing %s" % [tallest_bar[0], directed])
 
 
 func _a_cutscene_keeps_the_camera_and_the_hurtbox(player: Player) -> bool:

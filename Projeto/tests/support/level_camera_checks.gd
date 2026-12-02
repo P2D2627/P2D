@@ -111,7 +111,7 @@ static func no_zone_shows_another_path(tiles: TileMapLayer, zones: Array[CameraZ
 	var screen_size: Vector2 = camera.get_viewport_rect().size
 	for zone: CameraZone in zones:
 		var level: float = camera.get_zone_view(zone)["zoom"]
-		var centres: Rect2 = camera._centre_range_in(zone, level)
+		var centres: GameCamera.CentreRange = camera._centre_range_in(zone, level)
 		var half: Vector2 = screen_size / (2.0 * level)
 		var ahead: float = camera.stats.look_ahead_distance / level
 		var shown: Dictionary[Vector2i, bool] = {}
@@ -125,7 +125,8 @@ static func no_zone_shows_another_path(tiles: TileMapLayer, zones: Array[CameraZ
 					continue
 				own.append(cell)
 				for lead: float in [-ahead, 0.0, ahead]:
-					var at: Vector2 = (at_cell + Vector2(lead, 0.0)).clamp(centres.position, centres.end)
+					var at: Vector2 = (at_cell + Vector2(lead, 0.0)).clamp(
+							centres.low, centres.high)
 					var first: Vector2i = Vector2i(((at - half) / TILE).floor())
 					var last: Vector2i = Vector2i(((at + half) / TILE).ceil())
 					for sy: int in range(maxi(first.y, used.position.y), mini(last.y, used.end.y)):
@@ -220,11 +221,11 @@ static func _overlap(first: CameraZone, second: CameraZone) -> bool:
 ## zone. A screen that would pass the camera's own limits is pushed back inside them, as in the game.
 static func _air_past_the_sides(tiles: TileMapLayer, zone: CameraZone, camera: GameCamera) -> int:
 	var level: float = camera.get_zone_view(zone)["zoom"]
-	var centres: Rect2 = camera._centre_range_in(zone, level)
+	var centres: GameCamera.CentreRange = camera._centre_range_in(zone, level)
 	var screen: Vector2 = camera.get_viewport_rect().size / level
 	var own: Rect2 = camera._own_limits()
-	var first: Vector2 = (centres.position - screen / 2.0).clamp(own.position, own.end - screen)
-	var last: Vector2 = (centres.end - screen / 2.0).clamp(own.position, own.end - screen)
+	var first: Vector2 = (centres.low - screen / 2.0).clamp(own.position, own.end - screen)
+	var last: Vector2 = (centres.high - screen / 2.0).clamp(own.position, own.end - screen)
 	var shown: Rect2i = _cells_of(tiles, Rect2(first, last - first + screen))
 	var inside: Rect2i = _cells_of(tiles, zone.get_limits())
 	var air: int = 0

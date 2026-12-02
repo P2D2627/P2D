@@ -11,8 +11,9 @@
 # starts from its first frame, with the legs together. Sliding down a wall he shows wall_slide,
 # turned to the wall: the art, drawn with the wall on his right, is stored turned over, so the
 # Sprite, flipped when he faces right, shows it as drawn against a wall on his right. With the
-# crucifix up, he stands and walks holding it, the walk at its own Crucifix Step Length, and with
-# no such art he falls back to idle and the walk.
+# crucifix up only idle and walk change, to cross_idle and cross_walk, which without art fall back
+# to them; each swap, in the scene, goes on from the same moment of the loop, walk Cross Walk Lead
+# of its frames ahead of cross_walk, and cross_walk started afresh starts where walk would.
 # Run from the repository root; the exit code is 0 on pass and 1 on fail:
 # godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_player_animation.gd
 extends "res://tests/support/player_test.gd"
@@ -47,6 +48,16 @@ const WALL_HEIGHT: float = 2000.0
 const SLIDE_START_HEIGHT: float = 1200.0
 ## Frames given to reach the wall and slide down it.
 const SLIDE_FRAMES: int = 120
+## Frames in walk's and cross_walk's art, and the Cross Walk Lead the carried positions are checked
+## against, in walk's frames.
+const WALK_FRAMES: int = 12
+const CROSS_WALK_FRAMES: int = 9
+const CROSS_WALK_LEAD: float = 2.0
+## Frames with the crucifix up, or down, before the next swap: long enough for the speed to settle,
+## short of the crucifix running out.
+const SWAP_GAP_FRAMES: int = 20
+## How far, in frames of the animation swapped to, it may start from the carried position.
+const SWAP_TOLERANCE: float = 0.01
 
 
 func _initialize() -> void:
@@ -57,80 +68,17 @@ func _initialize() -> void:
 	results.append(_missing_art_falls_back_to_the_nearest_animation())
 	results.append(_the_jump_frame_follows_the_speed_up_or_down())
 	results.append(_a_press_jumps_to_the_next_pose())
+	results.append(_with_the_crucifix_up_only_idle_and_walk_change())
+	results.append(_missing_crucifix_art_falls_back_to_the_animation_without_it())
+	results.append(_the_step_carries_between_walk_and_cross_walk())
 	results.append(await _in_the_scene_he_stands_walks_and_jumps())
+	results.append(await _swapping_to_and_from_the_crucifix_keeps_the_moment())
 	results.append(await _a_jump_shows_its_frames_in_order())
 	results.append(await _running_the_walk_loops_every_steps_per_loop_step_lengths())
 	results.append(await _landing_while_running_starts_the_walk_from_its_first_frame())
 	results.append(await _down_a_wall_he_slides_turned_to_it(1.0))
 	results.append(await _down_a_wall_he_slides_turned_to_it(-1.0))
-	results.append(_with_the_crucifix_up_he_holds_it_or_falls_back())
-	results.append(await _in_the_scene_he_stands_and_walks_holding_the_crucifix())
 	finish(results)
-
-
-## With the crucifix up, idle and walk become crucifix_idle and crucifix_walk, the rest stay; with no
-## crucifix art, crucifix_walk falls back to the walk and crucifix_idle to idle.
-func _with_the_crucifix_up_he_holds_it_or_falls_back() -> bool:
-	var cases: Array[Array] = [
-		[PlayerAnimation.IDLE, PlayerAnimation.CRUCIFIX_IDLE],
-		[PlayerAnimation.WALK, PlayerAnimation.CRUCIFIX_WALK],
-		[PlayerAnimation.HURT, PlayerAnimation.HURT],
-		[PlayerAnimation.JUMP, PlayerAnimation.JUMP],
-	]
-	var wrong: Array[String] = []
-	for case: Array in cases:
-		var got: StringName = PlayerAnimation.holding_crucifix(case[0])
-		if got != case[1]:
-			wrong.append("%s: %s, not %s" % [case[0], got, case[1]])
-	var plain: SpriteFrames = SpriteFrames.new()
-	plain.rename_animation(&"default", PlayerAnimation.IDLE)
-	plain.add_animation(PlayerAnimation.WALK)
-	var walk_back: StringName = PlayerAnimation.shown_animation(PlayerAnimation.CRUCIFIX_WALK, plain)
-	var idle_back: StringName = PlayerAnimation.shown_animation(PlayerAnimation.CRUCIFIX_IDLE, plain)
-	if walk_back != PlayerAnimation.WALK or idle_back != PlayerAnimation.IDLE:
-		wrong.append("without the art: %s and %s" % [walk_back, idle_back])
-	return report(wrong.is_empty(), "Holding the crucifix, %d cases and the fallbacks%s"
-			% [cases.size(), "" if wrong.is_empty() else ": " + "; ".join(wrong)])
-
-
-## In player.tscn, the crucifix raised: standing he shows crucifix_idle; running, crucifix_walk, at
-## one step every Crucifix Step Length; let down, idle again.
-func _in_the_scene_he_stands_and_walks_holding_the_crucifix() -> bool:
-	var player: Player = await spawn_on_floor(START)
-	if player == null:
-		return report(false, "With the crucifix: the player never landed")
-	var stand_in: StandInInput = put_a_stand_in(player)
-	var animation: PlayerAnimation = player.get_node(^"PlayerAnimation") as PlayerAnimation
-	var sprite: AnimatedSprite2D = player.get_node(^"Sprite") as AnimatedSprite2D
-	var crucifix: Crucifix = player.get_node(^"Crucifix") as Crucifix
-	await wait_frames(SETTLE_FRAMES)
-	stand_in.crucifix_held = true
-	await wait_until(crucifix.is_raised, SETTLE_FRAMES)
-	await process_frame
-	var standing: StringName = sprite.animation
-	stand_in.run_direction = 1.0
-	var walked: bool = await wait_until(
-			func() -> bool: return sprite.animation == PlayerAnimation.CRUCIFIX_WALK)
-	await wait_frames(SETTLE_FRAMES)
-	await process_frame
-	var frames: SpriteFrames = sprite.sprite_frames
-	var expected: float = absf(player.velocity.x) / animation.crucifix_step_length \
-			* frames.get_frame_count(PlayerAnimation.CRUCIFIX_WALK) \
-			/ animation.crucifix_steps_per_loop \
-			/ frames.get_animation_speed(PlayerAnimation.CRUCIFIX_WALK)
-	var speed_scale: float = sprite.speed_scale
-	var paced: bool = expected > 0.0 and absf(speed_scale - expected) <= 0.01 * expected
-	stand_in.run_direction = 0.0
-	stand_in.crucifix_held = false
-	await wait_until(func() -> bool: return not crucifix.is_raised(), SETTLE_FRAMES)
-	await wait_frames(SETTLE_FRAMES)
-	await process_frame
-	var after: StringName = sprite.animation
-	await remove_player(player)
-	return report(standing == PlayerAnimation.CRUCIFIX_IDLE and walked and paced
-			and after == PlayerAnimation.IDLE,
-			"With the crucifix: standing %s, walked holding it %s, paced %s (speed scale %.3f, %.3f expected), let down %s"
-			% [standing, walked, paced, speed_scale, expected, after])
 
 
 func _each_state_and_velocity_gives_its_animation() -> bool:
@@ -189,6 +137,65 @@ func _missing_art_falls_back_to_the_nearest_animation() -> bool:
 					case[1].get_animation_names(), got, case[2]])
 	return report(wrong.is_empty(), "Fallbacks, %d cases%s" % [cases.size(),
 			"" if wrong.is_empty() else ": " + "; ".join(wrong)])
+
+
+func _with_the_crucifix_up_only_idle_and_walk_change() -> bool:
+	var cases: Array[Array] = [
+		[PlayerAnimation.IDLE, PlayerAnimation.CROSS_IDLE],
+		[PlayerAnimation.WALK, PlayerAnimation.CROSS_WALK],
+		[PlayerAnimation.JUMP, PlayerAnimation.JUMP],
+		[PlayerAnimation.FALL, PlayerAnimation.FALL],
+		[PlayerAnimation.WALL_SLIDE, PlayerAnimation.WALL_SLIDE],
+		[PlayerAnimation.HURT, PlayerAnimation.HURT],
+		[PlayerAnimation.ESCAPE, PlayerAnimation.ESCAPE],
+	]
+	var wrong: Array[String] = []
+	for case: Array in cases:
+		var got: StringName = PlayerAnimation.with_crucifix(case[0])
+		if got != case[1]:
+			wrong.append("%s: %s, not %s" % [case[0], got, case[1]])
+	return report(wrong.is_empty(), "With the crucifix up, %d cases%s" % [cases.size(),
+			"" if wrong.is_empty() else ": " + "; ".join(wrong)])
+
+
+func _missing_crucifix_art_falls_back_to_the_animation_without_it() -> bool:
+	var plain: SpriteFrames = SpriteFrames.new()
+	plain.rename_animation(&"default", PlayerAnimation.IDLE)
+	plain.add_animation(PlayerAnimation.WALK)
+	var idle_only: SpriteFrames = SpriteFrames.new()
+	idle_only.rename_animation(&"default", PlayerAnimation.IDLE)
+	var cases: Array[Array] = [
+		[PlayerAnimation.CROSS_IDLE, plain, PlayerAnimation.IDLE],
+		[PlayerAnimation.CROSS_WALK, plain, PlayerAnimation.WALK],
+		[PlayerAnimation.CROSS_WALK, idle_only, PlayerAnimation.IDLE],
+	]
+	var wrong: Array[String] = []
+	for case: Array in cases:
+		var got: StringName = PlayerAnimation.shown_animation(case[0], case[1])
+		if got != case[2]:
+			wrong.append("%s with %s: %s, not %s" % [case[0],
+					case[1].get_animation_names(), got, case[2]])
+	return report(wrong.is_empty(), "Crucifix fallbacks, %d cases%s" % [cases.size(),
+			"" if wrong.is_empty() else ": " + "; ".join(wrong)])
+
+
+## With walk 2 of its frames ahead: cross_walk's planted foot on frame 1 is walk on 3⅓, walk's first
+## frame is half way into cross_walk's frame 7, and there and back comes to where it started.
+func _the_step_carries_between_walk_and_cross_walk() -> bool:
+	var ahead: float = CROSS_WALK_LEAD / WALK_FRAMES
+	var foot: float = PlayerAnimation.carried_position(1.0, CROSS_WALK_FRAMES, WALK_FRAMES, ahead)
+	var start: float = PlayerAnimation.carried_position(0.0, WALK_FRAMES, CROSS_WALK_FRAMES, -ahead)
+	var worst: float = 0.0
+	for position: float in [0.0, 0.5, 3.0, 5.75, 11.9]:
+		var there: float = PlayerAnimation.carried_position(position, WALK_FRAMES,
+				CROSS_WALK_FRAMES, -ahead)
+		var back: float = PlayerAnimation.carried_position(there, CROSS_WALK_FRAMES, WALK_FRAMES,
+				ahead)
+		worst = maxf(worst, _loop_distance(back, position, WALK_FRAMES))
+	return report(is_equal_approx(foot, 3.0 + 1.0 / 3.0) and is_equal_approx(start, 7.5)
+			and worst < SWAP_TOLERANCE,
+			("Carried step: cross_walk 1 is walk %.3f (expected 3.333), walk 0 is cross_walk %.3f "
+			+ "(expected 7.5), there and back off by %.4f at most") % [foot, start, worst])
 
 
 func _the_jump_frame_follows_the_speed_up_or_down() -> bool:
@@ -400,3 +407,81 @@ func _down_a_wall_he_slides_turned_to_it(side: float) -> bool:
 			("Wall on his %s: sliding %s, shows %s, flipped %s (%s); let go, on the wall %s, turned "
 			+ "back to it %s") % [side_name, sliding, shown,
 			flipped, side > 0.0, still_on, turned_back])
+
+
+## In player.tscn, each swap the crucifix makes goes on from the same moment of the loop: raised
+## standing, cross_idle keeps idle's frame and progress; starting to run with it up, cross_walk
+## starts where walk would, half way into its frame 7; let go mid-stride, walk picks up the step
+## Cross Walk Lead ahead; raised again mid-stride, cross_walk picks it up again.
+func _swapping_to_and_from_the_crucifix_keeps_the_moment() -> bool:
+	var player: Player = await spawn_on_floor(RUN_START)
+	if player == null:
+		return report(false, "Crucifix swaps: the player never landed")
+	var stand_in: StandInInput = put_a_stand_in(player)
+	var animation: PlayerAnimation = player.get_node(^"PlayerAnimation") as PlayerAnimation
+	var sprite: AnimatedSprite2D = player.get_node(^"Sprite") as AnimatedSprite2D
+	var ahead: float = animation.cross_walk_lead / WALK_FRAMES
+	await wait_frames(SETTLE_FRAMES)
+	var raise: Callable = func() -> void: stand_in.crucifix_held = true
+	var lower: Callable = func() -> void: stand_in.crucifix_held = false
+	var offs: Array[String] = []
+	offs.append(await _swap_off(sprite, PlayerAnimation.IDLE, PlayerAnimation.CROSS_IDLE, 0.0,
+			raise))
+	stand_in.run_direction = 1.0
+	var started: bool = await wait_until(
+			func() -> bool: return sprite.animation == PlayerAnimation.CROSS_WALK)
+	var start: float = sprite.frame + sprite.frame_progress
+	offs.append("start %.3f (expected 7.5)" % start
+			if started and _loop_distance(start, 7.5, CROSS_WALK_FRAMES) > SWAP_TOLERANCE else "")
+	await wait_frames(SWAP_GAP_FRAMES)
+	offs.append(await _swap_off(sprite, PlayerAnimation.CROSS_WALK, PlayerAnimation.WALK, ahead,
+			lower))
+	await wait_frames(SWAP_GAP_FRAMES)
+	offs.append(await _swap_off(sprite, PlayerAnimation.WALK, PlayerAnimation.CROSS_WALK, -ahead,
+			raise))
+	stand_in.run_direction = 0.0
+	stand_in.crucifix_held = false
+	await remove_player(player)
+	offs = offs.filter(func(off: String) -> bool: return not off.is_empty())
+	return report(started and offs.is_empty(), "Crucifix swaps: cross_walk started %s%s"
+			% [started, "" if offs.is_empty() else "; " + "; ".join(offs)])
+
+
+## Watches the Sprite on from for two frames, to know how far it moves in one, then calls swap and
+## waits for it to go to to. Compares where to starts with where from would have been after the
+## frame of the swap, carried ahead_loops of a loop ahead. Empty if they match; otherwise what went
+## wrong.
+## The Sprite plays before PlayerAnimation in each frame, so from moves on once more, by as much as
+## the frame before, before the swap.
+func _swap_off(sprite: AnimatedSprite2D, from: StringName, to: StringName, ahead_loops: float,
+		swap: Callable) -> String:
+	var from_count: int = sprite.sprite_frames.get_frame_count(from)
+	var to_count: int = sprite.sprite_frames.get_frame_count(to)
+	var last: float = -1.0
+	var step: float = -1.0
+	for _frame: int in MAX_FRAMES:
+		await process_frame
+		var position: float = sprite.frame + sprite.frame_progress
+		if sprite.animation == to and step >= 0.0:
+			var expected: float = PlayerAnimation.carried_position(
+					fposmod(last + step, from_count), from_count, to_count, ahead_loops)
+			var off: float = _loop_distance(position, expected, to_count)
+			return "" if off <= SWAP_TOLERANCE else "%s to %s: at %.3f, expected %.3f" % [from,
+					to, position, expected]
+		if sprite.animation != from:
+			return "%s to %s: on %s before the swap" % [from, to, sprite.animation]
+		var first_step: bool = last >= 0.0 and step < 0.0
+		if last >= 0.0:
+			step = fposmod(position - last, from_count)
+		last = position
+		if first_step:
+			# StandInInput counts a press as just pressed only on the physics frame it was made in.
+			await physics_frame
+			swap.call()
+	return "%s to %s: never swapped" % [from, to]
+
+
+## How far apart two positions are along a loop of count frames, the short way round.
+func _loop_distance(a: float, b: float, count: int) -> float:
+	var half: float = count / 2.0
+	return absf(fposmod(a - b + half, count) - half)

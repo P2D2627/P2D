@@ -21,7 +21,9 @@ extends Node
 ## does not rush at the end. With Zoom Out To Travel, a move between two places that do not fit on
 ## one screen together pulls back half way, until both screens would show, and closes in again, so
 ## the camera never sweeps past the level up close. With Motion Blur, the screen streaks along each
-## move, more the faster it goes.
+## move, more the faster it goes. With the player's Reduce motion option (autoload Settings), each
+## move is a cut: the camera is at the shot, or back on the man, on the next frame, with no streak,
+## and each shot is held as long.
 
 ## The cutscene started: the camera is about to leave the man. Set the stage here, as a gate a shot
 ## will show locking.
@@ -109,6 +111,7 @@ var _modifier: MovementModifier = MovementModifier.new(0.0, 1.0, true)
 
 @onready var _progress: GameProgress = get_node_or_null(^"/root/GameState") as GameProgress
 @onready var _run_stats: GameRunStats = get_node_or_null(^"/root/RunStats") as GameRunStats
+@onready var _settings: GameSettings = get_node_or_null(^"/root/Settings") as GameSettings
 
 
 ## Joins the group on entering the tree, so Main finds it as soon as it adds the level.
@@ -220,7 +223,7 @@ func _advance(delta: float) -> void:
 			_time = 0.0
 			_start_move()
 		return
-	var done: float = clampf(_time / _move_time, 0.0, 1.0)
+	var done: float = 1.0 if _cuts() else clampf(_time / _move_time, 0.0, 1.0)
 	_place(0.5 - 0.5 * cos(PI * done))
 	if done < 1.0:
 		return
@@ -254,13 +257,23 @@ func _start_move() -> void:
 
 
 ## Puts the camera eased of the way along the move, and streaks the screen along its step since the
-## last frame.
+## last frame; on a cut, with no glide between the frames and no streak.
 func _place(eased: float) -> void:
 	camera.global_position = _centre_at(eased)
 	camera.zoom = Vector2.ONE * _zoom_at(eased)
+	if _cuts():
+		camera.reset_physics_interpolation()
+		camera.set_motion_blur(Vector2.ZERO)
+		_last_centre = camera.global_position
+		return
 	var step: Vector2 = (camera.global_position - _last_centre) * camera.zoom.x
 	_last_centre = camera.global_position
 	camera.set_motion_blur((step * motion_blur).limit_length(max_blur))
+
+
+## The player's Reduce motion option: each move is a cut.
+func _cuts() -> bool:
+	return _settings != null and _settings.is_reduce_motion_on()
 
 
 ## The middle of the screen eased of the way along the move: a straight line.
@@ -334,7 +347,7 @@ func _hold_the_man() -> void:
 	player.hold_still()
 	var crucifix: Crucifix = player.get_node_or_null(^"Crucifix") as Crucifix
 	if crucifix != null:
-		crucifix.block(SOURCE)
+		crucifix.block(SOURCE, true)
 	var hurtbox: Hurtbox = _find_hurtbox()
 	if hurtbox != null:
 		hurtbox.set_closed(true)

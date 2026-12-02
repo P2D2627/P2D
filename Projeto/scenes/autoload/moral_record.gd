@@ -6,12 +6,15 @@ extends RefCounted
 ## he does adds to one total of points: each accepted temptation, by the Moral Weight of its offer
 ## in the catalog, and each arrogant answer and each offer he listened to for too long before
 ## refusing it, by the values in MoralStats. Two totals in the stats pick the stage, 0 to 2, that
-## chooses how badly he speaks. Points never go down, so his speech never mends, and a refusal adds
-## none and takes none away: it only counts, for the judgment. Only reset() starts over, and a save
+## chooses how badly he speaks. Humble answers take points off, but only what arrogant ones added,
+## as a balance and in any order: the points of a temptation or an offer heard never go, so the
+## speech they spoiled never mends. A refusal adds none and takes none away: it only counts, for
+## the judgment. Only reset() starts over, and a save
 ## puts back what he had then, since what he did after it counts as not done. Nothing here is ever
 ## shown on screen.
 
-## The stage went up after something he did, or back to 0 on reset().
+## The stage changed after something he did: up, or down when a humble answer makes up for enough
+## pride (ADR 0081); or as a loaded save puts it, or back to 0 on reset().
 signal stage_changed(stage: int)
 
 const HUMBLE: StringName = &"humble"
@@ -78,10 +81,11 @@ func record_tone(tone: StringName) -> void:
 			_humble_answers += 1
 		ARROGANT:
 			_arrogant_answers += 1
-			_update_stage()
 		_:
 			push_warning("MoralRecord: tone %s is neither humble nor arrogant, so it was left out."
 					% tone)
+			return
+	_update_stage()
 
 
 ## He refused offer_id after listening to it for seconds. Heard again, as after a restart, only the
@@ -113,10 +117,11 @@ func stage() -> int:
 
 
 ## The total of points, added up now from the stats, so a value tuned in the Remote tab counts at
-## once. Humble answers take points off, and only they do; the total is never below 0.
+## once. Humble answers take points off, and only they do, but only what arrogant answers added
+## (ADR 0081): humility makes up for pride, never for a temptation taken nor an offer heard.
 func get_points() -> float:
-	var points: float = (_arrogant_answers * _stats.arrogant_answer_points
-			- _humble_answers * _stats.humble_answer_points)
+	var points: float = maxf(_arrogant_answers * _stats.arrogant_answer_points
+			- _humble_answers * _stats.humble_answer_points, 0.0)
 	for id: StringName in _taken:
 		var offer: OfferData = _catalog.find(id)
 		points += offer.moral_weight if offer != null else _stats.unknown_temptation_points

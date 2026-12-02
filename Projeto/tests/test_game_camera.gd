@@ -4,7 +4,9 @@
 # into place. On a floor with no zones or limits, and with no window, lead or smoothing, it is on
 # the player at the end of every physics frame while the player runs and falls, so it reads the
 # player after the player moves, on the same step. Its limits are the box
-# around the room's walls, floor and ceiling, so the screen never shows past them. Without a player
+# around the room's walls, floor and ceiling, so the screen never shows past them. With one limit
+# set and the others left at Godot's 10 million px, the screen stops with its edge on that limit
+# to a float32 step, asked for a view past it or following the player. Without a player
 # the camera stays where it was put, and a player freed while followed leaves the camera where the
 # player last was. The window and the smoothing have their own test, test_camera_window.gd.
 # Run from the repository root; the exit code is 0 on pass and 1 on fail:
@@ -37,6 +39,23 @@ const LEDGE_START_X: float = -300.0
 const LEDGE_DROP: float = 120.0
 ## Just above the floor, so a player spawned there lands on its first frames.
 const FLOOR_SPAWN_HEIGHT: float = -2.0
+## The one limit the unset-limit cases set, in px; the others stay at Godot's 10 million px.
+const LIMIT_AT: int = 517
+## Zooms whose half screen has a fraction. With the range of centres kept as a Rect2 10 million
+## px wide, float32 holds its size only to whole px, and the right edge landed 0.35, 0.60 and
+## 0.50 px of the screen off a right limit at 517 px (calculated; the 0.60 also measured).
+const UNEVEN_ZOOMS: Array[float] = [0.85, 1.3, 1.7]
+## How far past the limit the view a case asks for lies, in px.
+const PAST_THE_LIMIT: float = 5000.0
+## How far inside the right limit the player starts in the following case, in px.
+const BY_THE_LIMIT: float = 50.0
+## Physics frames the player runs at the right limit in the following case: half a second.
+const RUN_AT_THE_LIMIT_FRAMES: int = 30
+## Godot's Side values, by name, for the messages.
+const SIDE_NAMES: Array[String] = ["left", "top", "right", "bottom"]
+## How far the screen's edge may be from a limit, in px of the screen: the float32 step at a few
+## thousand px, far below the rounding above.
+const ON_THE_LIMIT: float = 0.001
 
 
 func _initialize() -> void:
@@ -52,6 +71,8 @@ func _initialize() -> void:
 	results.append(await _the_camera_starts_where_it_settles())
 	results.append(await _the_camera_reads_the_player_of_the_same_step())
 	results.append(await _the_limits_are_the_box_around_the_room())
+	results.append(await _a_view_past_one_limit_stops_on_it_with_the_others_unset())
+	results.append(await _following_stops_on_one_limit_with_the_others_unset())
 	results.append(await _without_a_player_the_camera_stays_where_it_is())
 	results.append(await _a_freed_player_leaves_the_camera_where_it_last_was())
 	finish(results)
@@ -149,6 +170,86 @@ func _the_limits_are_the_box_around_the_room() -> bool:
 			Vector2(camera.limit_right - camera.limit_left, camera.limit_bottom - camera.limit_top))
 	await _remove(room)
 	return report(limits == box, "Limits %s, box around the room %s" % [limits, box])
+
+
+## On each side in turn, with only that limit set, a view asked for past it puts the screen's
+## edge on the limit, at every uneven zoom.
+func _a_view_past_one_limit_stops_on_it_with_the_others_unset() -> bool:
+	var camera: GameCamera = CAMERA_SCENE.instantiate() as GameCamera
+	root.add_child(camera)
+	var screen: Vector2 = camera.get_viewport_rect().size
+	var worst: float = 0.0
+	var worst_at: String = "none"
+	for side: Side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+		var unset: int = camera.get_limit(side)
+		camera.set_limit(side, LIMIT_AT)
+		var across: bool = side == SIDE_LEFT or side == SIDE_RIGHT
+		var axis: int = Vector2.AXIS_X if across else Vector2.AXIS_Y
+		var outward: float = 1.0 if side == SIDE_RIGHT or side == SIDE_BOTTOM else -1.0
+		for level: float in UNEVEN_ZOOMS:
+			var half: Vector2 = screen / (2.0 * level)
+			var past: Vector2 = Vector2.ZERO
+			past[axis] = LIMIT_AT + outward * PAST_THE_LIMIT
+			var centre: Vector2 = camera.centre_to_show(Rect2(past - half, 2.0 * half), level)
+			var off: float = absf(centre[axis] + outward * half[axis] - LIMIT_AT) * level
+			if off > worst:
+				worst = off
+				worst_at = "%s at zoom %.2f" % [SIDE_NAMES[side], level]
+		camera.set_limit(side, unset)
+	await _remove(camera)
+	return report(worst <= ON_THE_LIMIT,
+			("A view past one limit, the others unset: the screen's edge off the limit by up to"
+			+ " %.4f px of the screen (%s; at most %.3f)") % [worst, worst_at, ON_THE_LIMIT])
+
+
+## The camera following the player its own way, with only its right limit set and the player
+## running from just inside it to past it, has the screen's right edge on the limit from its first
+## frame on. It keeps its look ahead, so the lead it swings ahead is cut at the limit too.
+func _following_stops_on_one_limit_with_the_others_unset() -> bool:
+	var look_ahead: float = 0.0
+	var least_past: float = INF
+	var worst: float = 0.0
+	var worst_zoom: float = NAN
+	for level: float in UNEVEN_ZOOMS:
+		var ground: StaticBody2D = make_platform(-FLOOR_HALF_WIDTH, LIMIT_AT + FLOOR_HALF_WIDTH)
+		var start: Vector2 = Vector2(LIMIT_AT - BY_THE_LIMIT, FLOOR_SPAWN_HEIGHT)
+		var player: Player = await spawn_on_floor(start)
+		if player == null:
+			await _remove(ground)
+			return report(false, "Following to one limit: the player never landed")
+		var camera: GameCamera = CAMERA_SCENE.instantiate() as GameCamera
+		camera.player = player
+		look_ahead = camera.stats.look_ahead_distance
+		camera.stats = _without_window_or_smoothing(camera.stats)
+		camera.stats.look_ahead_distance = look_ahead
+		camera.stats.idle_delay = INF
+		camera.zoom = Vector2.ONE * level
+		camera.limit_right = LIMIT_AT
+		root.add_child(camera)
+		var off: float = _off_the_right_limit(camera)
+		Input.action_press(&"move_right")
+		for _frame: int in RUN_AT_THE_LIMIT_FRAMES:
+			await physics_frame
+			off = maxf(off, _off_the_right_limit(camera))
+		Input.action_release(&"move_right")
+		least_past = minf(least_past, player.global_position.x - LIMIT_AT)
+		if off > worst:
+			worst = off
+			worst_zoom = level
+		await _remove(camera)
+		await _remove(player)
+		await _remove(ground)
+	return report(look_ahead > 0.0 and least_past > 0.0 and worst <= ON_THE_LIMIT,
+			("Following to the right limit at x %d, the others unset, look ahead %.0f px, at every"
+			+ " uneven zoom: the player ran at least %.0f px past it; the screen's edge off the limit"
+			+ " by up to %.4f px of the screen (zoom %.2f; at most %.3f)")
+			% [LIMIT_AT, look_ahead, least_past, worst, worst_zoom, ON_THE_LIMIT])
+
+
+## How far, either way, the screen's right edge is from the camera's right limit, in screen px.
+func _off_the_right_limit(camera: GameCamera) -> float:
+	var half: float = camera.get_viewport_rect().size.x / (2.0 * camera.zoom.x)
+	return absf(camera.global_position.x + half - camera.limit_right) * camera.zoom.x
 
 
 ## A camera with no player stays where it was put, with its physics step off from the moment it

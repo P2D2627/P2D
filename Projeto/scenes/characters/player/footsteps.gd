@@ -6,6 +6,12 @@ extends AudioStreamPlayer
 ## keep pace with the walk. Each step is one of the files of the set Double Layer picks, at random,
 ## with its pitch moved up to Pitch Variation either way.
 ##
+## With the crucifix up he walks in cross_walk, whose steps play on Cross Step Frames. Raising or
+## lowering it mid-stride swaps the two walks at the same moment of the step, but their art plants
+## the feet a third of a frame apart, so a foot just heard in one can come again in the other. The
+## feet take turns: a step plays only for the foot after the one heard last, so each foot planted is
+## heard once.
+##
 ## A plain AudioStreamPlayer, not a 2D one: the steps are the man's own, with no panning and no
 ## distance. Their volume is this node's Volume dB. It plays an AudioStreamPolyphonic, so a step's
 ## tail goes on under the next one and each step keeps its own pitch. It plays only while steps
@@ -18,6 +24,9 @@ signal step_played(stream: AudioStream, pitch_scale: float)
 
 ## What _last_frame holds while the walk is not playing.
 const NOT_WALKING: int = -1
+## No foot: none reached, or none heard since the walk started. The same as Array.find() gives for
+## a frame that is not a step frame.
+const NO_FOOT: int = -1
 
 ## The drawing whose walk the steps follow.
 @export var sprite: AnimatedSprite2D
@@ -25,12 +34,21 @@ const NOT_WALKING: int = -1
 @export var walk_animation: StringName = &"walk"
 ## The walk's frames where a step plays, counted from 0, as the Sprite's Frame. 3 and 9 are the
 ## widest strides of the 12-frame walk, one per foot. Read on every frame, so it can be changed
-## while the game runs (Remote tab).
-@export var step_frames: Array[int] = [3, 9]
-## The walk with the crucifix up, and its frames where a step plays: 1 and 5 are the widest strides
-## of its 9 frames, one per foot. Read on every frame, as Step Frames.
-@export var crucifix_walk_animation: StringName = &"crucifix_walk"
-@export var crucifix_step_frames: Array[int] = [1, 5]
+## while the game runs (Remote tab); the next step frame reached after a change always plays.
+@export var step_frames: Array[int] = [3, 9]:
+	set(value):
+		step_frames = value
+		_last_foot = NO_FOOT
+## The walk with the crucifix up, in the Sprite's SpriteFrames.
+@export var cross_walk_animation: StringName = &"cross_walk"
+## cross_walk's frames where a step plays, one per foot, in the order of Step Frames: the foot walk
+## plants on 3 first, then the one on 9. Its art plants them on 1 and 5, as PlayerAnimation's Cross
+## Walk Lead pairs them; a lead that pairs them the other way needs [5, 1]. Read on every frame, as
+## Step Frames.
+@export var cross_step_frames: Array[int] = [1, 5]:
+	set(value):
+		cross_step_frames = value
+		_last_foot = NO_FOOT
 
 @export_group("Sounds")
 ## On: the double steps, the front of the foot and then the heel on the floor (the _d files). Off:
@@ -48,8 +66,11 @@ const NOT_WALKING: int = -1
 
 ## The walk frame shown on the last frame, NOT_WALKING while no walk was playing.
 var _last_frame: int = NOT_WALKING
-## The walk that frame was of, so a change from one walk to the other counts afresh.
-var _last_walk: StringName = &""
+## The walk _last_frame is a frame of.
+var _last_walk: StringName
+## The foot of the last step heard, as its place in its walk's step frames; NO_FOOT since no walk
+## was playing or the step frames changed.
+var _last_foot: int = NO_FOOT
 ## The voices of the AudioStreamPolyphonic this node plays, null while it is stopped.
 var _playback: AudioStreamPlaybackPolyphonic
 ## Seconds since the last step.
@@ -78,36 +99,47 @@ func _process(delta: float) -> void:
 		stop()
 		_playback = null
 	var walk: StringName = sprite.animation
-	var steps: Array[int] = step_frames
-	if walk == crucifix_walk_animation:
-		steps = crucifix_step_frames
-	elif walk != walk_animation:
+	if (walk != walk_animation and walk != cross_walk_animation) or not sprite.is_playing():
 		_last_frame = NOT_WALKING
+		_last_foot = NO_FOOT
 		return
-	if not sprite.is_playing():
-		_last_frame = NOT_WALKING
-		return
+	# Swapped from the other walk, the last frame is one of its frames: the walk starts over, and
+	# the foot heard last keeps the same foot from playing again.
 	if walk != _last_walk:
 		_last_frame = NOT_WALKING
 		_last_walk = walk
+	var steps: Array[int] = step_frames if walk == walk_animation else cross_step_frames
 	var frame: int = sprite.frame
-	if reached_step_frame(_last_frame, frame, sprite.sprite_frames.get_frame_count(walk), steps):
+	var foot: int = reached_foot(_last_frame, frame, sprite.sprite_frames.get_frame_count(walk),
+			steps)
+	if takes_turn(foot, _last_foot, steps.size()):
 		play_step()
+		_last_foot = foot
 	_last_frame = frame
 
 
-## True when going from last_frame to frame, forwards in a loop of frame_count frames, reaches one
-## of steps, also when a slow frame skipped over it. From NOT_WALKING, only when frame is
-## one: starting the walk on a step frame counts as reaching it. Staying on a frame reaches nothing.
-static func reached_step_frame(last_frame: int, frame: int, frame_count: int,
-		steps: Array[int]) -> bool:
+## The foot, as its place in steps, of the last step frame reached going from last_frame to frame,
+## forwards in a loop of frame_count frames, also when a slow frame skipped over it; NO_FOOT when
+## none is. A hitch that skips both feet gives the later one, so the next foot still takes its turn.
+## From NOT_WALKING, frame's own foot if it is a step frame: starting the walk on one counts as
+## reaching it. Staying on a frame reaches nothing.
+static func reached_foot(last_frame: int, frame: int, frame_count: int,
+		steps: Array[int]) -> int:
 	if last_frame == NOT_WALKING:
-		return frame in steps
+		return steps.find(frame)
+	var foot: int = NO_FOOT
 	var passed: int = posmod(frame - last_frame, frame_count)
 	for offset: int in range(1, passed + 1):
-		if posmod(last_frame + offset, frame_count) in steps:
-			return true
-	return false
+		var reached: int = steps.find(posmod(last_frame + offset, frame_count))
+		if reached != NO_FOOT:
+			foot = reached
+	return foot
+
+
+## True when a step reached on foot plays: one was reached, and it is not last_foot, the foot heard
+## last, as feet take turns. With fewer than two feet, a loop with one step frame, it always does.
+static func takes_turn(foot: int, last_foot: int, feet: int) -> bool:
+	return foot != NO_FOOT and (foot != last_foot or feet < 2)
 
 
 ## Plays one step now: a file of the set Double Layer picks, at random, at a pitch within Pitch

@@ -187,7 +187,8 @@ func _a_list_clicks_as_it_opens_and_moves_and_answers_as_it_closes() -> bool:
 		await _tap_calmly(key)
 	var on_the_frame_rate: Array[StringName] = _heard.duplicate()
 	var cap_picked: bool = settings.get_fps_cap() == GameSettings.FPS_CAPS[1]
-	await press_on(options, ^"%ControlsTab", KEY_DOWN)
+	await press_on(options, ^"%ControlsTab", KEY_ENTER)
+	(options.get_node(^"%ControlsMenu/%ProfileOption") as Control).grab_focus()
 	_heard.clear()
 	for key: Key in [KEY_ENTER, KEY_DOWN, KEY_ESCAPE]:
 		await _tap_calmly(key)

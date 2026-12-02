@@ -11,8 +11,8 @@ const LUST: DialogueResource = preload("res://dialogue/lust.dialogue")
 const LEVEL: StringName = &"a_level"
 const ZONE: StringName = &"pit"
 ## The number in words, as NumberWords writes it (#284).
-const LEVEL_FALLS_LINE: String = "Three falls on the way to me. I felt every one."
-const PHASE_FALLS_LINE: String = "Three falls on that climb, and you keep getting up. Why?"
+const LEVEL_FALLS_LINE: String = "Three falls just to get here... you must be very tired by now."
+const PHASE_FALLS_LINE: String = "Three falls on that climb, and you still keep getting up..."
 ## Lines read from one cue before giving up, in case a jump loops.
 const MAX_LINES: int = 20
 

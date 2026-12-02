@@ -3,17 +3,19 @@ extends Control
 
 ## The two crosses that mark the selected option of a menu, one on each side of its text, the right
 ## one mirrored. They follow the focus: whatever button inside Menu has it, by keys, pad or mouse,
-## gets the crosses, which glide to it; on a switch, a list, a slider, inside the options screen or
-## away from the menu, they hide, as those show their own selection. Pointing at a button
-## with the mouse gives it the focus, so the mouse and the keys always show the same option; a
-## button in the group NO_HOVER_FOCUS takes it only with a click. The
-## crosses grow with the option's text.
+## gets the crosses, which jump to it, and glide only as that option moves; on a switch, a list, a
+## slider, inside the options screen or away from the menu, they hide, as those show their own
+## selection (the options screen with a pair of its own, made with new_cross). Pointing at a button
+## with the mouse gives it the focus, so the mouse and the keys always show the same option;
+## pointing at a button in the group NO_HOVER_FOCUS, or inside a node in it, does not: such a
+## button takes it with a click, or as that node decides. The crosses grow with the option's text.
 
 const CROSS: Texture2D = preload("res://assets/sprites/menu/menu_cross.png")
 ## The group of the nodes whose buttons, their own and those inside them, never get the crosses.
 const NO_CROSSES: StringName = &"menu_no_crosses"
-## The group of the buttons the mouse selects only with a click, not by pointing at them: the
-## options screen's tabs, where selecting one changes the page.
+## The group of the buttons the mouse selects only with a click, not by pointing at them, and of the
+## nodes whose buttons are so: the options screen's tabs, where selecting one changes the page, and
+## the options screen itself, which picks the row under the pointer on its own.
 const NO_HOVER_FOCUS: StringName = &"menu_no_hover_focus"
 
 ## The menu whose options get the crosses; only controls inside it count. It can be a window, as
@@ -85,15 +87,27 @@ func _place(cross: TextureRect, at: Vector2, cross_size: Vector2, weight: float)
 	cross.show()
 
 
-func _make_cross(mirrored: bool) -> TextureRect:
+## A cross as the menus draw it, mirrored for the right one: it takes no mouse, stands outside its
+## parent's layout (top level), placed in global coordinates, and stays hidden until placed. The
+## options screen draws its own pair with it. Its picture is drawn many times smaller than it is,
+## about a tenth of its height beside a save slot or an options row, less in a small window, so it
+## is read from its mipmaps, made on import: read from the full picture alone, its thin strokes
+## would fall between the px read and break up.
+static func new_cross(mirrored: bool) -> TextureRect:
 	var cross: TextureRect = TextureRect.new()
 	cross.texture = CROSS
+	cross.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	cross.flip_h = mirrored
 	cross.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	cross.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	cross.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cross.top_level = true
 	cross.hide()
+	return cross
+
+
+func _make_cross(mirrored: bool) -> TextureRect:
+	var cross: TextureRect = new_cross(mirrored)
 	add_child(cross)
 	return cross
 
@@ -120,13 +134,27 @@ func _take_focus_on_hover(button: BaseButton) -> void:
 
 func _on_button_hovered(button: BaseButton) -> void:
 	if (button.focus_mode != Control.FOCUS_NONE and button.is_visible_in_tree()
-			and not button.is_in_group(NO_HOVER_FOCUS)):
+			and not _takes_focus_only_by_click(button)):
 		button.grab_focus()
+
+
+## Whether button, or a node over it up to the menu, is in NO_HOVER_FOCUS. Only nodes up to the menu
+## count, as in _is_option: a question the options screen asks is a menu of its own.
+func _takes_focus_only_by_click(button: BaseButton) -> bool:
+	var node: Node = button
+	while node != null:
+		if node.is_in_group(NO_HOVER_FOCUS):
+			return true
+		if node == menu:
+			return false
+		node = node.get_parent()
+	return false
 
 
 ## Whether control is one of the menu's options: a plain button, not a switch, a box or a list, nor
 ## one in the group NO_CROSSES or inside a node in it, as the options screen, which marks its
-## selection with its own band.
+## selection with its own band. Only nodes up to the menu count: a question the options screen asks
+## is a menu of its own, with its own crosses.
 func _is_option(control: Control) -> bool:
 	if not (control is Button and not control is CheckButton and not control is CheckBox
 			and not control is OptionButton):
@@ -135,5 +163,7 @@ func _is_option(control: Control) -> bool:
 	while node != null:
 		if node.is_in_group(NO_CROSSES):
 			return false
+		if node == menu:
+			return true
 		node = node.get_parent()
 	return true

@@ -18,14 +18,16 @@ extends Node
 ## The jump's frames follow the arc, not the clock: the frame comes from how fast he goes up or
 ## down, so a short hop, a full jump, a wall jump and a fall off a ledge each show the right part.
 ##
-## With his Crucifix up, he stands and walks holding it: crucifix_idle and crucifix_walk take the
-## place of idle and walk (holding_crucifix). The crucifix walk keeps pace with the ground as the
-## walk does, with its own Crucifix Step Length and Crucifix Steps Per Loop.
+## With the Crucifix up he stands and walks holding it: idle and walk show as cross_idle and
+## cross_walk (with_crucifix). Raising or lowering it swaps them at the same moment of the loop, so
+## the legs go on with their step: cross_walk draws the two steps in 9 frames to walk's 12, over the
+## same time, and Cross Walk Lead says how far walk's frames run ahead of it. Starting to walk with
+## the crucifix up, cross_walk starts where walk would.
 
 const IDLE: StringName = &"idle"
 const WALK: StringName = &"walk"
-const CRUCIFIX_IDLE: StringName = &"crucifix_idle"
-const CRUCIFIX_WALK: StringName = &"crucifix_walk"
+const CROSS_IDLE: StringName = &"cross_idle"
+const CROSS_WALK: StringName = &"cross_walk"
 const JUMP: StringName = &"jump"
 const FALL: StringName = &"fall"
 const WALL_SLIDE: StringName = &"wall_slide"
@@ -41,8 +43,7 @@ const FAST_FALL_FRAME: int = 4
 
 @export var player: Player
 @export var sprite: AnimatedSprite2D
-## The crucifix he holds; while it is up, he stands and walks holding it. It may be lost for good,
-## so none, or one gone, shows the plain idle and walk.
+## The crucifix he holds up. With none, he never shows the crucifix's animations.
 @export var crucifix: Crucifix
 ## Least speed across on the floor for walk; below it, idle. Above 0, so the last moment of a stop
 ## after the run is let go already shows him standing.
@@ -55,10 +56,11 @@ const FAST_FALL_FRAME: int = 4
 ## How many steps the walk's art draws in one loop, one per foot: 2 in its 12 frames. New walk art
 ## needs its own.
 @export_range(1, 8, 1) var steps_per_loop: int = 2
-## The same two for crucifix_walk: he walks at a quarter of his speed with the crucifix up, in short
-## steps, and its 9 frames draw one step per foot, the widest at frames 1 and 5.
-@export_range(20.0, 1000.0, 10.0, "suffix:px") var crucifix_step_length: float = 80.0
-@export_range(1, 8, 1) var crucifix_steps_per_loop: int = 2
+## How many of walk's frames walk is ahead of cross_walk at the same moment of the step, so raising
+## or lowering the crucifix mid-stride keeps the legs where they are. Measured on the art:
+## cross_walk plants a foot on its frames 1 and 5, walk on 3 and 9, about 2 of walk's frames later.
+## New cross_walk art needs its own.
+@export_range(-12.0, 12.0, 0.25) var cross_walk_lead: float = 2.0
 
 @export_group("Jump frames")
 ## How long the crouched frame shows after a jump off the floor. A wall jump has none.
@@ -103,21 +105,22 @@ func _process(delta: float) -> void:
 			and player.get_state() != Player.State.GRABBED)
 	var choice: StringName = JUMP if taking_off else animation_for(player.get_state(),
 			player.velocity, player.is_knocked_back(), walk_min_speed)
-	if is_instance_valid(crucifix) and crucifix.is_raised():
-		choice = holding_crucifix(choice)
+	if crucifix != null and crucifix.is_raised():
+		choice = with_crucifix(choice)
 	var animation: StringName = shown_animation(choice, sprite.sprite_frames)
 	if animation == JUMP:
 		_show_still(JUMP, air_frame_for(player.velocity.y, taking_off, _rose, apex_speed,
 				fast_fall_speed))
 	elif sprite.animation != animation or not sprite.is_playing():
-		sprite.play(animation)
+		_play(animation)
 	# Sliding down, he faces the wall, as pushing into it turns him, also when he was let go while
 	# turned away. wall_slide's art is stored turned over, so facing right it shows as drawn, with
 	# the wall on his right. get_wall_normal() only holds while is_on_wall().
 	if animation == WALL_SLIDE and player.is_on_wall():
 		sprite.flip_h = player.get_wall_normal().x < 0.0
-	if animation == WALK or animation == CRUCIFIX_WALK:
-		sprite.speed_scale = walk_speed_scale(absf(player.velocity.x), animation)
+	# cross_walk lasts as long per loop as walk, so walk's scale keeps its feet on the ground too.
+	if animation == WALK or animation == CROSS_WALK:
+		sprite.speed_scale = walk_speed_scale(absf(player.velocity.x))
 	else:
 		sprite.speed_scale = 1.0
 
@@ -139,27 +142,37 @@ static func animation_for(state: Player.State, velocity: Vector2, knocked_back: 
 	return JUMP if velocity.y < 0.0 else FALL
 
 
-## The animation for choice while he holds the crucifix up: standing and walking holding it; the
-## rest as they are.
-static func holding_crucifix(choice: StringName) -> StringName:
-	match choice:
+## The animation that shows for animation while the crucifix is up: standing and walking he holds
+## it; the rest show as they are.
+static func with_crucifix(animation: StringName) -> StringName:
+	match animation:
 		IDLE:
-			return CRUCIFIX_IDLE
+			return CROSS_IDLE
 		WALK:
-			return CRUCIFIX_WALK
-	return choice
+			return CROSS_WALK
+	return animation
 
 
-## What shows while an animation has no art yet: sliding down a wall looks like falling, the fall
-## is the jump's way down, and walking with the crucifix is walking; the rest stand.
+## The animation without the crucifix that animation draws with it, or animation itself.
+static func plain_of(animation: StringName) -> StringName:
+	match animation:
+		CROSS_IDLE:
+			return IDLE
+		CROSS_WALK:
+			return WALK
+	return animation
+
+
+## What shows while an animation has no art yet: the crucifix's art shows as the same without it,
+## sliding down a wall looks like falling, and the fall is the jump's way down; the rest stand.
 static func fallback_for(animation: StringName) -> StringName:
 	match animation:
+		CROSS_IDLE, CROSS_WALK:
+			return plain_of(animation)
 		WALL_SLIDE:
 			return FALL
 		FALL:
 			return JUMP
-		CRUCIFIX_WALK:
-			return WALK
 	return IDLE
 
 
@@ -200,6 +213,14 @@ static func next_pose_frame(frame: int, pose_frames: Array[int]) -> int:
 	return pose_frames[(pose + 1) % pose_frames.size()]
 
 
+## Where an animation of to_count frames is, as frame plus progress, at the same moment of its loop
+## as one of from_count frames at position, with to ahead_loops of a loop ahead. Both last as long
+## per loop.
+static func carried_position(position: float, from_count: int, to_count: int,
+		ahead_loops: float) -> float:
+	return fposmod((position / from_count + ahead_loops) * to_count, to_count)
+
+
 ## True when pose_frames starts at least one pose and the poses start in order, once each, within an
 ## animation of frame_count frames.
 static func are_valid_pose_frames(pose_frames: Array[int], frame_count: int) -> bool:
@@ -211,15 +232,41 @@ static func are_valid_pose_frames(pose_frames: Array[int], frame_count: int) -> 
 	return true
 
 
-## The Sprite's speed_scale that makes walk, or crucifix_walk, play one step per its step length at
-## speed px/s, whatever Speed the SpriteFrames gives it.
-func walk_speed_scale(speed: float, walk: StringName = WALK) -> float:
-	var with_crucifix: bool = walk == CRUCIFIX_WALK
-	var steps: int = crucifix_steps_per_loop if with_crucifix else steps_per_loop
-	var length: float = crucifix_step_length if with_crucifix else step_length
-	var frames_per_step: float = float(sprite.sprite_frames.get_frame_count(walk)) / steps
-	var frames_per_second: float = speed / length * frames_per_step
-	return frames_per_second / sprite.sprite_frames.get_animation_speed(walk)
+## The Sprite's speed_scale that makes the walk play one step per step_length at speed px/s,
+## whatever Speed the SpriteFrames gives the walk.
+func walk_speed_scale(speed: float) -> float:
+	var frames_per_step: float = (float(sprite.sprite_frames.get_frame_count(WALK))
+			/ steps_per_loop)
+	var frames_per_second: float = speed / step_length * frames_per_step
+	return frames_per_second / sprite.sprite_frames.get_animation_speed(WALK)
+
+
+## Plays animation. From the same animation with or without the crucifix, it goes on from the same
+## moment of the loop, so the legs keep their step; a crucifix animation started afresh starts where
+## the one without the crucifix would, at its first frame.
+func _play(animation: StringName) -> void:
+	var from: StringName = plain_of(animation)
+	var position: float = 0.0
+	if (sprite.is_playing() and sprite.animation != animation
+			and plain_of(sprite.animation) == from):
+		from = sprite.animation
+		position = sprite.frame + sprite.frame_progress
+	sprite.play(animation)
+	var frames: SpriteFrames = sprite.sprite_frames
+	if from == animation or not frames.has_animation(from):
+		return
+	var at: float = carried_position(position, frames.get_frame_count(from),
+			frames.get_frame_count(animation), _loops_ahead(from, animation))
+	sprite.set_frame_and_progress(floori(at), at - floori(at))
+
+
+## How far to runs ahead of from, in loops: walk is Cross Walk Lead of its frames ahead of
+## cross_walk, and the rest keep the same moment.
+func _loops_ahead(from: StringName, to: StringName) -> float:
+	if not (from == WALK and to == CROSS_WALK or from == CROSS_WALK and to == WALK):
+		return 0.0
+	var lead: float = cross_walk_lead / sprite.sprite_frames.get_frame_count(WALK)
+	return lead if to == WALK else -lead
 
 
 ## Shows one frame of animation and holds it: the code picks the frame, not the clock.

@@ -4,7 +4,10 @@
 # in the prototype's own scene (lighting_level1.tscn), where the look was approved: the same nodes,
 # drawn in the same order, at the same depth; and when the level starts over through Main, as after
 # a death, the new copy has its rig again, set up, with the settings as they were. That the rig's
-# keys work only on the debug overlay's lighting page is test_lighting_debug_page.gd's.
+# keys work only on the debug overlay's lighting page is test_lighting_debug_page.gd's. The autoload
+# Settings' effects options reach the rig's dust: Background motion off hides the air's dust and
+# stops it, and Fewer particles halves the air's dust and the man's and the dogs' contact dust,
+# also with both already chosen when the level comes in; the contact dust keeps running.
 # Run from the repository root; the exit code is 0 on pass and 1 on fail:
 # godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_level1_lit.gd
 extends "res://tests/support/menu_test.gd"
@@ -71,6 +74,8 @@ func _initialize() -> void:
 	results.append(await _it_runs_with_no_errors_and_builds_what_the_prototype_builds())
 	results.append(await _a_restart_through_main_brings_the_rig_back_with_its_settings())
 	results.append(await _lust_s_shortcut_keeps_the_light_and_saves_the_lit_level())
+	results.append(await _the_effects_options_reach_the_dust())
+	results.append(await _with_the_effects_options_already_chosen_the_dust_starts_fitted())
 	OS.remove_logger(_errors)
 	finish(results)
 
@@ -291,6 +296,116 @@ func _rig_settings() -> Dictionary[StringName, Variant]:
 		&"squash_on": LightingRig.squash_on,
 		&"background_fires_on": LightingRig.BACKGROUND_FIRES_ON,
 	}
+
+
+## In the lit level, Background motion off hides the air's dust and stops its emitters, and on
+## again it shows and emits; Fewer particles on gives each emitter of the air's dust and of the
+## contact dust what the autoload Settings' particle_amount gives for its full amount, and off,
+## its full amount again. Both options go back to their defaults.
+func _the_effects_options_reach_the_dust() -> bool:
+	var global_settings: GameSettings = root.get_node_or_null(^"Settings") as GameSettings
+	if global_settings == null:
+		return report(false, "Effects options on the dust: the autoload Settings is missing")
+	var lit: Node = (load(LIT_SCENE) as PackedScene).instantiate()
+	root.add_child(lit)
+	var rig: LightingRig = await _rig_in(lit)
+	if rig == null:
+		lit.queue_free()
+		await process_frame
+		return report(false, "Effects options on the dust: the rig was never set up")
+	var air: Node2D = lit.find_child("ProtoDust", true, false) as Node2D
+	var air_emitters: Array[CPUParticles2D] = _emitters_in(air)
+	var emitters: Array[CPUParticles2D] = air_emitters.duplicate()
+	emitters.append_array(_emitters_in(lit.find_child("ProtoContactDust", true, false)))
+	var full: Array[int] = _amounts_of(emitters)
+	global_settings.set_reduced_particles(true)
+	await wait_frames(2)
+	var expected_fewer: Array[int] = []
+	for amount: int in full:
+		expected_fewer.append(global_settings.particle_amount(amount))
+	var fewer: Array[int] = _amounts_of(emitters)
+	global_settings.set_reduced_particles(false)
+	await wait_frames(2)
+	var full_again: Array[int] = _amounts_of(emitters)
+	global_settings.set_background_motion(false)
+	await wait_frames(2)
+	var air_still: bool = not air.visible and air_emitters.all(
+			func(emitter: CPUParticles2D) -> bool: return not emitter.emitting)
+	global_settings.set_background_motion(true)
+	await wait_frames(2)
+	var air_moves: bool = air.visible and air_emitters.all(
+			func(emitter: CPUParticles2D) -> bool: return emitter.emitting)
+	global_settings.set_background_motion(GameSettings.DEFAULT_BACKGROUND_MOTION)
+	global_settings.set_reduced_particles(GameSettings.DEFAULT_REDUCED_PARTICLES)
+	lit.queue_free()
+	await process_frame
+	return report(air_emitters.size() == 2 and emitters.size() > air_emitters.size()
+			and fewer == expected_fewer and full_again == full and air_still and air_moves,
+			("Effects options on the dust: %d emitters of the air's dust and %d in all; Fewer "
+			+ "particles takes %s to %s (expected %s) and back to %s; Background motion off "
+			+ "hides and stops the air's dust %s, on shows and starts it %s")
+			% [air_emitters.size(), emitters.size(), full, fewer, expected_fewer, full_again,
+			air_still, air_moves])
+
+
+## With Fewer particles on and Background motion off before the lit level comes in, as from the
+## player's settings file, the air's dust starts hidden and stopped, each of its emitters with
+## what particle_amount gives for its full amount, and each contact dust emitter with what it
+## gives for the full amount it keeps; the contact dust still shows and runs, since it answers the
+## man and the dogs. Both options go back to their defaults.
+func _with_the_effects_options_already_chosen_the_dust_starts_fitted() -> bool:
+	var global_settings: GameSettings = root.get_node_or_null(^"Settings") as GameSettings
+	if global_settings == null:
+		return report(false, "Effects options from the start: the autoload Settings is missing")
+	global_settings.set_reduced_particles(true)
+	global_settings.set_background_motion(false)
+	var lit: Node = (load(LIT_SCENE) as PackedScene).instantiate()
+	root.add_child(lit)
+	var rig_ready: bool = await _rig_in(lit) != null
+	var air: Node2D = lit.find_child("ProtoDust", true, false) as Node2D if rig_ready else null
+	var contact: Node2D = lit.find_child("ProtoContactDust", true, false) as Node2D
+	var air_emitters: Array[CPUParticles2D] = _emitters_in(air)
+	var contact_emitters: Array[CPUParticles2D] = _emitters_in(contact)
+	var expected: Array[int] = []
+	for amount: int in LightingRig.DUST_AMOUNTS:
+		expected.append(global_settings.particle_amount(amount))
+	for emitter: CPUParticles2D in contact_emitters:
+		expected.append(global_settings.particle_amount(int(emitter.get_meta(&"full_amount", 0))))
+	var emitters: Array[CPUParticles2D] = air_emitters.duplicate()
+	emitters.append_array(contact_emitters)
+	var amounts: Array[int] = _amounts_of(emitters)
+	var air_still: bool = (air != null and not air.visible and air_emitters.all(
+			func(emitter: CPUParticles2D) -> bool: return not emitter.emitting))
+	var contact_runs: bool = (contact != null and contact.is_visible_in_tree()
+			and contact.can_process())
+	global_settings.set_background_motion(GameSettings.DEFAULT_BACKGROUND_MOTION)
+	global_settings.set_reduced_particles(GameSettings.DEFAULT_REDUCED_PARTICLES)
+	lit.queue_free()
+	await process_frame
+	return report(rig_ready and air_emitters.size() == 2 and not contact_emitters.is_empty()
+			and amounts == expected and air_still and contact_runs,
+			("Effects options from the start: rig set up %s; %d emitters of the air's dust and %d "
+			+ "of the contact dust, with %s (expected %s); the air's dust hidden and stopped %s; "
+			+ "the contact dust shows and runs %s")
+			% [rig_ready, air_emitters.size(), contact_emitters.size(), amounts, expected,
+			air_still, contact_runs])
+
+
+## The particle emitters under node.
+func _emitters_in(node: Node) -> Array[CPUParticles2D]:
+	var emitters: Array[CPUParticles2D] = []
+	if node == null:
+		return emitters
+	for emitter: Node in node.find_children("*", "CPUParticles2D", true, false):
+		emitters.append(emitter as CPUParticles2D)
+	return emitters
+
+
+func _amounts_of(emitters: Array[CPUParticles2D]) -> Array[int]:
+	var amounts: Array[int] = []
+	for emitter: CPUParticles2D in emitters:
+		amounts.append(emitter.amount)
+	return amounts
 
 
 ## The rig under node once it has set itself up; null if it has not in Setup Frames.

@@ -1,7 +1,8 @@
 extends Node
 
 ## What brambles do to the man as they kill him (#263). They catch him where he touched them: he
-## stops there, in the air too. The game freezes for Hitstop while his drawing flashes white. Then,
+## stops there, in the air too. The game freezes for Hitstop while his drawing flashes white, as
+## white as the Flashes option of the autoload Settings says (none at 0). Then,
 ## with Pulled In on (the default), the hedge pulls him in (BramblePull): on a floor hedge he goes
 ## under until the screen goes dark, cut at his feet as in a demon's grab, so what goes below the
 ## floor is behind its rock (with Pull Clips off, he is pulled down Pull Depth whole, drawn over the
@@ -26,6 +27,9 @@ const BrambleDeathStats := preload("res://scenes/characters/player/bramble_death
 const BrambleCut := preload("res://scenes/characters/player/bramble_cut.gd")
 const BramblePull := preload("res://scenes/characters/player/bramble_pull.gd")
 const PIECE_SHADER: Shader = preload("res://scenes/others/shaders/bramble_cut_piece.gdshader")
+## Where the autoload Settings is in the tree. Looked up there instead of named in the code, as the
+## options screen does, so this script compiles before the autoloads exist.
+const SETTINGS_PATH: NodePath = ^"/root/Settings"
 ## A hedge whose up points within this of straight up is a floor; across, a wall.
 const FLOOR_UP: float = 0.5
 ## His body, whose box the slashes are spaced along and whose middle looks for the floor.
@@ -174,6 +178,7 @@ var _hedge_base: Vector2 = Vector2.ZERO
 var _hedge_up: Vector2 = Vector2.UP
 var _rest_position: Vector2 = Vector2.ZERO
 var _chance: int = 0
+var _settings: GameSettings
 
 
 func _ready() -> void:
@@ -182,6 +187,7 @@ func _ready() -> void:
 	assert(stats != null, "BrambleDeath: assign a bramble death resource to Stats.")
 	player.bramble_death = self
 	_drawing = sinking.drawing as Node2D
+	_settings = get_node_or_null(SETTINGS_PATH) as GameSettings
 	set_process(false)
 
 
@@ -491,15 +497,15 @@ func _show_the_pose() -> void:
 		sinking.set_sink(_pose.sink(_clock, _height) / sinking.depth)
 
 
-## Freezes the game for Hitstop, with his drawing white, on a timer that runs in real time and while
-## paused.
+## Freezes the game for Hitstop, with his drawing white by the Flashes option (1 without Settings),
+## on a timer that runs in real time and while paused.
 func _freeze() -> void:
 	if stats.hitstop <= 0.0:
 		return
 	_time_scale_before = Engine.time_scale
 	Engine.time_scale = stats.hitstop_time_scale
 	_frozen = true
-	sinking.set_flash(1.0)
+	sinking.set_flash(_settings.get_flashes() if _settings != null else 1.0)
 	get_tree().create_timer(stats.hitstop, true, false, true).timeout.connect(_end_the_freeze)
 
 

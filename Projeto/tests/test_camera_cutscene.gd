@@ -1,13 +1,15 @@
 # Checks the camera cutscene, CameraCutscene with CameraShot children, in a small world and in level 1. Walking
 # into its Trigger Zone starts it: the camera stops following the man, who stands still, can't raise the
-# crucifix and takes no hits. The camera gets to each shot's framing (the View whole, as close as the screen
-# allows) in its Travel Time, says arrived once, pulls back half way between two shots too far apart for one
-# screen, and ends where it started, given back to the man, who moves again on the next frame. With an Event it marks it once and
+# crucifix (a press of it is not refused) and takes no hits. The camera gets to each shot's framing (the View
+# whole, as close as the screen allows) in its Travel Time, says arrived once, pulls back half way between two
+# shots too far apart for one screen, and ends where it started, given back to the man, who moves again on the
+# next frame. With an Event it marks it once and
 # never plays again, also as another cutscene with the same Event. Skip Action does nothing before Skip Delay;
 # after it, it ends the cutscene at once, the shots not reached still say arrived, and the press does not make
 # the man jump. A shot with Keep Zoom is reached with no zoom at all; with Motion Blur the screen streaks while
-# the camera moves, no more than Max Blur, and not while it holds or after; and what the move is about to show
-# wakes before the camera comes. An unlocker with a cutscene opens its gates when the camera gets to the first
+# the camera moves, no more than Max Blur, and not while it holds or after, nor with the Motion blur option off;
+# and what the move is about to show wakes before the camera comes. With the Reduce motion option
+# on, it cuts to the shot and back, with no streak, and holds the shot as long. An unlocker with a cutscene opens its gates when the camera gets to the first
 # shot, and at once when the cutscene was seen. In level 1, phase 1 has no cutscene; phase 2's, a quick look of
 # about 3 s, starts when Asmodeus's offer ends, not on walking in nor after another talk, shows gate B open, then
 # shut by the end, with no zoom and a streak, and hands the camera back. With the level started over in phase 2,
@@ -38,6 +40,9 @@ const PAN_EVENT: StringName = &"test_pan_seen"
 ## Frames the man is held while running against it, and frames given for him to move again.
 const HELD_FRAMES: int = 30
 const MOVE_FRAMES: int = 10
+## Presses of Crucifix made while it plays, and the physics frames each is held, then let go.
+const PRESSES: int = 3
+const PRESS_FRAMES: int = 4
 ## Where the man respawns in level 1's phase 2: inside ZoneP2StartRoom.
 const PHASE_2_START: Vector2 = Vector2(16872.0, 11856.0)
 ## How long level 1's quick looks at gate B last in all, phase 2's and unlocker B's, in s, and how far from it
@@ -84,7 +89,10 @@ func _initialize() -> void:
 	results.append(await _walking_in_plays_it_and_the_camera_comes_back(player, stand_in))
 	results.append(await _with_its_event_seen_it_never_plays_again(player))
 	results.append(await _skip_waits_its_delay_then_ends_it_and_does_not_jump(player, stand_in))
+	results.append(await _a_press_while_it_plays_is_not_refused(player, stand_in))
 	results.append(await _keep_zoom_streaks_the_move_and_wakes_the_way(player))
+	results.append(_with_the_motion_blur_option_off_the_camera_never_streaks())
+	results.append(await _with_reduce_motion_it_cuts_to_the_shot_and_back(player))
 	results.append(await _an_unlocker_opens_its_gates_when_the_camera_gets_there(player))
 	await remove_player(player)
 	_camera.queue_free()
@@ -195,6 +203,32 @@ func _skip_waits_its_delay_then_ends_it_and_does_not_jump(player: Player, stand_
 			% [early_skip, skipped, arrivals[0], back, jumped])
 
 
+## It keeps the crucifix down silently: no press of Crucifix while it plays is refused.
+func _a_press_while_it_plays_is_not_refused(player: Player, stand_in: StandInInput) -> bool:
+	var cutscene: CameraCutscene = _make_cutscene(player, null, &"")
+	var crucifix: Crucifix = player.get_node(^"Crucifix") as Crucifix
+	var refusals: Array[int] = [0]
+	var count: Callable = func() -> void: refusals[0] += 1
+	crucifix.refused.connect(count)
+	cutscene.play()
+	await wait_frames(MOVE_FRAMES)
+	var down: bool = crucifix.is_blocked()
+	for _press: int in PRESSES:
+		stand_in.crucifix_held = true
+		await wait_frames(PRESS_FRAMES)
+		stand_in.crucifix_held = false
+		await wait_frames(PRESS_FRAMES)
+	var in_it: int = refusals[0]
+	var finished: bool = await wait_until(func() -> bool: return not cutscene.is_playing(), MAX_FRAMES)
+	await wait_frames(MOVE_FRAMES)
+	var free: bool = not crucifix.is_blocked()
+	crucifix.refused.disconnect(count)
+	cutscene.queue_free()
+	return report(down and in_it == 0 and finished and free,
+			"A press while it plays: the crucifix down %s, %d presses refused %d time(s) (expected 0), over %s, free %s"
+			% [down, PRESSES, in_it, finished, free])
+
+
 ## One shot at A with Keep Zoom and Motion Blur, and something by A, far off the screen, asleep before it starts.
 func _keep_zoom_streaks_the_move_and_wakes_the_way(player: Player) -> bool:
 	var tracker: ActivityTracker = _camera.get_node(^"%ActivityTracker") as ActivityTracker
@@ -239,6 +273,73 @@ func _keep_zoom_streaks_the_move_and_wakes_the_way(player: Player) -> bool:
 			("Keep Zoom: far thing asleep first %s, awake before the camera got there %s, zoom moved %.4f, centred on "
 			+ "A %s, widest streak moving %.1f px (max %.0f), streak holding %.1f, streak and way cleared after %s")
 			% [slept, woke_early, zoom_off[0], centred, widest[0], MAX_BLUR, widest[1], cleared])
+
+
+## With the Motion blur option of the autoload Settings off, a streak the camera is asked for never shows;
+## on again, the same streak shows. The option goes back to its default, and the streak to none.
+func _with_the_motion_blur_option_off_the_camera_never_streaks() -> bool:
+	var settings: GameSettings = root.get_node_or_null(^"Settings") as GameSettings
+	if settings == null:
+		return report(false, "Motion blur: the autoload Settings is missing")
+	var blur: MotionBlur = _camera.get_node(^"%MotionBlur") as MotionBlur
+	var streak: Vector2 = Vector2(MAX_BLUR, 0.0)
+	settings.set_motion_blur(false)
+	_camera.set_motion_blur(streak)
+	var off: Vector2 = blur.get_streak()
+	settings.set_motion_blur(true)
+	_camera.set_motion_blur(streak)
+	var on: Vector2 = blur.get_streak()
+	_camera.set_motion_blur(Vector2.ZERO)
+	settings.set_motion_blur(GameSettings.DEFAULT_MOTION_BLUR)
+	return report(off == Vector2.ZERO and on == streak,
+			"Motion blur: a streak of %s px asked for shows %s with the option off and %s with it on"
+			% [streak, off, on])
+
+
+## With the Reduce motion option of the autoload Settings on, the cutscene cuts: the camera shows
+## the shot within Frame Tolerance frames of starting, holds it its Hold Time, and is back on the
+## man on the next frame, with no streak at any time, even with Motion Blur set. The option goes
+## back to its default.
+func _with_reduce_motion_it_cuts_to_the_shot_and_back(player: Player) -> bool:
+	var settings: GameSettings = root.get_node_or_null(^"Settings") as GameSettings
+	if settings == null:
+		return report(false, "Reduce motion: the autoload Settings is missing")
+	var blur: MotionBlur = _camera.get_node(^"%MotionBlur") as MotionBlur
+	var only_a: Array[Rect2] = [VIEW_A]
+	var cutscene: CameraCutscene = _make_cutscene(player, null, &"", only_a)
+	cutscene.motion_blur = BLUR
+	cutscene.max_blur = MAX_BLUR
+	var frames: Array[int] = [-1, -1]
+	var end_centre: Array[Vector2] = [Vector2.INF]
+	(cutscene.get_child(0) as CameraShot).arrived.connect(func() -> void:
+			frames[0] = Engine.get_physics_frames())
+	cutscene.finished.connect(func() -> void:
+			frames[1] = Engine.get_physics_frames()
+			end_centre[0] = _camera.global_position)
+	var widest: Array[float] = [0.0]
+	var watch: Callable = func() -> void: widest[0] = maxf(widest[0], blur.get_streak().length())
+	settings.set_reduce_motion(true)
+	var home: Vector2 = _camera.global_position
+	var start_frame: int = Engine.get_physics_frames()
+	physics_frame.connect(watch)
+	cutscene.play()
+	await wait_until(func() -> bool: return frames[0] >= 0, MAX_FRAMES)
+	var at_a: bool = _shows(VIEW_A)
+	await wait_until(func() -> bool: return frames[1] >= 0, MAX_FRAMES)
+	physics_frame.disconnect(watch)
+	settings.set_reduce_motion(GameSettings.DEFAULT_REDUCE_MOTION)
+	cutscene.queue_free()
+	await wait_frames(MOVE_FRAMES)
+	var to_a: int = frames[0] - start_frame
+	var held: int = frames[1] - frames[0]
+	# The hold, and the frame of the cut back to the man.
+	var hold: int = roundi(HOLD * Engine.physics_ticks_per_second) + 1
+	var back: bool = end_centre[0].distance_to(home) <= PLACE_TOLERANCE
+	return report(at_a and to_a <= FRAME_TOLERANCE and absi(held - hold) <= FRAME_TOLERANCE
+			and back and widest[0] == 0.0,
+			("Reduce motion: shot A shown %s, %d frames after the start (at most %d), held %d "
+			+ "frames (%d expected), back on the man %s, widest streak %.1f px (none)")
+			% [at_a, to_a, FRAME_TOLERANCE, held, hold, back, widest[0]])
 
 
 func _an_unlocker_opens_its_gates_when_the_camera_gets_there(player: Player) -> bool:

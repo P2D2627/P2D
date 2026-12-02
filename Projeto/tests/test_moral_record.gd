@@ -4,11 +4,15 @@
 # temptation adds its offer's Moral Weight once, however often it is taken; one missing from the
 # catalog counts Unknown Temptation Points. A refusal only counts, adds no points, and is kept and
 # put back by a save. An arrogant answer adds points and a humble one takes some off, and the total
-# is never below 0; any other tone changes nothing. With the game's values, the shortcut and the
-# gift together reach stage 2. Listening adds nothing within the grace, then points per second, up
-# to the most an offer can add; the same offer heard again keeps only its longest time, and
+# is never below 0; any other tone changes nothing. Humble answers take off only what arrogant ones
+# added, never a temptation's points nor listening's (ADR 0081). With the game's values, the
+# shortcut and the gift together reach stage 2, and listening adds no points (ADR 0080). On stats of
+# the cases' own,
+# listening adds nothing within the grace, then points per second, up to the most an offer can
+# add; the same offer heard again keeps only its longest time, and
 # negative, infinite and nan seconds change nothing. stage_changed says each new stage once, in
-# order, and nothing when the stage stays. A total that lands on a threshold reaches it, though
+# order, and nothing when the stage stays, down as well as up: a humble answer that takes him
+# below a stage says the lower one. A total that lands on a threshold reaches it, though
 # sums like 0.7 + 0.1 come out a hair short; with Stage 2 Points below Stage 1 Points, stage 2
 # starts at Stage 1 Points. Values tuned in the stats and in an offer count at once. reset()
 # empties the record and says stage 0 once, and nothing if it was already there. Seven warnings are
@@ -51,11 +55,14 @@ func _initialize() -> void:
 	results.append(_an_unknown_temptation_counts_unknown_points())
 	results.append(_a_refusal_only_counts_and_is_saved())
 	results.append(_arrogant_adds_humble_takes_off_never_below_0())
+	results.append(_humble_takes_off_only_arrogant_points())
 	results.append(_the_game_s_values_put_shortcut_and_gift_at_stage_2())
+	results.append(_the_game_s_listening_adds_no_points())
 	results.append(_listening_has_a_grace_a_rate_and_a_cap())
 	results.append(_the_same_offer_keeps_its_longest_time())
 	results.append(_bad_listening_times_change_nothing())
 	results.append(_each_new_stage_is_said_once_in_order())
+	results.append(_a_humble_answer_that_lowers_the_stage_says_it())
 	results.append(_a_total_on_a_threshold_reaches_it_despite_rounding())
 	results.append(_stage_2_below_stage_1_starts_with_stage_1())
 	results.append(_tuned_values_count_at_once())
@@ -155,6 +162,32 @@ func _arrogant_adds_humble_takes_off_never_below_0() -> bool:
 			record.get_tone_count(MoralRecord.HUMBLE), record.get_tone_count(MoralRecord.ARROGANT)])
 
 
+## Humble answers given before any arrogant one take nothing off a temptation nor off listening;
+## once arrogant answers come, they take off what those added and no more. With the game's values,
+## a shortcut keeps stage 1 however humbly he answers.
+func _humble_takes_off_only_arrogant_points() -> bool:
+	var record: MoralRecord = MoralRecord.new(_test_stats(), _test_catalog())
+	record.take_temptation(TOLL)
+	record.record_listening(&"test_offer", GRACE + 1.0)
+	for answer: int in 3:
+		record.record_tone(MoralRecord.HUMBLE)
+	var humble_first: float = record.get_points()
+	var sins: float = TOLL_POINTS + POINTS_PER_SECOND
+	for answer: int in 5:
+		record.record_tone(MoralRecord.ARROGANT)
+	var then_arrogant: float = record.get_points()
+	var expected_then: float = sins + 5 * ARROGANT_POINTS - 3 * HUMBLE_POINTS
+	var game: MoralRecord = MoralRecord.new(STATS, _game_catalog)
+	game.take_temptation(&"lust_shortcut")
+	for answer: int in 3:
+		game.record_tone(MoralRecord.HUMBLE)
+	return report(is_equal_approx(humble_first, sins) and is_equal_approx(then_arrogant, expected_then)
+			and game.stage() == 1,
+			("A toll and listening, then 3 humble: %s points, expected %s; then 5 arrogant: %s, "
+			+ "expected %s; the game's shortcut and 3 humble: stage %d")
+			% [humble_first, sins, then_arrogant, expected_then, game.stage()])
+
+
 ## With the game's file and catalog: the shortcut and the gift together reach stage 2, an arrogant
 ## answer adds 0.5 and a humble one takes 0.5 off.
 func _the_game_s_values_put_shortcut_and_gift_at_stage_2() -> bool:
@@ -173,6 +206,18 @@ func _the_game_s_values_put_shortcut_and_gift_at_stage_2() -> bool:
 			("the game's values: the shortcut, stage %d; with the gift, %s points, stage %d; an "
 			+ "arrogant answer %+.2f, a humble one %+.2f") % [after_shortcut, points, after_gift,
 			arrogant, humble])
+
+
+## With the game's file, listening adds no points, however long (ADR 0080): reading the lines must
+## not count against him. The seconds are still kept, for the log.
+func _the_game_s_listening_adds_no_points() -> bool:
+	var record: MoralRecord = MoralRecord.new(STATS, _game_catalog)
+	var heard: float = STATS.listening_grace + 100.0
+	record.record_listening(&"lust_shortcut", heard)
+	return report(is_zero_approx(record.get_points())
+			and is_equal_approx(record.get_listening_seconds(&"lust_shortcut"), heard),
+			"the game's values: %s s of listening give %s points and keep %s s"
+			% [heard, record.get_points(), record.get_listening_seconds(&"lust_shortcut")])
 
 
 func _listening_has_a_grace_a_rate_and_a_cap() -> bool:
@@ -232,6 +277,27 @@ func _each_new_stage_is_said_once_in_order() -> bool:
 			"stage_changed: %d before stage 1, %s up to %s points, %s in all; stage %d"
 			% [before_any, at_one, SHORTCUT_POINTS + TOLL_POINTS + ARROGANT_POINTS, said,
 			record.stage()])
+
+
+## Arrogant answers alone up to stage 1, then a humble one that takes him back below it: the stage
+## goes down and says so, and the next arrogant answer, back up, says stage 1 again. A humble answer
+## that leaves the stage where it is says nothing.
+func _a_humble_answer_that_lowers_the_stage_says_it() -> bool:
+	var record: MoralRecord = MoralRecord.new(_test_stats(), _test_catalog())
+	var said: Array[int] = []
+	record.stage_changed.connect(func(stage: int) -> void: said.append(stage))
+	for answer: int in roundi(STAGE_1_POINTS / ARROGANT_POINTS):
+		record.record_tone(MoralRecord.ARROGANT)
+	var up: int = record.stage()
+	record.record_tone(MoralRecord.HUMBLE)
+	var down: int = record.stage()
+	record.record_tone(MoralRecord.ARROGANT)
+	record.record_tone(MoralRecord.HUMBLE)
+	var down_and_up: Array[int] = [1, 0, 1]
+	return report(up == 1 and down == 0 and record.stage() == 1 and said == down_and_up,
+			("stage_changed: arrogant answers to stage %d, a humble one to %d, then one of each "
+			+ "at stage %d (%s points); said %s, expected %s")
+			% [up, down, record.stage(), record.get_points(), said, down_and_up])
 
 
 func _a_total_on_a_threshold_reaches_it_despite_rounding() -> bool:

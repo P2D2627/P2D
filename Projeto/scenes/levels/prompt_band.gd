@@ -52,6 +52,11 @@ func show_hint(actions: Array[StringName], caption: String) -> void:
 	_fade_to(not _held)
 
 
+## Gives the hint it shows a new caption and keeps its keys, as when an option changes the text.
+func set_caption(caption: String) -> void:
+	_caption.text = caption
+
+
 ## Fades the hint out.
 func clear() -> void:
 	_actions.clear()
@@ -62,6 +67,11 @@ func clear() -> void:
 func set_held(held: bool) -> void:
 	_held = held
 	_fade_to(not held and not _actions.is_empty())
+
+
+## Whether something holds the band hidden.
+func is_held() -> bool:
+	return _held
 
 
 ## Whether a hint shows, or is fading in, and the band is not held.

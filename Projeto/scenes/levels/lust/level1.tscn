@@ -42,6 +42,9 @@
 [ext_resource type="PackedScene" path="res://scenes/screens/soul_hud/soul_hud.tscn" id="hud_soul"]
 [ext_resource type="PackedScene" uid="uid://cvy8xvfcq7c5d" path="res://scenes/levels/lust/lust_ambience.tscn" id="lust_ambience"]
 [ext_resource type="Script" uid="uid://bgkod5pssmkft" path="res://scenes/levels/stone_rim.gd" id="st_rim"]
+[ext_resource type="PackedScene" path="res://scenes/levels/opening/level_opening.tscn" id="opening_scene"]
+[ext_resource type="Resource" path="res://dialogue/lust.dialogue" id="lust_dialogue"]
+[ext_resource type="PackedScene" path="res://scenes/levels/crucifix_lesson/crucifix_lesson.tscn" id="lesson_scene"]
 
 [sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_shade"]
 blend_mode = 3
@@ -16797,6 +16800,12 @@ band = NodePath("../PromptBand")
 [node name="WakePoint" type="Marker2D" parent="Tutorial" unique_id=815974862]
 position = Vector2(216, 960)
 
+[node name="Opening" parent="Tutorial" node_paths=PackedStringArray("player", "crucifix", "hud") instance=ExtResource("opening_scene")]
+player = NodePath("../../Player")
+crucifix = NodePath("../../Player/Crucifix")
+hud = NodePath("../../SoulHud")
+dialogue_resource = ExtResource("lust_dialogue")
+
 [node name="Move" type="Node2D" parent="Tutorial" unique_id=233153457]
 position = Vector2(420, 0)
 
@@ -16819,10 +16828,12 @@ text = "Move"
 label_settings = SubResource("LabelSettings_caption")
 horizontal_alignment = 1
 
-[node name="TutorialDemon" parent="Tutorial" unique_id=730119102 node_paths=PackedStringArray("player", "crucifix") instance=ExtResource("12_blu3q")]
+[node name="TutorialDemon" parent="Tutorial" unique_id=730119102 node_paths=PackedStringArray("player", "crucifix", "game_states") instance=ExtResource("12_blu3q")]
 position = Vector2(1272, 960)
 player = NodePath("../../Player")
 crucifix = NodePath("../../Player/Crucifix")
+first_cue = "velvet_first"
+game_states = [NodePath("../Opening")]
 
 [node name="Jump" type="Node2D" parent="Tutorial" unique_id=227052792]
 position = Vector2(1656, 0)
@@ -16881,11 +16892,20 @@ offset_bottom = 720.0
 text = "Hold to raise the crucifix."
 label_settings = SubResource("LabelSettings_caption")
 horizontal_alignment = 1
+metadata/toggle_text = "Press to raise the crucifix."
 
 [node name="BlockerDemon" parent="Tutorial" unique_id=1367107466 instance=ExtResource("8_s4sw8")]
 position = Vector2(3624, 960)
 stats = ExtResource("13_84uny")
 faces_left = true
+
+[node name="CrucifixLesson" parent="Tutorial" node_paths=PackedStringArray("player", "crucifix", "demon", "hint") instance=ExtResource("lesson_scene")]
+position = Vector2(3520, 760)
+player = NodePath("../../Player")
+crucifix = NodePath("../../Player/Crucifix")
+demon = NodePath("../BlockerDemon")
+hint = NodePath("../Crucifix")
+dialogue_resource = ExtResource("lust_dialogue")
 
 [node name="TutorialEnd" type="Marker2D" parent="Tutorial" unique_id=362215590]
 position = Vector2(4440, 960)
