@@ -3857,7 +3857,9 @@ Cada separador repõe as linhas que mostra, todas da sua secção do ficheiro
   arredondamento a 8 bits dos píxeis escuros, o que mostra que a medida encontra a névoa onde ela
   existe. A névoa pára com o Drift a 0 e também com as opções do jogador Reduce motion ligada ou
   Background motion desligada, que lhe param o relógio: fica como está, com o mesmo escuro sob o
-  texto (ver «Efeitos e áudio»). O pulso da cruz do HUD fica fora destas opções, porque só responde
+  texto (ver «Efeitos e áudio»). O relógio é um só para as quatro respostas; uma resposta apontada
+  de novo com a opção ligada recebe logo a fase do relógio, por isso, quando a opção se desliga,
+  avança um frame e não salta (antes, saltava 0,5 s no teste). O pulso da cruz do HUD fica fora destas opções, porque só responde
   ao toque e é a pista visual da recusa para quem não ouve o som. Ficaram de lado: só aumentar a letra, que mantinha o contraste baixo da apontada;
   placas de fundo em todas as respostas, que tapavam o nível durante a conversa; e esticar as
   ligações de cima até às plataformas afastadas, que punha a ponta da ligação em cima do texto. As

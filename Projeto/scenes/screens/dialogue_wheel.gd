@@ -151,8 +151,11 @@ func _process(delta: float) -> void:
 	if not is_visible_in_tree() or _count == 0:
 		return
 	point(Input.get_vector(aim_left, aim_right, aim_up, aim_down))
-	if selected >= 0 and _mists[selected] != null and not _holds_mist_still():
-		_mist_time += delta
+	if selected >= 0 and _mists[selected] != null:
+		if not _holds_mist_still():
+			_mist_time += delta
+		# Told even while the clock holds: an answer pointed at again takes the clock's phase, hidden
+		# until then, and so runs on from there once the clock runs again, with no jump.
 		_mists[selected].set_shader_parameter(&"phase", _mist_time)
 
 
