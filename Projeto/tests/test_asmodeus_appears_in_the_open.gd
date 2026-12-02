@@ -1,10 +1,4 @@
-# Checks that Asmodeus never appears inside rock next to the man (#284), with level 1's Appear Distance of
-# 300 px, far enough for the talk's shot to read the two as two. In the open she stands that far in front of
-# him. With rock in front of him, as at the start of phase 2 of level 1, where the man lands at the bottom of a
-# shaft, find_spot() puts her nearer or behind him, and her drawn figure stays out of the rock. Wherever she
-# stands, the two face each other.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_asmodeus_appears_in_the_open.gd
+# Checks that Asmodeus never appears inside rock next to the man (#284).
 extends "res://tests/support/player_test.gd"
 
 const ASMODEUS_SCENE: PackedScene = preload("res://scenes/characters/demon/asmodeus.tscn")
@@ -80,7 +74,7 @@ func _clear_of(asmodeus: Asmodeus, rocks: Array[Rect2], case: String) -> bool:
 			% [case, asmodeus.global_position, figure, not inside])
 
 
-## Whether she and the man are turned to each other: her art faces left as drawn (Art Faces Right off).
+## Whether she and the man are turned to each other: her art faces left as drawn.
 func _faces_him(asmodeus: Asmodeus, player: Player, case: String) -> bool:
 	var her_side: float = signf(asmodeus.global_position.x - player.global_position.x)
 	var she_faces: float = 1.0 if (asmodeus.get_figure() as Sprite2D).flip_h != asmodeus.art_faces_right else -1.0
@@ -89,7 +83,7 @@ func _faces_him(asmodeus: Asmodeus, player: Player, case: String) -> bool:
 			player.get_facing() == her_side])
 
 
-## The rock from Rock Near to Rock Far px from the man on side (1 right, -1 left), standing on his floor.
+## The rock from Rock Near to Rock Far px from the man on side (1 right, -1 left).
 func _rock_rect(man: Vector2, side: float) -> Rect2:
 	var near_x: float = man.x + side * ROCK_NEAR
 	var far_x: float = man.x + side * ROCK_FAR

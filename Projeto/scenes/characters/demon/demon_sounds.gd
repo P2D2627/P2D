@@ -1,69 +1,43 @@
 class_name DemonSounds
 extends Node2D
 
-## The demon's sounds (ADR 0040). It only listens to the demon's signals, as CrucifixSounds does the
-## crucifix's, so the demon's script never touches the audio. It is a Node2D so that its sounds
-## follow the demon. The dog's own sounds are SoundEmitters, each heard by how far the dog is from
-## the man, and from its side of the screen, as a fire is, and each with its own player, so that a
-## long one is never cut off by the next: Alert as it notices the man, Latch once the alert's sound
-## is over, Jump as it leaves its floor, Attack as its bite or blow lands on him, and Crucifix Hit as
-## the man's crucifix throws it off. Each is turned off with its own Enabled and tuned in itself:
-## its volume, its distances and falloff, and its player's bus; a sound with two files or more picks
-## one each time through an AudioStreamRandomizer. The placeholder beeps that came before them stay
-## in their slots and play on Cue only with Play Beeps, and Use Old Alert brings the old beep back
-## for the alert. An empty slot plays nothing. Each sound has a picture that goes with it, for a man
-## who does not hear: DemonMark's for the alert and the search, the placeholder's hop for the bark,
-## and its stretch and squash for the take-off and the landing (ADR 0042).
+## The demon's sounds (ADR 0040).
 
 ## What a sound tells, for the limits on how many start on one physics step.
 enum Kind { NOTICE, BARK, LEAP, ATTACK, HIT }
 
 ## The most real time one frame counts for, in s, as in SoundEmitter.
 const MAX_STEP: float = 0.1
-## The states in which a dog is no longer after the man, or has been thrown off, so the latch it
-## was waiting to play is not heard.
+## The states in which a dog is no longer after the man, or has been thrown off.
 const STATES_THAT_DROP_THE_LATCH: Array[Demon.State] = [Demon.State.IDLE, Demon.State.PATROL,
 		Demon.State.RETURN, Demon.State.SEARCH, Demon.State.THROWN, Demon.State.REPELLED,
 		Demon.State.STUNNED]
 
 ## The demon whose sounds these are.
 @export var demon: Demon
-## How far this demon's voice is from the normal pitch, either way, picked once for each demon so
-## that two of them never sound the same: 0.08 is up to 8% up or down.
+## How far this demon's voice is from the normal pitch, either way.
 @export_range(0.0, 0.5, 0.005) var voice_spread: float = 0.08
 ## How far each sound's pitch can move from the demon's voice, either way, each time it plays.
 @export_range(0.0, 0.5, 0.005) var pitch_variation: float = 0.02
-## The most alert and search sounds all the demons together start on one physics step; the others
-## play none. A pack that notices the man at once is heard as one, and its marks still show which
-## ones saw him; starting 50 sound players on one step cost about 2 ms on the steps after it (ADR
-## 0040). Counted in physics steps, not in frames drawn: at 120 physics steps a second, or with the
-## game slow enough to run two steps a frame, one frame drawn can start twice as many.
+## The most alert and search sounds all the demons together start on one physics step.
 @export_range(1, 50, 1) var max_notice_sounds_per_step: int = 3
-## The most barks all the demons together start on one physics step, counted apart from the alert
-## and search sounds, so that barks, which only tell the man is out of reach, never silence a demon
-## that has just noticed him.
+## The most barks all the demons together start on one physics step.
 @export_range(0, 50, 1) var max_barks_per_step: int = 2
-## The most jumps, take-offs and landings all the demons together start on one physics step,
-## counted apart from the others, so that a pack leaping down together is heard as one and never
-## silences a demon that has just noticed the man.
+## The most jumps, take-offs and landings all the demons together start on one physics step.
 @export_range(0, 50, 1) var max_leap_sounds_per_step: int = 2
-## The most attack sounds all the demons together start on one physics step, counted apart, so a
-## pack biting the man at once is heard as one.
+## The most attack sounds all the demons together start on one physics step, counted apart.
 @export_range(0, 50, 1) var max_attack_sounds_per_step: int = 2
-## The most crucifix hits all the demons together start on one physics step, counted apart, so a
-## pack thrown off by one swing is heard as one.
+## The most crucifix hits all the demons together start on one physics step, counted apart.
 @export_range(0, 50, 1) var max_hit_sounds_per_step: int = 2
 
 @export_group("Dog")
 ## The dog noticing the man, with the "!", unless Use Old Alert.
 @export var alert: SoundEmitter
-## Once the alert's sound is over, one of the latches, if the dog is still after the man then: not
-## once it has lost him or been thrown off.
+## Once the alert's sound is over, one of the latches, if the dog is still after the man then.
 @export var latch: SoundEmitter
 ## How long after the alert's sound ends the latch starts, in s; below 0, over the alert's tail.
 @export_range(-2.0, 3.0, 0.05, "suffix:s") var latch_gap: float = -1.5
-## The dog leaving its floor: up a step, down off its end and, with Jump On Lunge, in a lunge at
-## the man.
+## The dog leaving its floor: up a step, down off its end and, with Jump On Lunge.
 @export var jump: SoundEmitter
 @export var jump_on_lunge: bool = true
 ## The dog's bite or blow landing on the man, one that holds him too.
@@ -73,12 +47,9 @@ const STATES_THAT_DROP_THE_LATCH: Array[Demon.State] = [Demon.State.IDLE, Demon.
 
 @export_group("Beeps")
 ## Whether the placeholder beeps play, on Cue: the search, the bark, the take-off and the landing.
-## Off since the dog's own sounds came; their slots stay filled, to bring them back.
 @export var play_beeps: bool = false
-## Whether the alert plays the old beep, Alert Sound on Cue, instead of the dog's own alert (Alert),
-## whatever Play Beeps says.
+## Whether the alert plays the old beep, Alert Sound on Cue, instead of the dog's own alert.
 @export var use_old_alert: bool = false
-## Plays the beeps. Its own stream is replaced by the beep of each moment.
 @export var cue: AudioStreamPlayer2D
 ## The demon noticing the man, with the "!".
 @export var alert_sound: AudioStream
@@ -91,15 +62,13 @@ const STATES_THAT_DROP_THE_LATCH: Array[Demon.State] = [Demon.State.IDLE, Demon.
 ## The demon landing from a take-off.
 @export var land_sound: AudioStream
 
-## Shared by every demon: the physics step the last sound started on, and how many sounds of each
-## Kind started on it.
+## Shared by every demon: the physics step the last sound started on.
 static var _sound_step: int = -1
 static var _started_on_step: Dictionary[Kind, int] = {}
 
 ## This demon's pitch, picked in _ready.
 var _voice: float = 1.0
-## Its own, so the sounds never take numbers from the global one, from which each demon seeds its
-## own: a sound must never change what a demon does, nor a test with a fixed seed.
+## Its own, so the sounds never take numbers from the global one.
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 ## Real seconds until the latch, while one waits to play.
 var _latch_left: float = 0.0
@@ -119,8 +88,7 @@ func _ready() -> void:
 	demon.repelled.connect(_on_demon_repelled)
 
 
-# Only while a latch waits to play. In real time, as the emitters count, since the audio plays on
-# through the hitstop of a death; in the physics frame, so the pause holds it.
+# Only while a latch waits to play.
 func _physics_process(delta: float) -> void:
 	var step: float = minf(delta / Engine.time_scale, MAX_STEP) if Engine.time_scale > 0.0 else 0.0
 	_latch_left -= step
@@ -140,10 +108,7 @@ func is_latch_waiting() -> bool:
 	return is_physics_processing()
 
 
-## Starts a sound of kind: beep on Cue and the one-shot of emitter, either of them null for none,
-## counted as one with the sounds of its kind. Neither starts if as many of its kind as its limit
-## already started on this physics step, or if neither has anything to play. Returns whether it
-## started.
+## Starts a sound of kind: beep on Cue and the one-shot of emitter, either of them null for none.
 func _start(kind: Kind, beep: AudioStream, emitter: SoundEmitter) -> bool:
 	var beeps: bool = beep != null
 	var own: bool = _can_play(emitter)
@@ -191,10 +156,7 @@ func _can_play(emitter: SoundEmitter) -> bool:
 			and emitter.one_shot_player != null
 
 
-## Plays emitter's one-shot from the dog itself, at the demon's voice moved a little at random. Of
-## an AudioStreamRandomizer, it picks one of its streams by their weights and moves the pitch by its
-## Random Pitch, with this demon's own random numbers, so no sound takes from the global ones (the
-## randomizer would); its Random Volume Offset is not used. A new pick cuts the last one short.
+## Plays emitter's one-shot from the dog itself, at the demon's voice moved a little at random.
 func _play_on(emitter: SoundEmitter) -> void:
 	var sound: AudioStream = emitter.one_shots
 	var pitch: float = _next_pitch()
@@ -235,8 +197,7 @@ func _beep(sound: AudioStream) -> AudioStream:
 	return sound if play_beeps else null
 
 
-## The alert, the dog's own or with Use Old Alert the old beep, and then the latch once its sound is
-## over, Latch Gap later.
+## The alert, the dog's own or with Use Old Alert the old beep.
 func _on_alert() -> void:
 	var old: bool = use_old_alert
 	if not _start(Kind.NOTICE, alert_sound if old else null, null if old else alert):

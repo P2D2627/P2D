@@ -1,23 +1,4 @@
-# Test of the demon's sounds (ADR 0040). The demon scene has them, linked to the demon: the dog's own
-# five, each a SoundEmitter that plays only when told, with its files, each on a bus of its own (the
-# alert's into Alerts, the others' into SFX and not Alerts), and the placeholder beeps on a cue on
-# the alert's bus, off, with the alert,
-# search, take-off and landing beeps still in their slots and no bark. By default no beep plays.
-# The alert plays the dog's alert at the demon's voice moved by at most Pitch Variation; a take-off
-# and a lunge play the jump, without cutting the alert off; a landed attack plays the attack, and
-# the crucifix's hit the crucifix hit, one of its two files, but not the throw when the man breaks
-# free, nor the crucifix pushing on while it is thrown. Once the alert's sound is over, Latch Gap
-# later, the latch plays one of its two files, after the old beep too with Use Old Alert; not once
-# the dog has lost the man or been thrown off. Each of the dog's sounds is turned off by its
-# Enabled. With Play Beeps and Use Old Alert, the alert plays Alert Sound and the search Search
-# Sound, a bark plays Bark Sound, and nothing while its slot is empty, a take-off Take Off Sound and
-# a landing Land Sound; other states play nothing. On one physics step, a pack starts at most its
-# limit of each kind of sound, and barks, leaps, attacks and hits never silence an alert. Each
-# demon's voice is within Voice Spread of the normal pitch, and demons do not all share one. Neither
-# making a demon nor any of its sounds takes from the global random numbers.
-# The demon's own physics is off, so only the test changes its state, by emitting its signals.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_demon_sounds.gd
+# Test of the demon's sounds (ADR 0040).
 extends "res://tests/support/player_test.gd"
 
 const DEMON_SCENE: PackedScene = preload("res://scenes/characters/demon/demon.tscn")
@@ -30,7 +11,6 @@ const DOG_FILES: Dictionary[StringName, Array] = {
 	&"crucifix_hit": ["demon_dog_cruci_hit_1.wav", "demon_dog_cruci_hit_2.wav"],
 }
 ## Demons made to compare their voices.
-## The bus of each of the dog's own sounds; the alert's sends to Alerts, the others' to SFX.
 const DOG_BUSES: Dictionary[StringName, StringName] = {
 	&"alert": &"DemonAlert",
 	&"latch": &"DemonLatch",
@@ -40,8 +20,7 @@ const DOG_BUSES: Dictionary[StringName, StringName] = {
 }
 const BusRoute = preload("res://tests/support/bus_route.gd")
 const VOICE_DEMONS: int = 10
-## Demons barking, more than Max Barks Per Step, and demons alerted on the same step, no more than
-## Max Notice Sounds Per Step.
+## Demons barking, more than Max Barks Per Step, and demons alerted on the same step.
 const BARKING_DEMONS: int = 4
 const ALERTED_DEMONS: int = 2
 ## Any seed: the case compares two runs from it.
@@ -80,10 +59,7 @@ func _initialize() -> void:
 	finish(results)
 
 
-## The demon scene's sounds are linked to it; the dog's own five play only when told, asleep, with
-## their files, each on its own bus, the alert's into Alerts and the others' into SFX; the beeps are
-## off, on a cue on the alert's bus,
-## with the alert, search, take-off and landing beeps in and no bark.
+## The demon scene's sounds are linked to it; the dog's own five play only when told, asleep.
 func _the_demon_scene_has_its_sounds() -> bool:
 	var demon: Demon = await _make_demon()
 	var sounds: DemonSounds = _sounds_of(demon)
@@ -115,8 +91,7 @@ func _the_demon_scene_has_its_sounds() -> bool:
 			% [linked, "; ".join(problems)] + "beeps off and kept in their slots %s" % beeps)
 
 
-## With the scene's settings, the alert, the search, a bark (its slot filled), a take-off and a
-## landing play no beep on the cue.
+## With the scene's settings, the alert, the search, a bark (its slot filled).
 func _no_beep_plays_by_default() -> bool:
 	var demon: Demon = await _make_demon()
 	var sounds: DemonSounds = _sounds_of(demon)
@@ -132,9 +107,7 @@ func _no_beep_plays_by_default() -> bool:
 	return report(silent, "Beeps off by default: the cue stays silent %s" % silent)
 
 
-## The alert plays the dog's alert at the demon's voice; a take-off, and a lunge with Jump On Lunge,
-## play the jump while the alert goes on; without it a lunge plays none; a landed attack plays the
-## attack.
+## The alert plays the dog's alert at the demon's voice; a take-off.
 func _the_dogs_own_sounds_play_at_their_moments() -> bool:
 	var demon: Demon = await _make_demon()
 	var sounds: DemonSounds = _sounds_of(demon)
@@ -165,9 +138,7 @@ func _the_dogs_own_sounds_play_at_their_moments() -> bool:
 			% [lunge_silent, attack_plays])
 
 
-## The crucifix's push throws the dog off and plays the crucifix hit, one of its files at the
-## demon's voice within its Random Pitch; pushing on while thrown plays no other. Over many hits
-## both files play. The throw when the man breaks free plays none.
+## The crucifix's push throws the dog off and plays the crucifix hit.
 func _the_crucifix_hit_plays_only_for_the_crucifix() -> bool:
 	var demon: Demon = await _make_demon()
 	var sounds: DemonSounds = _sounds_of(demon)
@@ -207,9 +178,7 @@ func _the_crucifix_hit_plays_only_for_the_crucifix() -> bool:
 			% [HITS_TO_HEAR, both, heard.keys(), break_free_silent])
 
 
-## A dog alerted waits, and plays the latch, one of its files, Latch Gap after the alert's sound
-## ends at the pitch it played at, give or take LATCH_FRAMES_TOLERANCE frames: one at the scene's
-## gap, one LONGER_GAP later, and one with Use Old Alert, after the old beep.
+## A dog alerted waits, and plays the latch, one of its files.
 func _the_latch_plays_once_the_alerts_sound_is_over() -> bool:
 	var demons: Array[Demon] = []
 	for _index: int in 3:
@@ -248,8 +217,7 @@ func _the_latch_plays_once_the_alerts_sound_is_over() -> bool:
 			", ".join(lines)])
 
 
-## A dog alerted that then loses the man, starts to search or is thrown off plays no latch; one
-## that chases on does.
+## A dog alerted that then loses the man, starts to search or is thrown off plays no latch.
 func _the_latch_is_dropped_once_the_dog_loses_the_man() -> bool:
 	var moves: Array[Demon.State] = [Demon.State.RETURN, Demon.State.SEARCH, Demon.State.THROWN,
 			Demon.State.CHASE]
@@ -280,8 +248,7 @@ func _the_latch_is_dropped_once_the_dog_loses_the_man() -> bool:
 			% [dropped, latches.slice(0, 3)] + "the chase %s" % kept)
 
 
-## Each of the dog's sounds, Enabled off, plays nothing at its moment, and the latch off is not
-## waited for.
+## Each of the dog's sounds, Enabled off, plays nothing at its moment.
 func _each_dog_sound_turns_off() -> bool:
 	var demon: Demon = await _make_demon()
 	var sounds: DemonSounds = _sounds_of(demon)
@@ -299,8 +266,7 @@ func _each_dog_sound_turns_off() -> bool:
 			% [silent, no_latch])
 
 
-## With Use Old Alert and Play Beeps, the alert plays Alert Sound and not the dog's alert, and the
-## search Search Sound, each at the demon's voice moved by at most Pitch Variation.
+## With Use Old Alert and Play Beeps, the alert plays Alert Sound and not the dog's alert.
 func _the_alert_and_the_search_play_their_beeps() -> bool:
 	var demon: Demon = await _make_demon()
 	var sounds: DemonSounds = _sounds_of(demon)
@@ -318,8 +284,7 @@ func _the_alert_and_the_search_play_their_beeps() -> bool:
 			+ "the dog's %s, search %s" % [alert_plays, search_plays])
 
 
-## With Play Beeps, a bark plays nothing while Bark Sound is empty, as in the scene, and plays it
-## once filled.
+## With Play Beeps, a bark plays nothing while Bark Sound is empty, as in the scene.
 func _a_bark_plays_its_sound_and_an_empty_slot_none() -> bool:
 	var demon: Demon = await _make_demon()
 	var sounds: DemonSounds = _sounds_of(demon)
@@ -348,8 +313,7 @@ func _other_states_play_nothing() -> bool:
 	return report(silent, "Other states: silent %s" % silent)
 
 
-## Each demon's voice is within Voice Spread of the normal pitch, and VOICE_DEMONS demons do not
-## all share one.
+## Each demon's voice is within Voice Spread of the normal pitch.
 func _each_demon_has_its_own_voice() -> bool:
 	var voices: Array[float] = []
 	var within: bool = true
@@ -364,8 +328,7 @@ func _each_demon_has_its_own_voice() -> bool:
 			% [VOICE_DEMONS, voices.min(), voices.max(), within])
 
 
-## VOICE_DEMONS demons alerted on one physics step start Max Notice Sounds Per Step sounds between
-## them, and on the next step one more alerted starts its own.
+## VOICE_DEMONS demons alerted on one physics step start Max Notice Sounds Per Step sounds between.
 func _a_pack_starts_at_most_its_limit_on_one_frame() -> bool:
 	var demons: Array[Demon] = []
 	for _index: int in VOICE_DEMONS:
@@ -386,9 +349,7 @@ func _a_pack_starts_at_most_its_limit_on_one_frame() -> bool:
 			% [VOICE_DEMONS, started, limit, next_frame_plays])
 
 
-## BARKING_DEMONS demons barking with Play Beeps on one physics step start Max Barks Per Step barks
-## between them, and ALERTED_DEMONS more alerted on that same step all start their alerts: barks
-## count apart.
+## BARKING_DEMONS demons barking with Play Beeps on one physics step start Max Barks Per Step.
 func _barks_never_silence_an_alert() -> bool:
 	var barking: Array[Demon] = []
 	var alerted: Array[Demon] = []
@@ -412,10 +373,7 @@ func _barks_never_silence_an_alert() -> bool:
 			% [barks, BARKING_DEMONS, bark_limit, alerts, ALERTED_DEMONS])
 
 
-## Making a demon takes from the global random numbers only what the demon itself takes, the seed
-## of its own: the same next number as a seed with one number taken. Its sounds take none either:
-## the alert, the latch, a take-off, an attack and the crucifix hit, the two last picked from
-## their files.
+## Making a demon takes from the global random numbers only what the demon itself takes.
 func _the_sounds_take_no_global_random_numbers() -> bool:
 	seed(RANDOM_SEED)
 	randi()
@@ -443,8 +401,7 @@ func _the_sounds_take_no_global_random_numbers() -> bool:
 			+ "%s, its sounds none %s (the latch played %s)" % [made, played, latched])
 
 
-## The demon scene fills Take Off Sound and Land Sound; with Play Beeps a take-off plays the first
-## and a landing the second, each at the demon's voice moved by at most Pitch Variation.
+## The demon scene fills Take Off Sound and Land Sound.
 func _the_take_off_and_the_landing_play_their_sounds() -> bool:
 	var demon: Demon = await _make_demon()
 	var sounds: DemonSounds = _sounds_of(demon)
@@ -463,8 +420,7 @@ func _the_take_off_and_the_landing_play_their_sounds() -> bool:
 			% [filled, take_off_plays, land_plays])
 
 
-## BARKING_DEMONS demons taking off on one physics step start Max Leap Sounds Per Step jumps
-## between them, and ALERTED_DEMONS more alerted on that same step all start their alerts.
+## BARKING_DEMONS demons taking off on one physics step start Max Leap Sounds Per Step jumps.
 func _leaps_count_apart_and_never_silence_an_alert() -> bool:
 	var leaping: Array[Demon] = []
 	var alerted: Array[Demon] = []
@@ -486,9 +442,7 @@ func _leaps_count_apart_and_never_silence_an_alert() -> bool:
 			% [leaps, BARKING_DEMONS, leap_limit, alerts, ALERTED_DEMONS])
 
 
-## BARKING_DEMONS demons whose attacks land on one physics step start Max Attack Sounds Per Step
-## between them, BARKING_DEMONS more hit by the crucifix on it Max Hit Sounds Per Step, and
-## ALERTED_DEMONS more alerted on that same step all start their alerts.
+## BARKING_DEMONS demons whose attacks land on one physics step start Max Attack Sounds Per Step.
 func _attacks_and_hits_count_apart_and_never_silence_an_alert() -> bool:
 	var attacking: Array[Demon] = []
 	var hit: Array[Demon] = []
@@ -551,8 +505,7 @@ func _within_voice(sounds: DemonSounds, pitch: float) -> bool:
 	return absf(pitch / sounds.get_voice() - 1.0) <= sounds.pitch_variation + PITCH_TOLERANCE
 
 
-## Whether the crucifix hit's pitch is within Pitch Variation of the demon's voice, moved by up to
-## the randomizer's Random Pitch, spread, either way.
+## Whether the crucifix hit's pitch is within Pitch Variation of the demon's voice.
 func _within_hit_pitch(sounds: DemonSounds, spread: float) -> bool:
 	var moved: float = sounds.crucifix_hit.one_shot_player.pitch_scale / sounds.get_voice()
 	var low: float = (1.0 - sounds.pitch_variation) / spread - PITCH_TOLERANCE

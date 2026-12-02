@@ -1,11 +1,4 @@
-# Checks the collapsing platform's art. The crack cell follows the countdown, from the first cell at the
-# landing to the last crack cell before it goes. The slabs span the platform end to end at one scale,
-# with the stones' mean top on the tiles' top; a platform wider than Max Tiles takes one slab per Max
-# Tiles, side by side, every other one mirrored. Landed on, the slab cracks in order while the platform
-# holds; as it goes, the breaking cells play and the pieces fade out; when it comes back, the whole
-# slab fades back in.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_collapsing_platform_art.gd
+# Checks the collapsing platform's art.
 extends "res://tests/support/player_test.gd"
 
 const PLATFORM_SCENE: PackedScene = preload("res://scenes/objects/platforms/collapsing_platform.tscn")

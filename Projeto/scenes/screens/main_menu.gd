@@ -1,18 +1,7 @@
 class_name MainMenu
 extends CanvasLayer
 
-## The first screen, over the MenuBackdrop (the character in the light), with the crosses marking
-## the selected option. The main panel has Continue and Load while a save slot holds a game to come
-## back to, New Game (PlayButton), Settings (OptionsButton) and Quit; the first of them is always
-## the biggest. The game's name is kept in Title, hidden. New Game starts the level at once when
-## there is only one, and otherwise opens the level panel, with a button for each level and Back;
-## Settings opens the options screen. The slot panel lists the three save slots, each in two lines,
-## for Load or, when the scene asks, for a new game. The
-## menu only says what was chosen, through its signals, and the scene it is in decides what that
-## does. Each panel opens with a button selected, its first one or, on the slot panel, the slot most
-## likely wanted, so the arrow keys and Enter work without the mouse; Esc on the level or slot panel
-## goes back, and coming back selects the button the player left from. The panels sit on the right third of the screen, across from the character,
-## centred from top to bottom.
+## The first screen, over the MenuBackdrop (the character in the light).
 
 signal level_chosen(index: int)
 signal continue_requested
@@ -27,8 +16,7 @@ signal quit_requested
 ## What the slot panel is open for.
 enum SlotsFor { LOAD, NEW_GAME }
 
-## The theme's look for the main panel's first option, the biggest, for the others, and for a save
-## slot's two lines.
+## The theme's look for the main panel's first option, the biggest, for the others.
 const FIRST_OPTION: StringName = &"MenuFirstOption"
 const OPTION: StringName = &"MenuOption"
 const SLOT: StringName = &"MenuSlot"
@@ -94,9 +82,7 @@ func _ready() -> void:
 	_show_main_panel(_play_button)
 
 
-## Esc goes back only while the level or the slot panel shows: the menu is a node that stays in the
-## tree while it is hidden, and its input callbacks run then too. The options screen handles its own
-## Esc.
+## Esc goes back only while the level or the slot panel shows.
 func _unhandled_input(event: InputEvent) -> void:
 	if not event.is_action_pressed(&"ui_cancel"):
 		return
@@ -108,8 +94,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-## Adds a button to the level panel for each title, in order. Pressing one sends its index with
-## level_chosen.
+## Adds a button to the level panel for each title, in order.
 func add_levels(titles: PackedStringArray) -> void:
 	for index: int in titles.size():
 		var button: Button = Button.new()
@@ -119,15 +104,13 @@ func add_levels(titles: PackedStringArray) -> void:
 		_level_buttons.add_child(button)
 
 
-## Opens the slots for the new game of the level at index, with the first empty one selected, or
-## slot 1 when every slot holds a file.
+## Opens the slots for the new game of the level at index, with the first empty one selected.
 func choose_new_game_slot(index: int) -> void:
 	_asked_level = index
 	_open_slots(SlotsFor.NEW_GAME)
 
 
 ## Asks before the new game replaces slot's file, with No selected, so a press too many keeps it.
-## A file that can't be read is called so.
 func ask_to_replace_save(slot: int) -> void:
 	_asked_slot = slot
 	var damaged: bool = (slot >= 1 and slot <= _slots.size()
@@ -137,10 +120,7 @@ func ask_to_replace_save(slot: int) -> void:
 	_replace_save_dialog.get_cancel_button().grab_focus()
 
 
-## What each slot holds, slot 1 first, with the title of the level each one is in, empty when no
-## level in the menu has its scene. Continue and Load show while a slot holds a game that can be
-## continued, and Continue is then selected, as what most players want next. Given while the slots
-## show, as when a file went bad, they take it in at once.
+## What each slot holds, slot 1 first, with the title of the level each one is in.
 func set_slots(summaries: Array[SaveSlots.Summary], titles: PackedStringArray) -> void:
 	_slots = summaries
 	for index: int in mini(summaries.size(), _slot_buttons.get_child_count()):
@@ -156,10 +136,7 @@ func set_slots(summaries: Array[SaveSlots.Summary], titles: PackedStringArray) -
 		_first_button().grab_focus()
 
 
-## A save slot's text: the slot and what it holds, then, for a game, its play time, its deaths and
-## the date it was last played, on this computer's clock. title is its level's; empty, Unnamed Level.
-## The offset from UTC is today's, so a date on the other side of a change to or from summer time
-## shows an hour off.
+## A save slot's text: the slot and what it holds, then, for a game, its play time.
 static func slot_text(summary: SaveSlots.Summary, title: String) -> String:
 	match summary.state:
 		SaveSlots.State.EMPTY:
@@ -174,16 +151,14 @@ static func slot_text(summary: SaveSlots.Summary, title: String) -> String:
 			utc_offset(Time.get_datetime_dict_from_system(), Time.get_unix_time_from_system()))]
 
 
-## unix as a date and time offset_seconds away from UTC, year first, as 2026-11-19 17:40, which
-## reads the same in every country.
+## unix as a date and time offset_seconds away from UTC, year first, as 2026-11-19 17:40.
 static func date_text(unix: float, offset_seconds: int) -> String:
 	var local: Dictionary = Time.get_datetime_dict_from_unix_time(int(unix) + offset_seconds)
 	return "%04d-%02d-%02d %02d:%02d" % [local.year, local.month, local.day, local.hour,
 			local.minute]
 
 
-## How far local is from UTC, in seconds, to the minute: local is a date and time on a clock, as
-## Time gives it, and unix the same moment in UTC.
+## How far local is from UTC, in seconds, to the minute: local is a date and time on a clock.
 static func utc_offset(local: Dictionary, unix: float) -> int:
 	return roundi((Time.get_unix_time_from_datetime_dict(local) - unix) / 60.0) * 60
 
@@ -194,8 +169,7 @@ func open() -> void:
 	_show_main_panel(_first_button())
 
 
-## While the question shows, the menu's crosses, by the level button, hide: the question has its
-## own. The question blurs what lies behind it by itself (MenuDialog).
+## While the question shows, the menu's crosses, by the level button, hide.
 func _on_replace_save_visibility_changed() -> void:
 	_crosses.visible = not _replace_save_dialog.visible
 
@@ -219,8 +193,7 @@ func _on_slot_pressed(slot: int) -> void:
 		new_game_slot_chosen.emit(_asked_level, slot)
 
 
-## The slot panel alone, for slots_for, with the slot most likely wanted selected. It remembers the
-## button that opened it, to select it again on the way back.
+## The slot panel alone, for slots_for, with the slot most likely wanted selected.
 func _open_slots(slots_for: SlotsFor) -> void:
 	_slots_for = slots_for
 	_slots_opener = get_viewport().gui_get_focus_owner() as Button
@@ -249,9 +222,7 @@ func _select_likely_slot() -> void:
 	(_slot_buttons.get_child(maxi(selected, 1) - 1) as Control).grab_focus()
 
 
-## The slots changed while they show, as when a file went bad on disk: a slot Load can no longer
-## open can't be picked, and if it was selected, the slot most likely wanted is. With nothing left
-## to load, the main panel comes back.
+## The slots changed while they show, as when a file went bad on disk.
 func _refresh_open_slots() -> void:
 	if _slots_for == SlotsFor.LOAD and SaveSlots.latest_of(_slots) == 0:
 		_show_main_panel(_first_button())
@@ -262,9 +233,7 @@ func _refresh_open_slots() -> void:
 		_select_likely_slot()
 
 
-## Back to the button that opened the slots: Load or New Game on the main panel, or a level's on
-## the level panel. Load can't have gone meanwhile: with nothing left to load, the slots close at
-## once, in _refresh_open_slots().
+## Back to the button that opened the slots: Load or New Game on the main panel.
 func _close_slots() -> void:
 	_slot_panel.hide()
 	if _slots_opener != null and _level_buttons.is_ancestor_of(_slots_opener):
@@ -294,8 +263,7 @@ func _size_options() -> void:
 		button.theme_type_variation = FIRST_OPTION if button == first else OPTION
 
 
-## The main panel alone, with the given button selected, and the character in front again. The
-## options screen hides itself when it closes.
+## The main panel alone, with the given button selected, and the character in front again.
 func _show_main_panel(selected: Button) -> void:
 	_level_panel.hide()
 	_slot_panel.hide()

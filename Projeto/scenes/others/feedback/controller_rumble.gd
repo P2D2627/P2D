@@ -1,60 +1,37 @@
 class_name ControllerRumble
 extends Node
 
-## Makes the player's controller vibrate: for a moment, with play(), and while a state lasts, with
-## sustain() until end_sustain(). The rules are in RumbleRules, which keeps each motor at the
-## strongest running pulse and lets a pulse read over a sustained vibration. Only the controller used
-## last vibrates, and none while the last input came from the keyboard or the mouse, so a controller
-## left on the desk stays still; with Keeps Last Controller on, as for the options screen's sample,
-## the controller used last vibrates even then. The controller in use is kept from one level to the
-## next, as after a death or at the next phase, so it vibrates before any new input. Each node moves
-## its own vibration when the controller in use changes, whichever node sees the input first, so the
-## level's node and the options screens' samples can share the tree. The Vibration option of the
-## autoload Settings scales everything, and at 0 the controller is never asked to vibrate; the
-## Constant Vibration option leaves the sustained vibrations out. A pause and leaving the window stop
-## the controller at once and drop the pulses that were running, while the sustained vibrations wait
-## and go on once the game does, as their states do; with the window out of focus no pulse starts.
-## Leaving the level stops everything. _process() only runs while something vibrates; _input() looks
-## at every input event for the controller in use.
+## Makes the player's controller vibrate: for a moment, with play(), and while a state lasts.
 
-## Where the autoload Settings is in the tree. Looked up there instead of named in the code, as the
-## options screen does, so this script compiles before the autoloads exist.
+## Where the autoload Settings is in the tree.
 const SETTINGS_PATH: NodePath = ^"/root/Settings"
 ## No controller in use: the last input came from the keyboard or the mouse, or there was none yet.
 const NO_DEVICE: int = -1
-## How far a stick must move for its controller to count as the one in use: some sticks rest a
-## little off centre, and that must not take the vibration away from the keyboard.
+## How far a stick must move for its controller to count as the one in use.
 const STICK_IN_USE: float = 0.5
-## How long each request lasts while a vibration is sustained, in s: the node asks again before it
-## runs out, and if the game stops running, the motors stop on their own soon after.
+## How long each request lasts while a vibration is sustained, in s.
 const SUSTAIN_REQUEST_TIME: float = 0.25
 ## How long before a sustained vibration's request runs out the node asks again, in s.
 const RENEW_BEFORE: float = 0.1
 
-## The share of its level a sustained vibration keeps on the motors a pulse runs, while that pulse
-## runs at all of its own, so the pulse reads over it (RumbleRules).
+## The share of its level a sustained vibration keeps on the motors a pulse runs.
 @export_range(0.0, 1.0, 0.05) var sustain_duck_share: float = 0.3:
 	set(value):
 		sustain_duck_share = value
 		_rules.duck_share = value
-## On, the node vibrates the controller used last even while the keyboard or the mouse is in use, as
-## the options screen's sample does: the player may set the strength with the mouse and feel it on
-## the controller in their hands. Off, as in the game, it vibrates none while they are in use.
+## On, the node vibrates the controller used last even while the keyboard or the mouse is in use.
 @export var keeps_last_controller: bool = false
 
-## The controller in use, or NO_DEVICE. Shared by every instance, so the next level's starts with it.
+## The controller in use, or NO_DEVICE.
 static var _device: int = NO_DEVICE
-## The controller used last, kept while the keyboard or the mouse is in use; NO_DEVICE before any is
-## used, or once it is unplugged. Shared by every instance too.
+## The controller used last, kept while the keyboard or the mouse is in use.
 static var _last_controller: int = NO_DEVICE
 
 var _rules: RumbleRules = RumbleRules.new()
 var _settings: GameSettings
-## The controller this node last asked to vibrate, or NO_DEVICE: once another is the one to vibrate,
-## the node stops this one and moves its vibration there.
+## The controller this node last asked to vibrate, or NO_DEVICE.
 var _asked_device: int = NO_DEVICE
-## What _asked_device was last asked for, the weak motor in x and the strong one in y, so it is
-## asked again only when that changes, a pulse starts or a sustained vibration's request runs out.
+## What _asked_device was last asked for, the weak motor in x and the strong one in y.
 var _asked: Vector2 = Vector2.ZERO
 ## How long the last request to the controller has left, in s.
 var _request_left: float = 0.0
@@ -75,8 +52,7 @@ func _ready() -> void:
 	set_process(false)
 
 
-## Sees every input before anything uses it, for which controller, if any, is in use. It leaves the
-## input to the rest of the game.
+## Sees every input before anything uses it, for which controller, if any, is in use.
 func _input(event: InputEvent) -> void:
 	if event is InputEventJoypadButton or (event is InputEventJoypadMotion
 			and absf((event as InputEventJoypadMotion).axis_value) >= STICK_IN_USE):
@@ -113,8 +89,7 @@ func _notification(what: int) -> void:
 			stop()
 
 
-## Starts pulse on the controller this node vibrates, with both motors scaled by scale, as a rock
-## that breaks farther away asks. No pulse, or a window out of focus, starts nothing.
+## Starts pulse on the controller this node vibrates, with both motors scaled by scale.
 func play(pulse: RumblePulse, scale: float = 1.0) -> void:
 	if pulse == null or not _window_focused:
 		return
@@ -123,10 +98,7 @@ func play(pulse: RumblePulse, scale: float = 1.0) -> void:
 	set_process(_rules.is_running())
 
 
-## Holds sustained's vibration for key while its state lasts, until end_sustain(key), at the share
-## progress gives it: from 0 as the state begins to 1 at its worst (RumbleSustain.share_at()). Called
-## again for the same key, as the state changes, it changes the level and keeps the throb where it
-## was. No sustained vibration ends key's.
+## Holds sustained's vibration for key while its state lasts, until end_sustain(key).
 func sustain(key: StringName, sustained: RumbleSustain, progress: float = 0.0) -> void:
 	if sustained == null:
 		end_sustain(key)
@@ -157,9 +129,7 @@ func get_device() -> int:
 	return _device
 
 
-## Another controller is in use, or none. Every node sees the same input, in its own turn, and moves
-## its own vibration: the controller it was vibrating stops, and its pulses and sustained vibrations
-## go on, on the one it vibrates now.
+## Another controller is in use, or none.
 func _use_device(device: int) -> void:
 	_device = device
 	if device != NO_DEVICE:
@@ -168,8 +138,7 @@ func _use_device(device: int) -> void:
 		_ask_controller()
 
 
-## The controller this node vibrates: the one in use or, with Keeps Last Controller, the one used
-## last; NO_DEVICE for none.
+## The controller this node vibrates: the one in use or, with Keeps Last Controller.
 func _target_device() -> int:
 	return _last_controller if keeps_last_controller else _device
 
@@ -180,14 +149,7 @@ func _resume() -> void:
 	set_process(_rules.is_running())
 
 
-## Asks the controller this node vibrates for what the running pulses and the sustained vibrations
-## give now, scaled by the Vibration option, without the sustained ones while Constant Vibration is
-## off, and for nothing while the game is paused or out of focus. If that is another controller than
-## the one it last asked, that one stops first. The request lasts as long as the last pulse has left,
-## or SUSTAIN_REQUEST_TIME while a vibration is sustained, so the motors stop on their own even if the
-## game stops running. It asks when that changes and, with renew, also when it stays the same: a
-## pulse that has just started may end later than the controller was told, and a sustained
-## vibration's request must not run out. It never asks for nothing twice.
+## Asks the controller this node vibrates for what the running pulses and the sustained vibrations.
 func _ask_controller(renew: bool = false) -> void:
 	var device: int = _target_device()
 	if device != _asked_device:
@@ -221,8 +183,7 @@ func _silence() -> void:
 	_request_left = 0.0
 
 
-## A controller that is unplugged is no longer in use, nor the one used last; each node stops it, if
-## it was vibrating it.
+## A controller that is unplugged is no longer in use, nor the one used last; each node stops it.
 func _on_joy_connection_changed(device: int, connected: bool) -> void:
 	if connected:
 		return

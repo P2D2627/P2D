@@ -1,15 +1,9 @@
 class_name Slide
 extends StaticBody2D
 
-## A slope the player slides down, however gentle it is. Every physics frame, a body standing on
-## the slope is moved down it at Slide Speed, with its own collisions, as on a conveyor belt; above
-## the run speed, the slope cannot be walked up. The body's velocity is left alone, so the slide
-## adds no momentum: leaving its end, the player keeps only their own speed. The slope is read from
-## the CollisionPolygon2D child: its longest edge that is neither level nor upright, going downhill.
-## Reshaping the polygon in the editor keeps the slide working.
+## A slope the player slides down, however gentle it is.
 
-## How fast the slide carries the player down its slope. Above the player's run speed, the slide
-## cannot be walked up.
+## How fast the slide carries the player down its slope.
 @export_range(0.0, 3000.0, 10.0, "suffix:px/s") var slide_speed: float = 900.0
 
 ## An edge shorter than this on either axis counts as level or upright, in px.
@@ -36,8 +30,7 @@ func _ready() -> void:
 				% name)
 		set_physics_process(false)
 		return
-	# The top of a slope going down to the right faces up and to the right, and to the left the other
-	# way round.
+	# The top of a slope going down to the right faces up and to the right.
 	_surface_normal = Vector2(_downhill.y, -_downhill.x) * signf(_downhill.x)
 	_sensor = _make_sensor(polygon)
 

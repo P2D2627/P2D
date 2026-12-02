@@ -250,7 +250,6 @@ Erguido, o crucifixo:
   para longe do crucifixo, cerca de 200 px com 40 px de altura, ou só na horizontal se estiverem no
   ar, e ficam 0,3 s parados onde aterram. De muito perto, o empurrão soma-se ao arremesso enquanto
   o demónio está no raio, e ele vai parar a cerca de 300 px;
-- cura 5 SP por segundo, que se somam à regeneração (ver "SP");
 - acende uma luz quente cujo alcance mostra o raio do afastamento. Quando resta segundo e meio de
   carga, a luz pulsa duas vezes por segundo, cada vez mais fundo, como aviso de que o crucifixo vai
   baixar.
@@ -280,13 +279,11 @@ nem o dano nem a cura os alteram. O máximo é um valor de dados e muda sem alte
 
 Os SP recuperam sozinhos. Depois de cada golpe, a regeneração para durante 3 s, e um golpe dado
 nesse intervalo recomeça a contagem. Depois, a regeneração recomeça devagar, a 0,5 SP/s, e acelera
-em linha reta até 3 SP/s ao fim de 10 s, velocidade que mantém até encher. A cura do crucifixo
-soma-se à regeneração e não a faz recomeçar.
+em linha reta até 3 SP/s ao fim de 10 s, velocidade que mantém até encher.
 
 A subida gradual prolonga o peso de cada golpe: logo a seguir, a personagem continua fraca durante
-alguns segundos, e quem evita o dano durante mais tempo recupera mais depressa. É também nesse
-momento que o crucifixo mais vale: nos 3 s de pausa cura 15 SP, e nos 3 s seguintes a regeneração
-dá 2,6 SP. Comparada com uma velocidade única de 2 SP/s, depois de um golpe que deixe 20 SP, a
+alguns segundos, e quem evita o dano durante mais tempo recupera mais depressa: nos 3 s a seguir
+à pausa, a regeneração dá só 2,6 SP. Comparada com uma velocidade única de 2 SP/s, depois de um golpe que deixe 20 SP, a
 personagem sai do SP baixo mais tarde (7,65 s contra 5,50 s) e enche mais cedo (33,85 s contra
 43,02 s), contados desde o golpe. Estes valores foram medidos com o `measure_soul_points.gd` (ver
 "Testes e medidas"), que usa o componente do jogo.
@@ -662,6 +659,50 @@ final da perseguição, de que a personagem só pode fugir:
 O `test_biggest_dog_threat.gd` joga estes casos: a mordida mata (a de um cão normal não), o
 crucifixo não lhe chega, salta para a personagem numa plataforma 192 px acima, e falha quem saiu
 durante o aviso.
+
+### Vento: respiradouros
+
+O nível 2 (gula) traz o vento. A fonte é um respiradouro em forma de pequeno vulcão
+(`scenes/objects/wind/wind_vent.tscn`) que só deita ar. Sopra para onde aponta a sua boca, por isso
+basta rodá-lo no editor para mudar a direção.
+
+- **No ar**, o sopro leva a personagem à velocidade do vento. A direção contrária equilibra-o:
+  contra um vento tão rápido como a corrida (600 px/s), cai a direito. No comando, o analógico
+  doseia a força com que se inclina contra o vento. Fora do vento, a corrida mantém uma só
+  velocidade (ADR 0003).
+- **No chão**, o atrito segura 450 px/s do vento. Só o que passa disso a empurra, parada ou a
+  correr: um vento de 450 px/s não a mexe, um de 900 empurra-a a 450 px/s. Uma corrida contra o
+  vento perde ainda velocidade: um vento de 600 px/s deixa 52 % (nunca menos de 35 %), menos o
+  empurrão. Ao saltar, deixa de ter o atrito do chão, e o mesmo vento passa a levá-la por inteiro.
+- **Para cima**, o sopro luta contra o peso do corpo (400 px/s), com ou sem salto. Um vento mais
+  forte do que o peso levanta-a, também do chão, à velocidade que lhe sobra: 900 px/s fazem-na
+  subir a 500. Um vento mais fraco só abranda a queda: 300 px/s deixam-na cair a 100. Nunca trava
+  um salto mais rápido do que ele.
+- **A força depende da largura.** Um respiradouro largo dá uma coluna larga e fraca, e um estreito
+  uma coluna fina e forte: com 128 px de largura sopra a 600 px/s, com 64 px a 1200 e com 256 px a
+  300, entre 150 e 1500 px/s.
+- **O alcance não tem fim** (até 8000 px), mas a coluna divide-se em faixas de cerca de 16 px, e
+  cada uma para na primeira parede, plataforma ou demónio. Uma plataforma mais estreita do que a
+  coluna só tapa a parte de trás dela, e o vento passa pelos lados. Uma personagem só em parte na
+  coluna recebe só parte do sopro.
+- **O sopro é intermitente:** 2,5 s parado, 1 s de aviso e 2 s de sopro, que sobe e desce em
+  0,25 s. O aviso é de ambiente. Poeira e cinza são sugadas ao longo de toda a coluna, cada vez mais
+  depressa, e por isso veem-se em qualquer ponto dela, mesmo com o vulcão fora do ecrã. À volta da
+  boca, pedras saltitam e o cone treme. O início no ciclo (Start Offset) desfasa respiradouros
+  vizinhos, e Random Rest torna as pausas irregulares.
+
+A personagem não sabe que os respiradouros existem. Aceita ventos (`set_wind`), guardados pelo nome
+de quem os colocou e somados, como os modificadores de movimento do crucifixo. Os valores afinam-se
+no grupo Wind das Stats da personagem e no Inspector de cada respiradouro. O `test_wind.gd` verifica
+o comportamento da personagem e o `test_wind_vent.gd` o do respiradouro. A sala de testes tem quatro,
+para comparar as larguras:
+
+| Respiradouro | Largura | Força | Onde e para onde |
+|---|---|---|---|
+| SideVent | 192 px | 400 px/s (o chão segura) | na coluna da chaminé, para a direita |
+| UpVent | 160 px | 480 px/s (sobe a 80) | no chão, para cima, meio tapado pela plataforma de sentido único |
+| NarrowUpVent | 64 px | 1200 px/s (sobe a 800) | no chão em x = 2000, para cima |
+| NarrowSideVent | 64 px | 1200 px/s (empurra a 750 no chão) | no primeiro degrau, para a esquerda, rente ao chão |
 
 ### Linha de vista
 
@@ -1326,9 +1367,8 @@ são usados.
 | Max Use Time | 5 s | a carga: o tempo máximo erguido a partir da carga cheia; cada segundo erguido gasta um segundo |
 | Cooldown Time | 15 s | o tempo que a carga leva a encher de vazia a cheia com o crucifixo em baixo (cada segundo gasto volta em 3 s); se a carga acabar, o crucifixo fica bloqueado este tempo |
 | Min Down Time | 0,35 s | o tempo mínimo em baixo depois de baixar com carga: toques rápidos erguem-no no máximo uma vez a cada 22 frames, menos de três vezes por segundo, o limite da WCAG 2.3.1 para a luz não piscar; um toque dado neste tempo fica guardado até ele acabar |
-| Repel Radius | 200 px | a distância à qual os demónios e as almas perdidas são afastados, e o alcance da luz |
-| Repel Speed | 1500 px/s | a velocidade a que são empurrados para fora desse raio |
-| Heal Per Second | 5 SP/s | a cura por cada segundo com o crucifixo erguido |
+| Repel Radius | 200 px | a distância à qual os demónios, as almas perdidas e o vómito dos gulosos são afastados, e o alcance da luz |
+| Repel Force | 15000 | a força com que são empurrados para fora desse raio: cada um vai a Repel Force ÷ o seu peso (Weight), em px/s; um cão normal, de peso 10, a 1500 px/s |
 | Warning Time | 1,5 s | o fim de cada uso em que a luz, o som e a vibração avisam que o crucifixo vai baixar (0 desliga o aviso) |
 | Warning Pulse Rate | 2 por segundo | quantas vezes por segundo a luz pulsa durante o aviso; no máximo 3, o limite para quem tem epilepsia fotossensível |
 | Warning Dim Depth | 0,6 | quanto a luz desce no fundo da última pulsação, no instante em que o crucifixo baixa (a 0,6, fica com 40 % do brilho); as pulsações anteriores descem menos |
@@ -1669,7 +1709,7 @@ godot --headless --fixed-fps 60 --path Projeto --script res://tests/measures/mea
 O `measure_soul_points.gd` também não verifica resultados: aplica um golpe que deixa a personagem
 com 20 SP e mede, com os valores do `soul_points_stats.tres` e com quatro regenerações de
 comparação, o tempo até sair do SP baixo e até encher, e os SP recuperados nos 3 s a seguir à
-pausa. Imprime também o que o crucifixo cura durante a pausa. Os números citados em "SP" vêm daqui.
+pausa. Os números citados em "SP" vêm daqui.
 
 ```
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/measures/measure_soul_points.gd
@@ -2149,14 +2189,46 @@ indústria:
   100 px da personagem só se afastava 16 px em 2 s, e um demónio por baixo dela não se movia
   (medido). A opção fica desligada por omissão, para as almas, que voam. Nos demónios, o primeiro
   `repelled` desencadeia também o arremesso (ver "Afastamento pelo crucifixo").
+- **Peso (Weight).** Tudo o que o crucifixo empurra tem um peso, obrigatório: um `Repellable` sem
+  peso não arranca. O empurrão é a Repel Force (15000) a dividir pelo peso, em px/s. O peso de
+  referência é o de um cão normal (10), e a força foi escolhida para que esse cão fique exatamente
+  como estava.
+
+  | O que é empurrado | Peso | Empurrão | Arremesso |
+  |---|---|---|---|
+  | Cão normal | 10 | 1500 px/s | 205 px |
+  | Cão grande | 15 | 1000 px/s | 137 px (2/3) |
+  | O cão maior | 1000 | não é alcançado (Ignores Crucifix) | não é atirado |
+  | Guloso | 250 | 60 px/s | não é atirado |
+  | Cascata | 8 | não é deslocada | pára na borda, como um guarda-chuva |
+  | Cuspo | 4 | não é deslocado | ressalta na borda do raio |
+
+  Os arremessos foram medidos no `test_big_dog.gd`: o cão normal e o grande aterram na proporção
+  exata dos pesos. O cão maior ignora o crucifixo (Ignores Crucifix) e tem o peso máximo, 1000.
+  Os cães são atirados a Throw Distance vezes 10 ÷ o seu peso, com a mesma altura.
+  O guloso não é atirado: em direção ao crucifixo anda a 30 px/s em vez de 90, a afastar-se a
+  150 px/s, e parado escorrega para fora do raio a 60 px/s (medido no `test_glutton.gd`). Com a
+  opção Keeps To Floor, ligada nele, o empurrão pára quando o meio do corpo chega à borda do chão,
+  para que nunca caia.
+  O vómito não se desloca como um corpo: tem um `ReachRepellable`, que só guarda onde está o
+  crucifixo e o seu raio, e o raio funciona como uma superfície. O cuspo ressalta na borda como uma
+  bola numa parede: a parte do voo que ia contra o crucifixo inverte-se, com a mesma velocidade, e
+  ele não ganha velocidade nenhuma. Depois cai e faz a poça fora do raio, sem fazer mal a ninguém.
+  A cascata pára na borda do raio, como num chão, e fica um guarda-chuva sobre a personagem. Só no
+  instante em que o crucifixo sobe, o que dela já estava dentro do raio respinga, uma vez: um pingo
+  a cada largura da cascata, com a velocidade de queda que tinha nesse ponto, que ressalta como o
+  cuspo e desaparece ao cair (medido no `test_glutton_vomit.gd`).
+  Preferiu-se um peso no componente, comum a todos, a comportamentos à parte para cada bicho: um
+  bicho novo precisa apenas de um valor no Inspector. As poças que já estão no chão não são
+  empurradas e continuam a tirar SP.
 - **Valores afináveis com o jogo a correr.** O `CrucifixStats` avisa quando o raio ou o
   abrandamento mudam, e o crucifixo aplica-os de imediato: o raio à área de afastamento e ao alcance
   da luz, que assim mostra sempre a área onde o crucifixo atua, e o abrandamento ao seu
   modificador.
 
 Com o resto do jogo, o crucifixo comunica por sinais (`raised`, `lowered`, `ran_out`, `refused`,
-`cooldown_started`, `cooldown_finished`, `lost`, `healed` e `struck`), que o HUD e o som poderão
-escutar e que os SP e a vibração já escutam (ver "SP: componente, dados e ligação ao crucifixo").
+`cooldown_started`, `cooldown_finished`, `lost` e `struck`), que o HUD e o som poderão
+escutar e que a vibração já escuta.
 Perdido, emite `lost` e sai do jogo (`queue_free`); o HUD retira o ícone ao receber esse sinal. A
 exceção é o afastamento: o crucifixo empurra os demónios e as almas chamando o componente
 `Repellable` de cada um (ver acima), sem conhecer os seus scripts.
@@ -2220,7 +2292,7 @@ O `test_crucifix.gd` verifica os modificadores (a combinação, uma mudança com
 colocado, a fração da altura do salto e a da velocidade no salto da parede), o abrandamento, o
 bloqueio do salto, a tolerância antes de aterrar e antes do fim da espera, o toque dado demasiado
 cedo, a parede, a saída do chão, a duração máxima, a carga gasta e recuperada ao passo exato, o
-bloqueio ao esvaziar, o tempo mínimo em baixo entre toques rápidos, a pausa, a perda, a cura, o
+bloqueio ao esvaziar, o tempo mínimo em baixo entre toques rápidos, a pausa, a perda, o
 afastamento, a camada da cena `Repellable` e a afinação com o jogo a correr. Usa um demónio de
 substituição, que flutua à altura do crucifixo; o afastamento de um demónio no chão verifica-se no
 `test_demon.gd`, com o crucifixo da personagem. O `test_crucifix_menus.gd` usa a cena principal,
@@ -2234,7 +2306,7 @@ do aviso; o volume do som a seguir a luz e de volta ao normal ao baixar; o aviso
 em que baixa; e o `_process` do crucifixo e dos seus sons só com ele erguido. Verifica
 também que os valores do jogo pulsam três vezes por segundo ou menos.
 
-#### SP: componente, dados e ligação ao crucifixo
+#### SP: componente e dados
 
 Os SP são um nó-componente, `SoulPoints` (`scenes/characters/player/soul_points.gd`), filho da personagem, com os
 valores num `Resource`, `SoulPointsStats`, como o movimento e o crucifixo. A personagem recebe-o no
@@ -2259,13 +2331,6 @@ porque a personagem não ataca.
 - **Valores afináveis com o jogo a correr.** O `SoulPointsStats` avisa quando o máximo ou o limiar
   mudam, e o componente aplica-os de imediato: um máximo mais baixo do que os SP atuais desce-os
   com ele.
-
-O crucifixo cura através de uma ligação na cena da personagem: em `scenes/characters/player/player.tscn`, o sinal
-`healed` do crucifixo está ligado ao método `heal` dos SP. Nenhum dos dois scripts conhece o outro;
-quem os liga é a cena que os contém. A alternativa seria o crucifixo chamar os SP através da
-personagem, como já faz com o modificador, mas essa exceção à convenção "call down, signal up"
-justifica-se por o crucifixo ter de pedir dados à personagem em cada passo. A cura é algo que o
-crucifixo anuncia, e anunciar é o papel de um sinal.
 
 O `test_soul_points.gd` verifica o componente sem personagem: os limites de 0 e do máximo, os
 sinais e a sua ordem, o SP baixo, o fim dos SP, as quantidades inválidas, um máximo diferente só

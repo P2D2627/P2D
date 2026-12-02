@@ -1,10 +1,4 @@
-# Prints the movement numbers the README quotes, measured with the player's own scene and Stats at
-# 60 physics frames per second. It checks nothing: after changing a value in Stats, run it and copy
-# the new numbers into the README. The exit code is 1 only if a measure could not finish. Where a
-# run meets the end of a ledge within a frame changes the ledge measures by a few px, so they run
-# from every spot over one frame of top speed and print the smallest and largest result.
-# Run from the repository root:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/measures/measure_movement.gd
+# Prints the movement numbers the README quotes.
 extends "res://tests/support/base_test.gd"
 
 const PLAYER_SCENE: PackedScene = preload("res://scenes/characters/player/player.tscn")
@@ -29,12 +23,9 @@ const LET_GO_AT_ONCE: int = 1
 const SHORT_HOLD_SECONDS: float = 0.1
 ## Where the gap runs start, on the near ledge, which ends at x = 0: far enough to reach top speed.
 const RUN_UP_POSITION: Vector2 = Vector2(-1000.0, -2.0)
-## The ledge measures also start from spots behind it, this many px apart, over one frame of top
-## speed.
+## The ledge measures also start from spots behind it, this many px apart.
 const RUN_UP_STEP: float = 1.0
-## A press made after f frames of a run counts as just pressed on frame f + PRESS_DELAY_FRAMES of
-## that run: frame f + 1 is the one about to run, and a script's press only counts from the frame
-## after it.
+## A press made after f frames of a run counts as just pressed on frame f + PRESS_DELAY_FRAMES of.
 const PRESS_DELAY_FRAMES: int = 2
 ## The gap search starts between these widths, in px: the first is always cleared, the second never.
 const NO_GAP: float = 0.0
@@ -45,22 +36,16 @@ const GAP_PRECISION: float = 1.0
 const FALL_DEPTH: float = 200.0
 ## Frames in the air count from 1, the first frame off the floor; 0 is the last frame on it.
 const LAST_FLOOR_FRAME: int = 0
-## Walls have their face at x = 0 and stand left of it, this thick, from WALL_REACH px above the
-## height they are made for to WALL_REACH px below it: past where any measure goes.
+## Walls have their face at x = 0 and stand left of it, this thick.
 const WALL_THICKNESS: float = 200.0
 const WALL_REACH: float = 5000.0
-## How far from a wall's face the player starts, in px: a push into the wall reaches it on the first
-## frame.
+## How far from a wall's face the player starts, in px.
 const WALL_GAP: float = 1.0
-## How much faster than on the frame before the player must go up to count as jumping, in px/s, as
-## in the tests. A jump adds over 1300.
+## How much faster than on the frame before the player must go up to count as jumping, in px/s.
 const JUMP_KICK: float = 1.0
-## The first frame in the air a kick in the corner is tried on: Jump stays held for the first frame
-## in the air, is let go for one frame and pressed again, and that press counts PRESS_DELAY_FRAMES
-## frames later.
+## The first frame in the air a kick in the corner is tried on.
 const FIRST_KICK_FRAME: int = PRESS_DELAY_FRAMES + 2
-## The chimney search starts between these widths, wall face to wall face, in px: the first is the
-## test room's, which test_wall_jump.gd climbs pressing only Jump, and the second is never climbed.
+## The chimney search starts between these widths, wall face to wall face, in px.
 const NARROW_CHIMNEY: float = 120.0
 const HOPELESS_CHIMNEY: float = 2000.0
 ## How close, in px, the chimney search gets to the widest chimney climbed.
@@ -155,8 +140,7 @@ func _spawn(at: Vector2) -> Player:
 	return player
 
 
-## A player in the air with the left side of its body gap px from a wall's face at x = 0, at the
-## height y. Waits one physics frame, so the player is already falling.
+## A player in the air with the left side of its body gap px from a wall's face at x = 0.
 func _spawn_by_the_wall(y: float, gap: float = WALL_GAP) -> Player:
 	var player: Player = PLAYER_SCENE.instantiate() as Player
 	player.position = Vector2(_half_width(player) + gap, y)
@@ -198,7 +182,7 @@ func _measure_fall() -> void:
 	player.queue_free()
 
 
-## Standing still: a full jump, the lowest jump and a short one. Then a full jump at top speed.
+## Standing still: a full jump, the lowest jump and a short one.
 func _measure_jumps() -> void:
 	var player: Player = await _spawn_on_floor(FLOOR_SPAWN_POSITION)
 	var full: JumpResult = await _jump(player, NEVER)
@@ -220,10 +204,7 @@ func _measure_jumps() -> void:
 	player.queue_free()
 
 
-## Jumps from the floor and measures the jump. Frames in the air count from 1: Jump is let go on
-## let_go_frame, and NEVER holds it to the landing. A direction held before the call stays held.
-## A press from a script counts as just pressed from the next physics frame on, so the take-off
-## comes a frame after the press: the start follows the player until it leaves the floor.
+## Jumps from the floor and measures the jump.
 func _jump(player: Player, let_go_frame: int) -> JumpResult:
 	var result: JumpResult = JumpResult.new()
 	if not await _wait_until_on_floor(player):
@@ -255,10 +236,7 @@ func _jump(player: Player, let_go_frame: int) -> JumpResult:
 	return result
 
 
-## Widest gap between two ledges that a running jump on air_frame clears, in px, from the near
-## ledge already in place and from every run-up spot. A first run from each spot, without jumping,
-## finds the frame on which the player runs off the ledge. Then each try halves the range between a
-## gap that was cleared and one that was not.
+## Widest gap between two ledges that a running jump on air_frame clears, in px.
 func _measure_widest_gap(label: String, air_frame: int) -> void:
 	var widest: Array[float] = []
 	for run_up: Vector2 in _run_up_spots():
@@ -279,8 +257,7 @@ func _measure_widest_gap(label: String, air_frame: int) -> void:
 	print("%s, ledge to ledge: %s" % [label, _range_text(widest, "%.0f")])
 
 
-## True if a running jump from the near ledge, which ends at x = 0, lands on a far ledge that starts
-## at x = gap.
+## True if a running jump from the near ledge, which ends at x = 0.
 func _clears_gap(gap: float, run_up: Vector2, press_frame: int) -> bool:
 	var far_ledge: StaticBody2D = _make_platform(gap, gap + GROUND_HALF_WIDTH)
 	root.add_child(far_ledge)
@@ -289,9 +266,7 @@ func _clears_gap(gap: float, run_up: Vector2, press_frame: int) -> bool:
 	return cleared
 
 
-## A running jump off the end of the near ledge on the last frame of Coyote Time, with nothing past
-## the ledge, from every run-up spot: how far below the ledge and past its end the player takes off,
-## and how high above the ledge it peaks.
+## A running jump off the end of the near ledge on the last frame of Coyote Time.
 func _measure_late_jump(coyote_frames: int) -> void:
 	var depths: Array[float] = []
 	var pasts: Array[float] = []
@@ -315,8 +290,7 @@ func _measure_late_jump(coyote_frames: int) -> void:
 			_range_text(peaks, "%.1f")])
 
 
-## Runs right from run_up, presses Jump after press_frame frames and measures the jump, or returns
-## null if the player does not jump.
+## Runs right from run_up, presses Jump after press_frame frames and measures the jump.
 func _late_jump(run_up: Vector2, press_frame: int) -> LateJumpResult:
 	var player: Player = await _spawn_on_floor(run_up)
 	var ledge_y: float = player.position.y
@@ -346,9 +320,7 @@ func _late_jump(run_up: Vector2, press_frame: int) -> LateJumpResult:
 	return result
 
 
-## The slide: falling at top speed by the wall, the player pushes into it. Prints the falling speed
-## before the push and from the frame after the first touch, and the time the slide takes to go
-## down one body height.
+## The slide: falling at top speed by the wall, the player pushes into it.
 func _measure_wall_slide() -> void:
 	var player: Player = await _spawn_by_the_wall(AIR_SPAWN_POSITION.y)
 	for _frame: int in MAX_FRAMES:
@@ -374,10 +346,7 @@ func _measure_wall_slide() -> void:
 	player.queue_free()
 
 
-## A kick off the wall from a slide down it, with Jump held and the run held away from the wall from
-## the kick on. Prints, from the take-off, how high the kick peaks, after how long and how far from
-## the wall, how far the lock carries the player, and how far from the wall it is when it is back at
-## the take-off height.
+## A kick off the wall from a slide down it.
 func _measure_kick() -> void:
 	var player: Player = await _spawn_by_the_wall(AIR_SPAWN_POSITION.y)
 	Input.action_press(&"move_left")
@@ -424,9 +393,7 @@ func _measure_kick() -> void:
 	player.queue_free()
 
 
-## Chimneys between the wall and a second one facing it: the widest climbed pressing only Jump on
-## touching a wall, and a little late, how much each kick climbs in the narrow one, and the widest
-## climbed with the best input.
+## Chimneys between the wall and a second one facing it.
 func _measure_chimneys() -> void:
 	var narrow: Array[float] = await _chimney_take_offs(NARROW_CHIMNEY, _tap_on_touch)
 	var widest_tapping: float = await _widest_chimney(_tap_on_touch)
@@ -440,8 +407,7 @@ func _measure_chimneys() -> void:
 	print("Chimney, best input: widest climbed %.0f px wall to wall" % widest_best)
 
 
-## A single wall, with the best input for climbing it: the run held into the wall all along, and
-## Jump as in _hold_up_press_down. Prints how much lower each kick takes off than the one before.
+## A single wall, with the best input for climbing it: the run held into the wall all along.
 func _measure_single_wall() -> void:
 	var player: Player = await _spawn_by_the_wall(AIR_SPAWN_POSITION.y, 0.0)
 	Input.action_press(&"move_left")
@@ -455,8 +421,7 @@ func _measure_single_wall() -> void:
 			% _range_text(drops, "%.1f"))
 
 
-## Widest chimney, wall face to wall face, that drive climbs, in px. Each try halves the range
-## between a width that was climbed and one that was not, as the gap search does.
+## Widest chimney, wall face to wall face, that drive climbs, in px.
 func _widest_chimney(drive: Callable) -> float:
 	var climbed: float = NARROW_CHIMNEY
 	var not_climbed: float = HOPELESS_CHIMNEY
@@ -471,8 +436,7 @@ func _widest_chimney(drive: Callable) -> float:
 	return climbed
 
 
-## The take-offs of CLIMB_KICKS kicks with drive, starting against the wall, in a chimney width px
-## wide, wall face to wall face, between the wall and a second one facing it.
+## The take-offs of CLIMB_KICKS kicks with drive, starting against the wall.
 func _chimney_take_offs(width: float, drive: Callable) -> Array[float]:
 	_frames_on_wall = 0
 	var y: float = AIR_SPAWN_POSITION.y
@@ -487,8 +451,7 @@ func _chimney_take_offs(width: float, drive: Callable) -> Array[float]:
 	return take_offs
 
 
-## Calls drive(player) before every frame until the player has made CLIMB_KICKS jumps, or
-## MAX_FRAMES go by, and returns the height each jump took off from, in px above the start.
+## Calls drive(player) before every frame until the player has made CLIMB_KICKS jumps.
 func _take_offs(player: Player, drive: Callable) -> Array[float]:
 	var start_y: float = player.position.y
 	var take_offs: Array[float] = []
@@ -523,8 +486,7 @@ func _climbs_per_kick(take_offs: Array[float]) -> Array[float]:
 	return climbs
 
 
-## Jump pressed while the player touches a wall and let go while it is off the walls, with no
-## direction: one press per wall, as a person taps, as in test_wall_jump.gd.
+## Jump pressed while the player touches a wall and let go while it is off the walls.
 func _tap_on_touch(player: Player) -> void:
 	if player.is_on_wall():
 		Input.action_press(&"jump")
@@ -532,8 +494,7 @@ func _tap_on_touch(player: Player) -> void:
 		Input.action_release(&"jump")
 
 
-## As _tap_on_touch, but Jump is pressed only once the player has touched a wall for Coyote Time's
-## frames in a row: a person tapping a little late.
+## As _tap_on_touch, but Jump is pressed only once the player has touched a wall for Coyote Time's.
 func _tap_late(player: Player) -> void:
 	_frames_on_wall = _frames_on_wall + 1 if player.is_on_wall() else 0
 	if _frames_on_wall > STATS.get_coyote_frames():
@@ -542,9 +503,7 @@ func _tap_late(player: Player) -> void:
 		Input.action_release(&"jump")
 
 
-## Jump for the best climb, as in test_wall_jump.gd: held on the way up, for full jumps, and pressed
-## again every other frame on the way down, so a fresh press is always kept for the moment the
-## player gets to a wall.
+## Jump for the best climb, as in test_wall_jump.gd: held on the way up, for full jumps.
 func _hold_up_press_down(player: Player) -> void:
 	if player.velocity.y < 0.0 or not Input.is_action_pressed(&"jump"):
 		Input.action_press(&"jump")
@@ -552,8 +511,7 @@ func _hold_up_press_down(player: Player) -> void:
 		Input.action_release(&"jump")
 
 
-## The best climb up a chimney: Jump as in _hold_up_press_down, and the run held toward the wall the
-## player flies to, so it gets there as soon as it can.
+## The best climb up a chimney: Jump as in _hold_up_press_down.
 func _best_chimney_input(player: Player) -> void:
 	_hold_up_press_down(player)
 	if player.velocity.x > 0.0:
@@ -564,10 +522,7 @@ func _best_chimney_input(player: Player) -> void:
 		Input.action_press(&"move_left")
 
 
-## The corner: on the floor against the wall, a full jump up along it, then a kick off it. The kick
-## is tried on every frame in the air from FIRST_KICK_FRAME on, until the player lands before it.
-## Prints the highest peak above the floor, the frame in the air its kick came on, how far from the
-## wall that peak is, and the lowest peak with the kick up to Coyote Time's frames off that frame.
+## The corner: on the floor against the wall, a full jump up along it, then a kick off it.
 func _measure_corner() -> void:
 	var tries: Array[CornerResult] = []
 	for kick_frame: int in range(FIRST_KICK_FRAME, MAX_FRAMES):
@@ -593,10 +548,7 @@ func _measure_corner() -> void:
 			% [best.peak_px, best.kick_frame, best.peak_from_wall_px, off_frames, lowest_near_best])
 
 
-## One try in the corner: standing against the wall, a full jump up along it, pushing into the wall,
-## then Jump let go for a frame and pressed again to count on air frame kick_frame. From the kick
-## on, the run is held away from the wall, until the peak. The result says if the kick came before
-## the landing.
+## One try in the corner: standing against the wall, a full jump up along it.
 func _corner_try(kick_frame: int) -> CornerResult:
 	var result: CornerResult = CornerResult.new()
 	var player: Player = await _spawn_by_the_wall(FLOOR_SPAWN_POSITION.y)
@@ -654,8 +606,7 @@ func _run_up_spots() -> Array[Vector2]:
 	return spots
 
 
-## The frame of a run on which to press Jump for it to count on air_frame: frame k in the air comes
-## off_the_ledge_frame + k frames into the run.
+## The frame of a run on which to press Jump for it to count on air_frame.
 func _press_frame_in_run(off_the_ledge_frame: int, air_frame: int) -> int:
 	return off_the_ledge_frame + air_frame - PRESS_DELAY_FRAMES
 
@@ -680,8 +631,7 @@ func _half_width(player: Player) -> float:
 	return _body_size(player).x / 2.0
 
 
-## Runs right from run_up without jumping and returns the frame of the run on which the player is
-## first off the floor, or NEVER_REACHED if it never falls.
+## Runs right from run_up without jumping and returns the frame of the run on which the player is.
 func _frames_until_off_the_ledge(run_up: Vector2) -> int:
 	var player: Player = await _spawn_on_floor(run_up)
 	var frames: int = NEVER_REACHED
@@ -696,8 +646,7 @@ func _frames_until_off_the_ledge(run_up: Vector2) -> int:
 	return frames
 
 
-## Runs right from run_up, presses Jump after press_frame frames and holds it. True if the player
-## lands again, which past the near ledge can only happen on the far one.
+## Runs right from run_up, presses Jump after press_frame frames and holds it.
 func _jumps_across(run_up: Vector2, press_frame: int) -> bool:
 	var player: Player = await _spawn_on_floor(run_up)
 	Input.action_press(&"move_right")
@@ -750,8 +699,7 @@ func _wait_until_on_wall(player: Player) -> bool:
 	return false
 
 
-## True if the player goes up, and faster than on the frame before, which only a jump does, as in
-## the tests.
+## True if the player goes up, and faster than on the frame before, which only a jump does.
 func _is_jump(previous_speed: float, speed: float) -> bool:
 	return speed < 0.0 and speed < previous_speed - JUMP_KICK
 
@@ -770,8 +718,7 @@ func _fail(what: String) -> void:
 	_failed = true
 
 
-## What _jump measures: the peak in px above the floor, the frame in the air it happens on, the
-## frames in the air, and the px moved sideways from the take-off to the landing.
+## What _jump measures: the peak in px above the floor, the frame in the air it happens on.
 class JumpResult:
 	var peak_px: float = 0.0
 	var peak_frame: int = 0
@@ -779,16 +726,14 @@ class JumpResult:
 	var sideways_px: float = 0.0
 
 
-## What _late_jump measures, in px: how far below the ledge the player takes off, how far past its
-## end the back of the body is then, and how high above the ledge the jump peaks.
+## What _late_jump measures, in px: how far below the ledge the player takes off.
 class LateJumpResult:
 	var depth_px: float = 0.0
 	var past_px: float = 0.0
 	var peak_px: float = 0.0
 
 
-## What _corner_try measures: whether the kick came before the landing, the frame in the air it came
-## on, and the peak after it, in px above the floor and from the wall.
+## What _corner_try measures: whether the kick came before the landing.
 class CornerResult:
 	var kicked: bool = false
 	var kick_frame: int = 0

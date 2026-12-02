@@ -1,13 +1,4 @@
-# Checks the way back round from the last hall of level 1's phase 3 (#271): the man meets the biggest dog in the
-# hall, turns back west, climbs the column up to gate 3, which the dog's ring opened, runs along the corridor
-# behind it and drops down its chimney into the hall again, past where the dog stood, with the dog after him all
-# the way. On level1.tscn: the hall's west end climbs in steps no higher than MOST_STEP, which he always reaches
-# without a wall and the dog jumps; the column's way up to gate 3 has its platforms fixed, none left to collapse,
-# so the dog behind him finds each one he stood on; the biggest dog's body fits down the chimney, from the
-# corridor's floor to the hall's; and its Max Drop is as deep as the chimney. Whether the dog goes that way after
-# him is not checked here.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_level1_escape_loop.gd
+# Checks the way back round from the last hall of level 1's phase 3 (#271).
 extends "res://tests/support/player_test.gd"
 
 const LEVEL_PATH: String = "res://scenes/levels/lust/level1.tscn"
@@ -18,14 +9,12 @@ const CHIMNEY_ZONE_PATH: NodePath = ^"CameraZones/ZoneP3Gate3Shaft/CollisionShap
 const TILE: float = 48.0
 ## The world's physics layer, the rock's.
 const WORLD_LAYER: int = 1
-## The highest step, in px, on the way up from the hall: the highest platform the man always reaches
-## without a wall (docs/nivel1_desenho.md, section 11, item 16), within the biggest dog's Jump Height.
+## The highest step, in px, on the way up from the hall.
 const MOST_STEP: float = 192.0
 ## The hall's west end, in tile columns: from the bottom-left room's floor to the hall's floor.
 const WEST_END_FROM_COLUMN: int = 74
 const WEST_END_TO_COLUMN: int = 104
-## Where the rays that find the floors of the west end start: in the air above all of them, the row
-## below the hall's ceiling.
+## Where the rays that find the floors of the west end start: in the air above all of them.
 const WEST_END_AIR_Y: float = 9432.0
 ## How far down, in px, those rays look.
 const RAY_DEPTH: float = 2000.0
@@ -33,13 +22,11 @@ const RAY_DEPTH: float = 2000.0
 const COLUMN_FROM_COLUMN: int = 65
 ## The levels' TileSet: the one-way platform is the rock tile's alternative 1.
 const ONE_WAY_ALTERNATIVE: int = 1
-## The one-way platform tiles in the column: the 8 platforms that collapsed before (#271), 28 tiles, and the tile
-## that joins the top one to the rock at the corridor's height, where a 1-tile gap stopped the biggest dog.
+## The one-way platform tiles in the column: the 8 platforms that collapsed before (#271).
 const FIXED_PLATFORM_TILES: int = 29
 ## How far apart, in px, the dog's body is tried down the chimney.
 const CHIMNEY_STEP: float = 12.0
-## Heights in px: one in the corridor behind gate 3, above its floor, from where a ray finds that floor,
-## the top of the chimney; one halfway down the chimney, where rays find its walls.
+## Heights in px: one in the corridor behind gate 3, above its floor.
 const CORRIDOR_AIR_Y: float = 8712.0
 const CHIMNEY_HALFWAY_Y: float = 9120.0
 ## How far, in px, the rays that find the chimney's walls look to each side.
@@ -63,9 +50,7 @@ func _initialize() -> void:
 	finish(results)
 
 
-## Rays straight down at the middle of each column of the hall's west end find each floor; going west,
-## from the hall's floor up to the bottom-left room's, no floor is more than MOST_STEP above the one
-## before it.
+## Rays straight down at the middle of each column of the hall's west end find each floor.
 func _the_hall_s_west_end_climbs_in_steps_the_man_and_the_dog_take(level: Node2D) -> bool:
 	var space: PhysicsDirectSpaceState2D = level.get_world_2d().direct_space_state
 	var floors: Array[float] = []
@@ -86,9 +71,7 @@ func _the_hall_s_west_end_climbs_in_steps_the_man_and_the_dog_take(level: Node2D
 			MOST_STEP, floors])
 
 
-## In the column between gate 3's floor and the hall's, west of the gate, no collapsing platform is left,
-## one nudged by hand up to half a tile above the gate's floor counting as on it, and the one-way platform
-## tiles are FIXED_PLATFORM_TILES, the platforms that collapsed before, so none was just taken away.
+## In the column between gate 3's floor and the hall's, west of the gate.
 func _the_way_up_to_gate_3_has_fixed_platforms_only(level: Node2D) -> bool:
 	var gate: Node2D = level.get_node(GATE_PATH) as Node2D
 	var hall_floor: float = (level.get_node(DOG_PATH) as Node2D).global_position.y
@@ -112,9 +95,7 @@ func _the_way_up_to_gate_3_has_fixed_platforms_only(level: Node2D) -> bool:
 			% [way_up, collapsing, fixed, FIXED_PLATFORM_TILES])
 
 
-## The biggest dog's body, tried down the chimney's middle, between the walls rays find halfway down it,
-## from just under the corridor's floor to just over the hall's, CHIMNEY_STEP px at a time, overlaps no
-## rock anywhere.
+## The biggest dog's body, tried down the chimney's middle.
 func _the_biggest_dog_fits_down_the_chimney(level: Node2D) -> bool:
 	var dog: Demon = BIGGEST_SCENE.instantiate() as Demon
 	var box: CollisionShape2D = dog.get_node(^"CollisionShape2D") as CollisionShape2D
@@ -140,8 +121,7 @@ func _the_biggest_dog_fits_down_the_chimney(level: Node2D) -> bool:
 			+ "%.0f: overlaps rock at y = %s (nowhere)") % [body.size.x, walls[1] - walls[0], middle, stuck_at])
 
 
-## From the corridor's floor at the chimney's lip, as rays find it, down to the hall's floor, the dog's,
-## is no deeper than the biggest dog's Max Drop.
+## From the corridor's floor at the chimney's lip, as rays find it, down to the hall's floor.
 func _the_biggest_dog_drops_as_deep_as_the_chimney(level: Node2D) -> bool:
 	var dog: Demon = BIGGEST_SCENE.instantiate() as Demon
 	var max_drop: float = dog.stats.max_drop
@@ -165,7 +145,7 @@ func _chimney_walls(level: Node2D) -> Array[float]:
 	return walls
 
 
-## The y of the corridor's floor just west of the chimney, walls its walls, as a ray straight down finds it.
+## The y of the corridor's floor just west of the chimney, walls its walls.
 func _corridor_floor(level: Node2D, walls: Array[float]) -> float:
 	var space: PhysicsDirectSpaceState2D = level.get_world_2d().direct_space_state
 	var above: Vector2 = Vector2(walls[0] - TILE / 2.0, CORRIDOR_AIR_Y)

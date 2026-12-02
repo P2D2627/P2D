@@ -1,14 +1,4 @@
-# Checks how the dialogue wheel feels (#284): its answers answer as the menus do, through the
-# balloon's own MenuFeedback (AnswerFeedback), which has no menu and plays only what the balloon asks
-# (Only Asked), with no warning. Pointing at another answer clicks with the menus' move pulse; the
-# stick back in the middle is silent; a click within the feedback's Move Gap of the last is not
-# heard, one at the gap is; confirming blows with the confirm pulse. The pulses come from the scene,
-# as the script makes none, so an exported game keeps them. The wheel holds the answer pointed at
-# until the stick comes back past its Aim Release Margin: a stick resting on the deadzone's edge or
-# on the line between two answers points once, not every frame, while a clear push still moves on.
-# The real input path, a move key held while the wheel shows, points and clicks too.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_wheel_feedback.gd
+# Checks how the dialogue wheel feels (#284): its answers answer as the menus do.
 extends "res://tests/support/player_test.gd"
 
 const BALLOON_SCENE: PackedScene = preload("res://scenes/screens/dialogue_balloon.tscn")

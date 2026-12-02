@@ -10,6 +10,7 @@
 [ext_resource type="Script" uid="uid://djwwuou6xjpnf" path="res://scenes/others/debug/demon_debug_view.gd" id="7_demon_debug_view"]
 [ext_resource type="Resource" uid="uid://vsyvrg8uxdwl" path="res://scenes/characters/demon/jumping_demon_stats.tres" id="8_demon_stats"]
 [ext_resource type="PackedScene" uid="uid://b1ggpsi5x5a2h" path="res://scenes/characters/demon/glutton/glutton.tscn" id="9_glutton"]
+[ext_resource type="PackedScene" path="res://scenes/objects/wind/wind_vent.tscn" id="10_wind_vent"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_floor"]
 size = Vector2(5824, 80)
@@ -262,6 +263,31 @@ faces_left = true
 
 [node name="WalkwayGlutton" parent="." unique_id=1794465724 instance=ExtResource("9_glutton")]
 position = Vector2(2650, -500)
+
+[node name="SideVent" parent="." node_paths=PackedStringArray("player") instance=ExtResource("10_wind_vent")]
+position = Vector2(248, 830)
+rotation = 1.5707964
+player = NodePath("../Player")
+width = 192.0
+
+[node name="UpVent" parent="." node_paths=PackedStringArray("player") instance=ExtResource("10_wind_vent")]
+position = Vector2(2540, 1000)
+player = NodePath("../Player")
+width = 160.0
+start_offset = 2.5
+
+[node name="NarrowUpVent" parent="." node_paths=PackedStringArray("player") instance=ExtResource("10_wind_vent")]
+position = Vector2(2000, 1000)
+player = NodePath("../Player")
+width = 64.0
+start_offset = 1.0
+
+[node name="NarrowSideVent" parent="." node_paths=PackedStringArray("player") instance=ExtResource("10_wind_vent")]
+position = Vector2(3840, 960)
+rotation = -1.5707964
+player = NodePath("../Player")
+width = 64.0
+start_offset = 4.0
 
 [node name="Player" parent="." unique_id=1512336293 instance=ExtResource("1_player")]
 position = Vector2(960, 600)

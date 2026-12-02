@@ -1,87 +1,53 @@
 class_name AmbienceLayer
 extends Node2D
 
-## One layer of a level's ambience: one-shot sounds, such as thunder, gusts of wind or whispers,
-## played one at a time, at random moments and from random places around the screen, so the
-## ambience never settles into a loop the ear can learn. A level takes one layer per kind of sound,
-## each with its own gaps. The long beds under them, such as a steady wind, are AmbienceBed nodes.
-## Some sounds keep their own stereo instead: Unpanned Sounds, such as a gust whose sweep from one
-## side to the other is already in the file, or a rumble mixed to the centre, play as they are,
-## with no place and no panning of Godot's.
-## A placed sound keeps its place on the screen while it plays (Follow Screen), so it neither falls
-## behind nor pans away as the camera moves on: the ambience is all round the man, wherever he goes.
-## It counts down in its frame, so whatever stops its frame stops it too: inside a level, under the
-## LevelSlot, the pause holds both the countdown and the sound playing.
+## One layer of a level's ambience: one-shot sounds, such as thunder, gusts of wind or whispers.
 
-## A sound started to play from position, in the world, travelling across the screen as travel
-## says: 1 from left to right, -1 from right to left, 0 neither. An unpanned sound travels as
-## Unpanned Travel says, from the centre of the screen; a placed one from its side of the screen
-## towards the other, as a gust heard on the left blows to the right. A lightning flash, a camera
-## shake or embers in the wind can follow it.
+## A sound started to play from position, in the world.
 signal sound_played(position: Vector2, travel: int)
 
 ## Which way the unpanned sounds travel across the screen, as their own panning carries them.
 enum Travel { NONE, LEFT_TO_RIGHT, RIGHT_TO_LEFT }
 
-## The sounds to pick from. An AudioStreamRandomizer with Playback Mode Random (Avoid Repetitions)
-## picks a different one each time and varies its pitch and its volume, with Random Pitch and
-## Random Volume Offset dB. It replaces the stream of Player.
+## The sounds to pick from.
 @export var sounds: AudioStream
-## Plays the sounds. Its bus, its Max Distance and its Attenuation are set in it. A new sound moves
-## it, so keep Min Gap longer than the longest sound, or the tail of the last one jumps with it.
 @export var player: AudioStreamPlayer2D
-## A placed sound keeps its place on the screen while it plays, as the camera moves on. Off, it stays
-## where it began in the world, and the man leaves it behind.
+## A placed sound keeps its place on the screen while it plays, as the camera moves on.
 @export var follow_screen: bool = true
-## The bus both players play on, such as one whose sound turns the beds down (the gusts'); empty,
-## their own.
+## The bus both players play on, such as one whose sound turns the beds down (the gusts'); empty.
 @export var bus: StringName = &""
-## Starts the countdown to the first sound on entering the tree. Without it, the layer waits for
-## start(), from a zone or an event.
+## Starts the countdown to the first sound on entering the tree.
 @export var autostart: bool = true
 
 @export_group("Unpanned")
-## Sounds that keep their own stereo: Godot neither places them nor pans them. An
-## AudioStreamRandomizer can hold several. It replaces the stream of Unpanned Player.
+## Sounds that keep their own stereo: Godot neither places them nor pans them.
 @export var unpanned_sounds: AudioStream
-## Plays the unpanned sounds, as they are: not a 2D player, so neither the camera nor a distance
-## changes them. Its bus and its volume are set in it; -6 dB matches a 2D sound at the centre of
-## the screen, which Godot plays at half in each speaker.
+## Plays the unpanned sounds, as they are: not a 2D player.
 @export var unpanned_player: AudioStreamPlayer
-## The share of the sounds that come from Unpanned Sounds when there are Sounds too. Two unpanned
-## sounds never play in a row, so it goes up to one in two. Without Sounds, every sound is unpanned.
+## The share of the sounds that come from Unpanned Sounds when there are Sounds too.
 @export_range(0.0, 0.5, 0.01) var unpanned_share: float = 0.33
 ## Which way the unpanned sounds travel across the screen, told with sound_played.
 @export var unpanned_travel: Travel = Travel.NONE
-## Pans each unpanned sound to a side picked at random, as far as a pan picked between x and y
-## (0 the centre, 1 all in one speaker), through the Panner on Unpanned Player's bus (BusPan): the
-## sound keeps its own stereo, moved to that side, and travels from it towards the other. 0 and 0
-## leave the unpanned sounds as they are. The panner pans all the bus plays, so keep Min Gap
-## longer than the longest sound.
+## Pans each unpanned sound to a side picked at random, as far as a pan picked between x and y.
 @export var side_pan: Vector2 = Vector2.ZERO
 
 @export_group("Timing")
-## The shortest wait from the start of one sound to the start of the next, and from start() to the
-## first.
+## The shortest wait from the start of one sound to the start of the next.
 @export_range(0.5, 300.0, 0.5, "suffix:s") var min_gap: float = 8.0
-## The longest wait from the start of one sound to the start of the next. Each wait is picked at
-## random between the two.
+## The longest wait from the start of one sound to the start of the next.
 @export_range(0.5, 300.0, 0.5, "suffix:s") var max_gap: float = 25.0
 
 @export_group("Placement")
-## How far to either side of the centre of the screen a sound can come from. Further to a side is
-## further into that speaker, and quieter; past Player's Max Distance it is silent.
+## How far to either side of the centre of the screen a sound can come from.
 @export_range(0.0, 3000.0, 10.0, "suffix:px") var horizontal_spread: float = 900.0
-## How far above or below the centre of the screen a sound can come from. It only changes how far
-## away the sound is, and so how loud.
+## How far above or below the centre of the screen a sound can come from.
 @export_range(0.0, 3000.0, 10.0, "suffix:px") var vertical_spread: float = 300.0
 
 ## Seconds until the next sound plays.
 var _time_left: float = 0.0
 ## Whether the last sound was an unpanned one, so the next is not.
 var _last_unpanned: bool = false
-## Whether the countdown runs, and whether a placed sound playing keeps Offset from the centre of
-## the screen.
+## Whether the countdown runs, and whether a placed sound playing keeps Offset from the centre of.
 var _running: bool = false
 var _following: bool = false
 var _offset: Vector2 = Vector2.ZERO
@@ -108,8 +74,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	# Before the countdown: a sound started on this frame is not playing yet (a 2D player starts it in
-	# its physics step), and must not end the following.
+	# Before the countdown: a sound started on this frame is not playing yet.
 	if _following:
 		if player.playing:
 			player.global_position = _screen_centre() + _offset
@@ -124,7 +89,7 @@ func _process(delta: float) -> void:
 		set_process(false)
 
 
-## Starts the countdown to the next sound, from a whole gap. A layer already playing starts over.
+## Starts the countdown to the next sound, from a whole gap.
 func start() -> void:
 	_time_left = _next_gap()
 	_running = true
@@ -166,9 +131,7 @@ func _play_one() -> void:
 	sound_played.emit(player.global_position, -int(signf(offset.x)))
 
 
-## Whether the next sound comes from Unpanned Sounds. After a placed one, at odds of
-## share / (1 - share), and never after an unpanned one: in the long run, Unpanned Share of the
-## sounds, since q / (1 + q) is share for q = share / (1 - share).
+## Whether the next sound comes from Unpanned Sounds.
 func _next_is_unpanned() -> bool:
 	if not _has_unpanned():
 		return false
@@ -206,8 +169,7 @@ func _next_gap() -> float:
 	return randf_range(minf(min_gap, max_gap), maxf(min_gap, max_gap))
 
 
-## The centre of what the camera shows, where the sounds are heard from; without a camera, the
-## layer itself.
+## The centre of what the camera shows, where the sounds are heard from; without a camera.
 func _screen_centre() -> Vector2:
 	var camera: Camera2D = get_viewport().get_camera_2d()
 	if camera == null:

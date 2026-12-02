@@ -1,14 +1,4 @@
-# Numbers and screenshots of the pointed answer's mist against the two figures of a talk, with each answer
-# pointed in turn. "normal": the shot under the wheel, with Asmodeus (the tallest figure, so her head
-# comes closest to the wheel) and level 1's four longest answers, then three. "close": her first meeting's
-# close shot (asmodeus_offer), with its own answers, once the camera has leaned to the man. For each answer
-# it prints, in px of the 1920 x 1080 viewport, the plate, the furthest the mist's rect reaches down, and
-# over each figure's drawn rect the most opacity the mist adds and how far under the figure's top it still
-# adds at least VISIBLE. Opacity is 1 less the brightness with the mist over the brightness without it, the
-# game paused between the two shots so only the mist differs. As a control, the same reading over the plate
-# must find the mist's core; on its darkest pixels the 8 bits put it a few hundredths over the shader's
-# most, Plate Darkness plus Depth (0.85). Run with a 1280 x 720 window:
-# godot --path Projeto --resolution 1280x720 --script res://tests/measures/shoot_mist_over_figures.gd -- <out dir> <normal|close>
+# Numbers and screenshots of the pointed answer's mist against the two figures of a talk.
 extends "res://tests/support/player_test.gd"
 
 const BALLOON_SCENE: PackedScene = preload("res://scenes/screens/dialogue_balloon.tscn")
@@ -56,7 +46,7 @@ func _initialize() -> void:
 	quit(0)
 
 
-## One talk: count of level 1's longest answers in the normal shot, or with count 0 her first meeting.
+## One talk: count of level 1's longest answers in the normal shot.
 func _measure(player: Player, camera: GameCamera, out_dir: String, shot: String, count: int) -> void:
 	var framing: TalkFraming = camera.get_node(^"TalkFraming") as TalkFraming
 	var asmodeus: Asmodeus = ASMODEUS_SCENE.instantiate() as Asmodeus
@@ -89,8 +79,7 @@ func _measure(player: Player, camera: GameCamera, out_dir: String, shot: String,
 	while not wheel.visible and frames < MOST_FRAMES:
 		await physics_frame
 		frames += 1
-	# In the normal shot the first shot holds Hold Time before the lean to the man; in the close one the
-	# answers show once that lean is over.
+	# In the normal shot the first shot holds Hold Time before the lean to the man.
 	var still: float = framing.lean_time if count == 0 else framing.enter_time + framing.hold_time + framing.lean_time
 	await wait_frames(ceili(still * Engine.physics_ticks_per_second) + SETTLE_FRAMES)
 	var to_window: Transform2D = root.get_final_transform()
@@ -146,8 +135,7 @@ func _hold_aim(wheel: DialogueWheel, aim: Vector2) -> void:
 		Input.action_press(wheel.aim_down, aim.y)
 
 
-## The mist over rect, in px of the viewport: the most opacity it adds there, and the lowest row, from
-## the rect's top, where it adds at least VISIBLE.
+## The mist over rect, in px of the viewport: the most opacity it adds there, and the lowest row.
 func _mist_over(rect: Rect2, to_window: Transform2D, with_mist: Image, without: Image) -> String:
 	var in_window: Rect2i = Rect2i(to_window * rect).intersection(Rect2i(Vector2i.ZERO, with_mist.get_size()))
 	var most: float = 0.0

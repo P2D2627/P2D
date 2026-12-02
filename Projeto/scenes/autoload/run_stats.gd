@@ -1,14 +1,7 @@
 class_name GameRunStats
 extends Node
 
-## The run's numbers, as the autoload RunStats, so the levels and the .dialogue lines reach them by
-## that name: deaths by phase and by zone, time in each phase and lines skipped. It only exposes a
-## RunRecord, where the rules and their tests are, and remembers which level and phase the man is
-## in, so a line can ask "how often did he die here" with no arguments. It lives apart from
-## GameState because a death puts GameState back as it was at the last save, and a death must
-## count. Nothing here touches the moral record.
-## It also keeps the DeathOfferPacer of the level he is in, fed with every death, so the level's
-## demon knows when to offer the shortcut again; a new level starts it over.
+## The run's numbers, as the autoload RunStats.
 
 ## He died; zone is where, as RunRecord names it.
 signal death_recorded(phase: int, zone: StringName)
@@ -21,7 +14,6 @@ const DEATH_OFFER_STATS: DeathOfferStats = preload("res://scenes/autoload/offers
 const LOG_HEADER: String = "time,level,phase,zone,cause,spot,x,y,spot_deaths,offer_due"
 
 ## The log every new RunStats writes the deaths to, for playtests; empty keeps none.
-## tests/support/base_test.gd empties it, so the tests never write to the playtests' log.
 static var default_log_path: String = "user://deaths_log.csv"
 
 var _record: RunRecord = RunRecord.new()
@@ -41,7 +33,7 @@ func _init() -> void:
 	_pacer.reset()
 
 
-## He is now in phase of level. Levels call it as they start and as a phase starts.
+## He is now in phase of level.
 func enter(level: StringName, phase: int) -> void:
 	var changed: bool = level != _level or phase != _phase
 	if not _level.is_empty() and level != _level:
@@ -60,9 +52,7 @@ func get_phase() -> int:
 	return _phase
 
 
-## He died at point, inside zone of the level and phase he is in, of cause, on source when which
-## one matters (a strip of spikes; empty for the dogs, a pack). Each death adds a line to a log
-## on disk, for playtests, with whether it brought a shortcut offer.
+## He died at point, inside zone of the level and phase he is in, of cause.
 func record_death(zone: StringName, point: Vector2 = Vector2.ZERO,
 		cause: StringName = Player.UNKNOWN_CAUSE, source: StringName = &"") -> void:
 	if cause.is_empty():
@@ -100,8 +90,7 @@ func get_death_offer_zone() -> StringName:
 	return _pacer.get_pending_zone()
 
 
-## The offer is being made at zone: from now on the lines ask about that zone, with
-## offer_zone_deaths() and offer_zone_minutes().
+## The offer is being made at zone: from now on the lines ask about that zone.
 func begin_death_offer(zone: StringName) -> void:
 	_offer_zone = zone
 
@@ -121,8 +110,7 @@ func offer_zone_minutes() -> int:
 	return floori(_record.zone_seconds(_level, _offer_zone) / 60.0)
 
 
-## How many times his deaths brought him an offer in this level, this one included; more than 1
-## means she asked him before.
+## How many times his deaths brought him an offer in this level, this one included.
 func death_offers_made() -> int:
 	return _pacer.get_offers_made()
 
@@ -163,8 +151,7 @@ func deaths_in_level() -> int:
 	return _record.deaths_in_level(_level)
 
 
-## count in words with a capital, to open a line: "{{RunStats.opening_words(RunStats.deaths_in_level())}}
-## falls" reads "Three falls" (#284). Only for the start of a sentence; NumberWords has the rules.
+## count in words with a capital, to open a line.
 func opening_words(count: int) -> String:
 	return NumberWords.opening(count)
 
@@ -173,14 +160,12 @@ func total_deaths() -> int:
 	return _record.total_deaths()
 
 
-## How many times he died at the spot of his last death, that one included: the same zone, and the
-## same strip of spikes or the same kind of dog. Spikes 1 and 2 of one zone are two spots.
+## How many times he died at the spot of his last death, that one included: the same zone.
 func same_spot_deaths() -> int:
 	return _record.same_spot_deaths()
 
 
-## What killed him last, as spikes, or the demon that held him (demon, big_demon...); empty before
-## the first death.
+## What killed him last, as spikes, or the demon that held him (demon, big_demon...).
 func last_cause() -> StringName:
 	return _record.last_cause()
 

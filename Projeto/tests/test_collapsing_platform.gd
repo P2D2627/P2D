@@ -1,9 +1,4 @@
-# Checks the collapsing platform. It is the levels' one-way tile, so a jump from under it goes through it
-# and lands on top, and that jump through it does not set it off. Landing on it sets it off: it blinks for
-# Collapse Time, 0.6 s, holds him meanwhile, then he falls through. It comes back after Come Back Time and
-# holds him again; at 0 it stays gone.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_collapsing_platform.gd
+# Checks the collapsing platform.
 extends "res://tests/support/player_test.gd"
 
 const PLATFORM_SCENE: PackedScene = preload("res://scenes/objects/platforms/collapsing_platform.tscn")

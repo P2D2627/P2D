@@ -1,11 +1,7 @@
 class_name FallingRock
 extends Node2D
 
-## A pointed rock hanging from a ceiling, with its origin on the ceiling. When the player passes
-## below it, down to the floor, it shakes for Warn Time, so the player sees it coming, and then
-## falls. It breaks on the floor or on the player, and grows back in its place after Respawn Time,
-## so it can fall again on the next try. Its Hazard is what hurts, and only while it falls. The
-## floor is found once, on the first physics frame, with a ray straight down through the world.
+## A pointed rock hanging from a ceiling, with its origin on the ceiling.
 
 ## The rock fell from its place: the shaking is over.
 signal fell
@@ -28,7 +24,7 @@ const WORLD_LAYER: int = 1
 @export_range(0.0, 10.0, 0.1, "suffix:s") var respawn_time: float = 2.5
 ## How wide the strip below the rock is where the player makes it fall.
 @export_range(16.0, 480.0, 8.0, "suffix:px") var trigger_width: float = 96.0
-## How far below the ceiling the player makes the rock fall. 0 is all the way to the floor.
+## How far below the ceiling the player makes the rock fall.
 @export_range(0.0, 6000.0, 8.0, "suffix:px") var trigger_depth: float = 0.0
 ## The longest fall: with no floor closer than this, the rock breaks here.
 @export_range(48.0, 10000.0, 8.0, "suffix:px") var max_fall_distance: float = 6000.0
@@ -37,8 +33,7 @@ var _state: State = State.HANGING
 ## Time left in the current state, while it shakes or while it is broken.
 var _time_left: float = 0.0
 var _fall_speed: float = 0.0
-## How far the rock falls from the ceiling before its tip touches the floor. Negative until the ray
-## has measured it.
+## How far the rock falls from the ceiling before its tip touches the floor.
 var _fall_distance: float = -1.0
 
 @onready var _rock: Node2D = %Rock
@@ -89,8 +84,7 @@ func get_fall_distance() -> float:
 	return _fall_distance
 
 
-## A ray from the rock's tip straight down finds the floor. The trigger then covers the strip below
-## the rock, down to the floor or to Trigger Depth.
+## A ray from the rock's tip straight down finds the floor.
 func _measure_fall() -> void:
 	var from: Vector2 = _tip.global_position
 	var query: PhysicsRayQueryParameters2D = PhysicsRayQueryParameters2D.create(

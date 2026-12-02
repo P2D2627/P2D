@@ -1,13 +1,4 @@
-# Prints what the biggest dog's trail costs on a physics frame (#271, phase C). The room of test_dog_trail.gd: a
-# floor, a one-way platform up to the left and a one-way shelf above it reaching right over the dog. The dog
-# notices the man on the floor; he goes up by the platform onto the shelf and along it to right above the dog.
-# Then, for FRAMES physics frames, it measures the whole frame, from one physics frame to the next, which with
-# --fixed-fps and no window waits for nothing: with Follows Trail, the dog walks to the platform, plays out its
-# jumps against the room (_arc_lands) on each frame it might take off, jumps up twice and walks along the shelf;
-# without it, it stands out of reach below him. RUNS of each, taking turns, with a new room each time. It checks
-# nothing: the exit code is 1 only if the dog never notices the man.
-# Run from the repository root:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/measures/measure_dog_trail.gd
+# Prints what the biggest dog's trail costs on a physics frame (#271, phase C).
 extends "res://tests/support/player_test.gd"
 
 const BIGGEST_SCENE: PackedScene = preload("res://scenes/characters/demon/biggest_demon.tscn")
@@ -37,8 +28,7 @@ func _initialize() -> void:
 	quit(0)
 
 
-## The average and worst whole frame, in us, and 1 if the dog ended on the shelf, 0 if not; empty if the dog
-## never noticed the man.
+## The average and worst whole frame, in us, and 1 if the dog ended on the shelf, 0 if not.
 func _measure(follows_trail: bool) -> Array[float]:
 	var bodies: Array[StaticBody2D] = [make_platform(-FLOOR_HALF_LENGTH, FLOOR_HALF_LENGTH),
 			_make_one_way(LEFT_PLATFORM), _make_one_way(SHELF)]

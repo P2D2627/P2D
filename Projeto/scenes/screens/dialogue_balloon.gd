@@ -1,19 +1,7 @@
 class_name DialogueBalloon
 extends CanvasLayer
 
-## The game's dialogue balloon, made from Dialogue Manager's example balloon, as the plugin asks, so
-## the addon stays as it came. The box hangs at the top of the screen, with who speaks in its
-## vignette: the demons on the right, the man on the left, the whole box mirrored. A portrait taller
-## than the vignette breaks out of it at the top, its head drawn over the frame. Without a picture,
-## a stand-in of the speaker's colour and initial holds the vignette. The answers show under the box
-## in the DialogueWheel. Holding Next Action for Skip Hold Time runs through the lines up to the
-## next one with answers, or to the end, without ever answering for him. The skipped lines still do
-## what they do (an offer presented, an event marked), only unseen. How many lines he skipped goes
-## to RunStats; it counts for the judgment's numbers, never for the moral record. While it talks,
-## what is in the group Hidden During Dialogue, as the soul bar under the box, hides. What is in the
-## group Talk Watchers, as the camera's TalkFraming, hears talk_began(balloon, talker) as it starts,
-## with the node it was added to, and talk_finished(balloon) as it ends. It frees itself after the last
-## line.
+## The game's dialogue balloon, made from Dialogue Manager's example balloon, as the plugin asks.
 
 ## He held the key long enough and count lines went by unseen.
 signal lines_skipped(count: int)
@@ -33,8 +21,7 @@ const STAGE_WIDTH: float = 1920.0
 @export var auto_start: bool = false
 ## Whether nothing else gets the input while the balloon shows, but for Lets Through.
 @export var will_block_other_input: bool = true
-## The actions that still reach the rest of the game while the balloon shows: the pause, so a talk
-## can be paused, and the debug keys.
+## The actions that still reach the rest of the game while the balloon shows: the pause.
 @export var lets_through: Array[StringName] = [&"pause", &"toggle_debug_overlay", &"debug_damage",
 		&"debug_god_mode", &"debug_noclip", &"debug_accept_offer", &"debug_refuse_offer",
 		&"debug_reset_run", &"debug_phase_1", &"debug_phase_2", &"debug_phase_3", &"debug_camera_next"]
@@ -48,7 +35,7 @@ const STAGE_WIDTH: float = 1920.0
 ## Seconds held before the bar shows, so a tap to advance does not flash it.
 @export_range(0.0, 1.0, 0.05, "suffix:s") var skip_bar_delay: float = 0.15
 @export_group("Portraits")
-## Each speaker's portrait, by the name the lines give them. A speaker missing here gets a stand-in.
+## Each speaker's portrait, by the name the lines give them.
 @export var portraits: Dictionary[String, Texture2D] = {}
 ## The stand-in portrait's colour for each speaker, by name.
 @export var portrait_colors: Dictionary[String, Color] = {
@@ -59,13 +46,9 @@ const STAGE_WIDTH: float = 1920.0
 @export var player_portrait: Texture2D
 ## Whether the man's portrait looks to the left as drawn.
 @export var player_portrait_faces_left: bool = true
-## The speakers whose portraits look to the left as drawn; the rest look to the right. Each picture
-## is mirrored as needed to look towards the text.
+## The speakers whose portraits look to the left as drawn; the rest look to the right.
 @export var portraits_facing_left: Array[String] = []
-## Where each speaker's portrait breaks out of the vignette and is drawn over its frame, by name, in
-## the vignette's own coordinates as laid out on the right (mirrored with it on the left). A speaker
-## missing here breaks out only above the vignette, as the scene's PopOut does: a head that rises out
-## of it. Velvet, a dog drawn side on, breaks out at her head, so her snout comes out of the frame.
+## Where each speaker's portrait breaks out of the vignette and is drawn over its frame, by name.
 @export var pop_out_areas: Dictionary[String, Rect2] = {}
 ## The stand-in portrait's colour for the man, whatever name he was given.
 @export var player_portrait_color: Color = Color(0.55, 0.45, 0.3)
@@ -84,8 +67,7 @@ var temporary_game_states: Array = []
 var is_waiting_for_input: bool = false
 ## A long mutation hides the balloon until the next line.
 var will_hide_balloon: bool = false
-## Whether the answers, once their line is typed, wait for show_answers() instead of showing at once: the
-## camera's TalkFraming asks it in a close shot, to make room for them first.
+## Whether the answers, once their line is typed.
 var answers_wait: bool = false
 ## The line on screen; null closes the balloon.
 var dialogue_line: DialogueLine:
@@ -110,20 +92,16 @@ var _held: float = 0.0
 ## True once a hold skipped, until the key comes up: one hold skips once.
 var _hold_spent: bool = false
 var _skipping: bool = false
-## True while a mutation runs, from the DialogueManager's mutated until the next line: the lines wait
-## on it, so a hold is not for them.
+## True while a mutation runs, from the DialogueManager's mutated until the next line.
 var _mutating: bool = false
-## True once that mutation has lasted the cooldown, as the name screen does: a key down from then on
-## was for it, and its hold counts only once it comes up.
+## True once that mutation has lasted the cooldown, as the name screen does.
 var _mutation_lasts: bool = false
 
 ## The x each mirrored part has with the speaker on the right, as laid out in the scene.
 var _right_x: Dictionary[Control, float] = {}
-## The PopOut as laid out in the scene, in the vignette's coordinates: the area a speaker missing from
-## Pop Out Areas breaks out on.
+## The PopOut as laid out in the scene, in the vignette's coordinates.
 var _scene_pop_out: Rect2 = Rect2()
-## How far the arrow that asks for the next line sits from the text's right end; it stays at the end
-## of the text on either side, away from the vignette.
+## How far the arrow that asks for the next line sits from the text's right end.
 var _next_inset: float = 0.0
 var _on_left: bool = false
 ## Whether the line's answers are due but held back by Answers Wait.
@@ -140,10 +118,7 @@ var _watched: bool = false
 @onready var _character_label: RichTextLabel = %CharacterLabel
 @onready var _dialogue_label: DialogueLabel = %DialogueLabel
 @onready var _wheel: DialogueWheel = %Wheel
-## The wheel's click, blow and pulses, the menus' own (#284), playing only what the balloon asks. It
-## lives in the balloon, which stays after an answer to write it (Write The Answer), so the blow is
-## cut when the talk ends right after the answer: an intent that leads to the end, which is not
-## written, or a short answer that ends it when Next comes again within the blow's 0.15 s.
+## The wheel's click, blow and pulses, the menus' own (#284), playing only what the balloon asks.
 @onready var _answer_feedback: MenuFeedback = %AnswerFeedback
 @onready var _progress: CanvasItem = %Progress
 @onready var _audio_stream_player: AudioStreamPlayer = %AudioStreamPlayer
@@ -161,8 +136,7 @@ func _ready() -> void:
 	_balloon.hide()
 	_skip_bar.hide()
 	_wheel.hide()
-	# The scene's sample text and initial never show: a talk that opens on answers alone has no line
-	# before them to keep.
+	# The scene's sample text and initial never show.
 	_character_label.hide()
 	_dialogue_label.text = ""
 	_portrait_stand_in.hide()
@@ -216,8 +190,7 @@ func start(with_dialogue_resource: DialogueResource = null, cue: String = "",
 	is_waiting_for_input = false
 	_mutating = false
 	_mutation_lasts = false
-	# A key already down, as from a jump into a talk that starts by itself, skips nothing until it is
-	# let go and held again.
+	# A key already down, as from a jump into a talk that starts by itself.
 	_held = 0.0
 	_hold_spent = Input.is_action_pressed(next_action)
 	if is_instance_valid(with_dialogue_resource):
@@ -246,9 +219,6 @@ func is_at_a_choice() -> bool:
 
 
 ## Runs through the lines up to the next one with answers, or to the end, and says how many went by.
-## The mutations on the way run as they would have; no answer is ever chosen. One that lasts, as the
-## name screen, asked the player for something, as answers do: the skip stops at the line after it,
-## the answer to what the player gave.
 func skip_to_the_next_choice() -> void:
 	if _skipping or not is_instance_valid(dialogue_line) or is_at_a_choice():
 		return
@@ -267,8 +237,7 @@ func skip_to_the_next_choice() -> void:
 	dialogue_line = line
 
 
-## The portrait for speaker: their picture if there is one, or else the stand-in. The part of the
-## picture above the vignette shows over the frame.
+## The portrait for speaker: their picture if there is one, or else the stand-in.
 func show_portrait(speaker: String) -> void:
 	var texture: Texture2D = player_portrait if is_player_speaking(speaker) else portraits.get(speaker)
 	var faces_left: bool = (player_portrait_faces_left if is_player_speaking(speaker)
@@ -285,8 +254,7 @@ func show_portrait(speaker: String) -> void:
 	_place_pop_out(pop_out_areas.get(speaker, _scene_pop_out))
 
 
-## Puts the PopOut on area of the vignette, mirrored with it on the left, and keeps the picture in it
-## where the portrait inside the vignette is, so the two line up.
+## Puts the PopOut on area of the vignette, mirrored with it on the left.
 func _place_pop_out(area: Rect2) -> void:
 	var x: float = (_vignette.size.x - area.end.x) if _on_left else area.position.x
 	_pop_out.position = _vignette.position + Vector2(x, area.position.y)
@@ -304,8 +272,7 @@ func is_on_left() -> bool:
 	return _on_left
 
 
-## Whether the man has the turn: the answers show for him to choose, or wait to, or the line on screen is
-## his. A line that ends in answers is still hers while it is typed, as the wheel only shows after it.
+## Whether the man has the turn: the answers show for him to choose, or wait to.
 func is_mans_turn() -> bool:
 	return _wheel.visible or _answers_due or _on_left
 
@@ -328,8 +295,7 @@ func get_answers_rect() -> Rect2:
 	return _wheel.get_slots_rect()
 
 
-## Whether an answer is what the man means or does, not his words: wholly in parentheses, as
-## "(Ask who she is)" or "(Say nothing)". His words, if any, are the lines under it.
+## Whether an answer is what the man means or does, not his words: wholly in parentheses.
 static func is_intent(answer: String) -> bool:
 	var text: String = answer.strip_edges()
 	return text.begins_with("(") and text.ends_with(")")
@@ -358,7 +324,7 @@ func _hide_others(hidden: bool) -> void:
 		get_tree().call_group(HIDDEN_DURING_DIALOGUE, &"set_visible", not hidden)
 
 
-## Tells the Talk Watchers, once, that a talk began, with the node the balloon was added to, who talks.
+## Tells the Talk Watchers, once, that a talk began, with the node the balloon was added to.
 func _tell_watchers_began() -> void:
 	if _watched or not is_inside_tree():
 		return
@@ -366,8 +332,7 @@ func _tell_watchers_began() -> void:
 	get_tree().call_group(TALK_WATCHERS, &"talk_began", self, get_parent())
 
 
-## Tells the Talk Watchers that the talk they heard begin is over: after the last line, or as the balloon
-## leaves the tree, as with its level.
+## Tells the Talk Watchers that the talk they heard begin is over: after the last line.
 func _tell_watchers_finished() -> void:
 	if not _watched or not is_inside_tree():
 		return
@@ -422,8 +387,7 @@ func _follow_the_hold(delta: float) -> void:
 
 func _apply_dialogue_line() -> void:
 	_mutation_cooldown.stop()
-	# The answer that ends a lasting mutation can come in the frame its key goes down, the gamepad's A
-	# on Done, before _process sees the key: so the key down as the line comes counts as spent too.
+	# The answer that ends a lasting mutation can come in the frame its key goes down.
 	_hold_spent = _hold_spent or (_mutation_lasts and Input.is_action_pressed(next_action))
 	_mutating = false
 	_mutation_lasts = false
@@ -504,9 +468,7 @@ func _on_balloon_gui_input(event: InputEvent) -> void:
 		next(dialogue_line.next_id)
 
 
-## Goes on from the answer he picked: first, with Write The Answer, his line saying it, in the box
-## as any other; the lines after the answer come once he moves on from it. An intent is never
-## written: the lines under it go on at once.
+## Goes on from the answer he picked: first, with Write The Answer, his line saying it.
 func _on_responses_menu_response_selected(response: DialogueResponse) -> void:
 	if not write_the_answer or is_intent(response.text):
 		next(response.next_id)

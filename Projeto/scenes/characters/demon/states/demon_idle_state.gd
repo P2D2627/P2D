@@ -1,11 +1,9 @@
 class_name DemonIdleState
 extends DemonState
 
-## IDLE: the demon stands. With Patrol Width, this is the pause at each end of its patrol (ADR
-## 0033): it stands a draw between Patrol Pause Min and Max, and then sets off across its patrol.
+## IDLE: the demon stands.
 
-## Physics frames the demon still pauses, standing, before it walks across its patrol; -1 until it
-## draws one, on its first frame standing, so the draw follows Stats as they are then.
+## Physics frames the demon still pauses, standing, before it walks across its patrol.
 var _pause_frames_left: int = -1
 
 

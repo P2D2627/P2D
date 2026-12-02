@@ -1,16 +1,4 @@
-# Test of the game camera's setup in the test room. The room has the camera, current and linked to
-# the room's player, following it in the physics step and after the player, with physics
-# interpolation on. Wherever the room put it, the camera starts where it settles, without sliding
-# into place. On a floor with no zones or limits, and with no window, lead or smoothing, it is on
-# the player at the end of every physics frame while the player runs and falls, so it reads the
-# player after the player moves, on the same step. Its limits are the box
-# around the room's walls, floor and ceiling, so the screen never shows past them. With one limit
-# set and the others left at Godot's 10 million px, the screen stops with its edge on that limit
-# to a float32 step, asked for a view past it or following the player. Without a player
-# the camera stays where it was put, and a player freed while followed leaves the camera where the
-# player last was. The window and the smoothing have their own test, test_camera_window.gd.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_game_camera.gd
+# Test of the game camera's setup in the test room.
 extends "res://tests/support/player_test.gd"
 
 const TEST_ROOM_SCENE: PackedScene = preload("res://scenes/levels/test_room/test_room.tscn")
@@ -33,17 +21,14 @@ const SAME_SPOT: float = 0.01
 const FLOOR_HALF_WIDTH: float = 500.0
 ## Physics frames the start case watches the camera after the room starts: 2 s.
 const SETTLE_FRAMES: int = 120
-## The same-step case: the player starts on a floor that ends at x = 0, and runs off it onto one
-## LEDGE_DROP px lower, as high as the test room's raised block.
+## The same-step case: the player starts on a floor that ends at x = 0.
 const LEDGE_START_X: float = -300.0
 const LEDGE_DROP: float = 120.0
 ## Just above the floor, so a player spawned there lands on its first frames.
 const FLOOR_SPAWN_HEIGHT: float = -2.0
 ## The one limit the unset-limit cases set, in px; the others stay at Godot's 10 million px.
 const LIMIT_AT: int = 517
-## Zooms whose half screen has a fraction. With the range of centres kept as a Rect2 10 million
-## px wide, float32 holds its size only to whole px, and the right edge landed 0.35, 0.60 and
-## 0.50 px of the screen off a right limit at 517 px (calculated; the 0.60 also measured).
+## Zooms whose half screen has a fraction.
 const UNEVEN_ZOOMS: Array[float] = [0.85, 1.3, 1.7]
 ## How far past the limit the view a case asks for lies, in px.
 const PAST_THE_LIMIT: float = 5000.0
@@ -53,15 +38,12 @@ const BY_THE_LIMIT: float = 50.0
 const RUN_AT_THE_LIMIT_FRAMES: int = 30
 ## Godot's Side values, by name, for the messages.
 const SIDE_NAMES: Array[String] = ["left", "top", "right", "bottom"]
-## How far the screen's edge may be from a limit, in px of the screen: the float32 step at a few
-## thousand px, far below the rounding above.
+## How far the screen's edge may be from a limit, in px of the screen.
 const ON_THE_LIMIT: float = 0.001
 
 
 func _initialize() -> void:
-	# Without a window the root is 64 × 64 px, and the Expand aspect makes that a 1920 × 1920 screen.
-	# A size set before the first frame is undone when the window starts, and a new size takes
-	# effect on the next frame.
+	# Without a window the root is 64 × 64 px.
 	await process_frame
 	root.size = Vector2i(int(ProjectSettings.get_setting("display/window/size/viewport_width")),
 			int(ProjectSettings.get_setting("display/window/size/viewport_height")))
@@ -78,8 +60,7 @@ func _initialize() -> void:
 	finish(results)
 
 
-## The test room has the camera, current and linked to the room's player. It follows in the physics
-## step, after the player, with physics interpolation on.
+## The test room has the camera, current and linked to the room's player.
 func _the_test_room_has_the_camera_on_its_player() -> bool:
 	var room: Node = TEST_ROOM_SCENE.instantiate()
 	root.add_child(room)
@@ -101,15 +82,12 @@ func _the_test_room_has_the_camera_on_its_player() -> bool:
 			% [current, linked, physics, after_player, interpolated])
 
 
-## However far from the player the room puts the camera, the camera starts where it settles: the
-## room starts on a fixed first screen, and the camera is already there before the first physics
-## frame and still there 2 s later, while the player drops onto the raised block.
+## However far from the player the room puts the camera, the camera starts where it settles.
 func _the_camera_starts_where_it_settles() -> bool:
 	var room: Node = TEST_ROOM_SCENE.instantiate()
 	var camera: GameCamera = _find_camera(room)
 	camera.position = AWAY_FROM_THE_PLAYER
-	# The player stands still once it lands, and the camera closing in on it then is not what this
-	# case watches: test_camera_zoom.gd checks that.
+	# The player stands still once it lands.
 	camera.stats = camera.stats.duplicate() as CameraStats
 	camera.stats.idle_delay = INF
 	root.add_child(room)
@@ -122,11 +100,7 @@ func _the_camera_starts_where_it_settles() -> bool:
 			"Camera at %s when the room starts, moved %.3f px in the next 2 s" % [at_start, shift])
 
 
-## With no window, no lead and no smoothing, the camera is on the player at the end of every physics
-## frame while the player runs right, off a floor and down to a lower one: it reads where the player
-## is after the player moves, on the same step, and not one step late. The camera comes before the
-## player in the tree, so only its Physics Priority makes it run after the player. The floor has no
-## zones and the camera no limits, which would hold the camera back from the player.
+## With no window, no lead and no smoothing.
 func _the_camera_reads_the_player_of_the_same_step() -> bool:
 	var upper: StaticBody2D = make_platform(-FLOOR_HALF_WIDTH, 0.0)
 	var lower: StaticBody2D = make_platform(-FLOOR_HALF_WIDTH, 4.0 * FLOOR_HALF_WIDTH, LEDGE_DROP)
@@ -159,8 +133,7 @@ func _the_camera_reads_the_player_of_the_same_step() -> bool:
 			% [camera_first, RUN_FRAMES, run, dropped, largest_gap])
 
 
-## The camera's limits are the box around every wall, floor and ceiling of the room, so the screen
-## shows the whole room and never past it.
+## The camera's limits are the box around every wall, floor and ceiling of the room.
 func _the_limits_are_the_box_around_the_room() -> bool:
 	var room: Node = TEST_ROOM_SCENE.instantiate()
 	root.add_child(room)
@@ -172,8 +145,7 @@ func _the_limits_are_the_box_around_the_room() -> bool:
 	return report(limits == box, "Limits %s, box around the room %s" % [limits, box])
 
 
-## On each side in turn, with only that limit set, a view asked for past it puts the screen's
-## edge on the limit, at every uneven zoom.
+## On each side in turn, with only that limit set.
 func _a_view_past_one_limit_stops_on_it_with_the_others_unset() -> bool:
 	var camera: GameCamera = CAMERA_SCENE.instantiate() as GameCamera
 	root.add_child(camera)
@@ -202,9 +174,7 @@ func _a_view_past_one_limit_stops_on_it_with_the_others_unset() -> bool:
 			+ " %.4f px of the screen (%s; at most %.3f)") % [worst, worst_at, ON_THE_LIMIT])
 
 
-## The camera following the player its own way, with only its right limit set and the player
-## running from just inside it to past it, has the screen's right edge on the limit from its first
-## frame on. It keeps its look ahead, so the lead it swings ahead is cut at the limit too.
+## The camera following the player its own way.
 func _following_stops_on_one_limit_with_the_others_unset() -> bool:
 	var look_ahead: float = 0.0
 	var least_past: float = INF
@@ -252,8 +222,7 @@ func _off_the_right_limit(camera: GameCamera) -> float:
 	return absf(camera.global_position.x + half - camera.limit_right) * camera.zoom.x
 
 
-## A camera with no player stays where it was put, with its physics step off from the moment it
-## enters the room.
+## A camera with no player stays where it was put.
 func _without_a_player_the_camera_stays_where_it_is() -> bool:
 	var camera: GameCamera = CAMERA_SCENE.instantiate() as GameCamera
 	camera.position = LONE_CAMERA_SPOT
@@ -268,8 +237,7 @@ func _without_a_player_the_camera_stays_where_it_is() -> bool:
 			"Camera without a player: stayed %s, physics step off from the start %s" % [stayed, idle])
 
 
-## A player freed while the camera follows it leaves the camera where the player last was, with the
-## camera's physics step off.
+## A player freed while the camera follows it leaves the camera where the player last was.
 func _a_freed_player_leaves_the_camera_where_it_last_was() -> bool:
 	var ground: StaticBody2D = make_platform(-FLOOR_HALF_WIDTH, FLOOR_HALF_WIDTH)
 	var player: Player = await spawn_on_floor(Vector2(0.0, FLOOR_SPAWN_HEIGHT))
@@ -293,8 +261,7 @@ func _a_freed_player_leaves_the_camera_where_it_last_was() -> bool:
 			% [stayed, idle])
 
 
-## A copy of stats with no window, no look ahead or down and a smoothing so fast that one step closes
-## the whole distance, so the camera sits on the player.
+## A copy of stats with no window, no look ahead or down and a smoothing so fast that one step.
 func _without_window_or_smoothing(stats: CameraStats) -> CameraStats:
 	var copy: CameraStats = stats.duplicate() as CameraStats
 	copy.look_ahead_distance = 0.0

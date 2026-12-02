@@ -1,12 +1,7 @@
 class_name SavePoint
 extends Area2D
 
-## A save inside a phase, for a stretch that counts as a phase of its own, such as the tutorial. The
-## first time the man walks in, it marks Event in GameState and says so through reached, and Main,
-## which holds the level in its slot, saves. From then on, the level starts with the man at Respawn:
-## it goes before GameCamera in the scene, so the camera starts there too. Run on its own with F6,
-## nothing saves, but GameState keeps the event until the game closes. When GameState names an
-## ArrivalPoint, the man starts there instead.
+## A save inside a phase, for a stretch that counts as a phase of its own, such as the tutorial.
 
 ## The man walked in for the first time.
 signal reached

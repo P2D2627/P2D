@@ -1,57 +1,30 @@
 class_name GrabEscape
 extends Node
 
-## The grab on the man (ADR 0021). A hit that grabs, heard from his HitReaction, puts him in his
-## GRABBED state with Player.grab(), which holds him where he is, with no run and no jump: he stops
-## at once, and in the air he falls straight down. Player.release() ends it as he breaks free. Jump fills
-## GrabRules until he breaks free or dies. Each press counts; with Hold To Escape on, holding counts
-## instead, from a press made in the grab on, so a jump held from before gives nothing. Hold To
-## Escape is the player's option in Settings, read on each frame he is held, so turning it on or off
-## in the pause changes the grab under way. Free, he
-## stays invulnerable for a moment, so the demon does not grab him again at once. It tells the
-## HitReaction he is held, and every hit then grabs, whatever his SP: another demon's joins the
-## grab, up to GrabRules.MAX_DEMONS, and asks for more presses; the same demon's again changes
-## nothing. With the most holding him, his Hurtbox closes until he breaks free, so no more hits land
-## and the other demons keep away, as while he is invulnerable, but with no blink (ADR 0029). Each
-## Hitbox that holds him hears start_hold() as it grabs or joins and end_hold() when he breaks free,
-## so its demon holds on and lets go, and sink_hold() in between, so it sinks with him, also when it
-## joins half way down. At his death they hold on and his Hurtbox closes, since the room starts
-## over. Dead from something else while held, as on spikes, the grab ends as a death there and then:
-## no press counts any more, and died tells the prompt. With the debug cheats (#273), noclip lets
-## him go at once, and in god mode the time running out lets him go instead of killing him; either
-## way he goes free as by presses, and the next grab starts afresh. It only says when the grab
-## starts and ends, and how far he sank: the player's scene connects grabbed, broke_free and
-## sink_changed to what else changes, such as the crucifix going down and his drawing sinking.
+## The grab on the man (ADR 0021).
 
 ## A demon grabbed the man; he can't run or jump until broke_free.
 signal grabbed
-## How far the man has sunk, from 0 at the grab to 1 at his death, at the pace of Time To Die: on
-## each physics frame he is held and on the one he dies, and 0 on the one he breaks free, before
-## broke_free.
+## How far the man has sunk, from 0 at the grab to 1 at his death, at the pace of Time To Die.
 signal sink_changed(sink: float)
 ## The man broke free and moves again.
 signal broke_free
-## A press of Jump counted towards breaking free (pressed true), or, with Hold To Escape, Jump held
-## on a physics frame that counts (pressed false): he struggles, and his drawing shows it.
+## A press of Jump counted towards breaking free (pressed true), or, with Hold To Escape.
 signal struggled(pressed: bool)
-## The time ran out before the man broke free. He stays held: what comes next, such as the room
-## starting over, listens to this.
+## The time ran out before the man broke free.
 signal died
 
 ## Name of the grab when it keeps the crucifix down.
 const SOURCE: StringName = &"grab"
-## Where the project loads the autoload Settings, looked up there so this script compiles before it
-## exists.
+## Where the project loads the autoload Settings.
 const SETTINGS_PATH: NodePath = ^"/root/Settings"
 
 @export var player: Player
 @export var hit_reaction: HitReaction
 @export var hurtbox: Hurtbox
-## Time to die and what breaks the man free. Read each time it is used, so it can be tuned in the
-## Remote tab while the game runs.
+## Time to die and what breaks the man free.
 @export var stats: GrabStats
-## Seconds after breaking free in which no hit lands, so the demon does not grab the man again at
-## once.
+## Seconds after breaking free in which no hit lands.
 @export_range(0.0, 3.0, 0.05, "suffix:s") var invulnerable_time: float = 1.0
 
 ## The grab under way, or the last one; null before the first.
@@ -77,8 +50,7 @@ func _ready() -> void:
 	player.died.connect(_on_player_died)
 
 
-## Runs after the player's own physics, which goes first, so a press that breaks the man free does
-## not also make him jump: the jump was still blocked on that frame.
+## Runs after the player's own physics, which goes first.
 func _physics_process(delta: float) -> void:
 	if not is_held():
 		return
@@ -110,21 +82,19 @@ func is_held() -> bool:
 	return _rules != null and _rules.get_state() == GrabRules.State.HELD and not player.is_dead()
 
 
-## True if holding Jump breaks the man free, as the player chose in the options; false, the presses,
-## also without Settings. For the prompt, which says which.
+## True if holding Jump breaks the man free, as the player chose in the options; false.
 func is_hold_to_escape() -> bool:
 	if _settings == null:
 		return GameSettings.DEFAULT_HOLD_TO_ESCAPE
 	return _settings.is_hold_to_escape_on()
 
 
-## How near the man is to breaking free, from 0 to 1; 0 while he is not held. For the prompt.
+## How near the man is to breaking free, from 0 to 1; 0 while he is not held.
 func get_escape_progress() -> float:
 	return _rules.get_escape_progress() if is_held() else 0.0
 
 
-## What holds him, as Hitbox.get_cause() names it: the first that grabbed him while several do;
-## Player's unknown cause while nothing does.
+## What holds him, as Hitbox.get_cause() names it: the first that grabbed him while several do.
 func get_hold_cause() -> StringName:
 	for holder: Hitbox in _holders:
 		if is_instance_valid(holder):
@@ -132,8 +102,7 @@ func get_hold_cause() -> StringName:
 	return Player.UNKNOWN_CAUSE
 
 
-## Dead from something else while held, as on spikes: the grab ends as when its own time runs out,
-## with the Hurtbox closed and died, but where he is. When its own time ran out, it already did.
+## Dead from something else while held, as on spikes: the grab ends as when its own time runs out.
 func _on_player_died() -> void:
 	if _rules == null or _rules.get_state() != GrabRules.State.HELD:
 		return
@@ -168,14 +137,12 @@ func _join(hitbox: Hitbox) -> void:
 	_close_when_full()
 
 
-## Held by as many demons as can hold him, the man takes no more hits until he breaks free (ADR
-## 0029).
+## Held by as many demons as can hold him, the man takes no more hits until he breaks free.
 func _close_when_full() -> void:
 	hurtbox.set_closed(_holders.size() >= GrabRules.MAX_DEMONS)
 
 
-## The man is invulnerable before the demons let go, so none of them starts an attack he can't take,
-## and open to hits again once that is over.
+## The man is invulnerable before the demons let go.
 func _break_free() -> void:
 	hit_reaction.release()
 	player.release()
@@ -189,8 +156,7 @@ func _break_free() -> void:
 	broke_free.emit()
 
 
-## The man goes free although the grab's rules did not free him, for a debug cheat (#273). The
-## rules go with the grab, so is_held() is false at once and the next grab starts afresh.
+## The man goes free although the grab's rules did not free him, for a debug cheat (#273).
 func _let_go_for_a_cheat() -> void:
 	_break_free()
 	_rules = null

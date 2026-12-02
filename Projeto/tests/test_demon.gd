@@ -1,129 +1,42 @@
-# Checks the demon's chase. It sees the man inside Sight Distance with no wall in between and chases
-# him along its own floor; it does not see him further away or through a wall. It stops at an edge,
-# and never climbs nor lunges up a step of one tile, so the level's own shape keeps it where it was
-# placed. Once it
-# chases, it stands still on the man's spot instead of shaking, keeps on past Sight Distance, loses
-# him past Lose Distance and does not chase him again, gives up after Give Up Time with a wall
-# between them, starts that count over when it sees him again, and lets go of a man who is freed,
-# as on a respawn. Inside Lunge Range it warns, still, for Warning Time, with the stand-in rectangle
-# crouched and recoloured, and then lunges the way it warned, Lunge Height up, and stays where it
-# lands for Recover Time. The lunge lands where the man will be: on one standing still, where one
-# walking away will be, nowhere at one coming at it so fast that he is behind it before its warning
-# is over, and never further than Lunge Distance nor nearer than Lunge Min Distance. With Lunge Min
-# Distance at Lunge Distance, it lunges that far, also when the lunge is quick, and past a man
-# standing still it turns and warns as long again; a lunge of half Lunge Distance rises half as
-# high, in less time. It never lunges at a man above its floor, at one it cannot see, over a hole,
-# or where a quick lunge would land past the end of its floor. The man's raised crucifix throws it
-# off and out of its radius, once, at Throw Height, also from right on his spot, and out of a lunge
-# only across, never higher than Lunge Height; it then stays still for Repelled Time after landing,
-# not counting a pause, and goes back to chasing, or to standing if it had never seen him; near a
-# ledge, the throw takes it onto the floor below. Its sight grows at once when Sight Distance
-# changes while the game runs, and it is on the enemy layer, collides with the world and the man's
-# body, and looks only for the player. It sees the man's head over a wall that hides his middle;
-# with Sight Behind Share it sees less behind it, whichever way it was put facing; with Chases Only
-# On Screen it starts no chase off the screen and gives up once off it; with Return Speed it walks
-# back to its post once it gives up, chases a man it sees ahead on the way, and on another floor or
-# against a wall stays where it is stopped (ADR 0032), with its post the same, and patrols around
-# there; with the wall gone, it walks home the next time it gives up (ADR 0043). A man on a floor
-# or a wall over every attack's Max Height Difference, above it or below its ledge, is out of its
-# reach (ADR 0033): it stands facing him wherever he walks, chases him again once he is back down,
-# and gives up after Out Of Reach Wait; a man in the air over it does not count, so a jump never
-# stops the chase. With Patrol Width it walks to and fro across it
-# at Patrol Speed, pausing at each end within Patrol Pause Min and Max, turns back at an edge and at
-# a step, stands still off the screen, pauses apart from another demon, chases a man it notices on
-# the way, and patrols again once back at its post. With Alert Time it stands turned to a man it
-# notices for that long before it chases him, and lets go of one freed meanwhile; with Search Time,
-# once a wall hides him, it sniffs where it last saw him and then walks back, is alerted by him
-# again if it sees him on the way, and walks back once off the screen; lost any other way, it never
-# searches (ADR 0035). Its body and the man's stop each other at the side, also in a lunge. With a bite before the lunge, it bites a man right by it on the run, with the bite's own
-# warning and shape, with no pounce and never past him, and still lunges at one past Bite Range;
-# with no chance for the lunge, it runs on and bites him instead, then chases on with no attack for
-# the bite's Recover Time; and the chance per second comes to the same at any frame rate. Its Hitbox
-# is on only while an attack can land: for the bite's Bite Time from the end of its warning, and
-# through a lunge from take-off until it lands, never once the crucifix has pushed it; on, it
-# carries the attack's damage and knockback, and a bite lands once on the man's Hurtbox and the
-# demon says so, with attack_landed. With Retreat Distance, it backs off after each attack instead
-# (ADR 0023): after a bite once Bite Time is over, after a lunge once Recover Time is over, facing
-# the man, at Retreat Speed, with no attack, until he is Retreat Distance away, and then comes back
-# and attacks again; it chases on at once after a lunge that leaves him that far, a man who follows
-# it keeps it backing off no longer than Retreat Distance takes, an edge behind it stops it, and
-# against a man standing still it is never on him longer than the bite. With Pack Spacing (ADR
-# 0024), a demon behind another at the man's side waits that far behind its body and lunges over it
-# from there, one put nearer steps back to that, facing the man, and stops at an edge behind it, two
-# that bite both keep biting and cross only while one backs off, one past the man never keeps
-# another from biting him, and the area in which it finds the others follows Pack Spacing at once;
-# with Pack Variation, each demon chases and backs off at its own pace, within it. While the man is
-# invulnerable it starts no attack, a warning under way goes back to the chase, and with Retreat
-# Distance it keeps that far from him (ADR 0025); two that his invulnerability's end sets free warn
-# together, and with Max Hesitation apart (ADR 0027). A bite that grabs the man at low SP keeps the
-# demon holding on, still, with no attack, until he breaks free, and then it is thrown off, Throw
-# Height up and Throw Distance away from him, and lies stunned, still and flat, for Stunned Time
-# once it lands (ADR 0028); another demon's bite on the held man joins, and both are thrown off,
-# each to its own side (ADR 0021); a third, past the most that can hold him, never attacks him while
-# he is held and keeps Retreat Distance from him (ADR 0029). Without Hesitates Before First Attack,
-# a demon warns right after its alert and a man it notices ends its Recover Time; with it, that time
-# stays. Off the floor, even thrown off, it draws its wait anew. With Waits At Retreat Distance, it
-# waits that far from the man, pacing Retreat Pace Width to and fro, until it may attack, and then
-# runs at him and bites, never lunging from there (ADR 0051, ADR 0052). The level's demons hunt as a
-# pack (ADR 0053): they pass through each other instead of waiting in a row, part when they pace the
-# same way, the one attacking is drawn over the others, and with Attackers Per Side only one on each
-# side of the man attacks at a time, every one of them in turn, and one thrown off or freed hands
-# its turn on. The man is the real player, standing still or moved at a steady speed, with his
-# Hurtbox off and with his body and the demon's not colliding, so the cases see only how the demon
-# chases and aims; the cases where a bite lands and those of his body turn them on. Each demon gets
-# its own DemonStats with the values below and its attacks, the lunge, or a bite and then the lunge,
-# backs off only in the cases of the retreat, and keeps apart or varies only in those of the pack,
-# so the .tres can be tuned without breaking the test; only the cases of the level's demons read the
-# .tres, to check that its values keep what the levels count on.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_demon.gd
+# Checks the demon's chase.
 extends "res://tests/support/player_test.gd"
 
 const DEMON_SCENE: PackedScene = preload("res://scenes/characters/demon/demon.tscn")
 ## The values that go into the game, which only the case of the level's values reads.
 const LUST_DEMON_STATS: String = "res://scenes/characters/demon/lust_demon_stats.tres"
 const PLAYER_MOVEMENT_STATS: String = "res://scenes/characters/player/player_movement_stats.tres"
-## The values every case's demon gets. Give Up Time is short, so the case does not wait long.
+## The values every case's demon gets.
 const SIGHT_DISTANCE: float = 480.0
 const LOSE_DISTANCE: float = 720.0
 const GIVE_UP_TIME: float = 0.5
 const CHASE_SPEED: float = 300.0
 const LUNGE_RANGE: float = 240.0
-## Lunge Range of the cases where where the demon's front warns matters: measured between the
-## middles, it puts the dog's front, its body 112 px long, 216 px from the man, as LUNGE_RANGE put the
-## old stand-in's: outside the crucifix's 200 px radius, and over a demon ahead touching the man.
+## Lunge Range of the cases where where the demon's front warns matters.
 const FRONT_LUNGE_RANGE: float = 272.0
 const MAX_HEIGHT_DIFFERENCE: float = 24.0
 const WARNING_TIME: float = 0.4
 const LUNGE_DISTANCE: float = 300.0
 ## The cases' lunges land on the man however near he is, unless a case says otherwise.
 const LUNGE_MIN_DISTANCE: float = 0.0
-## The Lead of a lunge that aims where the man will be, as the cases' lunges do, and of one that
-## aims where he is.
+## The Lead of a lunge that aims where the man will be, as the cases' lunges do.
 const FULL_LEAD: float = 1.0
 const NO_LEAD: float = 0.0
 const LUNGE_HEIGHT: float = 40.0
-## About what the world's gravity gives a 40 px lunge, so the other cases keep the timing they were
-## written for; the case of the quick lunge uses QUICK_LUNGE_TIME_TO_PEAK.
+## About what the world's gravity gives a 40 px lunge.
 const LUNGE_TIME_TO_PEAK: float = 0.29
 const QUICK_LUNGE_TIME_TO_PEAK: float = 0.15
-## The case of a shorter lunge: half Lunge Distance, and a Lunge Range nearer than it, so the demon
-## warns with the man nearer than that half and lunges just that far.
+## The case of a shorter lunge: half Lunge Distance, and a Lunge Range nearer than it.
 const HALF_LUNGE_DISTANCE: float = 150.0
 const NEAR_LUNGE_RANGE: float = 100.0
 const RECOVER_TIME: float = 0.6
 const REPELLED_TIME: float = 0.8
-## The bite of a case's demon with a bite, before its lunge: a bite on the run, with a shorter range
-## and warning than the lunge, so each case can tell which of the two the demon used. While it
-## warns, the demon chases on 60 px at Chase Speed.
+## The bite of a case's demon with a bite, before its lunge: a bite on the run.
 const BITE_RANGE: float = 100.0
 const BITE_WARNING_TIME: float = 0.2
 const BITE_RECOVER_TIME: float = 0.3
-## Where the man stands for a bite: inside Bite Range, and so inside Lunge Range too, and near
-## enough for the demon to get to him while it warns.
+## Where the man stands for a bite: inside Bite Range, and so inside Lunge Range too.
 const BITE_X: float = 60.0
-## What the bite and the lunge do when they land, set in the cases of the Hitbox, and the bite's
-## Bite Time: 6 frames.
+## What the bite and the lunge do when they land, set in the cases of the Hitbox.
 const BITE_TIME: float = 0.1
 const BITE_DAMAGE: float = 10.0
 const BITE_KNOCKBACK_DISTANCE: float = 150.0
@@ -131,19 +44,14 @@ const BITE_KNOCKBACK_HEIGHT: float = 40.0
 const LUNGE_DAMAGE: float = 20.0
 const LUNGE_KNOCKBACK_DISTANCE: float = 250.0
 const LUNGE_KNOCKBACK_HEIGHT: float = 70.0
-## Speeds, in px/s, the man is moved at in the cases of the lunge's aim: away from the demon, slower
-## than it chases, so it catches him up and aims where he will be inside Lunge Distance; and at it,
-## at his Max Run Speed, so fast that he is behind it before its warning is over, where no lunge,
-## however short, could land on him.
+## Speeds, in px/s, the man is moved at in the cases of the lunge's aim: away from the demon.
 const WALK_SPEED: float = 50.0
 const COMING_SPEED: float = -720.0
-## In the case that works the aim out with no physics: a Lunge Min Distance, and how far ahead of
-## the demon the man is, nearer than it and between it and Lunge Distance.
+## In the case that works the aim out with no physics: a Lunge Min Distance.
 const AIM_MIN_DISTANCE: float = 100.0
 const AIM_NEAR: float = 50.0
 const AIM_FAR: float = 150.0
-## How near, in px, the man coming at the demon gets before that case stops watching: inside it, he
-## would be behind the demon a frame later, where it could lunge back at him.
+## How near, in px, the man coming at the demon gets before that case stops watching: inside it.
 const COMING_STOP: float = 20.0
 ## The Chance Per Second of a lunge that never comes up; the cases' attacks have 1 otherwise.
 const NO_CHANCE: float = 0.0
@@ -151,9 +59,7 @@ const NO_CHANCE: float = 0.0
 const HALF_CHANCE: float = 0.5
 const FRAME_RATES: Array[int] = [60, 120]
 const CHANCE_TOLERANCE: float = 0.0001
-## The demon's own roll: the seed it starts from, the seconds rolled at each frame rate, and how far
-## the share of them the attack starts in may be from Chance Per Second, some three times the spread
-## of that many seconds.
+## The demon's own roll: the seed it starts from, the seconds rolled at each frame rate.
 const ROLL_SEED: int = 67
 const ROLLED_SECONDS: int = 1000
 const ROLL_TOLERANCE: float = 0.05
@@ -162,8 +68,7 @@ const MIN_PAST_LUNGE_DISTANCE: float = 500.0
 ## A Warning Time of 0, and the one physics frame the demon still warns for then.
 const NO_WARNING_TIME: float = 0.0
 const ONE_FRAME: int = 1
-## How far ahead of the demon a man stands still in the case of a new attack's values: so near that
-## a lunge of that distance would not leave the floor.
+## How far ahead of the demon a man stands still in the case of a new attack's values.
 const RIGHT_AHEAD: float = 1.0
 ## The Lunge Range of a case that is not about the lunge, so the demon never lunges in it.
 const NO_LUNGE: float = 0.0
@@ -176,7 +81,6 @@ const SPAWN_Y: float = -2.0
 const SEEN_X: float = 300.0
 ## Past Sight Distance and inside Lose Distance.
 const UNSEEN_X: float = 600.0
-## Past Lose Distance.
 const LOST_X: float = 1000.0
 ## The tiles' size, and the height of the step that stops a demon.
 const TILE: float = 48.0
@@ -189,15 +93,11 @@ const STEP_X: float = 150.0
 const WALL_X: float = 150.0
 const WALL_THICKNESS: float = 50.0
 const WALL_TOP: float = -400.0
-## The gap under the wall in the case of giving up, so the floor runs on below it and only the sight
-## keeps the demon from lunging.
+## The gap under the wall in the case of giving up.
 const WALL_GAP: float = 10.0
 ## In the case of the hole, the gap between the two platforms: two tiles.
 const HOLE_WIDTH: float = 96.0
-## In the case of the floor that ends past Lunge Distance, a long lunge at the least Lunge Time To
-## Peak the Inspector allows, so the floor stops the demon up to half a frame's move (32 px) further
-## on, and a Lunge Range over SEEN_X, so it warns where it stands. Its floor ends FLOOR_PAST_LUNGE
-## px past Lunge Distance: short of where the lunge lands, by more than half the demon's width.
+## In the case of the floor that ends past Lunge Distance.
 const LONG_LUNGE_DISTANCE: float = 420.0
 const SHORTEST_LUNGE_TIME_TO_PEAK: float = 0.05
 const WIDE_LUNGE_RANGE: float = 400.0
@@ -206,21 +106,16 @@ const FLOOR_PAST_LUNGE: float = 4.0
 const BEHIND: float = 150.0
 ## How high above the man's floor the demon is put, in the case of warning only on the floor.
 const FALL_HEIGHT: float = 200.0
-## How far from the man it is put there: past Lunge Range by about what it goes towards him in the
-## air, some 190 px in its fall, so it comes inside Lunge Range in the air and lands short of him.
+## How far from the man it is put there.
 const DROP_GAP: float = 340.0
-## In the crucifix cases the man stands at x = 0, and a demon at REPEL_START_X is inside the
-## crucifix's radius.
+## In the crucifix cases the man stands at x = 0.
 const REPEL_START_X: float = 100.0
-## In the case of the demon that never saw the man, the wall that hides him starts at x =
-## HIDING_REPEL_WALL_X, between him and the demon, inside the crucifix's radius.
+## In the case of the demon that never saw the man.
 const HIDING_REPEL_WALL_X: float = 40.0
-## In the case of the ledge, the man's floor ends at x = LEDGE_X, inside the crucifix's radius, and
-## the floor below is LEDGE_DROP px lower.
+## In the case of the ledge, the man's floor ends at x = LEDGE_X, inside the crucifix's radius.
 const LEDGE_X: float = 150.0
 const LEDGE_DROP: float = 200.0
-## In the case of the pause, the game pauses LANDED_BEFORE_PAUSE frames after the demon lands from
-## the crucifix's throw, well inside Repelled Time, and stays paused for PAUSE_FRAMES.
+## In the case of the pause, the game pauses LANDED_BEFORE_PAUSE frames after the demon lands from.
 const LANDED_BEFORE_PAUSE: int = 10
 const PAUSE_FRAMES: int = 200
 ## The name of the man's crucifix node in his scene.
@@ -233,8 +128,7 @@ const FRAMES_TO_WATCH: int = 120
 const SETTLE_FRAMES: int = 3
 ## The smallest move, in px, that counts as the demon going towards the man.
 const MOVED: float = 20.0
-## How far, in px, a demon may be from where it must be: it may settle on the floor or stop up to a
-## frame's move short of an edge.
+## How far, in px, a demon may be from where it must be.
 const TOLERANCE: float = 6.0
 ## How far, in px, a demon standing on the man's spot may stray from him.
 const STILL_TOLERANCE: float = 1.0
@@ -243,8 +137,7 @@ const GRAB_LIFT: float = 300.0
 const GRAB_GAP_TOLERANCE: float = 4.0
 ## How far from the demon the man starts in that case, in px: less than its move in a frame (5 px).
 const STILL_OFFSET: float = 2.0
-## In the case of hiding twice, the man goes between SEEN_X and HIDDEN_X, behind a wall at
-## HIDING_WALL_X, so the demon cannot reach the wall while the case lasts.
+## In the case of hiding twice, the man goes between SEEN_X and HIDDEN_X.
 const HIDING_WALL_X: float = 400.0
 const HIDDEN_X: float = 500.0
 ## The Sight Distance the case that tunes it while the game runs changes to.
@@ -256,14 +149,11 @@ const ENEMY_LAYER_NAME: String = "enemy"
 const PLAYER_LAYER_NAME: String = "player"
 ## The number of named 2D physics layers the project settings can hold.
 const PHYSICS_LAYERS: int = 32
-## How much nearer than touching the man's body and the demon's may come, and how far apart they may
-## stay and still count as touching, in px: Godot keeps a body a little apart from what it touches.
+## How much nearer than touching the man's body and the demon's may come.
 const CONTACT_TOLERANCE: float = 1.0
 ## Where the man starts running at the demon from, in its sight on its left.
 const RUN_START_X: float = -240.0
-## The cases' demons that back off after their attacks: past Bite Range, slower than Chase Speed,
-## and past a dog's body (112 px) behind one biting the man (80 px from him), so one that backed off
-## past another is clear of it as it stops. Backing off that far takes them 60 frames.
+## The cases' demons that back off after their attacks: past Bite Range, slower than Chase Speed.
 const RETREAT_DISTANCE: float = 200.0
 const RETREAT_SPEED: float = 200.0
 ## In the case of the edge behind it, the demon's floor ends this far behind where it starts.
@@ -272,33 +162,25 @@ const EDGE_BEHIND: float = 40.0
 const STANDING_STILL_FRAMES: int = 300
 ## Times the demon has to back off from him in that while: it keeps coming back.
 const LEAST_RETREATS: int = 3
-## The cases of two demons: the gap they keep between their bodies, in px, and how far behind the
-## first, in its sight, the second starts; in the case of the turns, just behind it, so with nothing
-## keeping them apart both get to the man together.
+## The cases of two demons: the gap they keep between their bodies, in px.
 const PACK_SPACING: float = 72.0
 const SECOND_DEMON_BEHIND: float = 150.0
 ## SECOND_DEMON_NEAR: the second's body 8 px behind the first's, the dog's body being 112 px long.
 const SECOND_DEMON_NEAR: float = 120.0
-## In the case of a demon put too near the one ahead of it, how far behind that one it starts: its
-## body half inside the other's.
+## In the case of a demon put too near the one ahead of it, how far behind that one it starts.
 const SECOND_DEMON_INSIDE: float = 24.0
-## How long two demons that bite and back off are watched at a man standing still, and the bites
-## each of them has to warn of in that while: some six bites between them.
+## How long two demons that bite and back off are watched at a man standing still.
 const PACK_FRAMES: int = 600
 const LEAST_TURNS: int = 3
-## The Pack Spacing the area that finds other demons has to follow at once, as when it is changed in
-## the Remote tab.
+## The Pack Spacing the area that finds other demons has to follow at once.
 const WIDER_PACK_SPACING: float = 400.0
-## The case of Pack Variation: how many demons, the share their values can be off by, and the seed
-## the global generator gets first, so the demons draw the same values on every run.
+## The case of Pack Variation: how many demons, the share their values can be off by.
 const PACK_SIZE: int = 6
 const PACK_VARIATION: float = 0.1
 const PACK_SEED: int = 1
-## How long the man is invulnerable in the cases of the attacks held back (ADR 0025): as long as after
-## a hit in the game. His Hurtbox is off, but it counts the time down all the same.
+## How long the man is invulnerable in the cases of the attacks held back (ADR 0025).
 const INVULNERABLE_TIME: float = 1.0
-## The case of Max Hesitation (ADR 0027): the longest wait, and the seed that makes the two demons'
-## draws the same on every run.
+## The case of Max Hesitation (ADR 0027): the longest wait.
 const MAX_HESITATION: float = 0.5
 const HESITATION_SEED: int = 27
 ## SP taken from the man's 100 to put him below Low Threshold, so the demon's bite grabs him.
@@ -309,9 +191,7 @@ const THROW_HEIGHT: float = 40.0
 const THROW_TIME_TO_PEAK: float = 0.15
 ## Stunned Time in the case of the stun after the man's throw (ADR 0028): the level's.
 const STUNNED_TIME: float = 1.2
-## The cases of the sight, the screen and the post (ADR 0032). A wall low enough to hide the man's
-## middle from the demon's eyes, both 48 px up, but not his head: SEEN_X away, the line to his head
-## passes 68 px up over the wall's near face.
+## The cases of the sight, the screen and the post (ADR 0032).
 const LOW_WALL_TOP: float = -60.0
 ## The share of Sight Distance the cases' demons see behind them: 120 px, short of SEEN_X.
 const BEHIND_SHARE: float = 0.25
@@ -320,74 +200,54 @@ const NO_SIGHT_BEHIND: float = 0.0
 const SCREEN_MARGIN: float = 160.0
 ## Return Speed of the cases' demons that walk back to their post: slower than Chase Speed.
 const RETURN_SPEED: float = 150.0
-## Physics frames the walk back is measured over, and how far, in px/s, its speed may be from Return
-## Speed.
+## Physics frames the walk back is measured over, and how far, in px/s.
 const RETURN_MEASURE_FRAMES: int = 20
 const SPEED_TOLERANCE: float = 5.0
 ## How far from its post the man draws the demon before he goes.
 const AWAY_FROM_POST: float = 200.0
-## In the case of another floor, the post's floor ends at x = UPPER_FLOOR_RIGHT, and a floor
-## LOWER_FLOOR_DROP px lower runs from x = LOWER_FLOOR_LEFT on, where the demon is put at
-## LOWER_START_X.
+## In the case of another floor, the post's floor ends at x = UPPER_FLOOR_RIGHT.
 const UPPER_FLOOR_RIGHT: float = 96.0
 const LOWER_FLOOR_LEFT: float = 600.0
 const LOWER_FLOOR_DROP: float = 200.0
 const LOWER_START_X: float = 900.0
-## In the case of the wall on the way back, the wall's right face, between the post and where the
-## demon gives up.
+## In the case of the wall on the way back, the wall's right face.
 const RETURN_WALL_X: float = 100.0
-## The cases of the man out of reach (ADR 0033): a ledge two tiles up, over every attack's Max Height
-## Difference, from x = HIGH_LEDGE_LEFT on. The man stands on it at OUT_OF_REACH_X and then walks
-## ALONG_LEDGE px along it, over WALK_FRAMES, while the demon must stand where it is.
+## The cases of the man out of reach (ADR 0033): a ledge two tiles up.
 const HIGH_LEDGE_HEIGHT: float = 96.0
 const HIGH_LEDGE_LEFT: float = 150.0
 const OUT_OF_REACH_X: float = 200.0
 const ALONG_LEDGE: float = 200.0
 const WALK_FRAMES: int = 20
-## Out Of Reach Wait of the cases' demons: 48 frames, longer than Give Up Time, so a demon that
-## counted the time a man out of its reach is hidden against Give Up Time would give up sooner and be
-## caught.
+## Out Of Reach Wait of the cases' demons: 48 frames, longer than Give Up Time.
 const OUT_OF_REACH_WAIT: float = 0.8
 ## How many Out Of Reach Waits a demon is watched seeing a man out of its reach, never giving up.
 const WAITS_WATCHED: int = 3
-## A man on the high ledge this near its corner, which the demon pacing below it sees him past from
-## anywhere in its stretch.
+## A man on the high ledge this near its corner.
 const LEDGE_CORNER_X: float = 170.0
-## The cases of the man on a one-way shelf over the demon, which it sees him through (ADR 0045): how
-## far he moves off, past half PACE_WIDTH, and how far he steps, short of it; and how long it is
-## watched going after him: the longest pause and FOLLOW_AWAY at CHASE_SPEED, with room to spare.
+## The cases of the man on a one-way shelf over the demon, which it sees him through (ADR 0045).
 const FOLLOW_AWAY: float = 300.0
 const STEP_WITHIN: float = 60.0
 const FOLLOW_FRAMES: int = 120
-## The cases of two demons kept apart in every state (ADR 0046): how long two on one spot are given
-## to step a body and PACK_SPACING apart, one alone at Pack Push Speed, with room to spare; and how
-## far either side of the man two pacing below him, or of 0 two patrolling, are put, apart from the
-## start.
+## The cases of two demons kept apart in every state (ADR 0046).
 const APART_FRAMES: int = 90
-## PAIR_HALF_APART puts the two dogs' bodies 88 px apart, more than PACK_SPACING, with the stretches
-## their bodies pace across crossing.
+## PAIR_HALF_APART puts the two dogs' bodies 88 px apart, more than PACK_SPACING.
 const PAIR_HALF_APART: float = 100.0
 const PATROL_PAIR_HALF_APART: float = 150.0
-## In the case of the man below, the demon's ledge ends at x = HIGH_LEDGE_RIGHT and the man stands
-## on the floor at BELOW_LEDGE_X, inside Sight Distance and in its sight past the ledge's corner.
+## In the case of the man below, the demon's ledge ends at x = HIGH_LEDGE_RIGHT and the man stands.
 const HIGH_LEDGE_RIGHT: float = 200.0
 const BELOW_LEDGE_X: float = 400.0
 ## How high above its floor the man is put in the case of the jump: over Max Height Difference.
 const JUMP_PEAK: float = 100.0
-## How high above the demon's floor the man is held in the air in the case of coming back down:
-## within Max Height Difference.
+## How high above the demon's floor the man is held in the air in the case of coming back down.
 const IN_REACH_HEIGHT: float = 12.0
-## The cases of the patrol (ADR 0033): the stretch the demon walks around its post, its speed and the
-## shortest and longest pause at each end, short so the cases do not wait long. Walking from one end
-## to the other takes some 80 frames, and a pause 12 to 24.
+## The cases of the patrol (ADR 0033): the stretch the demon walks around its post.
 const PATROL_WIDTH: float = 200.0
 const PATROL_SPEED: float = 150.0
 const PATROL_PAUSE_MIN: float = 0.2
 const PATROL_PAUSE_MAX: float = 0.4
 ## How long a patrol is watched: past three ends at the slowest.
 const PATROL_FRAMES: int = 400
-## In the case of the edge and the step, both inside the patrol: the floor ends at x =
-## -PATROL_EDGE, and rises one tile at x = PATROL_STEP_X.
+## In the case of the edge and the step, both inside the patrol.
 const PATROL_EDGE: float = 60.0
 const PATROL_STEP_X: float = 70.0
 ## The least number of times a patrolling demon has to set off in that while: both ways at least.
@@ -395,25 +255,15 @@ const LEAST_SET_OFFS: int = 3
 ## In the case of two demons on patrol, how far apart they are put: out of each other's way.
 const PATROL_APART: float = 600.0
 const PATROL_SEED: int = 33
-## The cases of the alert and the search (ADR 0035): how long the demon stands alerted, 18 frames;
-## how long it sniffs where it last saw the man, 60 frames, longer than Give Up Time; and how fast
-## it walks there, slower than it chases.
+## The cases of the alert and the search (ADR 0035): how long the demon stands alerted, 18 frames.
 const ALERT_TIME: float = 0.3
 const SEARCH_TIME: float = 1.0
 const SEARCH_SPEED: float = 200.0
-## The cases of a demon's first attack once it notices the man (ADR 0051): the seed that makes the
-## demon's draws the same on every run.
+## The cases of a demon's first attack once it notices the man (ADR 0051).
 const FIRST_ATTACK_SEED: int = 51
-## The cases of a demon that waits at Retreat Distance (ADR 0051): a Max Hesitation long enough that
-## its draw shows whether it waits away from the man or by him.
+## The cases of a demon that waits at Retreat Distance (ADR 0051).
 const LONG_HESITATION: float = 2.0
-## The cases of a demon that paces while it keeps back from the man (ADR 0052): how far past Retreat
-## Distance it paces, and how fast, below the cases' Retreat Speed and Chase Speed; a bite's Recover
-## Time and a blink long enough to watch it turn; how many times at least it turns back: at both
-## ends between its bites, and once through the blink; how little, in px, it moves in a physics
-## frame to count as standing still; and where an edge or a wall behind it stops it, some 190 px
-## from the man, past Retreat Distance and short of RETREAT_PACE_WIDTH past it: its LedgeCheck
-## reaches 30 px past its middle, and its body 24 px.
+## The cases of a demon that paces while it keeps back from the man (ADR 0052).
 const RETREAT_PACE_WIDTH: float = 60.0
 const RETREAT_PACE_SPEED: float = 120.0
 const LONG_RECOVER_TIME: float = 2.0
@@ -423,68 +273,41 @@ const LEAST_BLINK_PACE_TURNS: int = 1
 const STILL_STEP: float = 0.5
 const RETREAT_PACE_EDGE_X: float = -160.0
 const RETREAT_PACE_WALL_X: float = -154.0
-## The cases of a pack of the level's demons hunting a man (ADR 0053): where he stands, with room on
-## the screen on both sides; where they are put, in px from him, + to his right, 80 px apart, so
-## each finds the next in its pack area, and those on his right within the 220 px the level's
-## demons see behind them; how long three on one side are watched, some seven bites with his blink
-## after each, and five on both sides, some forty bites, so every demon gets its turn whatever the
-## draws; and the states in which a demon warns of or makes an attack.
+## The cases of a pack of the level's demons hunting a man (ADR 0053): where he stands.
 const PACK_MAN_X: float = 600.0
 const ONE_SIDE_PACK: Array[float] = [-140.0, -220.0, -300.0]
 const BOTH_SIDES_PACK: Array[float] = [-140.0, -220.0, -300.0, 140.0, 200.0]
 const ONE_SIDE_FRAMES: int = 600
 const BOTH_SIDES_FRAMES: int = 3600
 const ATTACKING_STATES: Array[Demon.State] = [Demon.State.WARNING, Demon.State.LUNGE]
-## The most physics frames in a row two of the level's demons may spend more than half on top of
-## each other, their middles nearer than half a body: half a second, past the some 8 frames two take
-## to cross each other and the some 16 one behind another at half its pace takes to fall back from
-## it (ADR 0053).
+## The most physics frames in a row two of the level's demons may spend more than half on top of.
 const MOST_FRAMES_AS_ONE: int = 30
-## The most physics frames one of the level's demons in a pack may go without warning of an attack
-## while it hunts a man standing still: four seconds, past the some three the longest took in nine
-## draws, and far short of the twelve and more they go when his blink holds them back (ADR 0055).
+## The most physics frames one of the level's demons in a pack may go without warning of an attack.
 const MOST_FRAMES_WITHOUT_ATTACK: int = 240
-## The case of a pack of the level's demons bringing the man down (ADR 0055): the most physics
-## frames five of them may take to bring his SP low, four seconds, where they take about two, and
-## over seven with their bites kept off by his blink after a hit; how many times at least as fast
-## as one of them alone; and the most a case waits for it.
+## The case of a pack of the level's demons bringing the man down (ADR 0055).
 const MOST_FRAMES_TO_LOW_SP: int = 240
 const LEAST_PACK_SPEEDUP: int = 2
 const LONGEST_FRAMES_TO_LOW_SP: int = 1800
-## The case of a hole on one side of the man (ADR 0053): where the floor beyond it ends, and where
-## his begins, 120 px on, which the level's demon cannot cross; and where two of its demons are put,
-## in px from him, the first across the hole and the other between the hole and him.
+## The case of a hole on one side of the man (ADR 0053): where the floor beyond it ends.
 const HOLE_LEFT: float = 200.0
 const HOLE_RIGHT: float = 320.0
 const ACROSS_THE_HOLE_PACK: Array[float] = [-500.0, -180.0]
-## The cases of two of the level's demons cornered by the man (ADR 0053): how far behind him his
-## floor ends, inside their Retreat Distance, with room for the two side by side; where they are
-## put, in px from him, almost on one spot; how long they are watched through a blink their bites
-## cannot pierce, inside LONG_INVULNERABLE_TIME; and how long with him taking hits, some four bites.
+## The cases of two of the level's demons cornered by the man (ADR 0053).
 const CORNER_EDGE: float = 130.0
 const CORNERED_PACK: Array[float] = [-100.0, -90.0]
 const CORNERED_FRAMES: int = 90
 const CORNERED_BITE_FRAMES: int = 420
-## The case of a demon that runs at the man through another (ADR 0053): where the two are put, in px
-## from him, the first, which takes the turn, within its wait and behind the other; and how long it
-## has to bite him in, a second, about twice what its alert, its run and its bite's warning take.
+## The case of a demon that runs at the man through another (ADR 0053): where the two are put.
 const THROUGH_PACK: Array[float] = [-160.0, -110.0]
 const THROUGH_FRAMES: int = 60
-## The case of the bites after the wait landing (ADR 0053): four seconds, some five bites, before
-## the man's SP are low enough for a bite to grab him, now that they land through his blink too
-## (ADR 0055).
+## The case of the bites after the wait landing (ADR 0053): four seconds, some five bites.
 const LANDED_FRAMES: int = 240
-## The case of two of the level's demons running after the man (ADR 0053): where they are put, in
-## px from him, the first further off; how fast he runs off, faster than their fastest chase; how
-## far his floor goes, past where he gets to; and how long he runs, four seconds.
+## The case of two of the level's demons running after the man (ADR 0053): where they are put.
 const FLEE_PACK: Array[float] = [-220.0, -140.0]
 const FLEE_SPEED: float = 650.0
 const FLEE_FLOOR_RIGHT: float = 4000.0
 const FLEE_FRAMES: int = 240
-## The cases of the demon pacing out of reach (ADR 0039): the stretch it paces around where it
-## stopped, at Patrol Speed, some 64 frames from end to end; the shortest and longest pause at each
-## end, where it barks, 12 to 18 frames; and an Out Of Reach Wait long enough to watch it pace across
-## three times before it gives up.
+## The cases of the demon pacing out of reach (ADR 0039).
 const PACE_WIDTH: float = 160.0
 const PACE_PAUSE_MIN: float = 0.2
 const PACE_PAUSE_MAX: float = 0.3
@@ -493,26 +316,18 @@ const PACE_WAIT: float = 6.0
 const PACE_FRAMES: int = 300
 ## The least number of barks in that while: one at each end.
 const LEAST_BARKS: int = 3
-## In the cases of the wall and the edge, how far from them the demon is put: nearer than half
-## PACE_WIDTH, so its stretch runs past them: its front 36 px from them, the dog's body being 112 px
-## long.
+## In the cases of the wall and the edge, how far from them the demon is put.
 const PACE_NEAR: float = 92.0
 ## Frames a bark is watched for its hop in the drawing: past the placeholder's Hop Time.
 const HOP_FRAMES: int = 30
 ## Frames into a hop when the case of the hop cut short changes the demon's state: about its top.
 const HOP_CUT_FRAMES: int = 8
-## In the case of the thin shelf: its top SHELF_HEIGHT above the floor, SHELF_THICKNESS thick, from
-## x = HIGH_LEDGE_LEFT on, with room below it for the demon; the man SHELF_INSET px in from its
-## corner, the demon put SHELF_AWAY px out from it. From there it sees his head over the corner, but
-## about 33 px nearer the corner it no longer does, and its stretch takes it 80 px nearer.
+## In the case of the thin shelf: its top SHELF_HEIGHT above the floor, SHELF_THICKNESS thick.
 const SHELF_HEIGHT: float = 200.0
 const SHELF_THICKNESS: float = 10.0
 const SHELF_INSET: float = 100.0
 const SHELF_AWAY: float = 200.0
-## The case of two demons pacing as in a level: the level's pauses, with Out Of Reach Wait over
-## PAIR_FRAMES, watched with each of PAIR_SEEDS. Two barks nearer than MIN_BARK_GAP frames, a tenth
-## of a second, read and sound as one, and two demons that bark together half the time or more are
-## in step.
+## The case of two demons pacing as in a level: the level's pauses.
 const LEVEL_PAUSE_MIN: float = 0.6
 const LEVEL_PAUSE_MAX: float = 1.2
 const PAIR_WAIT: float = 10.0
@@ -713,8 +528,7 @@ func _sees_and_chases_the_man() -> bool:
 			"Seen at %d px: %s, %.1f px nearer" % [SEEN_X, _name_of(state), moved])
 
 
-## The man less than a frame's move from the demon: the demon steps onto his spot and stands still
-## there, instead of going past him and back every frame.
+## The man less than a frame's move from the demon.
 func _stands_still_on_the_man_s_spot() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var man: Player = await spawn_on_floor(Vector2(STILL_OFFSET, SPAWN_Y))
@@ -757,8 +571,7 @@ func _does_not_see_through_a_wall() -> bool:
 			"Behind a wall at %d px: chased %s, moved %.1f px" % [SEEN_X, ever_chased, moved])
 
 
-## The man on another platform across a gap: the demon chases him up to its edge and stays on its
-## floor, still chasing.
+## The man on another platform across a gap.
 func _stops_at_an_edge() -> bool:
 	var near_side: StaticBody2D = make_platform(FLOOR_LEFT, EDGE_X)
 	var far_side: StaticBody2D = make_platform(EDGE_X + GAP, FLOOR_RIGHT)
@@ -775,8 +588,7 @@ func _stops_at_an_edge() -> bool:
 			% [EDGE_X, front, feet, _name_of(state)])
 
 
-## The man on a step one tile high, over Max Height Difference: out of the demon's reach (ADR 0033),
-## so it stops short of the step where it noticed him, on its floor, and never warns.
+## The man on a step one tile high, over Max Height Difference: out of the demon's reach.
 func _does_not_climb_nor_lunge_up_a_step_of_one_tile() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var step: StaticBody2D = make_platform(STEP_X, FLOOR_RIGHT, -TILE)
@@ -816,8 +628,7 @@ func _keeps_chasing_past_sight_distance_and_loses_him_past_lose_distance() -> bo
 			% [UNSEEN_X, _name_of(past_sight), LOST_X, lost, chased_again])
 
 
-## Once chasing, a wall between them: the demon still chases halfway through Give Up Time, and has
-## given up by its end.
+## Once chasing, a wall between them: the demon still chases halfway through Give Up Time.
 func _gives_up_when_a_wall_hides_the_man() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var man: Player = await spawn_on_floor(Vector2(SEEN_X, SPAWN_Y))
@@ -836,8 +647,7 @@ func _gives_up_when_a_wall_hides_the_man() -> bool:
 			% [give_up_frames, _name_of(halfway), gave_up])
 
 
-## Once chasing, the man hides behind a wall for two thirds of Give Up Time, shows himself, and
-## hides as long again: the demon still chases, since seeing him again started the count over.
+## Once chasing, the man hides behind a wall for two thirds of Give Up Time, shows himself.
 func _seeing_the_man_again_starts_give_up_time_over() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var wall: StaticBody2D = make_wall(HIDING_WALL_X, HIDING_WALL_X + WALL_THICKNESS, WALL_TOP)
@@ -871,11 +681,7 @@ func _lets_go_of_a_man_who_is_freed() -> bool:
 			"Chasing, then the man is freed: %s" % _name_of(state))
 
 
-## The man on the same floor: once he is inside Lunge Range, the demon stops and warns, crouched and
-## recoloured, for Warning Time, and then lunges, back in its own shape and colour.
-## A man freed, as on a respawn, while a demon warns of a lunge at him, waits out of its reach, or
-## holds him in its bite: each time the demon lets go of him and stands, with no lunge at where he
-## was and no hold on nothing.
+## The man on the same floor: once he is inside Lunge Range, the demon stops and warns.
 func _a_man_freed_while_it_warns_waits_or_holds_leaves_it_standing() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var warning_changes: Array[Vector2i] = []
@@ -942,8 +748,7 @@ func _warns_inside_lunge_range_then_lunges() -> bool:
 			% [gap, _names_of(changes), warned_for, warning_frames, drift, crouched, restored])
 
 
-## On flat floor, a lunge with Lunge Min Distance at Lunge Distance peaks Lunge Height above where
-## the demon took off, and lands Lunge Distance away, give or take a frame's move, past the man.
+## On flat floor, a lunge with Lunge Min Distance at Lunge Distance peaks Lunge Height above where.
 func _lunge_rises_lunge_height_and_lands_lunge_distance_away() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var man: Player = await spawn_on_floor(Vector2(SEEN_X, SPAWN_Y))
@@ -970,10 +775,7 @@ func _lunge_rises_lunge_height_and_lands_lunge_distance_away() -> bool:
 			% [LUNGE_HEIGHT, LUNGE_DISTANCE, height, landed, distance, frame_move])
 
 
-## A quick lunge, with Lunge Time To Peak about half the usual and Lunge Min Distance at Lunge
-## Distance: it still peaks at Lunge Height and lands within half a frame's move of Lunge Distance,
-## and it is in the air for twice Lunge Time To Peak, give or take a frame. The lunge has its own
-## gravity, so its height and its speed are tuned apart.
+## A quick lunge, with Lunge Time To Peak about half the usual and Lunge Min Distance at Lunge.
 func _a_quick_lunge_keeps_its_height_and_distance_in_less_time() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var man: Player = await spawn_on_floor(Vector2(SEEN_X, SPAWN_Y))
@@ -1008,11 +810,7 @@ func _a_quick_lunge_keeps_its_height_and_distance_in_less_time() -> bool:
 					frame_move, in_air, expected_in_air])
 
 
-## A lunge of half Lunge Distance, at a man standing still nearer than that, with Lunge Min Distance
-## at that half: it peaks at half Lunge Height and is in the air for twice Lunge Time To Peak times
-## the square root of a half, give or take a frame, and lands within half a frame's move of that
-## half. With the same gravity and angle as a lunge of Lunge Distance, it is lower and quicker, so a
-## short lunge is no slow hop.
+## A lunge of half Lunge Distance, at a man standing still nearer than that.
 func _a_shorter_lunge_is_lower_and_quicker_at_the_same_angle() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var man: Player = await spawn_on_floor(Vector2(SEEN_X, SPAWN_Y))
@@ -1050,8 +848,6 @@ func _a_shorter_lunge_is_lower_and_quicker_at_the_same_angle() -> bool:
 
 
 ## After landing a lunge, the demon stays where it landed for Recover Time, and then chases again.
-## The man goes further on as it takes off, past Lunge Range from where it lands, so it chases him
-## instead of warning again.
 func _stays_put_for_recover_time_after_landing() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var man: Player = await spawn_on_floor(Vector2(SEEN_X, SPAWN_Y))
@@ -1077,9 +873,7 @@ func _stays_put_for_recover_time_after_landing() -> bool:
 			% [still_frames, recover_frames, drift, _name_of(state), came_nearer])
 
 
-## A man standing still, and a lunge with Lunge Min Distance at Lunge Distance: the demon lunges
-## past him, stays put for Recover Time, turns, and warns again for Warning Time before it lunges
-## back at him.
+## A man standing still, and a lunge with Lunge Min Distance at Lunge Distance.
 func _warns_for_warning_time_again_after_a_lunge() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var man: Player = await spawn_on_floor(Vector2(SEEN_X, SPAWN_Y))
@@ -1103,8 +897,7 @@ func _warns_for_warning_time_again_after_a_lunge() -> bool:
 			% [_names_of(changes), warned_for, warning_frames, travelled_back])
 
 
-## The man to the left; while the demon warns, he goes behind it: it lunges the way it warned, left,
-## away from him, so jumping over a warning demon is a way out.
+## The man to the left; while the demon warns, he goes behind it: it lunges the way it warned.
 func _lunge_keeps_the_direction_of_the_warning() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var man: Player = await spawn_on_floor(Vector2(-SEEN_X, SPAWN_Y))
@@ -1121,9 +914,7 @@ func _lunge_keeps_the_direction_of_the_warning() -> bool:
 			% [BEHIND, travelled])
 
 
-## The man to the left, across a hole two tiles wide, inside Lunge Range from the edge, with floor
-## on the right: the demon chases him up to its edge and never warns, since a lunge towards him
-## would not have floor all along.
+## The man to the left, across a hole two tiles wide, inside Lunge Range from the edge.
 func _does_not_lunge_across_a_hole() -> bool:
 	var near_side: StaticBody2D = make_platform(-EDGE_X, FLOOR_RIGHT)
 	var far_side: StaticBody2D = make_platform(FLOOR_LEFT, -EDGE_X - HOLE_WIDTH)
@@ -1142,10 +933,7 @@ func _does_not_lunge_across_a_hole() -> bool:
 			% [HOLE_WIDTH, front, _name_of(state), gap, _warned(changes)])
 
 
-## The man inside Lunge Range, a lunge with Lunge Min Distance at Lunge Distance, and the demon's
-## floor ends just past Lunge Distance, short of where a quick lunge would land: the demon never
-## warns, and stays on its floor, since the floor stops a lunge up to half a frame's move past Lunge
-## Distance. The demon settles at x = 0 before the man comes, so it would take off from there.
+## The man inside Lunge Range, a lunge with Lunge Min Distance at Lunge Distance.
 func _does_not_lunge_when_it_could_land_past_the_end_of_its_floor() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, LONG_LUNGE_DISTANCE + FLOOR_PAST_LUNGE)
 	var changes: Array[Vector2i] = []
@@ -1164,8 +952,7 @@ func _does_not_lunge_when_it_could_land_past_the_end_of_its_floor() -> bool:
 					on_its_floor, at.x, at.y])
 
 
-## A man standing still inside Lunge Range: the lunge lands on his spot, give or take a frame's
-## move, instead of Lunge Distance away.
+## A man standing still inside Lunge Range: the lunge lands on his spot.
 func _lunges_onto_a_man_standing_still() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var man: Player = await spawn_on_floor(Vector2(SEEN_X, SPAWN_Y))
@@ -1181,9 +968,7 @@ func _lunges_onto_a_man_standing_still() -> bool:
 			% [off, LUNGE_DISTANCE, frame_move])
 
 
-## A man walking away at a steady speed, slower than the demon chases: it catches him up and, with
-## Lead 1, lands where he is when it lands, give or take a frame's move, not where he was when it
-## warned.
+## A man walking away at a steady speed, slower than the demon chases: it catches him up and.
 func _lunges_where_a_walking_man_will_be() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var man: Player = await spawn_on_floor(Vector2(SEEN_X, SPAWN_Y))
@@ -1204,8 +989,7 @@ func _lunges_where_a_walking_man_will_be() -> bool:
 			% [WALK_SPEED, walked, off, frame_move])
 
 
-## A man coming at the demon so fast that he is behind it before its warning is over: no lunge could
-## land on him, so it never warns, however near he gets, and keeps on chasing him.
+## A man coming at the demon so fast that he is behind it before its warning is over.
 func _does_not_lunge_at_a_man_who_will_be_behind_it() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var man: Player = await spawn_on_floor(Vector2(SEEN_X, SPAWN_Y))
@@ -1223,9 +1007,7 @@ func _does_not_lunge_at_a_man_who_will_be_behind_it() -> bool:
 			% [-COMING_SPEED, gap, _name_of(state), _warned(changes)])
 
 
-## The lunge's aim, worked out with no physics: with Lead 1, where the man will be after the warning
-## and the time in the air of the lunge it finds; with Lead 0, where he is; never further than Lunge
-## Distance nor nearer than Lunge Min Distance; and nowhere when he will be behind the demon.
+## The lunge's aim, worked out with no physics: with Lead 1.
 func _the_lunge_aims_where_the_man_will_be_within_its_distances() -> bool:
 	var attack: DemonAttack = DemonAttack.new()
 	attack.warning_time = WARNING_TIME
@@ -1248,8 +1030,7 @@ func _the_lunge_aims_where_the_man_will_be_within_its_distances() -> bool:
 					LUNGE_DISTANCE, AIM_NEAR, near, AIM_MIN_DISTANCE, -COMING_SPEED, coming])
 
 
-## A man so near and coming so fast that every lunge, however short, would land behind him: the
-## aim's equation has no root at all, and the demon does not lunge.
+## A man so near and coming so fast that every lunge, however short, would land behind him.
 func _the_aim_finds_no_lunge_at_a_man_coming_too_fast_for_any() -> bool:
 	var attack: DemonAttack = DemonAttack.new()
 	attack.warning_time = WARNING_TIME
@@ -1263,8 +1044,7 @@ func _the_aim_finds_no_lunge_at_a_man_coming_too_fast_for_any() -> bool:
 			% [AIM_NEAR, -COMING_SPEED, distance])
 
 
-## A Lunge Min Distance past Lunge Distance, as a slip in the Inspector could leave: the lunge still
-## goes no further than Lunge Distance nor higher than Lunge Height, so a step still stops it.
+## A Lunge Min Distance past Lunge Distance, as a slip in the Inspector could leave.
 func _the_lunge_never_goes_past_lunge_distance_whatever_its_min_distance() -> bool:
 	var attack: DemonAttack = DemonAttack.new()
 	attack.warning_time = WARNING_TIME
@@ -1279,8 +1059,7 @@ func _the_lunge_never_goes_past_lunge_distance_whatever_its_min_distance() -> bo
 			% [MIN_PAST_LUNGE_DISTANCE, LUNGE_DISTANCE, AIM_NEAR, distance, height, LUNGE_HEIGHT])
 
 
-## With Warning Time at 0, the demon still warns for one physics frame, and the aim counts that
-## frame, so a lunge at a man who moves does not land a frame's going short of where it aimed.
+## With Warning Time at 0, the demon still warns for one physics frame.
 func _with_no_warning_time_the_aim_counts_the_one_frame_it_warns() -> bool:
 	var attack: DemonAttack = DemonAttack.new()
 	attack.warning_time = NO_WARNING_TIME
@@ -1291,9 +1070,7 @@ func _with_no_warning_time_the_aim_counts_the_one_frame_it_warns() -> bool:
 			% [attack.get_warning_frames(), counted, frame_time])
 
 
-## A new attack, with the values it comes with, at a man standing right ahead of the demon: its
-## lunge leaves the floor, and is never a little hop that rises nothing and then keeps the demon
-## still for its Recover Time, over and over.
+## A new attack, with the values it comes with, at a man standing right ahead of the demon.
 func _a_new_attack_s_lunge_always_leaves_the_floor() -> bool:
 	var attack: DemonAttack = DemonAttack.new()
 	var distance: float = attack.get_lunge_distance_to(RIGHT_AHEAD, 0.0)
@@ -1303,10 +1080,7 @@ func _a_new_attack_s_lunge_always_leaves_the_floor() -> bool:
 			% [RIGHT_AHEAD, distance, attack.get_lunge_height(distance), -velocity.y])
 
 
-## A demon with a bite before its lunge, and the man right by it, inside both ranges: the first in
-## the list wins, so it warns of the bite, wider and lower than for a lunge, for the bite's Warning
-## Time, chasing on all the while, and bites on his spot. Watched for two seconds, it only bites,
-## never leaves the floor and never goes past him, so it no longer goes back and forth over him.
+## A demon with a bite before its lunge, and the man right by it, inside both ranges.
 func _bites_a_man_right_by_it_on_the_run_rather_than_lunging() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var man: Player = await spawn_on_floor(Vector2(BITE_X, SPAWN_Y))
@@ -1347,9 +1121,7 @@ func _bites_a_man_right_by_it_on_the_run_rather_than_lunging() -> bool:
 					man_x - bit_at, floor_y - highest_y, farthest_x - man_x])
 
 
-## The man and the demon of the case above, but with the demon's lunge before its bite in the list:
-## the first in the list wins although the bite's range is the shorter, so the order of the list is
-## the priority, and not the ranges.
+## The man and the demon of the case above, but with the demon's lunge before its bite in the list.
 func _the_first_attack_in_the_list_wins_over_one_with_a_shorter_range() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var man: Player = await spawn_on_floor(Vector2(BITE_X, SPAWN_Y))
@@ -1366,9 +1138,7 @@ func _the_first_attack_in_the_list_wins_over_one_with_a_shorter_range() -> bool:
 			% [gap, BITE_RANGE, LUNGE_RANGE, _animations_of(warned_of)])
 
 
-## A demon with a bite before its lunge, and the man past Bite Range but inside Lunge Range: it
-## warns of the lunge, crouched and no wider, for the lunge's Warning Time, so the two warnings
-## differ in shape and not only in colour.
+## A demon with a bite before its lunge, and the man past Bite Range but inside Lunge Range.
 func _lunges_at_a_man_past_bite_range() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var man: Player = await spawn_on_floor(Vector2(SEEN_X, SPAWN_Y))
@@ -1394,8 +1164,7 @@ func _lunges_at_a_man_past_bite_range() -> bool:
 					lunge.get_warning_frames(), look.x, look.y])
 
 
-## A demon with a bite before a lunge whose chance never comes up: it runs on through Lunge Range
-## without lunging, and warns of the bite once the man is inside Bite Range.
+## A demon with a bite before a lunge whose chance never comes up.
 func _with_no_chance_it_never_lunges_and_bites_instead() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var man: Player = await spawn_on_floor(Vector2(SEEN_X, SPAWN_Y))
@@ -1412,9 +1181,7 @@ func _with_no_chance_it_never_lunges_and_bites_instead() -> bool:
 			% [SEEN_X, _animations_of(warned_of), gap, BITE_RANGE, LUNGE_RANGE])
 
 
-## The same demon and man: the man is further than the demon goes while it warns, so it bites short
-## of him, chases on with no attack for the bite's Recover Time, coming up to him, and only then
-## warns of the bite again.
+## The same demon and man: the man is further than the demon goes while it warns.
 func _chases_on_after_a_bite_and_bites_again_after_recover_time() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var man: Player = await spawn_on_floor(Vector2(SEEN_X, SPAWN_Y))
@@ -1442,8 +1209,7 @@ func _chases_on_after_a_bite_and_bites_again_after_recover_time() -> bool:
 					warned_again_from, _animations_of(warned_of)])
 
 
-## The demon's Hitbox is off while it warns of a bite, on for Bite Time's frames from the frame the
-## warning ends, with the bite's damage and knockback, and off again while it chases on.
+## The demon's Hitbox is off while it warns of a bite.
 func _the_bite_can_land_only_for_bite_time_from_the_end_of_its_warning() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var man: Player = await spawn_on_floor(Vector2(BITE_X, SPAWN_Y))
@@ -1468,8 +1234,7 @@ func _the_bite_can_land_only_for_bite_time_from_the_end_of_its_warning() -> bool
 			% [bite.get_bite_frames(), bit_frame, on_frames, expected, carried])
 
 
-## Through a lunge, the Hitbox is on in every frame the demon is in the air, with the lunge's damage
-## and knockback, and off in every other: while it warns and while it recovers on the floor.
+## Through a lunge, the Hitbox is on in every frame the demon is in the air.
 func _the_lunge_can_land_only_while_it_is_in_the_air() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var man: Player = await spawn_on_floor(Vector2(SEEN_X, SPAWN_Y))
@@ -1493,10 +1258,7 @@ func _the_lunge_can_land_only_while_it_is_in_the_air() -> bool:
 			% [SEEN_X, on_in_the_air, wrong_frames, FRAMES_TO_WATCH, carried])
 
 
-## The crucifix throws the demon off in the middle of a lunge in the air, and its Hitbox goes off in
-## that same frame and stays off while it is thrown and repelled. The demon goes into the tree before
-## the man, so its own physics, which also turns the Hitbox off, comes before the crucifix's in each
-## frame: only the push itself can turn it off in time.
+## The crucifix throws the demon off in the middle of a lunge in the air.
 func _pushed_in_a_lunge_its_hitbox_goes_off_in_the_same_frame() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var changes: Array[Vector2i] = []
@@ -1519,8 +1281,7 @@ func _pushed_in_a_lunge_its_hitbox_goes_off_in_the_same_frame() -> bool:
 			% [_names_of(changes), on_in_the_lunge, on_while_pushed])
 
 
-## The man raises the crucifix as the demon bites: the push ends the bite, and the Hitbox stays off
-## while the demon is thrown and repelled, although Bite Time is not over.
+## The man raises the crucifix as the demon bites: the push ends the bite.
 func _pushed_while_it_bites_its_hitbox_goes_off_for_good() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var man: Player = await spawn_on_floor(Vector2(BITE_X, SPAWN_Y))
@@ -1543,8 +1304,7 @@ func _pushed_while_it_bites_its_hitbox_goes_off_for_good() -> bool:
 			% [_names_of(changes), on_while_pushed])
 
 
-## With the man's Hurtbox on, one bite lands once, on the frame it bites, with the bite's damage and
-## knockback, and the demon says attack_landed with the bite.
+## With the man's Hurtbox on, one bite lands once, on the frame it bites.
 func _a_bite_lands_once_on_the_man_s_hurtbox_and_the_demon_says_so() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var man: Player = await spawn_on_floor(Vector2(BITE_X, SPAWN_Y))
@@ -1569,8 +1329,7 @@ func _a_bite_lands_once_on_the_man_s_hurtbox_and_the_demon_says_so() -> bool:
 			% [received.size(), once_from_it, landed.size(), said_so])
 
 
-## With the man's body in its way, the chase stops the demon at his side, the bodies touching, and
-## over a long chase it never comes nearer, so it never gets on his spot.
+## With the man's body in its way, the chase stops the demon at his side, the bodies touching.
 func _the_man_s_body_stops_its_chase_at_his_side() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var man: Player = await spawn_on_floor(Vector2(SEEN_X, SPAWN_Y))
@@ -1588,8 +1347,7 @@ func _the_man_s_body_stops_its_chase_at_his_side() -> bool:
 			% [contact - nearest, gap])
 
 
-## A man standing still where the lunge would land: his body stops the demon in the air at his side,
-## and it lands there, never nearer and never past him.
+## A man standing still where the lunge would land.
 func _the_man_s_body_stops_its_lunge_and_it_never_passes_him() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var man: Player = await spawn_on_floor(Vector2(SEEN_X, SPAWN_Y))
@@ -1613,9 +1371,7 @@ func _the_man_s_body_stops_its_lunge_and_it_never_passes_him() -> bool:
 			% [lunged, landed, contact - nearest, gap])
 
 
-## The man runs at the demon, which chases him: the two bodies stop each other at the side, and his
-## running never pushes it on past where it stood. Either of the two can be first in the tree, and
-## so move first in a frame.
+## The man runs at the demon, which chases him: the two bodies stop each other at the side.
 func _the_man_runs_into_it_and_is_stopped_at_its_side() -> bool:
 	var passed: bool = true
 	for man_first: bool in [false, true]:
@@ -1646,9 +1402,7 @@ func _the_man_runs_into_it_and_is_stopped_at_its_side() -> bool:
 	return passed
 
 
-## A man standing still right by the demon, the bodies solid, with no chance for the lunge: it bites
-## him, and once Bite Time is over backs off at Retreat Speed, facing him, with its Hitbox off and no
-## warning, until he is Retreat Distance away; then it chases him and warns of the bite again.
+## A man standing still right by the demon, the bodies solid, with no chance for the lunge.
 func _after_a_bite_it_backs_off_facing_the_man_then_comes_back_and_bites() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var man: Player = await spawn_on_floor(Vector2(BITE_X, SPAWN_Y))
@@ -1684,8 +1438,7 @@ func _after_a_bite_it_backs_off_facing_the_man_then_comes_back_and_bites() -> bo
 			hitbox_off])
 
 
-## A man standing still inside Lunge Range, the bodies solid, with no bite: the demon lunges, stays
-## where it lands for Recover Time, and then backs off until he is Retreat Distance away.
+## A man standing still inside Lunge Range, the bodies solid, with no bite: the demon lunges.
 func _after_a_lunge_it_stays_for_recover_time_then_backs_off() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var man: Player = await spawn_on_floor(Vector2(SEEN_X, SPAWN_Y))
@@ -1708,8 +1461,7 @@ func _after_a_lunge_it_stays_for_recover_time_then_backs_off() -> bool:
 			gap, RETREAT_DISTANCE])
 
 
-## The same, but the man is put past Retreat Distance from where the demon lands, while it recovers:
-## it chases on at once, with no backing off.
+## The same, but the man is put past Retreat Distance from where the demon lands.
 func _after_a_lunge_that_leaves_the_man_far_it_chases_on_at_once() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var man: Player = await spawn_on_floor(Vector2(SEEN_X, SPAWN_Y))
@@ -1727,8 +1479,7 @@ func _after_a_lunge_that_leaves_the_man_far_it_chases_on_at_once() -> bool:
 			_names_of(changes)])
 
 
-## After a bite, the man walks after the demon at its Retreat Speed, so he never gets further away:
-## it backs off for the time Retreat Distance takes at Retreat Speed, and then chases him again.
+## After a bite, the man walks after the demon at its Retreat Speed, so he never gets further away.
 func _a_man_who_follows_it_keeps_it_backing_off_no_longer_than_its_distance_takes() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var man: Player = await spawn_on_floor(Vector2(BITE_X, SPAWN_Y))
@@ -1752,9 +1503,7 @@ func _a_man_who_follows_it_keeps_it_backing_off_no_longer_than_its_distance_take
 			% [frames, most_frames, _name_of(changes[index].x as Demon.State)])
 
 
-## The demon's floor ends just behind where it starts, and it bites a man ahead of it: it backs off
-## to the edge and stops there, never off its floor, and chases him again after the time Retreat
-## Distance would take.
+## The demon's floor ends just behind where it starts, and it bites a man ahead of it.
 func _an_edge_behind_it_stops_it_backing_off() -> bool:
 	var ground: StaticBody2D = make_platform(-EDGE_BEHIND, FLOOR_RIGHT)
 	var man: Player = await spawn_on_floor(Vector2(BITE_X, SPAWN_Y))
@@ -1781,9 +1530,7 @@ func _an_edge_behind_it_stops_it_backing_off() -> bool:
 			% [EDGE_BEHIND, on_floor, leftmost, frames, most_frames])
 
 
-## A man standing still, the bodies solid, with no chance for the lunge, watched for some four bites:
-## the demon's body touches his only from just before a bite until Bite Time is over, never longer,
-## and it keeps coming back.
+## A man standing still, the bodies solid, with no chance for the lunge.
 func _against_a_man_standing_still_it_is_never_on_him_longer_than_the_bite() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var man: Player = await spawn_on_floor(Vector2(SEEN_X, SPAWN_Y))
@@ -1810,10 +1557,7 @@ func _against_a_man_standing_still_it_is_never_on_him_longer_than_the_bite() -> 
 			% [STANDING_STILL_FRAMES, longest, most_frames, retreats, LEAST_RETREATS])
 
 
-## Two demons, one behind the other, come at a man standing still with no chance to attack, the
-## bodies solid: the first stops at his side, and holds the second back Pack Spacing behind its
-## body, as only a demon at his side does in the hunt (ADR 0024, ADR 0053); their bodies never
-## overlap on the way.
+## Two demons, one behind the other, come at a man standing still with no chance to attack.
 func _a_demon_behind_another_waits_pack_spacing_behind_it() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var man: Player = await spawn_on_floor(Vector2(SEEN_X, SPAWN_Y))
@@ -1838,9 +1582,7 @@ func _a_demon_behind_another_waits_pack_spacing_behind_it() -> bool:
 			% [at_his_side, contact, behind, width, PACK_SPACING, closest])
 
 
-## The same, but the first demon has no attacks and the second has the lunge, with no chance of it
-## until it waits Pack Spacing behind the first, with the man inside its Lunge Range: given the
-## chance back, it warns and lunges at him over the first, since every demon attacks.
+## The same, but the first demon has no attacks and the second has the lunge.
 func _a_demon_behind_another_lunges_over_it() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var man: Player = await spawn_on_floor(Vector2(SEEN_X, SPAWN_Y))
@@ -1874,9 +1616,7 @@ func _a_demon_behind_another_lunges_over_it() -> bool:
 					_names_of(changes), lunged_behind_by, over_it])
 
 
-## A demon standing between the man and one that chases him, facing away from him and seeing
-## nothing behind it, never notices him: the one that chases him goes past it to his spot, since only
-## a demon after the man holds back another.
+## A demon standing between the man and one that chases him.
 func _a_demon_not_after_the_man_never_holds_back_one_that_chases_him() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var changes: Array[Vector2i] = []
@@ -1897,9 +1637,7 @@ func _a_demon_not_after_the_man_never_holds_back_one_that_chases_him() -> bool:
 			% [got_to_him, past, _names_of(changes)])
 
 
-## A demon put with its body inside that of one at a man's side, as after crossing it on the way
-## back, neither with attacks: it steps back, facing the man, until it is Pack Spacing behind the
-## other's body.
+## A demon put with its body inside that of one at a man's side.
 func _a_demon_too_near_the_one_ahead_steps_back_to_pack_spacing() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var man: Player = await spawn_on_floor(Vector2(SEEN_X, SPAWN_Y))
@@ -1923,8 +1661,7 @@ func _a_demon_too_near_the_one_ahead_steps_back_to_pack_spacing() -> bool:
 			% [SECOND_DEMON_INSIDE, behind, FRAMES_TO_WATCH, width, PACK_SPACING, facing_him])
 
 
-## The same, with the floor ending Edge Behind behind the demon put too near: it stops at the edge,
-## on its floor, instead of stepping back off it.
+## The same, with the floor ending Edge Behind behind the demon put too near: it stops at the edge.
 func _a_demon_stepping_back_to_pack_spacing_stops_at_an_edge() -> bool:
 	var edge: float = -(SECOND_DEMON_INSIDE + EDGE_BEHIND)
 	var ground: StaticBody2D = make_platform(edge, FLOOR_RIGHT)
@@ -1950,9 +1687,7 @@ func _a_demon_stepping_back_to_pack_spacing_stops_at_an_edge() -> bool:
 			% [SECOND_DEMON_INSIDE, edge, on_floor, leftmost, behind])
 
 
-## Two demons that bite and back off, one behind the other, at a man standing still, the bodies
-## solid, with no chance for the lunge: both keep biting him, and their bodies overlap only while one
-## of them backs off past the other, for no longer than that crossing takes.
+## Two demons that bite and back off, one behind the other, at a man standing still.
 func _two_demons_that_bite_both_keep_biting_and_cross_only_while_one_backs_off() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var man: Player = await spawn_on_floor(Vector2(SEEN_X, SPAWN_Y))
@@ -1989,9 +1724,7 @@ func _two_demons_that_bite_both_keep_biting_and_cross_only_while_one_backs_off()
 			% [PACK_FRAMES, warnings, LEAST_TURNS, only_backing_off, longest, most_crossing])
 
 
-## A demon with no attacks at one side of a man standing still, and one that bites and backs off
-## coming from the other side, as far from him: the first is past the man, not between him and the
-## second, so the second comes up to his side and keeps biting him.
+## A demon with no attacks at one side of a man standing still.
 func _a_demon_past_the_man_never_keeps_another_from_biting_him() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var man: Player = await spawn_on_floor(Vector2(SEEN_X, SPAWN_Y))
@@ -2017,8 +1750,7 @@ func _a_demon_past_the_man_never_keeps_another_from_biting_him() -> bool:
 			% [far_gap, STANDING_STILL_FRAMES, warnings[0], LEAST_RETREATS, closest, contact])
 
 
-## The area in which a demon finds the others reaches a body and a half and Pack Spacing from its
-## middle, and follows Pack Spacing as soon as it changes.
+## The area in which a demon finds the others reaches a body and a half and Pack Spacing from its.
 func _the_pack_area_follows_pack_spacing_at_once() -> bool:
 	var demon: Demon = await _spawn_demon(0.0)
 	_make_it_keep_apart(demon)
@@ -2035,12 +1767,7 @@ func _the_pack_area_follows_pack_spacing_at_once() -> bool:
 			% [PACK_SPACING, WIDER_PACK_SPACING, reaches, expected])
 
 
-## A pack of demons that bite and back off, with Pack Variation and no Pack Spacing, put in on one
-## spot at a man standing still, the bodies solid, so each backs off from his side and stops at its
-## own Retreat Distance before its retreat runs out of time: each chases, backs off and stops backing
-## off at its own pace, within
-## Pack Variation of its DemonStats, and the pack does not do any of it all at one pace. Where they
-## stop backing off is spread wider than the last step of a retreat, which the speeds alone give.
+## A pack of demons that bite and back off, with Pack Variation and no Pack Spacing.
 func _with_pack_variation_each_demon_has_its_own_speeds_and_retreat_distance() -> bool:
 	seed(PACK_SEED)
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
@@ -2092,9 +1819,7 @@ func _with_pack_variation_each_demon_has_its_own_speeds_and_retreat_distance() -
 			retreat_ends.max(), RETREAT_DISTANCE])
 
 
-## A man right by the demon, invulnerable, and a bite whose chance always comes up: the demon chases
-## him and is in Bite Range, but never warns while he is invulnerable, and warns once he is not
-## (ADR 0025).
+## A man right by the demon, invulnerable, and a bite whose chance always comes up.
 func _warns_of_no_attack_while_the_man_is_invulnerable() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var man: Player = await spawn_on_floor(Vector2(BITE_X, SPAWN_Y))
@@ -2120,10 +1845,7 @@ func _warns_of_no_attack_while_the_man_is_invulnerable() -> bool:
 			% [INVULNERABLE_TIME, in_range, warned_while_invulnerable, SETTLE_FRAMES, warned_after])
 
 
-## A demon without Attacks Invulnerable Man, as in _warns_of_no_attack_while_the_man_is_invulnerable,
-## at a man who blinks after a hit, a blink a level-1 dog's bites pierce but its own cannot: it
-## chases him into Bite Range, but never warns while he blinks, and warns once he does not (ADR
-## 0025, ADR 0055).
+## A demon without Attacks Invulnerable Man.
 func _without_attacks_invulnerable_man_it_waits_out_the_man_s_blink_after_a_hit() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var man: Player = await spawn_on_floor(Vector2(BITE_X, SPAWN_Y))
@@ -2151,10 +1873,7 @@ func _without_attacks_invulnerable_man_it_waits_out_the_man_s_blink_after_a_hit(
 					SETTLE_FRAMES, warned_after])
 
 
-## Two demons that bite, one on each side of a man invulnerable for INVULNERABLE_TIME, both with him
-## in Bite Range when it ends. With no Max Hesitation they warn on the same frame, the pack in step
-## of ADR 0027; with MAX_HESITATION each waits its own draw, so they warn on different frames, both
-## within MAX_HESITATION of the end.
+## Two demons that bite, one on each side of a man invulnerable for INVULNERABLE_TIME.
 func _two_demons_set_free_together_warn_apart_with_max_hesitation() -> bool:
 	var together: Array[int] = await _first_warnings_after_invulnerability(0.0)
 	var apart: Array[int] = await _first_warnings_after_invulnerability(MAX_HESITATION)
@@ -2167,10 +1886,7 @@ func _two_demons_set_free_together_warn_apart_with_max_hesitation() -> bool:
 			most])
 
 
-## Two demons without Attacks Invulnerable Man that bite, one on each side of a man invulnerable for
-## INVULNERABLE_TIME when they notice him, his Hurtbox on, both with him in Bite Range when it ends
-## and no Max Hesitation, so they bite together: the first bite to land sets him blinking, which the
-## other's cannot pierce, so of the two only one lands and he loses SP once (ADR 0025, ADR 0055).
+## Two demons without Attacks Invulnerable Man that bite.
 func _two_demons_that_cannot_pierce_biting_together_take_sp_once() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var man: Player = await spawn_on_floor(Vector2(BITE_X, SPAWN_Y))
@@ -2204,11 +1920,7 @@ func _two_demons_that_cannot_pierce_biting_together_take_sp_once() -> bool:
 			% [started_on, count, lost, bite_damage])
 
 
-## Frames from the end of the man's invulnerability until each of two demons that bite, one on each
-## side of him, with max_hesitation, first warns; NEVER_REACHED for one that does not in
-## FRAMES_TO_WATCH. His Hurtbox looks for nothing, so no bite lands and turns him invulnerable again
-## before the other demon warns. HESITATION_SEED goes in before the demons, which seed their own
-## draws from it.
+## Frames from the end of the man's invulnerability until each of two demons that bite.
 func _first_warnings_after_invulnerability(max_hesitation: float) -> Array[int]:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var man: Player = await spawn_on_floor(Vector2(BITE_X, SPAWN_Y))
@@ -2233,12 +1945,7 @@ func _first_warnings_after_invulnerability(max_hesitation: float) -> Array[int]:
 	return warned_at
 
 
-## Two of the level's demons, which wait no draw before their first attack, one on each side of a
-## man who is invulnerable for INVULNERABLE_TIME when they notice him, as after he breaks free of a
-## hold, a blink their bites cannot pierce (ADR 0055): the end of his blink sets them free together,
-## so each still waits its own draw of Max Hesitation and they warn on different frames, both within
-## it of the end (ADR 0027, ADR 0051). HESITATION_SEED goes in before the demons, which seed their
-## own draws from it.
+## Two of the level's demons, which wait no draw before their first attack.
 func _the_level_s_demons_set_free_by_the_man_s_blink_still_warn_apart() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var man: Player = await spawn_on_floor(Vector2(BITE_X, SPAWN_Y))
@@ -2265,9 +1972,7 @@ func _the_level_s_demons_set_free_by_the_man_s_blink_still_warn_apart() -> bool:
 			+ "after it: %s (at most %d)") % [warned_at, most])
 
 
-## A demon warning of a lunge, still, or of a bite, on the run, when the man turns invulnerable, as
-## when another demon's attack has just landed on him: it goes back to the chase in that same frame,
-## and while he is invulnerable it warns no more and its Hitbox stays off (ADR 0025).
+## A demon warning of a lunge, still, or of a bite, on the run, when the man turns invulnerable.
 func _a_warning_under_way_ends_when_the_man_turns_invulnerable() -> bool:
 	var passed: bool = true
 	for bite: bool in [false, true]:
@@ -2295,9 +2000,7 @@ func _a_warning_under_way_ends_when_the_man_turns_invulnerable() -> bool:
 	return passed
 
 
-## With Retreat Distance, while the man is invulnerable: a demon coming at him stops that far from
-## him, and one nearer steps back to it, no faster than Retreat Speed, both facing him (ADR 0025).
-## It gets Retreat Distance once it is on the floor, and so is watched from where it is then.
+## With Retreat Distance, while the man is invulnerable.
 func _while_the_man_is_invulnerable_it_keeps_retreat_distance_from_him() -> bool:
 	var passed: bool = true
 	for man_x: float in [SEEN_X, BITE_X]:
@@ -2330,9 +2033,7 @@ func _while_the_man_is_invulnerable_it_keeps_retreat_distance_from_him() -> bool
 	return passed
 
 
-## With the man's SP low, the bite grabs him. The demon holds on in GRAB while he is held: still,
-## with its Hitbox off and no warning, past the bite's Recover Time. Once he presses his way free,
-## it is thrown off.
+## With the man's SP low, the bite grabs him.
 func _its_bite_that_grabs_holds_on_with_no_attack_until_the_man_breaks_free() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var man: Player = await _man_a_bite_grabs()
@@ -2361,8 +2062,7 @@ func _its_bite_that_grabs_holds_on_with_no_attack_until_the_man_breaks_free() ->
 			warned_of.size() - warnings, _names_of(changes)])
 
 
-## Holding the man, both lifted GRAB_LIFT px, as when its lunge grabs him in the air: it falls no
-## faster than he does, so it stays where it held him, by GRAB_GAP_TOLERANCE at most, and both land.
+## Holding the man, both lifted GRAB_LIFT px, as when its lunge grabs him in the air.
 func _holding_him_in_the_air_it_falls_with_him() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var man: Player = await _man_a_bite_grabs()
@@ -2388,9 +2088,7 @@ func _holding_him_in_the_air_it_falls_with_him() -> bool:
 			% [GRAB_LIFT, grabbed, landed, holding, widest, GRAB_GAP_TOLERANCE])
 
 
-## With the man's SP low and a demon on each side of him, the first bite grabs him and the other's,
-## landing while he is held, joins the grab, so both hold on in GRAB. Once he presses his way free,
-## both are thrown off, each away from him, to its own side.
+## With the man's SP low and a demon on each side of him, the first bite grabs him and the other's.
 func _a_second_demon_s_bite_joins_the_grab_and_both_are_thrown_off_once_he_is_free() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var man: Player = await _man_a_bite_grabs()
@@ -2425,10 +2123,7 @@ func _a_second_demon_s_bite_joins_the_grab_and_both_are_thrown_off_once_he_is_fr
 			right_thrown])
 
 
-## With the man's SP low, a demon on each side of him grabs him, so GrabRules.MAX_DEMONS hold him,
-## and a third, which only bites, comes from SEEN_X past him. While he is held it never warns nor
-## holds him, its Hitbox stays off, and it comes no nearer to him than Retreat Distance and stays
-## there, as while he is invulnerable (ADR 0029).
+## With the man's SP low, a demon on each side of him grabs him, so GrabRules.MAX_DEMONS hold him.
 func _a_third_demon_keeps_retreat_distance_from_a_man_held_by_the_most() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var man: Player = await _man_a_bite_grabs()
@@ -2466,9 +2161,7 @@ func _a_third_demon_keeps_retreat_distance_from_a_man_held_by_the_most() -> bool
 			RETREAT_DISTANCE])
 
 
-## Thrown off as the man breaks free, the demon flies away from him, facing him, with its Hitbox
-## off, peaks Throw Height above the floor, lands Throw Distance from where it held him, and from
-## there chases him again or backs off.
+## Thrown off as the man breaks free, the demon flies away from him, facing him.
 func _thrown_off_it_peaks_at_throw_height_and_lands_throw_distance_away() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var man: Player = await _man_a_bite_grabs()
@@ -2509,10 +2202,7 @@ func _thrown_off_it_peaks_at_throw_height_and_lands_throw_distance_away() -> boo
 			_names_of(changes)])
 
 
-## Thrown off as the man breaks free, with Stunned Time, the demon lies stunned once it lands, for
-## Stunned Time: still, with its Hitbox off and no warning, its drawing flatter than in either
-## warning and darker than its own, so the shape tells it apart; then it backs off from him or
-## chases him again, back in its own shape (ADR 0028).
+## Thrown off as the man breaks free, with Stunned Time, the demon lies stunned once it lands.
 func _thrown_off_by_the_man_it_lies_stunned_for_stunned_time() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var man: Player = await _man_a_bite_grabs()
@@ -2560,8 +2250,7 @@ func _thrown_off_by_the_man_it_lies_stunned_for_stunned_time() -> bool:
 			hitbox_on, warned, look.x, look.y, darker, back_in_shape])
 
 
-## Over the physics frames of one second, the chance that an attack never starts comes to 1 - Chance
-## Per Second at every frame rate, so a lunge is as likely at 120 Hz as at 60.
+## Over the physics frames of one second, the chance that an attack never starts comes to 1.
 func _the_chance_per_second_comes_to_the_same_at_any_frame_rate() -> bool:
 	var attack: DemonAttack = DemonAttack.new()
 	attack.chance_per_second = HALF_CHANCE
@@ -2576,9 +2265,7 @@ func _the_chance_per_second_comes_to_the_same_at_any_frame_rate() -> bool:
 			% [HALF_CHANCE, never, FRAME_RATES, 1.0 - HALF_CHANCE])
 
 
-## The demon's own roll, from a fixed seed, at each frame rate: over many seconds, an attack of
-## Chance Per Second 0.5 starts in about half of them, at 120 Hz as at 60, so the roll takes each
-## frame's length in, and not only the formula does.
+## The demon's own roll, from a fixed seed, at each frame rate: over many seconds.
 func _the_demon_s_roll_comes_up_in_chance_per_second_of_the_seconds() -> bool:
 	var demon: Demon = DEMON_SCENE.instantiate() as Demon
 	var attack: DemonAttack = DemonAttack.new()
@@ -2602,8 +2289,7 @@ func _the_demon_s_roll_comes_up_in_chance_per_second_of_the_seconds() -> bool:
 			% [HALF_CHANCE, shares, ROLLED_SECONDS, FRAME_RATES])
 
 
-## The demon falls towards the man onto his floor, inside Lunge Range for the end of its fall, as
-## when the crucifix pushes it off a ledge: it warns only once it has landed.
+## The demon falls towards the man onto his floor, inside Lunge Range for the end of its fall.
 func _warns_only_once_it_has_landed() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var man: Player = await spawn_on_floor(Vector2(SEEN_X, SPAWN_Y))
@@ -2621,12 +2307,7 @@ func _warns_only_once_it_has_landed() -> bool:
 			% [FALL_HEIGHT, warned, warned_in_the_air])
 
 
-## The demon chases the man inside the crucifix's radius, and he holds it up: the touch is a hit
-## (ADR 0021), so the crucifix throws the demon off, away from it, as the man does when he breaks
-## free of a grab. It starts inside the radius, so the crucifix goes on pushing it in the first
-## frames of the throw, and that does not start the throw again: it is thrown once and peaks at
-## Throw Height. Once it lands, out of the radius, it stays still for Repelled Time and then chases
-## again.
+## The demon chases the man inside the crucifix's radius, and he holds it up: the touch is a hit.
 func _the_raised_crucifix_throws_it_off_and_on_landing_it_stays_still_for_repelled_time() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var man: Player = await spawn_on_floor(Vector2(0.0, SPAWN_Y))
@@ -2670,9 +2351,7 @@ func _the_raised_crucifix_throws_it_off_and_on_landing_it_stays_still_for_repell
 			kept_still, repelled_frames, drift])
 
 
-## The game pauses while the demon is repelled, after the crucifix threw it off: the paused frames
-## do not count, so once the game goes on, the demon stays still for the rest of Repelled Time, as
-## long as with no pause.
+## The game pauses while the demon is repelled, after the crucifix threw it off.
 func _a_pause_while_it_is_repelled_does_not_count() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var man: Player = await spawn_on_floor(Vector2(0.0, SPAWN_Y))
@@ -2704,8 +2383,7 @@ func _a_pause_while_it_is_repelled_does_not_count() -> bool:
 			% [paused_frames, repelled_at_pause, kept_still, repelled_frames])
 
 
-## The demon stands on the man's spot, as when it has caught up with him, and he then holds up his
-## crucifix: it is pushed out along the floor all the same.
+## The demon stands on the man's spot, as when it has caught up with him.
 func _the_raised_crucifix_pushes_it_off_the_man_s_spot() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var man: Player = await spawn_on_floor(Vector2(0.0, SPAWN_Y))
@@ -2723,9 +2401,7 @@ func _the_raised_crucifix_pushes_it_off_the_man_s_spot() -> bool:
 			% [repelled, out_at, radius, feet])
 
 
-## The demon comes at the man while he holds up his crucifix, warns outside its radius and lunges
-## into it: the crucifix throws it off in the air, it lands repelled, and its middle never gets
-## inside the radius.
+## The demon comes at the man while he holds up his crucifix.
 func _a_lunge_into_the_raised_crucifix_ends_repelled() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var man: Player = await spawn_on_floor(Vector2(0.0, SPAWN_Y))
@@ -2748,9 +2424,7 @@ func _a_lunge_into_the_raised_crucifix_ends_repelled() -> bool:
 			% [_names_of(changes), landed_repelled, nearest, radius])
 
 
-## A quick lunge into the raised crucifix, thrown off on the way up: in the air the throw only goes
-## across, so the demon goes no higher than Lunge Height, and a step of one tile stops it also when
-## the crucifix cuts its lunge short.
+## A quick lunge into the raised crucifix, thrown off on the way up.
 func _thrown_off_in_a_quick_lunge_it_goes_no_higher_than_lunge_height() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var man: Player = await spawn_on_floor(Vector2(0.0, SPAWN_Y))
@@ -2778,12 +2452,7 @@ func _thrown_off_in_a_quick_lunge_it_goes_no_higher_than_lunge_height() -> bool:
 			% [thrown_in_the_air, height, LUNGE_HEIGHT, landed_repelled, _names_of(changes)])
 
 
-## The values that go into the game, in lust_demon_stats.tres, keep what the levels are drawn for:
-## the demon has attacks, each with one of the art's animations and a Chance Per Second from 0 to 1
-## (the file is not held to the Inspector's range, and past 1 the chance is no number, so the attack
-## never comes), a step of one tile stops every lunge and keeps a man on it safe, the demon loses
-## the man only past where it sees him, and it chases slower than he runs, so running away works. A
-## tuning that breaks one of these fails here, before it gets into a level.
+## The values that go into the game, in lust_demon_stats.tres, keep what the levels are drawn for.
 func _the_level_s_values_keep_what_the_levels_count_on() -> bool:
 	var demon_stats: DemonStats = load(LUST_DEMON_STATS) as DemonStats
 	var man_stats: PlayerMovementStats = load(PLAYER_MOVEMENT_STATS) as PlayerMovementStats
@@ -2808,17 +2477,14 @@ func _the_level_s_values_keep_what_the_levels_count_on() -> bool:
 					demon_stats.sight_distance, demon_stats.chase_speed, man_stats.max_run_speed])
 
 
-## The level's demons are thrown no higher than a step of one tile, so a throw never lands one on a
-## step it could not climb.
+## The level's demons are thrown no higher than a step of one tile.
 func _the_level_s_throw_never_lands_a_demon_on_a_step() -> bool:
 	var demon_stats: DemonStats = load(LUST_DEMON_STATS) as DemonStats
 	return report(demon_stats.throw_height < TILE,
 			"Level values: thrown %d px up at most (a step is %d)" % [demon_stats.throw_height, TILE])
 
 
-## The level's demons chase only on the screen, give up only some way off it (ADR 0038), see the man
-## from anywhere on it to its middle, see less behind them than ahead, and walk back to their post
-## slower than they chase, so a demon going back never reads as one coming at him (ADR 0032).
+## The level's demons chase only on the screen, give up only some way off it (ADR 0038).
 func _the_level_s_demons_chase_on_screen_and_walk_back_slower_than_they_chase() -> bool:
 	var demon_stats: DemonStats = load(LUST_DEMON_STATS) as DemonStats
 	var half_screen: float = ProjectSettings.get_setting("display/window/size/viewport_width") / 2.0
@@ -2833,9 +2499,7 @@ func _the_level_s_demons_chase_on_screen_and_walk_back_slower_than_they_chase() 
 					demon_stats.return_speed, demon_stats.chase_speed])
 
 
-## The level's demons patrol, slower than they chase, so a demon is never found standing as if
-## switched off, and a man on a step of one tile is out of their reach, so the step is a safe spot
-## (ADR 0033); they wait for him there a while before they give up.
+## The level's demons patrol, slower than they chase.
 func _the_level_s_demons_patrol_and_leave_a_man_on_a_step_out_of_reach() -> bool:
 	var demon_stats: DemonStats = load(LUST_DEMON_STATS) as DemonStats
 	var patrols: bool = demon_stats.patrol_width > 0.0 and demon_stats.patrol_speed > 0.0 \
@@ -2849,9 +2513,7 @@ func _the_level_s_demons_patrol_and_leave_a_man_on_a_step_out_of_reach() -> bool
 					demon_stats.get_reach_height(), TILE, demon_stats.out_of_reach_wait])
 
 
-## The level's demons pace out of reach, with their pauses in order, and bark at least twice before
-## they give up, even with the longest first pause (ADR 0039): once as it ends, and again at the end
-## of the half of the stretch they walk first.
+## The level's demons pace out of reach, with their pauses in order.
 func _the_level_s_demons_pace_and_bark_out_of_reach_before_they_give_up() -> bool:
 	var demon_stats: DemonStats = load(LUST_DEMON_STATS) as DemonStats
 	var second_bark: float = demon_stats.out_of_reach_pause_max \
@@ -2865,9 +2527,7 @@ func _the_level_s_demons_pace_and_bark_out_of_reach_before_they_give_up() -> boo
 					demon_stats.out_of_reach_wait])
 
 
-## The level's demons are alerted before each chase, so the player sees it coming, and once a wall
-## hides the man they go where they last saw him sooner than they sniff there, slower than they
-## chase, so the hunt for him shows instead of a chase that knows where he is (ADR 0035).
+## The level's demons are alerted before each chase, so the player sees it coming.
 func _the_level_s_demons_are_alerted_and_search_before_they_give_up() -> bool:
 	var demon_stats: DemonStats = load(LUST_DEMON_STATS) as DemonStats
 	return report(demon_stats.alert_time > 0.0
@@ -2878,9 +2538,7 @@ func _the_level_s_demons_are_alerted_and_search_before_they_give_up() -> bool:
 					demon_stats.search_speed, demon_stats.chase_speed])
 
 
-## The level's demons back off after each attack (ADR 0023): past the Attack Range of every bite on
-## the run, so they have to come back to bite again, and slower than they chase, so it reads as
-## backing off.
+## The level's demons back off after each attack (ADR 0023).
 func _the_level_s_demons_back_off_past_bite_range_slower_than_they_chase() -> bool:
 	var demon_stats: DemonStats = load(LUST_DEMON_STATS) as DemonStats
 	var farthest_bite: float = 0.0
@@ -2895,10 +2553,7 @@ func _the_level_s_demons_back_off_past_bite_range_slower_than_they_chase() -> bo
 					demon_stats.chase_speed])
 
 
-## The level's demons keep their distance from each other and are each a little different (ADR
-## 0024), and the slowest and fastest of them still keep what the levels count on: the fastest chase
-## is slower than the man runs, the shortest retreat goes past every bite's Attack Range, and the
-## fastest retreat is slower than the slowest chase.
+## The level's demons keep their distance from each other and are each a little different.
 func _the_level_s_demons_keep_it_at_both_ends_of_pack_variation() -> bool:
 	var demon_stats: DemonStats = load(LUST_DEMON_STATS) as DemonStats
 	var man_stats: PlayerMovementStats = load(PLAYER_MOVEMENT_STATS) as PlayerMovementStats
@@ -2920,8 +2575,7 @@ func _the_level_s_demons_keep_it_at_both_ends_of_pack_variation() -> bool:
 					demon_stats.retreat_speed * highest, demon_stats.chase_speed * lowest])
 
 
-## The man, behind a wall, holds up his crucifix with the demon inside its radius: the demon, which
-## never saw him, is thrown off and repelled, and then goes back to standing instead of chasing.
+## The man, behind a wall, holds up his crucifix with the demon inside its radius: the demon.
 func _repelled_before_it_saw_the_man_it_goes_back_to_standing() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var wall: StaticBody2D = make_wall(HIDING_REPEL_WALL_X, HIDING_REPEL_WALL_X + WALL_THICKNESS,
@@ -2938,10 +2592,7 @@ func _repelled_before_it_saw_the_man_it_goes_back_to_standing() -> bool:
 			% [raised, _names_of(changes)])
 
 
-## The demon chases the man between him and the end of his floor, and he holds up his crucifix: the
-## push takes it over the ledge, it falls to the floor below, and it goes on from there once
-## Repelled Time is over. A mechanic: the crucifix can throw a demon off the floor where it was
-## placed.
+## The demon chases the man between him and the end of his floor, and he holds up his crucifix.
 func _the_raised_crucifix_pushes_it_off_a_ledge_onto_the_floor_below() -> bool:
 	var upper: StaticBody2D = make_platform(FLOOR_LEFT, LEDGE_X)
 	var lower: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT, LEDGE_DROP)
@@ -2963,8 +2614,7 @@ func _the_raised_crucifix_pushes_it_off_a_ledge_onto_the_floor_below() -> bool:
 			% [LEDGE_X, radius, repelled, landed_free, x, feet, LEDGE_DROP])
 
 
-## The man past Sight Distance; a larger Sight Distance set while the game runs lets the demon see
-## him at once.
+## The man past Sight Distance; a larger Sight Distance set while the game runs lets the demon see.
 func _sight_follows_sight_distance_while_the_game_runs() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var man: Player = await spawn_on_floor(Vector2(UNSEEN_X, SPAWN_Y))
@@ -2978,9 +2628,7 @@ func _sight_follows_sight_distance_while_the_game_runs() -> bool:
 			% [UNSEEN_X, SIGHT_DISTANCE, before, TUNED_SIGHT_DISTANCE, after])
 
 
-## A wall that hides the man's middle but not his head: the demon sees him and chases him. The case
-## also checks that the wall does hide his middle from the demon's eyes, so it does not pass on the
-## middle alone.
+## A wall that hides the man's middle but not his head: the demon sees him and chases him.
 func _sees_the_man_s_head_over_a_low_wall() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var wall: StaticBody2D = make_wall(WALL_X, WALL_X + WALL_THICKNESS, LOW_WALL_TOP)
@@ -2997,8 +2645,7 @@ func _sees_the_man_s_head_over_a_low_wall() -> bool:
 			% [-LOW_WALL_TOP, middle_hidden, chased])
 
 
-## With Sight Behind Share, a demon facing either way does not see the man SEEN_X behind it, and
-## sees him SEEN_X ahead.
+## With Sight Behind Share, a demon facing either way does not see the man SEEN_X behind it.
 func _sees_behind_it_only_its_behind_share() -> bool:
 	var right: Array[bool] = await _chases_behind_and_ahead(false)
 	var left: Array[bool] = await _chases_behind_and_ahead(true)
@@ -3007,8 +2654,7 @@ func _sees_behind_it_only_its_behind_share() -> bool:
 			% [SEEN_X, SIGHT_DISTANCE * BEHIND_SHARE, right[0], right[1], left[0], left[1]])
 
 
-## With Chases Only On Screen, a demon off the screen does not chase the man it sees, and chases him
-## once the screen takes it in.
+## With Chases Only On Screen, a demon off the screen does not chase the man it sees.
 func _starts_no_chase_off_the_screen() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var demon: Demon = await _spawn_demon(0.0, NO_LUNGE)
@@ -3023,8 +2669,7 @@ func _starts_no_chase_off_the_screen() -> bool:
 			"Man seen, demon off the screen: chased %s; on it: chased %s" % [chased_off, chased_on])
 
 
-## With Chases Only On Screen, a demon that chases the man gives up as soon as the screen leaves it,
-## though it still sees him, and does not chase him again while it is off the screen.
+## With Chases Only On Screen, a demon that chases the man gives up as soon as the screen leaves.
 func _gives_up_once_it_is_off_the_screen() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var demon: Demon = await _spawn_demon(0.0, NO_LUNGE)
@@ -3040,9 +2685,7 @@ func _gives_up_once_it_is_off_the_screen() -> bool:
 			"Chasing, then off the screen: gave up %s, chased again %s" % [gave_up, chased_again])
 
 
-## With Chases Only On Screen and Screen Margin, a demon that chases the man keeps on just off the
-## screen, inside Screen Margin, and gives up past it. Back inside Screen Margin but still off the
-## screen, it does not chase him again; on the screen, it does (ADR 0038).
+## With Chases Only On Screen and Screen Margin.
 func _keeps_chasing_inside_screen_margin_and_starts_only_on_the_screen() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var demon: Demon = await _spawn_demon(0.0, NO_LUNGE)
@@ -3069,9 +2712,7 @@ func _keeps_chasing_inside_screen_margin_and_starts_only_on_the_screen() -> bool
 			% [SCREEN_MARGIN, gave_up_inside, gave_up_past, chased_inside, chased_on])
 
 
-## With Return Speed, a demon put facing left that gives up on a man on its left walks back to its
-## post at Return Speed, facing right, the way it walks, and stands there once it is back, facing
-## left again, the way it was put.
+## With Return Speed, a demon put facing left that gives up on a man on its left walks back to its.
 func _walks_back_to_its_post_at_return_speed_once_it_gives_up() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var demon: Demon = await _spawn_demon(0.0, NO_LUNGE, [], false, [], true)
@@ -3115,9 +2756,7 @@ func _walking_back_it_chases_a_man_it_sees_ahead() -> bool:
 			"Walking back %s, the man %d px ahead: chased %s" % [returning, SEEN_X, chased])
 
 
-## A demon on another floor than its post's, as a throw can leave it, walks back as far as its floor
-## goes, stops at the edge and stays there (ADR 0032), standing there for now, with its post where
-## the level put it (ADR 0043).
+## A demon on another floor than its post's, as a throw can leave it.
 func _on_another_floor_it_stays_where_its_floor_stops_it_and_keeps_its_post() -> bool:
 	var upper: StaticBody2D = make_platform(FLOOR_LEFT, UPPER_FLOOR_RIGHT)
 	var lower: StaticBody2D = make_platform(LOWER_FLOOR_LEFT, FLOOR_RIGHT, LOWER_FLOOR_DROP)
@@ -3147,8 +2786,7 @@ func _on_another_floor_it_stays_where_its_floor_stops_it_and_keeps_its_post() ->
 			% [LOWER_FLOOR_LEFT, stopped, front, moved, _name_of(state), kept, stands])
 
 
-## A wall put between a demon and its post while it chases: walking back, it stops against the wall
-## and stays there, standing there for now, with its post where the level put it (ADR 0043).
+## A wall put between a demon and its post while it chases: walking back.
 func _a_wall_on_the_way_back_stops_it_there_and_it_keeps_its_post() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var demon: Demon = await _spawn_demon(0.0, NO_LUNGE)
@@ -3174,8 +2812,7 @@ func _a_wall_on_the_way_back_stops_it_there_and_it_keeps_its_post() -> bool:
 			% [RETURN_WALL_X, stopped, front, moved, _name_of(state), kept, stands])
 
 
-## A demon stopped on its way back by a wall that is gone by the time it next gives up: it walks all
-## the way home to its post then, and stands there.
+## A demon stopped on its way back by a wall that is gone by the time it next gives up.
 func _with_the_wall_gone_it_walks_home_the_next_time_it_gives_up() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var demon: Demon = await _spawn_demon(0.0, NO_LUNGE)
@@ -3199,9 +2836,7 @@ func _with_the_wall_gone_it_walks_home_the_next_time_it_gives_up() -> bool:
 			% [chased, returning, home, off_post])
 
 
-## With Patrol Width, a demon kept off its post on another floor patrols around where its floor
-## stopped it, across all of Patrol Width that its floor lets it, instead of turning back over and
-## over at the edge towards its post.
+## With Patrol Width, a demon kept off its post on another floor patrols around where its floor.
 func _kept_off_its_post_it_patrols_around_where_it_stopped() -> bool:
 	var upper: StaticBody2D = make_platform(FLOOR_LEFT, UPPER_FLOOR_RIGHT)
 	var lower: StaticBody2D = make_platform(LOWER_FLOOR_LEFT, FLOOR_RIGHT, LOWER_FLOOR_DROP)
@@ -3229,9 +2864,7 @@ func _kept_off_its_post_it_patrols_around_where_it_stopped() -> bool:
 			% [stop_x, patrolling, farthest, PATROL_WIDTH / 2.0])
 
 
-## A man on a ledge over every attack's Max Height Difference is out of the demon's reach (ADR
-## 0033): the demon, put facing away from him, turns to him and stands where it is, and stays there
-## while he walks along the ledge, instead of following him along under it.
+## A man on a ledge over every attack's Max Height Difference is out of the demon's reach.
 func _stands_facing_a_man_out_of_its_reach_wherever_he_walks() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var ledge: StaticBody2D = make_platform(HIGH_LEDGE_LEFT, FLOOR_RIGHT, -HIGH_LEDGE_HEIGHT)
@@ -3254,9 +2887,7 @@ func _stands_facing_a_man_out_of_its_reach_wherever_he_walks() -> bool:
 			% [HIGH_LEDGE_HEIGHT, stopped, ALONG_LEDGE, moved, _name_of(state), facing])
 
 
-## The demon on a ledge two tiles up, from where it cannot get down to the man, him on the floor
-## below it: he is as much out of its reach as above it, so it stands where it noticed him, facing
-## him, instead of running to the edge and following him along up there.
+## The demon on a ledge two tiles up, from where it cannot get down to the man.
 func _stands_facing_a_man_out_of_its_reach_below_it() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var ledge: StaticBody2D = make_platform(FLOOR_LEFT, HIGH_LEDGE_RIGHT, -HIGH_LEDGE_HEIGHT)
@@ -3276,8 +2907,7 @@ func _stands_facing_a_man_out_of_its_reach_below_it() -> bool:
 			% [HIGH_LEDGE_HEIGHT, stopped, moved, facing])
 
 
-## Out of reach, the demon chases the man again as soon as he comes back down within its reach,
-## already while he is still in the air.
+## Out of reach, the demon chases the man again as soon as he comes back down within its reach.
 func _out_of_reach_it_chases_again_once_the_man_comes_back_down() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var ledge: StaticBody2D = make_platform(HIGH_LEDGE_LEFT, FLOOR_RIGHT, -HIGH_LEDGE_HEIGHT)
@@ -3299,8 +2929,7 @@ func _out_of_reach_it_chases_again_once_the_man_comes_back_down() -> bool:
 			% [stopped, IN_REACH_HEIGHT, chased, in_the_air])
 
 
-## Out of reach, the demon never gives up on a man it sees, however long he stays up there (ADR
-## 0044).
+## Out of reach, the demon never gives up on a man it sees, however long he stays up there.
 func _out_of_reach_it_never_gives_up_while_it_sees_the_man() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var ledge: StaticBody2D = make_platform(HIGH_LEDGE_LEFT, FLOOR_RIGHT, -HIGH_LEDGE_HEIGHT)
@@ -3321,9 +2950,7 @@ func _out_of_reach_it_never_gives_up_while_it_sees_the_man() -> bool:
 					left_it])
 
 
-## Out of reach, the man hidden by a wall: the demon gives up only once he has been hidden for Out
-## Of Reach Wait, not Give Up Time, and with Search Time goes to look for him where it last saw him
-## (ADR 0044).
+## Out of reach, the man hidden by a wall.
 func _hidden_out_of_reach_for_out_of_reach_wait_it_searches() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var ledge: StaticBody2D = make_platform(HIGH_LEDGE_LEFT, FLOOR_RIGHT, -HIGH_LEDGE_HEIGHT)
@@ -3349,8 +2976,7 @@ func _hidden_out_of_reach_for_out_of_reach_wait_it_searches() -> bool:
 			% [stopped, hidden_for, wait_frames_asked, _name_of(went_on_to)])
 
 
-## A man who jumps on the demon's floor, over every attack's Max Height Difference, is not out of
-## its reach: in the air he can only come down, so it keeps on chasing him.
+## A man who jumps on the demon's floor, over every attack's Max Height Difference.
 func _keeps_chasing_a_man_who_jumps_on_its_floor() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var changes: Array[Vector2i] = []
@@ -3369,9 +2995,7 @@ func _keeps_chasing_a_man_who_jumps_on_its_floor() -> bool:
 					_name_of(state)])
 
 
-## Having lost a man out of its reach behind a wall and given up, the demon notices him again up
-## there as soon as it sees him, and stands out of his reach once more: it never leaves alone a man
-## it sees (ADR 0044).
+## Having lost a man out of its reach behind a wall and given up.
 func _having_lost_a_man_out_of_reach_it_stops_for_him_again_once_it_sees_him() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var ledge: StaticBody2D = make_platform(HIGH_LEDGE_LEFT, FLOOR_RIGHT, -HIGH_LEDGE_HEIGHT)
@@ -3391,8 +3015,7 @@ func _having_lost_a_man_out_of_reach_it_stops_for_him_again_once_it_sees_him() -
 			% [stopped, gave_up, stopped_again])
 
 
-## A man held in the air inside Lunge Range, over every attack's Max Height Difference: the demon
-## chases on under him, since he can only come down, and never warns of an attack it could not land.
+## A man held in the air inside Lunge Range, over every attack's Max Height Difference.
 func _never_warns_of_an_attack_at_a_man_in_the_air_over_its_reach() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var changes: Array[Vector2i] = []
@@ -3409,9 +3032,7 @@ func _never_warns_of_an_attack_at_a_man_in_the_air_over_its_reach() -> bool:
 			% [JUMP_PEAK, BITE_X, _name_of(state), _warned(changes)])
 
 
-## With Out Of Reach Pace Width, the demon never stands stiff below a man out of its reach (ADR
-## 0039), him on a one-way shelf over it, within that stretch: it paces across the stretch around
-## where it stopped, not past it, and pauses no longer than Out Of Reach Pause Max at a time.
+## With Out Of Reach Pace Width, the demon never stands stiff below a man out of its reach.
 func _with_pace_width_out_of_reach_it_paces_around_where_it_stopped() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var shelf: StaticBody2D = _make_one_way_shelf(FLOOR_LEFT, FLOOR_RIGHT, -SHELF_HEIGHT)
@@ -3446,9 +3067,7 @@ func _with_pace_width_out_of_reach_it_paces_around_where_it_stopped() -> bool:
 					_name_of(state)])
 
 
-## Pacing out of reach on an open floor, the man on a one-way shelf over it within its stretch, the
-## demon barks at each end of the stretch, turned to his side, and never hops, since nothing stops it
-## on his side.
+## Pacing out of reach on an open floor, the man on a one-way shelf over it within its stretch.
 func _pacing_out_of_reach_it_barks_facing_the_man_at_each_end() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var shelf: StaticBody2D = _make_one_way_shelf(FLOOR_LEFT, FLOOR_RIGHT, -SHELF_HEIGHT)
@@ -3467,9 +3086,7 @@ func _pacing_out_of_reach_it_barks_facing_the_man_at_each_end() -> bool:
 			% [barks.size(), LEAST_BARKS, facing_him, hopped])
 
 
-## The man on top of a block, the demon put PACE_NEAR from its side: pacing out of reach, it stops
-## against the block, never past it, and barks there hopping, turned to him, and only there, while
-## it keeps on pacing out of reach.
+## The man on top of a block, the demon put PACE_NEAR from its side: pacing out of reach.
 func _pacing_out_of_reach_it_hops_where_a_wall_stops_it_on_the_man_s_side() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var block: StaticBody2D = make_platform(HIGH_LEDGE_LEFT, FLOOR_RIGHT, -HIGH_LEDGE_HEIGHT)
@@ -3495,9 +3112,7 @@ func _pacing_out_of_reach_it_hops_where_a_wall_stops_it_on_the_man_s_side() -> b
 			% [HIGH_LEDGE_LEFT, barks.size(), hops.size(), at_the_block, front, _name_of(state)])
 
 
-## The demon on a ledge, put PACE_NEAR from its end, the man on the floor below: pacing out of
-## reach, it stops at the end of its floor, never falls off, and barks there hopping, turned to him,
-## and only there.
+## The demon on a ledge, put PACE_NEAR from its end, the man on the floor below.
 func _pacing_out_of_reach_it_hops_where_its_floor_ends_on_the_man_s_side() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var ledge: StaticBody2D = make_platform(FLOOR_LEFT, HIGH_LEDGE_RIGHT, -HIGH_LEDGE_HEIGHT)
@@ -3527,8 +3142,7 @@ func _pacing_out_of_reach_it_hops_where_its_floor_ends_on_the_man_s_side() -> bo
 					_name_of(state)])
 
 
-## Pacing out of reach, the demon never gives up on a man it sees, however long he stays up there
-## (ADR 0044).
+## Pacing out of reach, the demon never gives up on a man it sees, however long he stays up there.
 func _pacing_out_of_reach_it_never_gives_up_while_it_sees_the_man() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var ledge: StaticBody2D = make_platform(HIGH_LEDGE_LEFT, FLOOR_RIGHT, -HIGH_LEDGE_HEIGHT)
@@ -3553,9 +3167,7 @@ func _pacing_out_of_reach_it_never_gives_up_while_it_sees_the_man() -> bool:
 			% [watched, paced, left_it])
 
 
-## Pacing out of reach, the man on a one-way shelf over the demon moves off past the stretch it
-## paces: it runs after him at Chase Speed, faster than it paces, and paces again below him, instead
-## of pacing on where it stopped while it sees him further off (ADR 0045).
+## Pacing out of reach, the man on a one-way shelf over the demon moves off past the stretch it.
 func _pacing_out_of_reach_it_follows_a_man_who_leaves_its_stretch() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var shelf: StaticBody2D = _make_one_way_shelf(FLOOR_LEFT, FLOOR_RIGHT, -SHELF_HEIGHT)
@@ -3578,8 +3190,7 @@ func _pacing_out_of_reach_it_follows_a_man_who_leaves_its_stretch() -> bool:
 			% [stopped, FOLLOW_AWAY, fastest, PATROL_SPEED, off, _name_of(state)])
 
 
-## Pacing out of reach, the man on a one-way shelf over the demon steps along it less than half the
-## stretch it paces: it paces on around where it stopped, so it never mirrors his steps (ADR 0045).
+## Pacing out of reach, the man on a one-way shelf over the demon steps along it less than half.
 func _pacing_out_of_reach_it_stays_on_its_stretch_while_the_man_steps_within_it() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var shelf: StaticBody2D = _make_one_way_shelf(FLOOR_LEFT, FLOOR_RIGHT, -SHELF_HEIGHT)
@@ -3605,8 +3216,7 @@ func _pacing_out_of_reach_it_stays_on_its_stretch_while_the_man_steps_within_it(
 			% [stopped, STEP_WITHIN, lowest, highest, anchor, _name_of(state)])
 
 
-## Two demons that keep Pack Spacing put on one spot, with no man: they step apart, a body and Pack
-## Spacing, and stay on their floor (ADR 0046).
+## Two demons that keep Pack Spacing put on one spot, with no man: they step apart.
 func _two_demons_put_on_one_spot_step_apart() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var pair: Array[Demon] = [await _spawn_demon(0.0, NO_LUNGE), await _spawn_demon(0.0, NO_LUNGE)]
@@ -3622,9 +3232,7 @@ func _two_demons_put_on_one_spot_step_apart() -> bool:
 			% [apart, APART_FRAMES, asked, on_floor])
 
 
-## Two demons that keep Pack Spacing put on one spot at the end of their floor: the one the end
-## stops never steps off it, and the other steps away from it, so they end apart on the floor (ADR
-## 0046).
+## Two demons that keep Pack Spacing put on one spot at the end of their floor.
 func _two_demons_on_one_spot_at_the_end_of_their_floor_step_apart_on_it() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, EDGE_X)
 	var pair: Array[Demon] = [await _spawn_demon(0.0, NO_LUNGE), await _spawn_demon(0.0, NO_LUNGE)]
@@ -3642,9 +3250,7 @@ func _two_demons_on_one_spot_at_the_end_of_their_floor_step_apart_on_it() -> boo
 			% [apart, asked, on_floor])
 
 
-## Two demons that keep Pack Spacing, pacing out of reach below one man on a one-way shelf, their
-## stretches crossing: each stops a body and Pack Spacing from the other, as at a wall, and they
-## never overlap (ADR 0046).
+## Two demons that keep Pack Spacing, pacing out of reach below one man on a one-way shelf.
 func _two_demons_pacing_below_one_man_never_overlap() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var shelf: StaticBody2D = _make_one_way_shelf(FLOOR_LEFT, FLOOR_RIGHT, -SHELF_HEIGHT)
@@ -3668,8 +3274,7 @@ func _two_demons_pacing_below_one_man_never_overlap() -> bool:
 			% [both_paced, closest, asked])
 
 
-## Two demons that keep Pack Spacing, patrolling across each other's patrol: each turns back a body
-## and Pack Spacing from the other, as at a wall, and they never overlap (ADR 0046).
+## Two demons that keep Pack Spacing, patrolling across each other's patrol.
 func _two_demons_patrolling_into_each_other_never_overlap() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var pair: Array[Demon] = [await _spawn_demon(-PATROL_PAIR_HALF_APART, NO_LUNGE),
@@ -3688,9 +3293,7 @@ func _two_demons_patrolling_into_each_other_never_overlap() -> bool:
 			% [closest, asked])
 
 
-## With the man's SP low, two demons that keep Pack Spacing come at him from one side and he is
-## grabbed: however they got there, holding him or not, they end a body and Pack Spacing apart, not
-## one on the other (ADR 0046).
+## With the man's SP low, two demons that keep Pack Spacing come at him from one side and he is.
 func _two_demons_on_one_side_of_a_grabbed_man_end_apart() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var man: Player = await _man_a_bite_grabs()
@@ -3714,8 +3317,7 @@ func _two_demons_on_one_side_of_a_grabbed_man_end_apart() -> bool:
 			% [grabbed, apart, APART_FRAMES, asked, states])
 
 
-## A one-way platform from x = left to x = right, SHELF_THICKNESS thick under y = top, already in the
-## scene: the man stands on it and the demon sees him through it.
+## A one-way platform from x = left to x = right, SHELF_THICKNESS thick under y = top.
 func _make_one_way_shelf(left: float, right: float, top: float) -> StaticBody2D:
 	var shelf: StaticBody2D = make_wall(left, right, top, top + SHELF_THICKNESS)
 	shelf.collision_layer = _bit_of(ONE_WAY_LAYER_NAME)
@@ -3723,9 +3325,7 @@ func _make_one_way_shelf(left: float, right: float, top: float) -> StaticBody2D:
 	return shelf
 
 
-## The man on a thin shelf, the demon below it SHELF_AWAY out from its corner: pacing out of reach,
-## it goes on below the shelf though the shelf hides the man for longer than Give Up Time, since it
-## knows he is up there, and never stops pacing out of reach for a search, an alert or a chase.
+## The man on a thin shelf, the demon below it SHELF_AWAY out from its corner: pacing out of reach.
 func _pacing_out_of_reach_it_keeps_on_below_a_shelf_that_hides_the_man() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var shelf: StaticBody2D = make_wall(HIGH_LEDGE_LEFT, FLOOR_RIGHT, -SHELF_HEIGHT,
@@ -3779,9 +3379,7 @@ func _with_no_pace_width_out_of_reach_it_never_barks() -> bool:
 					_name_of(state), barks.size()])
 
 
-## Two demons out of reach of one man, with the level's pauses, draw their own pauses and the way
-## they set off, so with each of PAIR_SEEDS they bark nearer than MIN_BARK_GAP frames to each other
-## less than half the time: never in step. The audio keeps two barks at once from sounding as one.
+## Two demons out of reach of one man, with the level's pauses.
 func _two_demons_pacing_out_of_reach_never_bark_in_step() -> bool:
 	var reports: PackedStringArray = []
 	var in_step: bool = false
@@ -3799,8 +3397,7 @@ func _two_demons_pacing_out_of_reach_never_bark_in_step() -> bool:
 			% [MIN_BARK_GAP, "; ".join(reports)])
 
 
-## The physics frames on which each of two demons pacing out of reach with the level's pauses barks
-## over PAIR_FRAMES, with the generators seeded by pair_seed.
+## The physics frames on which each of two demons pacing out of reach with the level's pauses.
 func _barks_of_two_pacing(pair_seed: int) -> Array[Array]:
 	seed(pair_seed)
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
@@ -3825,8 +3422,7 @@ func _barks_of_two_pacing(pair_seed: int) -> Array[Array]:
 	return [first_barks, second_barks]
 
 
-## A bark makes the stand-in's drawing hop and come back down, higher when the demon hops at a wall
-## or the end of its floor, while its body stays where it is on the floor.
+## A bark makes the stand-in's drawing hop and come back down.
 func _a_bark_hops_only_the_drawing_and_higher_at_a_wall() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var demon: Demon = await _spawn_demon(0.0, NO_LUNGE)
@@ -3840,8 +3436,7 @@ func _a_bark_hops_only_the_drawing_and_higher_at_a_wall() -> bool:
 			% [plain[0], at_a_wall[0], back_down, body_still])
 
 
-## A new state, such as the chase once the man comes down, ends a hop under way: the stand-in's
-## drawing is back at its rest on that same frame, and stays there.
+## A new state, such as the chase once the man comes down, ends a hop under way.
 func _a_new_state_ends_a_hop_with_the_drawing_at_rest() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var demon: Demon = await _spawn_demon(0.0, NO_LUNGE)
@@ -3860,9 +3455,7 @@ func _a_new_state_ends_a_hop_with_the_drawing_at_rest() -> bool:
 			% [hopping, at_once, stays])
 
 
-## With Patrol Width and no man about, the demon walks to and fro across Patrol Width around its post
-## at Patrol Speed, facing the way it walks, and before each walk pauses, still, for between Patrol
-## Pause Min and Max (ADR 0033).
+## With Patrol Width and no man about.
 func _with_patrol_width_it_walks_to_and_fro_and_pauses_at_each_end() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var changes: Array[Vector2i] = []
@@ -3901,8 +3494,7 @@ func _with_patrol_width_it_walks_to_and_fro_and_pauses_at_each_end() -> bool:
 					facing_its_way, set_offs, pauses, shortest, longest])
 
 
-## On patrol, the end of its floor and a step of one tile inside Patrol Width turn the demon back
-## where they stop it: it never falls off nor climbs.
+## On patrol, the end of its floor and a step of one tile inside Patrol Width turn the demon back.
 func _patrolling_it_turns_at_an_edge_and_at_a_step() -> bool:
 	var ground: StaticBody2D = make_platform(-PATROL_EDGE, FLOOR_RIGHT)
 	var step: StaticBody2D = make_platform(PATROL_STEP_X, FLOOR_RIGHT, -TILE)
@@ -3950,8 +3542,7 @@ func _patrolling_off_the_screen_it_stands_still() -> bool:
 			"On patrol off the screen: moved %.2f px; on it: set off %s" % [moved_off, moved_on])
 
 
-## Two demons put on patrol together draw their own pauses, so they pause for different times and
-## never set off on the same frame.
+## Two demons put on patrol together draw their own pauses.
 func _two_demons_on_patrol_never_set_off_together() -> bool:
 	seed(PATROL_SEED)
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
@@ -3975,8 +3566,7 @@ func _two_demons_on_patrol_never_set_off_together() -> bool:
 			% [first_pauses, second_pauses, first_set_offs, second_set_offs, together])
 
 
-## A demon on patrol chases the man as soon as it notices him ahead, straight from walking. The man
-## waits past Lose Distance and is put ahead of it once it walks.
+## A demon on patrol chases the man as soon as it notices him ahead, straight from walking.
 func _patrolling_it_chases_a_man_it_sees_ahead() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var man: Player = await spawn_on_floor(Vector2(LOST_X, SPAWN_Y))
@@ -3993,8 +3583,7 @@ func _patrolling_it_chases_a_man_it_sees_ahead() -> bool:
 			% [set_off, SEEN_X, chased, _name_of(from)])
 
 
-## With Patrol Width and Return Speed, a demon that gave up walks back to its post and patrols again
-## from there.
+## With Patrol Width and Return Speed.
 func _back_at_its_post_it_patrols_again() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var demon: Demon = await _spawn_demon(0.0, NO_LUNGE)
@@ -4012,8 +3601,7 @@ func _back_at_its_post_it_patrols_again() -> bool:
 			% [PATROL_WIDTH, returning, patrolling, off_post])
 
 
-## With Alert Time, a demon that notices the man behind it is alerted first (ADR 0035): it turns to
-## him and stands where it is for Alert Time, and only then chases him.
+## With Alert Time, a demon that notices the man behind it is alerted first (ADR 0035).
 func _with_alert_time_it_stands_turned_to_the_man_then_chases() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var changes: Array[Vector2i] = []
@@ -4036,11 +3624,7 @@ func _with_alert_time_it_stands_turned_to_the_man_then_chases() -> bool:
 			% [_name_of(first), facing, stood, alert_frames, moved, chased])
 
 
-## The level's demon, of lust_demon_stats.tres, that notices the man standing in Bite Range ahead of
-## it warns of its bite as soon as its alert ends, with no draw of Max Hesitation in between: the
-## alert's mark and sound already tell of the attack (ADR 0051). Its Max Hesitation goes up to
-## LONG_HESITATION, so a draw would show. FIRST_ATTACK_SEED goes in before the demon, which seeds
-## its own draws from it.
+## The level's demon, of lust_demon_stats.tres.
 func _the_level_s_demon_warns_right_after_its_alert_of_a_man_in_bite_range() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var changes: Array[Vector2i] = []
@@ -4058,10 +3642,7 @@ func _the_level_s_demon_warns_right_after_its_alert_of_a_man_in_bite_range() -> 
 			% [BITE_X, alerted, alert_frames, chased, SETTLE_FRAMES, warned])
 
 
-## A demon that bites, never lunges and has MAX_HESITATION. With Hesitates Before First Attack,
-## once it notices the man standing in Bite Range ahead of it, it waits its draw before it warns,
-## as every demon did before ADR 0051; without, it warns at once. With the man SEEN_X ahead, out
-## of Bite Range, it warns on the same frame with and without: the draw runs out on its way.
+## A demon that bites, never lunges and has MAX_HESITATION.
 func _waiting_before_its_first_attack_holds_a_demon_back_only_near_the_man() -> bool:
 	var near_with: int = await _chase_frames_to_first_warning(BITE_X, true)
 	var near_without: int = await _chase_frames_to_first_warning(BITE_X, false)
@@ -4077,10 +3658,7 @@ func _waiting_before_its_first_attack_holds_a_demon_back_only_near_the_man() -> 
 			near_without, SETTLE_FRAMES, SEEN_X, far_with, far_without])
 
 
-## Physics frames a demon that bites, never lunges, has MAX_HESITATION and has Hesitates Before
-## First Attack as hesitates, chases the man standing man_x ahead of it before it first warns;
-## NEVER_REACHED if it does not warn within FRAMES_TO_WATCH. The man comes once it has its values.
-## FIRST_ATTACK_SEED goes in before the demon, which seeds its own draws from it.
+## Physics frames a demon that bites, never lunges.
 func _chase_frames_to_first_warning(man_x: float, hesitates: bool) -> int:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var changes: Array[Vector2i] = []
@@ -4095,12 +3673,7 @@ func _chase_frames_to_first_warning(man_x: float, hesitates: bool) -> int:
 	return chased
 
 
-## A demon that bites, never lunges, has LONG_HESITATION and no Hesitates Before First Attack,
-## thrown straight up by the crucifix as soon as it starts to chase the man standing in Bite Range
-## ahead of it: back in the chase by him, it waits a new draw of Max Hesitation before it warns, as
-## after leaving the floor in any other way, and not the none it had before the throw (ADR 0051).
-## The man comes once it has its values. FIRST_ATTACK_SEED goes in before the demon, which seeds its
-## own draws from it.
+## A demon that bites, never lunges, has LONG_HESITATION and no Hesitates Before First Attack.
 func _a_demon_thrown_off_before_its_first_attack_waits_a_draw_once_back() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var changes: Array[Vector2i] = []
@@ -4122,11 +3695,7 @@ func _a_demon_thrown_off_before_its_first_attack_waits_a_draw_once_back() -> boo
 			% [BITE_X, _names_of(changes), waited, SETTLE_FRAMES])
 
 
-## A demon that bites, never lunges, has no Max Hesitation and has Hesitates Before First Attack, as
-## every demon had before ADR 0051, with LONG_RECOVER_TIME: freed of its man as its bite ends, it
-## still waits out what is left of the bite's Recover Time at the next man it notices, standing as
-## near, before it warns again; only without Hesitates Before First Attack does noticing a man end
-## the Recover Time (ADR 0051).
+## A demon that bites, never lunges, has no Max Hesitation and has Hesitates Before First Attack.
 func _a_demon_that_hesitates_waits_out_its_recover_time_at_the_next_man() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var changes: Array[Vector2i] = []
@@ -4158,11 +3727,7 @@ func _a_demon_that_hesitates_waits_out_its_recover_time_at_the_next_man() -> boo
 			% [_names_of(changes), waited, recover])
 
 
-## The level's demon, of lust_demon_stats.tres, whose bite on the run misses a man standing still,
-## the bodies solid: once it has backed off, it waits its Retreat Distance away from him, at least
-## for what is left of the bite's Recover Time, and then runs at him and warns on the way, with no
-## wait by him (ADR 0051). HESITATION_SEED goes in before the demon, which seeds its own draws from
-## it.
+## The level's demon, of lust_demon_stats.tres, whose bite on the run misses a man standing still.
 func _the_level_s_demon_waits_away_from_the_man_between_its_bites() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var man: Player = await spawn_on_floor(Vector2(BITE_X, SPAWN_Y))
@@ -4185,11 +3750,7 @@ func _the_level_s_demon_waits_away_from_the_man_between_its_bites() -> bool:
 			% [_names_of(changes), frames.x, keeps, TOLERANCE, least_away, frames.y, most_near])
 
 
-## The level's demon, of lust_demon_stats.tres, whose man is freed, as on a respawn, as it ends its
-## backing off after a bite that missed him: once it notices a man again, standing in Bite Range
-## ahead of it, it warns of its bite as soon as its alert ends, with nothing left of the bite's
-## Recover Time to wait (ADR 0051). HESITATION_SEED goes in before the demon, which seeds its own
-## draws from it.
+## The level's demon, of lust_demon_stats.tres, whose man is freed, as on a respawn.
 func _the_level_s_demon_freed_while_it_waits_warns_right_after_its_next_alert() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var man: Player = await spawn_on_floor(Vector2(BITE_X, SPAWN_Y))
@@ -4214,9 +3775,7 @@ func _the_level_s_demon_freed_while_it_waits_warns_right_after_its_next_alert() 
 			% [let_go, BITE_X, _names_of(changes), chased, SETTLE_FRAMES, warned])
 
 
-## The level's demon, of lust_demon_stats.tres, at a man standing still in Bite Range ahead of it,
-## the bodies solid: its bite on the run, with the bite's short Warning Time, still reaches him and
-## lands once.
+## The level's demon, of lust_demon_stats.tres, at a man standing still in Bite Range ahead of it.
 func _the_level_s_demon_s_bite_lands_on_a_man_standing_still() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var man: Player = await spawn_on_floor(Vector2(BITE_X, SPAWN_Y))
@@ -4234,10 +3793,7 @@ func _the_level_s_demon_s_bite_lands_on_a_man_standing_still() -> bool:
 			% [BITE_X, bite.warning_time, warned, _animations_of(landed)])
 
 
-## A demon that bites, never lunges and backs off, whose bite misses a man standing still, the
-## bodies solid. With Waits At Retreat Distance, once it has backed off it waits that far from him
-## for what is left of the bite's Recover Time, and then runs at him; without, it comes straight
-## back (ADR 0051).
+## A demon that bites, never lunges and backs off, whose bite misses a man standing still.
 func _waiting_at_retreat_distance_keeps_a_demon_away_until_it_can_bite_again() -> bool:
 	var waiting: Vector2i = await _frames_away_and_near_between_bites(true)
 	var not_waiting: Vector2i = await _frames_away_and_near_between_bites(false)
@@ -4255,10 +3811,7 @@ func _waiting_at_retreat_distance_keeps_a_demon_away_until_it_can_bite_again() -
 			not_waiting.y])
 
 
-## Physics frames, from the end of its first backing off to its next warning, a demon that bites,
-## never lunges and backs off, with Waits At Retreat Distance as waits, keeps its Retreat Distance
-## from the man, less TOLERANCE (x), and comes nearer (y). He stands BITE_X ahead of it, the bodies
-## solid, and its bites miss him.
+## Physics frames, from the end of its first backing off to its next warning, a demon that bites.
 func _frames_away_and_near_between_bites(waits: bool) -> Vector2i:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var man: Player = await spawn_on_floor(Vector2(BITE_X, SPAWN_Y))
@@ -4275,11 +3828,7 @@ func _frames_away_and_near_between_bites(waits: bool) -> Vector2i:
 	return frames
 
 
-## A demon that bites, never lunges, backs off and has LONG_HESITATION, at a man standing still who
-## is invulnerable for INVULNERABLE_TIME when it notices him, the bodies solid: it keeps its Retreat
-## Distance from him through his blink. With Waits At Retreat Distance, it also waits there through
-## the draw of Max Hesitation it makes as the blink ends, and then runs at him; without, it waits by
-## him (ADR 0051).
+## A demon that bites, never lunges, backs off and has LONG_HESITATION.
 func _waiting_at_retreat_distance_keeps_a_demon_away_after_the_man_s_blink() -> bool:
 	var waiting: Vector2i = await _frames_away_and_near_after_the_blink(true)
 	var not_waiting: Vector2i = await _frames_away_and_near_after_the_blink(false)
@@ -4293,11 +3842,7 @@ func _waiting_at_retreat_distance_keeps_a_demon_away_after_the_man_s_blink() -> 
 			% [waiting.x, waiting.y, most_near, not_waiting.x, not_waiting.y, most_near])
 
 
-## Physics frames, from the end of the man's blink to its warning, a demon that bites, never lunges,
-## backs off and has LONG_HESITATION, with Waits At Retreat Distance as waits, keeps its Retreat
-## Distance from him, less TOLERANCE (x), and comes nearer (y). He stands BITE_X ahead of it, the
-## bodies solid, and is invulnerable for INVULNERABLE_TIME when it notices him. HESITATION_SEED goes
-## in before the demon, which seeds its own draws from it.
+## Physics frames, from the end of the man's blink to its warning, a demon that bites.
 func _frames_away_and_near_after_the_blink(waits: bool) -> Vector2i:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var man: Player = await spawn_on_floor(Vector2(BITE_X, SPAWN_Y))
@@ -4316,9 +3861,7 @@ func _frames_away_and_near_after_the_blink(waits: bool) -> Vector2i:
 	return frames
 
 
-## Physics frames, up to the demon's next warning, it keeps its Retreat Distance from the man, less
-## TOLERANCE (x), and comes nearer him (y); NEVER_REACHED for both if it does not warn within
-## MAX_FRAMES.
+## Physics frames, up to the demon's next warning, it keeps its Retreat Distance from the man.
 func _frames_away_and_near_until_it_warns(man: Player, demon: Demon) -> Vector2i:
 	var away: int = 0
 	var near: int = 0
@@ -4333,17 +3876,12 @@ func _frames_away_and_near_until_it_warns(man: Player, demon: Demon) -> Vector2i
 	return Vector2i(NEVER_REACHED, NEVER_REACHED)
 
 
-## Physics frames a demon takes to run from distance px from the man, less TOLERANCE, into its
-## bite's attack_range, at speed px/s.
+## Physics frames a demon takes to run from distance px from the man, less TOLERANCE.
 func _frames_to_run_in(distance: float, attack_range: float, speed: float) -> int:
 	return ceili((distance - TOLERANCE - attack_range) / speed * Engine.physics_ticks_per_second)
 
 
-## A demon that bites, never lunges, backs off and waits at Retreat Distance, with
-## LONG_RECOVER_TIME, whose bite misses a man standing still, the bodies solid. With Retreat Pace
-## Width, from the end of its backing off to its next warning it paces between Retreat Distance and
-## RETREAT_PACE_WIDTH past it at RETREAT_PACE_SPEED, turning at both ends, and never stands still;
-## without, it stands at Retreat Distance (ADR 0052).
+## A demon that bites, never lunges, backs off and waits at Retreat Distance.
 func _pacing_keeps_a_demon_moving_while_it_waits_between_its_bites() -> bool:
 	var pacing: PaceWatch = await _watch_it_wait_between_bites(RETREAT_PACE_WIDTH,
 			[make_platform(FLOOR_LEFT, FLOOR_RIGHT)])
@@ -4362,10 +3900,7 @@ func _pacing_keeps_a_demon_moving_while_it_waits_between_its_bites() -> bool:
 			RETREAT_PACE_SPEED, pacing.describe(), SETTLE_FRAMES, standing.describe()])
 
 
-## A demon that bites, never lunges and backs off, at a man standing still who is invulnerable for
-## LONG_INVULNERABLE_TIME when it notices him, the bodies solid. With Retreat Pace Width, and no
-## Waits At Retreat Distance, it paces through his blink and never stands still; without, it stands
-## at Retreat Distance (ADR 0052).
+## A demon that bites, never lunges and backs off.
 func _pacing_keeps_a_demon_moving_through_the_man_s_blink() -> bool:
 	var pacing: PaceWatch = await _watch_it_through_the_blink(RETREAT_PACE_WIDTH)
 	var standing: PaceWatch = await _watch_it_through_the_blink(0.0)
@@ -4378,9 +3913,6 @@ func _pacing_keeps_a_demon_moving_through_the_man_s_blink() -> bool:
 			SETTLE_FRAMES, standing.describe()])
 
 
-## As _pacing_keeps_a_demon_moving_while_it_waits_between_its_bites, but the demon's floor ends at
-## RETREAT_PACE_EDGE_X, behind it and short of RETREAT_PACE_WIDTH past Retreat Distance: it turns
-## back at the edge, never off its floor, and never stands still.
 func _pacing_turns_a_demon_back_at_an_edge_behind_it() -> bool:
 	var pacing: PaceWatch = await _watch_it_wait_between_bites(RETREAT_PACE_WIDTH,
 			[make_platform(RETREAT_PACE_EDGE_X, FLOOR_RIGHT)])
@@ -4394,9 +3926,6 @@ func _pacing_turns_a_demon_back_at_an_edge_behind_it() -> bool:
 			pacing.always_on_floor, pacing.describe()])
 
 
-## As _pacing_keeps_a_demon_moving_while_it_waits_between_its_bites, but a wall stands behind the
-## demon up to RETREAT_PACE_WALL_X, short of RETREAT_PACE_WIDTH past Retreat Distance: it turns back
-## at the wall and never stands still.
 func _pacing_turns_a_demon_back_at_a_wall_behind_it() -> bool:
 	var pacing: PaceWatch = await _watch_it_wait_between_bites(RETREAT_PACE_WIDTH,
 			[make_platform(FLOOR_LEFT, FLOOR_RIGHT),
@@ -4410,10 +3939,7 @@ func _pacing_turns_a_demon_back_at_a_wall_behind_it() -> bool:
 			pacing.describe()])
 
 
-## The level's demon, of lust_demon_stats.tres, whose bite on the run misses a man standing still,
-## the bodies solid: from the end of its backing off to its next warning, it paces between its
-## Retreat Distance and Retreat Pace Width past it, and never stands still (ADR 0052).
-## HESITATION_SEED goes in before the demon, which seeds its own draws from it.
+## The level's demon, of lust_demon_stats.tres, whose bite on the run misses a man standing still.
 func _the_level_s_demon_paces_between_its_bites() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var man: Player = await spawn_on_floor(Vector2(BITE_X, SPAWN_Y))
@@ -4435,11 +3961,7 @@ func _the_level_s_demon_paces_between_its_bites() -> bool:
 			% [SETTLE_FRAMES, near, far, watch.describe()])
 
 
-## The level's demon, of lust_demon_stats.tres, at a man standing still who is invulnerable for
-## INVULNERABLE_TIME when it notices him, as after he breaks free of a hold, a blink its bites
-## cannot pierce (ADR 0055), the bodies solid: it paces through his blink, and through the wait it
-## draws as the blink ends, and never stands still (ADR 0052). HESITATION_SEED goes in before the
-## demon, which seeds its own draws from it.
+## The level's demon, of lust_demon_stats.tres.
 func _the_level_s_demon_paces_through_the_man_s_blink() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var man: Player = await spawn_on_floor(Vector2(BITE_X, SPAWN_Y))
@@ -4456,13 +3978,7 @@ func _the_level_s_demon_paces_through_the_man_s_blink() -> bool:
 			% [SETTLE_FRAMES, watch.describe()])
 
 
-## Three of the level's demons on one side of a man standing still, as a level's pack meets him
-## (_watch_a_level_pack_hunt): none of them ever stands still while it keeps back from him, through
-## his blinks and while another has its turn, since one never holds back another, and no two of them
-## stay on top of each other for more than MOST_FRAMES_AS_ONE, so they cross but never pace as one
-## (ADR 0053). None paces faster than the most the level's Pack Variation and Pace Spread make of
-## its Retreat Pace Speed, which stays below its slowest chase, so a run at the man still reads as
-## an attack (ADR 0052). How long their bodies overlap at all goes in the report.
+## Three of the level's demons on one side of a man standing still, as a level's pack meets him.
 func _the_level_s_demons_on_one_side_never_stand_waiting_in_a_row() -> bool:
 	var watch: PackWatch = await _watch_a_level_pack_hunt(ONE_SIDE_PACK, ONE_SIDE_FRAMES)
 	var level: DemonStats = load(LUST_DEMON_STATS) as DemonStats
@@ -4488,9 +4004,7 @@ func _the_level_s_demons_on_one_side_never_stand_waiting_in_a_row() -> bool:
 					watch.overlap_frames, fastest, most_pace, least_chase])
 
 
-## Five of the level's demons, three on one side of a man standing still and two on the other, as a
-## level's pack meets him (_watch_a_level_pack_hunt): they take turns, so never do two on one side
-## warn of or make an attack at once, and every one of them bites him (ADR 0053).
+## Five of the level's demons, three on one side of a man standing still and two on the other.
 func _a_pack_of_the_level_s_demons_takes_turns_and_every_one_bites() -> bool:
 	var watch: PackWatch = await _watch_a_level_pack_hunt(BOTH_SIDES_PACK, BOTH_SIDES_FRAMES)
 	return report(watch.bites.min() >= 1 and watch.most_attacking_on_one_side <= 1,
@@ -4499,12 +4013,7 @@ func _a_pack_of_the_level_s_demons_takes_turns_and_every_one_bites() -> bool:
 			+ "most 1)") % [BOTH_SIDES_FRAMES, watch.bites, watch.most_attacking_on_one_side])
 
 
-## Five of the level's demons, three on one side of a man standing still and two on the other, as a
-## level's pack meets him (_watch_a_level_pack_hunt): with Attacks Invulnerable Man, they go on
-## attacking him while he blinks after a bite, and their bites land through the blink, so none of
-## them goes more than MOST_FRAMES_WITHOUT_ATTACK without warning of an attack, and they still take
-## turns, so never do two on one side attack at once (ADR 0055). How many of their bites land, and
-## the most warnings on one side within a second, go in the report.
+## Five of the level's demons, three on one side of a man standing still and two on the other.
 func _a_pack_of_the_level_s_demons_never_waits_long_to_attack() -> bool:
 	var watch: PackWatch = await _watch_a_level_pack_hunt(BOTH_SIDES_PACK, BOTH_SIDES_FRAMES)
 	var landed: int = 0
@@ -4521,10 +4030,7 @@ func _a_pack_of_the_level_s_demons_never_waits_long_to_attack() -> bool:
 					watch.most_warnings_in_a_second])
 
 
-## Five of the level's demons, three on one side of a man standing still and two on the other, his
-## Hurtbox on and the bodies solid (_frames_to_bring_the_man_low): their bites land through his
-## blink after a hit, so they bring his SP low within MOST_FRAMES_TO_LOW_SP, in at most half the
-## time one of them alone takes (ADR 0055).
+## Five of the level's demons, three on one side of a man standing still and two on the other.
 func _a_pack_of_the_level_s_demons_brings_the_man_down_fast() -> bool:
 	var pack: int = await _frames_to_bring_the_man_low(BOTH_SIDES_PACK)
 	var one: Array[float] = [ONE_SIDE_PACK[0]]
@@ -4536,8 +4042,7 @@ func _a_pack_of_the_level_s_demons_brings_the_man_down_fast() -> bool:
 					LONGEST_FRAMES_TO_LOW_SP])
 
 
-## One of the level's demons on each side of a man standing still: Attackers Per Side counts the
-## demons on one side of him only, so the two attack him at once (ADR 0053).
+## One of the level's demons on each side of a man standing still.
 func _the_level_s_demons_on_either_side_of_the_man_attack_at_once() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var man: Player = await spawn_on_floor(Vector2(PACK_MAN_X, SPAWN_Y))
@@ -4556,9 +4061,7 @@ func _the_level_s_demons_on_either_side_of_the_man_attack_at_once() -> bool:
 			% at_once)
 
 
-## Two of the level's demons on one side of a man standing still: the crucifix throws off the one
-## with the turn as it warns, with REPELLED_TIME, and the other takes the turn and warns before the
-## first is back in the chase, since a thrown demon gives up its turn (ADR 0053).
+## Two of the level's demons on one side of a man standing still.
 func _the_level_s_demon_thrown_off_on_its_turn_hands_it_to_the_other() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var man: Player = await spawn_on_floor(Vector2(PACK_MAN_X, SPAWN_Y))
@@ -4577,9 +4080,7 @@ func _the_level_s_demon_thrown_off_on_its_turn_hands_it_to_the_other() -> bool:
 			% [warned, other_warned, Demon.State.keys()[thrown_then]])
 
 
-## Two of the level's demons on one side of a man standing still: the one with the turn is freed as
-## it warns, as when it leaves the level, and the other takes the turn and warns, since a demon
-## leaving the tree gives up its turn (ADR 0053).
+## Two of the level's demons on one side of a man standing still.
 func _the_level_s_demon_freed_on_its_turn_hands_it_to_the_other() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var man: Player = await spawn_on_floor(Vector2(PACK_MAN_X, SPAWN_Y))
@@ -4595,9 +4096,7 @@ func _the_level_s_demon_freed_on_its_turn_hands_it_to_the_other() -> bool:
 			% [warned, other_warned])
 
 
-## The first two of ONE_SIDE_PACK's level's demons on one side of the man, at PACK_MAN_X, the bodies
-## solid, once one of them warns, within FRAMES_TO_WATCH: that one, which holds the turn, first.
-## HESITATION_SEED goes in before them, which seed their own draws from it.
+## The first two of ONE_SIDE_PACK's level's demons on one side of the man, at PACK_MAN_X.
 func _two_level_demons_one_warning(man: Player) -> Array[Demon]:
 	seed(HESITATION_SEED)
 	var pair: Array[Demon] = []
@@ -4614,10 +4113,7 @@ func _two_level_demons_one_warning(man: Player) -> Array[Demon]:
 	return pair
 
 
-## Two of the level's demons on one side of a man standing still, the first put across a hole it
-## cannot cross and the other between the hole and him (_watch_a_level_pack_hunt): the first takes
-## the turn, but stuck at the end of its floor with no attack to start, it gives the turn up, so
-## the other takes it and bites him (ADR 0053).
+## Two of the level's demons on one side of a man standing still.
 func _the_level_s_demon_stuck_across_a_hole_leaves_its_turn_to_another() -> bool:
 	var watch: PackWatch = await _watch_a_level_pack_hunt(ACROSS_THE_HOLE_PACK, ONE_SIDE_FRAMES,
 			[Vector2(FLOOR_LEFT, HOLE_LEFT), Vector2(HOLE_RIGHT, FLOOR_RIGHT)])
@@ -4627,11 +4123,7 @@ func _the_level_s_demon_stuck_across_a_hole_leaves_its_turn_to_another() -> bool
 			% [HOLE_LEFT, HOLE_RIGHT, ONE_SIDE_FRAMES, watch.bites, LEAST_TURNS])
 
 
-## Two of the level's demons cornered on one side of a man standing still, his floor ending
-## CORNER_EDGE behind him, inside their Retreat Distance, all through a blink their bites cannot
-## pierce, as after he breaks free of a hold (_watch_a_level_pack_hunt): the one the end of the
-## floor stops stands there, and the other stops by it as at a wall instead of backing off onto it,
-## so their bodies never stay over each other (ADR 0053).
+## Two of the level's demons cornered on one side of a man standing still.
 func _the_level_s_demons_cornered_by_an_edge_never_stand_on_top_of_each_other() -> bool:
 	var watch: PackWatch = await _watch_a_level_pack_hunt(CORNERED_PACK, CORNERED_FRAMES,
 			[Vector2(PACK_MAN_X - CORNER_EDGE, FLOOR_RIGHT)], LONG_INVULNERABLE_TIME)
@@ -4642,11 +4134,7 @@ func _the_level_s_demons_cornered_by_an_edge_never_stand_on_top_of_each_other() 
 					watch.longest_overlap, MOST_FRAMES_AS_ONE, watch.overlap_frames])
 
 
-## Two of the level's demons cornered on one side of a man standing still, as in
-## _the_level_s_demons_cornered_by_an_edge_never_stand_on_top_of_each_other, with him taking hits:
-## they keep biting him, LEAST_TURNS times or more in CORNERED_BITE_FRAMES, since the one the end of
-## the floor stops, with the other at his side, can get no nearer to him and gives its turn up for
-## the other to take (ADR 0053).
+## Two of the level's demons cornered on one side of a man standing still.
 func _the_level_s_demons_cornered_by_an_edge_keep_biting() -> bool:
 	var watch: PackWatch = await _watch_a_level_pack_hunt(CORNERED_PACK, CORNERED_BITE_FRAMES,
 			[Vector2(PACK_MAN_X - CORNER_EDGE, FLOOR_RIGHT)])
@@ -4658,11 +4146,7 @@ func _the_level_s_demons_cornered_by_an_edge_keep_biting() -> bool:
 					watch.longest_overlap])
 
 
-## The level's demon, of lust_demon_stats.tres, at a man standing still, his Hurtbox on and the
-## bodies solid: every bite it starts within LANDED_FRAMES lands on him within its Bite Time, those
-## after its wait too, and those through his blink after a hit, which its bites pierce (ADR 0055);
-## LEAST_TURNS or more start, one or more of them while he blinks, and none of what lands is a lunge
-## (ADR 0053). HESITATION_SEED goes in before the demon, which seeds its own draws from it.
+## The level's demon, of lust_demon_stats.tres, at a man standing still.
 func _the_level_s_demon_s_bites_after_its_wait_land_on_a_man_standing_still() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var man: Player = await spawn_on_floor(Vector2(PACK_MAN_X, SPAWN_Y))
@@ -4704,11 +4188,7 @@ func _the_level_s_demon_s_bites_after_its_wait_land_on_a_man_standing_still() ->
 					missed, _animations_of(landed), sp])
 
 
-## The level's demon, with Attacks Invulnerable Man, at a man standing still who blinks for
-## LONG_INVULNERABLE_TIME from before it notices him, as after a hit, his Hurtbox on and the bodies
-## solid: it goes on attacking him through his blink, and its bites land then, each taking its
-## damage from his SP (ADR 0055). HESITATION_SEED goes in before the demon, which seeds its own
-## draws from it.
+## The level's demon, with Attacks Invulnerable Man.
 func _the_level_s_demon_s_bites_land_through_the_man_s_blink() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var man: Player = await spawn_on_floor(Vector2(PACK_MAN_X, SPAWN_Y))
@@ -4740,9 +4220,7 @@ func _the_level_s_demon_s_bites_land_through_the_man_s_blink() -> bool:
 			% [LONG_INVULNERABLE_TIME, count, lost, due])
 
 
-## A demon that only lunges, with Attacks Invulnerable Man, at a man who blinks after a hit for
-## LONG_INVULNERABLE_TIME when it notices him, his Hurtbox on: a lunge pierces the blink as a bite
-## does, landing on him and taking its damage from his SP (ADR 0055).
+## A demon that only lunges, with Attacks Invulnerable Man.
 func _with_attacks_invulnerable_man_its_lunge_lands_through_the_man_s_blink() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var man: Player = await spawn_on_floor(Vector2(SEEN_X, SPAWN_Y))
@@ -4772,11 +4250,7 @@ func _with_attacks_invulnerable_man_its_lunge_lands_through_the_man_s_blink() ->
 			+ "%.0f)") % [LONG_INVULNERABLE_TIME, count, was_the_lunge, lost, lunge.damage])
 
 
-## The level's demon, with Attacks Invulnerable Man, at a man standing still who is invulnerable for
-## LONG_INVULNERABLE_TIME from before it notices him, as after he breaks free of a hold, a blink its
-## bites cannot pierce, the bodies solid: it warns of no attack all through, and warns of one within
-## FRAMES_TO_WATCH once the blink ends (ADR 0055). HESITATION_SEED goes in before the demon, which
-## seeds its own draws from it.
+## The level's demon, with Attacks Invulnerable Man.
 func _the_level_s_demon_waits_out_the_man_s_time_after_breaking_free() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var man: Player = await spawn_on_floor(Vector2(PACK_MAN_X, SPAWN_Y))
@@ -4801,10 +4275,7 @@ func _the_level_s_demon_waits_out_the_man_s_time_after_breaking_free() -> bool:
 			% [LONG_INVULNERABLE_TIME, warned_while_blinking, FRAMES_TO_WATCH, warned_after])
 
 
-## The level's demon, with Attacks Invulnerable Man, at a man standing still held by as many demons
-## as can, his Hurtbox closed, for FRAMES_TO_WATCH after it is put: it starts no attack at him, and
-## warns of one within FRAMES_TO_WATCH once he breaks free (ADR 0029, ADR 0055). HESITATION_SEED
-## goes in before the demon, which seeds its own draws from it.
+## The level's demon, with Attacks Invulnerable Man.
 func _the_level_s_demon_starts_no_attack_at_a_man_held_by_others() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var man: Player = await spawn_on_floor(Vector2(PACK_MAN_X, SPAWN_Y))
@@ -4825,11 +4296,7 @@ func _the_level_s_demon_starts_no_attack_at_a_man_held_by_others() -> bool:
 					warned_while_held, FRAMES_TO_WATCH, warned_after])
 
 
-## Two of the level's demons after a man who runs off faster than they chase (ADR 0053): they run
-## his way at their own Chase Speeds, only a few px/s apart, but while their bodies overlap the
-## slower falls back from the faster, so the two never run as one, their middles nearer than half a
-## body, for more than MOST_FRAMES_AS_ONE while both chase. HESITATION_SEED goes in before the
-## demons, which seed their own draws from it.
+## Two of the level's demons after a man who runs off faster than they chase (ADR 0053).
 func _the_level_s_demons_running_after_the_man_never_run_as_one() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLEE_FLOOR_RIGHT)
 	var man: Player = await spawn_on_floor(Vector2(PACK_MAN_X, SPAWN_Y))
@@ -4862,10 +4329,7 @@ func _the_level_s_demons_running_after_the_man_never_run_as_one() -> bool:
 					MOST_FRAMES_AS_ONE])
 
 
-## Two of the level's demons on one side of a man standing still, the first, which takes the turn,
-## put within its wait behind the other (_watch_a_level_pack_hunt): it runs at him through the
-## other, which keeps back without the turn, and bites him within THROUGH_FRAMES, since in the hunt
-## a demon on the move passes through the others and only one at his side holds it back (ADR 0053).
+## Two of the level's demons on one side of a man standing still, the first, which takes the turn.
 func _the_level_s_demon_on_its_turn_runs_through_another_to_bite() -> bool:
 	var watch: PackWatch = await _watch_a_level_pack_hunt(THROUGH_PACK, THROUGH_FRAMES)
 	return report(watch.bites[0] >= 1,
@@ -4873,9 +4337,7 @@ func _the_level_s_demon_on_its_turn_runs_through_another_to_bite() -> bool:
 			+ "bites %s (the first at least 1)") % [THROUGH_PACK, THROUGH_FRAMES, watch.bites])
 
 
-## One of the level's demons at a man standing still, as a level's pack meets him
-## (_watch_a_level_pack_hunt): from within its wait it only bites, so each run it makes at him from
-## there ends in a bite, and it lunges only from further off (ADR 0053).
+## One of the level's demons at a man standing still, as a level's pack meets him.
 func _the_level_s_demon_never_lunges_from_within_its_wait() -> bool:
 	var alone: Array[float] = [ONE_SIDE_PACK[0]]
 	var watch: PackWatch = await _watch_a_level_pack_hunt(alone, BOTH_SIDES_FRAMES)
@@ -4885,10 +4347,7 @@ func _the_level_s_demon_never_lunges_from_within_its_wait() -> bool:
 					watch.lunges_from_the_wait])
 
 
-## A demon with a bite before its lunge is drawn over the other demons while it warns of the bite,
-## with the man BITE_X ahead of it, and while it warns of and makes the lunge, with him SEEN_X
-## ahead, so one pacing by never hides its warning; in its other states it is drawn among them
-## (ADR 0053).
+## A demon with a bite before its lunge is drawn over the other demons while it warns of the bite.
 func _a_demon_is_drawn_over_the_others_while_it_attacks() -> bool:
 	var for_bite: Array[Vector2i] = await _z_index_at_each_change(BITE_X)
 	var for_lunge: Array[Vector2i] = await _z_index_at_each_change(SEEN_X)
@@ -4907,9 +4366,7 @@ func _a_demon_is_drawn_over_the_others_while_it_attacks() -> bool:
 					for_lunge.map(func(change: Vector2i) -> int: return change.y)])
 
 
-## The states the demon of _spawn_demon with a bite before its lunge goes into in FRAMES_TO_WATCH,
-## the man man_x px ahead of it, each with its rectangle's Z Index then over the one it had
-## at first.
+## The states the demon of _spawn_demon with a bite before its lunge goes into in FRAMES_TO_WATCH.
 func _z_index_at_each_change(man_x: float) -> Array[Vector2i]:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var man: Player = await spawn_on_floor(Vector2(man_x, SPAWN_Y))
@@ -4925,11 +4382,7 @@ func _z_index_at_each_change(man_x: float) -> Array[Vector2i]:
 	return changes
 
 
-## What a demon that bites, never lunges, backs off and waits at Retreat Distance, with
-## LONG_RECOVER_TIME, Retreat Pace Width pace_width and RETREAT_PACE_SPEED, does from the end of its
-## first backing off to its next warning (_watch_it_keep_back). He stands BITE_X ahead of it, the
-## bodies solid, and its bites miss him. scenery is the floor and walls the case made, which this
-## clears.
+## What a demon that bites, never lunges, backs off and waits at Retreat Distance.
 func _watch_it_wait_between_bites(pace_width: float, scenery: Array[Node]) -> PaceWatch:
 	var man: Player = await spawn_on_floor(Vector2(BITE_X, SPAWN_Y))
 	_hurtbox_of(man).monitoring = false
@@ -4949,10 +4402,7 @@ func _watch_it_wait_between_bites(pace_width: float, scenery: Array[Node]) -> Pa
 	return watch
 
 
-## What a demon that bites, never lunges and backs off, with Retreat Pace Width pace_width and
-## RETREAT_PACE_SPEED, does up to its first warning (_watch_it_keep_back), at a man standing still
-## BITE_X ahead of it, the bodies solid, who is invulnerable for LONG_INVULNERABLE_TIME when it
-## notices him.
+## What a demon that bites, never lunges and backs off.
 func _watch_it_through_the_blink(pace_width: float) -> PaceWatch:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var man: Player = await spawn_on_floor(Vector2(BITE_X, SPAWN_Y))
@@ -4968,8 +4418,7 @@ func _watch_it_through_the_blink(pace_width: float) -> PaceWatch:
 	return watch
 
 
-## Watches the demon, up to its next warning and for at most MAX_FRAMES, on each physics frame of
-## its chase on which it keeps back from the man (_see_it_keep_back).
+## Watches the demon, up to its next warning and for at most MAX_FRAMES.
 func _watch_it_keep_back(man: Player, demon: Demon) -> PaceWatch:
 	var watch: PaceWatch = PaceWatch.new(demon.position.x)
 	for _frame: int in MAX_FRAMES:
@@ -4981,10 +4430,7 @@ func _watch_it_keep_back(man: Player, demon: Demon) -> PaceWatch:
 	return watch
 
 
-## Takes the physics frame just over into watch, if on it the demon chased the man and kept back
-## from him: as it waits to attack, or for him to take hits. A frame that began with it keeping
-## back within its pacing, between its Retreat Distance from him and Retreat Pace Width past it,
-## counts towards its fastest pace, with him standing still.
+## Takes the physics frame just over into watch.
 func _see_it_keep_back(watch: PaceWatch, man: Player, demon: Demon) -> void:
 	var step: float = demon.position.x - watch.last_x
 	var began_apart: float = absf(man.position.x - watch.last_x)
@@ -5013,10 +4459,7 @@ func _see_it_keep_back(watch: PaceWatch, man: Player, demon: Demon) -> void:
 	watch.last_way = signf(step)
 
 
-## Physics frames until the SP of a man standing still at PACK_MAN_X are low, with the level's
-## demons put at offsets from him, in px along the floor, + to his right, his Hurtbox on and the
-## bodies solid; LONGEST_FRAMES_TO_LOW_SP if they never get there. HESITATION_SEED goes in before
-## the demons, which seed their own draws from it.
+## Physics frames until the SP of a man standing still at PACK_MAN_X are low.
 func _frames_to_bring_the_man_low(offsets: Array[float]) -> int:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var man: Player = await spawn_on_floor(Vector2(PACK_MAN_X, SPAWN_Y))
@@ -5035,14 +4478,7 @@ func _frames_to_bring_the_man_low(offsets: Array[float]) -> int:
 	return frames
 
 
-## Puts the level's demons, of lust_demon_stats.tres, at offsets from a man standing still at
-## PACK_MAN_X, in px along the floor, + to his right, the bodies solid, and watches them hunt him
-## for frames physics frames, on floors, each from its x to its y. His Hurtbox is off, so no bite
-## moves him, but a bite that would land counts as landed as it starts and sets him blinking for
-## INVULNERABLE_TIME, as a hit does: one while he takes hits, and one through his blink after a hit,
-## which their bites pierce (ADR 0055). With blink, he is invulnerable that long from the start, as
-## after he breaks free of a hold, which no bite pierces. HESITATION_SEED goes in before the demons,
-## which seed their own draws from it.
+## Puts the level's demons, of lust_demon_stats.tres.
 func _watch_a_level_pack_hunt(offsets: Array[float], frames: int,
 		floors: Array[Vector2] = [Vector2(FLOOR_LEFT, FLOOR_RIGHT)],
 		blink: float = 0.0) -> PackWatch:
@@ -5132,9 +4568,7 @@ func _alerted_it_lets_go_of_a_man_who_is_freed() -> bool:
 			"Alerted %s, then the man is freed: stands %s, chased %s" % [alerted, stands, chased])
 
 
-## With Search Time, a wall that hides the man for Give Up Time sends the demon where it last saw him
-## (ADR 0035): it walks there at Search Speed, sniffs there for Search Time, turning round on the way,
-## and then walks back to its post.
+## With Search Time, a wall that hides the man for Give Up Time sends the demon where it last saw.
 func _with_search_time_it_sniffs_where_it_last_saw_the_man_then_walks_back() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var wall: StaticBody2D = make_wall(HIDING_WALL_X, HIDING_WALL_X + WALL_THICKNESS, WALL_TOP)
@@ -5175,9 +4609,7 @@ func _with_search_time_it_sniffs_where_it_last_saw_the_man_then_walks_back() -> 
 					both_ways, walked_back])
 
 
-## With Search Time, a demon that loses the man any way but behind a wall never searches: freed, as
-## on a respawn, past Lose Distance, or with the demon off the screen, it stands or walks back as
-## before.
+## With Search Time, a demon that loses the man any way but behind a wall never searches: freed.
 func _with_search_time_only_a_wall_makes_it_search() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var changes: Array[Vector2i] = []
@@ -5235,8 +4667,7 @@ func _searching_it_is_alerted_by_a_man_it_sees_again() -> bool:
 			% [searching, _name_of(next), chased_again])
 
 
-## With Chases Only On Screen, a searching demon the screen leaves stops searching and walks back to
-## its post, as it gives up a chase.
+## With Chases Only On Screen, a searching demon the screen leaves stops searching and walks back.
 func _searching_off_the_screen_it_walks_back() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var wall: StaticBody2D = make_wall(HIDING_WALL_X, HIDING_WALL_X + WALL_THICKNESS, WALL_TOP)
@@ -5257,9 +4688,7 @@ func _searching_off_the_screen_it_walks_back() -> bool:
 			"Searching %s, then off the screen: walks back %s" % [searching, walks_back])
 
 
-## Two demons, one Pack Spacing behind the other, chase the man until a wall hides him: both search
-## where they last saw him, and the second sniffs Pack Spacing behind the first's body instead of
-## walking on into it.
+## Two demons, one Pack Spacing behind the other, chase the man until a wall hides him.
 func _two_demons_searching_one_spot_sniff_pack_spacing_apart() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var wall: StaticBody2D = make_wall(HIDING_WALL_X, HIDING_WALL_X + WALL_THICKNESS, WALL_TOP)
@@ -5292,8 +4721,7 @@ func _two_demons_searching_one_spot_sniff_pack_spacing_apart() -> bool:
 			% [searching, closest[0], apart - PACK_SPACING, PACK_SPACING])
 
 
-## The demon's body is on the enemy layer and collides with the world, one-way platforms and the
-## man's body only, and its sight area is on no layer and looks only for the player.
+## The demon's body is on the enemy layer and collides with the world.
 func _is_on_the_enemy_layer_and_looks_only_for_the_player() -> bool:
 	var demon: Demon = DEMON_SCENE.instantiate() as Demon
 	var sight_area: Area2D = demon.get_node(^"SightArea") as Area2D
@@ -5312,12 +4740,7 @@ func _is_on_the_enemy_layer_and_looks_only_for_the_player() -> bool:
 			% [body_right, sight_right])
 
 
-## A demon of DEMON_SCENE at x, with its own DemonStats of the values above and its attacks, once it
-## has landed: a lunge of the values above with lunge_range as its Attack Range and, with bite, a
-## bite of the values above before it. Every state it changes to from the start goes into changes,
-## with the physics frame it changed in, and every attack it warns of goes into warned_of. It does
-## not collide with the man's body, so his body never gets in the way of its chase and its aim;
-## _make_the_bodies_solid() puts that back. With faces_left, it is put facing left.
+## A demon of DEMON_SCENE at x, with its own DemonStats of the values above and its attacks.
 func _spawn_demon(x: float, lunge_range: float = LUNGE_RANGE,
 		changes: Array[Vector2i] = [], bite: bool = false,
 		warned_of: Array[DemonAttack] = [], faces_left: bool = false) -> Demon:
@@ -5356,10 +4779,7 @@ func _spawn_demon(x: float, lunge_range: float = LUNGE_RANGE,
 	return demon
 
 
-## A demon of DEMON_SCENE at x with the level's values: a shallow copy of lust_demon_stats.tres, so
-## a case may change its own values, though not its attacks, without changing them for the cases
-## after it. Like _spawn_demon's, it writes every state it changes to into changes, with the physics
-## frame it changed in, does not collide with the man's body, and comes back once it has landed.
+## A demon of DEMON_SCENE at x with the level's values: a shallow copy of lust_demon_stats.tres.
 func _spawn_level_demon(x: float, changes: Array[Vector2i]) -> Demon:
 	var demon: Demon = DEMON_SCENE.instantiate() as Demon
 	demon.stats = demon.stats.duplicate() as DemonStats
@@ -5373,9 +4793,7 @@ func _spawn_level_demon(x: float, changes: Array[Vector2i]) -> Demon:
 	return demon
 
 
-## Whether a demon put facing left, or right, with BEHIND_SHARE, chases the man SEEN_X behind it,
-## and then SEEN_X ahead of it. The man comes only once it stands with its share, so it never sees
-## him all round.
+## Whether a demon put facing left, or right, with BEHIND_SHARE, chases the man SEEN_X behind it.
 func _chases_behind_and_ahead(faces_left: bool) -> Array[bool]:
 	var ahead: float = -1.0 if faces_left else 1.0
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
@@ -5416,9 +4834,7 @@ func _make_bite() -> DemonAttack:
 	return bite
 
 
-## Moves the man speed px/s along the floor, + to the right, on every physics frame from now on: a
-## walk at a steady speed, slower than he runs, which his own input does not give. Hands back what
-## to disconnect from physics_frame to stop him.
+## Moves the man speed px/s along the floor, + to the right, on every physics frame from now on.
 func _walk(man: Player, speed: float) -> Callable:
 	var step: Callable = func() -> void:
 		man.position.x += speed / Engine.physics_ticks_per_second
@@ -5459,8 +4875,7 @@ func _warned(changes: Array[Vector2i]) -> bool:
 	return changes.any(func(change: Vector2i) -> bool: return change.x == Demon.State.WARNING)
 
 
-## Where in changes the demon changed out of the first time it was in state; NEVER_REACHED if it
-## never was, or is still in it.
+## Where in changes the demon changed out of the first time it was in state.
 func _index_after(changes: Array[Vector2i], state: Demon.State) -> int:
 	for index: int in range(changes.size() - 1):
 		if changes[index].x == state:
@@ -5468,8 +4883,7 @@ func _index_after(changes: Array[Vector2i], state: Demon.State) -> int:
 	return NEVER_REACHED
 
 
-## Physics frames the demon stayed in state the first time it was in it, by changes; NEVER_REACHED
-## if it never was, or is still in it.
+## Physics frames the demon stayed in state the first time it was in it, by changes.
 func _frames_in(changes: Array[Vector2i], state: Demon.State) -> int:
 	var after: int = _index_after(changes, state)
 	if after == NEVER_REACHED:
@@ -5509,8 +4923,7 @@ func _make_it_search(demon: Demon) -> void:
 	demon.stats.search_speed = SEARCH_SPEED
 
 
-## Gives the demon the cases' pacing out of reach: Out Of Reach Pace Width, its pauses and Patrol
-## Speed, with PACE_WAIT to watch it.
+## Gives the demon the cases' pacing out of reach: Out Of Reach Pace Width.
 func _make_it_pace(demon: Demon) -> void:
 	demon.stats.out_of_reach_pace_width = PACE_WIDTH
 	demon.stats.out_of_reach_pause_min = PACE_PAUSE_MIN
@@ -5519,16 +4932,14 @@ func _make_it_pace(demon: Demon) -> void:
 	demon.stats.out_of_reach_wait = PACE_WAIT
 
 
-## Records each bark of the demon from now on into barks: its x, its facing, and 1 if it hopped or 0
-## if not.
+## Records each bark of the demon from now on into barks: its x, its facing.
 func _record_barks(demon: Demon, barks: Array[Vector3]) -> void:
 	demon.barked.connect(
 			func(hops: bool) -> void:
 				barks.append(Vector3(demon.position.x, demon.get_facing(), 1.0 if hops else 0.0)))
 
 
-## Has the demon bark, hopping or not, and watches its stand-in for HOP_FRAMES: how high its drawing
-## went, how far from its rest it ended, and how far the body moved, INF if it left the floor.
+## Has the demon bark, hopping or not, and watches its stand-in for HOP_FRAMES.
 func _hop_of(demon: Demon, hops: bool) -> Array[float]:
 	var placeholder: Polygon2D = demon.get_node(^"Placeholder") as Polygon2D
 	var rest_y: float = placeholder.position.y
@@ -5601,9 +5012,7 @@ func _frames_with_hitbox_on(hitbox: Hitbox, frames: int) -> Array[int]:
 	return on_frames
 
 
-## The man of every case, as player_test.gd makes him, with his Hurtbox off, so the demon's hits do
-## not throw him, and with his body not colliding with demons; the case where a bite lands and those
-## of the bodies turn them back on.
+## The man of every case, as player_test.gd makes him, with his Hurtbox off.
 func spawn_player(at: Vector2) -> Player:
 	var man: Player = super(at)
 	_hurtbox_of(man).monitoring = false
@@ -5619,8 +5028,7 @@ func _escape_of(man: Player) -> GrabEscape:
 	return man.get_node(^"GrabEscape") as GrabEscape
 
 
-## The man at BITE_X, with his Hurtbox on, a stand-in input and SP below Low Threshold, so a bite
-## grabs him.
+## The man at BITE_X, with his Hurtbox on, a stand-in input and SP below Low Threshold.
 func _man_a_bite_grabs() -> Player:
 	var man: Player = await spawn_on_floor(Vector2(BITE_X, SPAWN_Y))
 	_hurtbox_of(man).monitoring = true
@@ -5707,8 +5115,7 @@ class PaceWatch:
 	var always_on_floor: bool = true
 	## The fastest it paced, in px/s (_see_it_keep_back).
 	var fastest_pace: float = 0.0
-	## Where it was on the frame before, the way it went last, -1 or 1, how many frames in a row it
-	## has moved less than STILL_STEP so far, and whether it kept back on the frame before.
+	## Where it was on the frame before, the way it went last, -1 or 1.
 	var last_x: float = 0.0
 	var last_way: float = 0.0
 	var still: int = 0
@@ -5733,18 +5140,14 @@ class PackWatch:
 	var paces: Array[PaceWatch] = []
 	## The most demons on one side of him that warned of or made an attack on one physics frame.
 	var most_attacking_on_one_side: int = 0
-	## The most physics frames in a row on which the bodies of two of them overlapped, and on how
-	## many physics frames any two did.
+	## The most physics frames in a row on which the bodies of two of them overlapped.
 	var longest_overlap: int = 0
 	var overlap_frames: int = 0
-	## The most physics frames in a row on which two of them were more than half on top of each
-	## other, their middles nearer than half a body.
+	## The most physics frames in a row on which two of them were more than half on top of each.
 	var longest_as_one: int = 0
-	## How many lunges they warned of from within their wait: no further from him than their Retreat
-	## Distance and Retreat Pace Width past it.
+	## How many lunges they warned of from within their wait.
 	var lunges_from_the_wait: int = 0
-	## How many attacks each demon warned of, and the most physics frames each went without warning
-	## of one, from the start of the watch to its end.
+	## How many attacks each demon warned of.
 	var warnings: Array[int] = []
 	var longest_without_warning: Array[int] = []
 	## The most attacks the demons on one side of him warned of within a second.
@@ -5759,8 +5162,7 @@ class PackWatch:
 		longest_without_warning.append(0)
 		_last_warned.append(0)
 
-	## Takes in the demon at index warning of an attack on physics frame frame of the watch, from his
-	## right or not.
+	## Takes in the demon at index warning of an attack on physics frame frame of the watch.
 	func see_a_warning(index: int, frame: int, from_his_right: bool) -> void:
 		warnings[index] += 1
 		_see_time_without_warning(index, frame)

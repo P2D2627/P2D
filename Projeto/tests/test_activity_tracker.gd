@@ -1,18 +1,8 @@
-# Checks the ActivityTracker with stand-in members and a camera that only moves when the test moves it: a member
-# far off the screen sleeps within a cycle, one on it stays awake, and one between the two margins keeps what it
-# was, awake or asleep; a member busy (can_sleep() false) stays awake however far, and sleeps once it is not; a
-# member with no can_sleep() sleeps like any other; a jump of the screen wakes all that is near its new place at
-# once, not a share at a time (the screen follows the camera a frame or two later, with the physics interpolation
-# of ADR 0013, so the test waits for the screen itself); a member woken gets back its own process mode, ALWAYS
-# included; a member freed while asleep leaves the counts; turned off, the tracker wakes every member, and on
-# again puts the same ones to sleep at once; and with no camera everything wakes. Positions are from the screen's
-# own size, which a run without a window sets.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_activity_tracker.gd
+# Checks the ActivityTracker with stand-in members and a camera that only moves when the test.
 extends "res://tests/support/player_test.gd"
 
 
-## A stand-in member: a square of SIZE px at its position, busy while busy is true, counting its physics frames.
+## A stand-in member: a square of SIZE px at its position, busy while busy is true.
 class Member extends Node2D:
 	const SIZE: float = 100.0
 	var busy: bool = false
@@ -45,8 +35,7 @@ const SLEEP_MARGIN: float = 960.0
 const CYCLE_FRAMES: int = 6
 ## Far past Sleep Margin, in px from the screen's side.
 const FAR: float = 4000.0
-## How far apart, in px, the members the screen jumps onto are; and a Cycle Frames slow enough that one member is
-## checked on each frame.
+## How far apart, in px, the members the screen jumps onto are.
 const JUMP_SPREAD: float = 200.0
 const SLOW_CYCLE_FRAMES: int = 60
 ## The most frames the screen may take to follow the camera.
@@ -114,7 +103,7 @@ func _initialize() -> void:
 	await _steps(CYCLE_FRAMES)
 	results.append(report(_tracker.is_asleep(busy), "a member that stops being busy sleeps"))
 
-	# A step of less than Wake Margin puts the far member between the margins: asleep, it stays asleep.
+	# A step of less than Wake Margin puts the far member between the margins: asleep.
 	var step: float = WAKE_MARGIN / 2.0
 	var left_side: float = far.position.x - Member.SIZE / 2.0
 	var target: float = left_side - _half.x - (WAKE_MARGIN + SLEEP_MARGIN) / 2.0
@@ -129,8 +118,7 @@ func _initialize() -> void:
 	results.append(report(not _tracker.is_asleep(far) and far.process_mode == Node.PROCESS_MODE_INHERIT,
 			"a member within Wake Margin wakes, with its own process mode back"))
 
-	# A jump: the screen lands on three asleep members. Checked a share at a time, one a frame with this Cycle
-	# Frames, the one frame the tracker has seen the screen there would wake one at most.
+	# A jump: the screen lands on three asleep members.
 	_tracker.cycle_frames = SLOW_CYCLE_FRAMES
 	await _move_camera(always.position)
 	results.append(report(not landing.any(_tracker.is_asleep)
@@ -160,8 +148,7 @@ func _initialize() -> void:
 			and _tracker.get_member_count() - _tracker.get_awake_count() == asleep_on,
 			"turned off, every member wakes and stays awake; on again, the same %d sleep at once" % asleep_on))
 
-	# The man far from the screen, as while the camera glides to where he was put: a member by him wakes on the
-	# next frame, however far the screen still is, and does not sleep while he is there.
+	# The man far from the screen, as while the camera glides to where he was put.
 	var by_the_man: Member = _member(Vector2(-_half.x - FAR, -_half.y - FAR))
 	await _steps(CYCLE_FRAMES)
 	var asleep_far: bool = _tracker.is_asleep(by_the_man)
@@ -185,9 +172,7 @@ func _initialize() -> void:
 	finish(results)
 
 
-## Moves the camera to at, and lets frames run whole until the screen is there: with the project's physics
-## interpolation the screen follows the camera a frame or two later. The tracker has then checked once with the
-## screen there.
+## Moves the camera to at, and lets frames run whole until the screen is there.
 func _move_camera(at: Vector2) -> void:
 	_camera.position = at
 	for _frame: int in CAMERA_FRAMES:
@@ -208,8 +193,7 @@ func _member(at: Vector2) -> Member:
 	return member
 
 
-## Lets frames run whole: the physics, where the tracker checks, and then the process, where the camera moves the
-## screen.
+## Lets frames run whole: the physics, where the tracker checks, and then the process.
 func _steps(frames: int) -> void:
 	for _frame: int in frames:
 		await physics_frame

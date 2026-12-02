@@ -1,17 +1,4 @@
-# Checks that the answers on the wheel read well. Every answer is written in the wheel's Answer Font,
-# no smaller on a 1080p screen than the body size the Xbox Accessibility Guidelines (XAG 101) ask of
-# a game played from the couch. The answer pointed at keeps its white text and black outline, as the
-# others: inverted, black on the level's world, it read at 3.1:1 (measured 2026-11-30, under the
-# 4.5:1 the Game Accessibility Guidelines ask). It grows to Pointed Scale about its centre instead,
-# and shrinks back once let go, on a dark mist with no edge: at least Plate Darkness under the text's
-# lines, corners included, and puffs past the plate that drift only with play time, and not at all
-# with the Reduce motion option on or the Background motion option off; an answer pointed at
-# again then takes the clock's phase, so it runs on with no jump once the option is off. The mist
-# takes the
-# wheel's plate settings as the answers are laid out, and is a plain dark box with no shader for it.
-# The longest menu texts of level 1 show whole, in at most Max Text Lines lines.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_wheel_legibility.gd
+# Checks that the answers on the wheel read well.
 extends "res://tests/support/player_test.gd"
 
 const BALLOON_SCENE: PackedScene = preload("res://scenes/screens/dialogue_balloon.tscn")
@@ -31,8 +18,7 @@ const TUNED_CORNER: float = 6.0
 const TUNED_GRAIN: float = 20.0
 const TUNED_RAGGED: float = 0.3
 const TUNED_DRIFT: float = 3.0
-## How far past the core's edge a corner of the text may be, in pixels: at the roundest corner the wheel
-## allows, the corners sit on its arc, and floats round either way.
+## How far past the core's edge a corner of the text may be, in pixels.
 const ON_THE_ARC: float = 0.01
 ## Frames the mist is watched for, running and then paused.
 const DRIFT_FRAMES: int = 30
@@ -103,9 +89,7 @@ func _the_pointed_answer_grows_and_keeps_its_colours() -> bool:
 			% [pointed, grown, wanted, moved, others, colours, back])
 
 
-## The pointed answer's plate is a soft shadow with no edge. The plate keeps its rect, the text's lines
-## and Plate Padding, and draws no box of its own; its Shadow, a shader, runs Plate Feather past it on
-## every side, Plate Darkness over the plate and fading out to its own edge. At rest, none shows.
+## The pointed answer's plate is a soft shadow with no edge.
 func _the_pointed_answer_sits_on_a_soft_shadow() -> bool:
 	var balloon: DialogueBalloon = _add_balloon()
 	var wheel: DialogueWheel = balloon.get_node(^"%Wheel") as DialogueWheel
@@ -141,10 +125,7 @@ func _the_pointed_answer_sits_on_a_soft_shadow() -> bool:
 			darkness])
 
 
-## The mist takes Plate Feather, Darkness, Corner, Grain, Ragged and Drift as they are when the answers
-## are laid out, so a value tuned in Remote moves its rect and its look together, and each answer reads
-## the noise at its own seed. With no Plate Shader, the plate is a plain box over the plate alone, as dark
-## as the mist's core, and never the ColorRect's white.
+## The mist takes Plate Feather, Darkness, Corner, Grain.
 func _the_shadow_takes_its_settings_and_has_a_plain_fallback() -> bool:
 	var balloon: DialogueBalloon = _add_balloon()
 	var wheel: DialogueWheel = balloon.get_node(^"%Wheel") as DialogueWheel
@@ -199,9 +180,7 @@ func _the_shadow_takes_its_settings_and_has_a_plain_fallback() -> bool:
 			TUNED_DRIFT, own, seeds, plain, colour])
 
 
-## The mist drifts by the wheel's own clock, which runs only while an answer is pointed at and the game
-## runs: paused, it holds, as the rest of the level does. The shader reads no TIME, which runs through
-## the pause and goes back to 0 every Time Rollover Secs (3600 s by default), so the mist would jump.
+## The mist drifts by the wheel's own clock.
 func _the_mist_drifts_only_while_the_game_runs() -> bool:
 	var balloon: DialogueBalloon = _add_balloon()
 	var wheel: DialogueWheel = balloon.get_node(^"%Wheel") as DialogueWheel
@@ -231,10 +210,7 @@ func _the_mist_drifts_only_while_the_game_runs() -> bool:
 			% [at_rest, still_at_rest, running, DRIFT_FRAMES, most, drifts, held, holds, no_time])
 
 
-## With the Reduce motion option on, or the Background motion option off, the mist holds as it is: turned
-## on with an answer pointed at, its clock stops where it was, past 0, so the dark under the text stays
-## the same; turned off again, it runs on from there. The option is read at each frame, as a change in the
-## pause menu would be. The options go back to their defaults.
+## With the Reduce motion option on, or the Background motion option off, the mist holds as it is.
 func _the_mist_holds_still_with_the_motion_options() -> bool:
 	var settings: GameSettings = root.get_node_or_null(^"Settings") as GameSettings
 	if settings == null:
@@ -251,8 +227,7 @@ func _the_mist_holds_still_with_the_motion_options() -> bool:
 			% [DRIFT_FRAMES, reduce_motion, background_motion])
 
 
-## Points at the first answer of a new wheel and reads its mist's clock after Drift Frames as it is, after
-## as many with less_motion(true), and after as many with less_motion(false).
+## Points at the first answer of a new wheel and reads its mist's clock after Drift Frames as it.
 func _mist_clocks_around(less_motion: Callable) -> Array[float]:
 	var balloon: DialogueBalloon = _add_balloon()
 	var wheel: DialogueWheel = balloon.get_node(^"%Wheel") as DialogueWheel
@@ -277,10 +252,7 @@ func _mist_clocks_around(less_motion: Callable) -> Array[float]:
 	return clocks
 
 
-## The clock is one for every answer, and an answer's mist keeps the phase it last had. Pointed at
-## again with Reduce motion on, after another answer ran the clock on, its mist takes the clock's
-## phase at once, while hidden, and holds it; turned off, it runs on from there by one frame, with
-## no jump. The option goes back to its default.
+## The clock is one for every answer, and an answer's mist keeps the phase it last had.
 func _a_mist_pointed_at_again_with_less_motion_runs_on_without_a_jump() -> bool:
 	var settings: GameSettings = root.get_node_or_null(^"Settings") as GameSettings
 	if settings == null:
@@ -327,10 +299,7 @@ func _held_and_ran_on(clocks: Array[float]) -> bool:
 	return clocks[0] > 0.0 and is_equal_approx(clocks[1], clocks[0]) and clocks[2] > clocks[1]
 
 
-## Under the text's lines the mist is at least Plate Darkness: its core, the plate with its corners
-## rounded, holds the four corners of the lines, which sit Plate Padding in from the plate's. On two
-## lines a corner as round as half the plate would leave them out, on the mist's fade. The core is
-## measured as the shader draws it, from what the wheel tells it, since the headless run draws nothing.
+## Under the text's lines the mist is at least Plate Darkness: its core.
 func _the_core_holds_the_corners_of_the_text() -> bool:
 	var balloon: DialogueBalloon = _add_balloon()
 	var wheel: DialogueWheel = balloon.get_node(^"%Wheel") as DialogueWheel
@@ -352,8 +321,7 @@ func _the_core_holds_the_corners_of_the_text() -> bool:
 	return report(passed, "the core holds the text's corners (px outside it, at most 0): %s" % [seen])
 
 
-## How far at is outside a box of half size half_size with corners rounded by radius, as the shader
-## counts it; under 0 inside.
+## How far at is outside a box of half size half_size with corners rounded by radius.
 func _rounded_box(at: Vector2, half_size: Vector2, radius: float) -> float:
 	var q: Vector2 = at.abs() - (half_size - Vector2.ONE * radius)
 	return q.max(Vector2.ZERO).length() + minf(maxf(q.x, q.y), 0.0) - radius

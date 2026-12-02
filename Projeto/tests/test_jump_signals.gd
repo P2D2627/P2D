@@ -1,11 +1,4 @@
-# Checks the jump signals. A jump off the floor emits jumped, and a jump off a wall emits
-# wall_jumped and nothing else, once per jump. Both carry late_frames, how many physics frames after
-# leaving the floor or the wall the jump came (0 on it), and buffered_frames, how many frames the
-# press of Jump waited in Jump Buffer (0 when it counts on the jump's own frame). Each of the six
-# ways to jump is checked at the edge of its tolerance, on the last frame of Coyote Time or of Jump
-# Buffer, with the timing of test_coyote_time.gd, test_jump_buffer.gd and test_wall_jump.gd.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_jump_signals.gd
+# Checks the jump signals.
 extends "res://tests/support/player_test.gd"
 
 ## The floor runs from x = -FLOOR_LENGTH to x = 0, with nothing past it: its right end is a ledge.
@@ -14,13 +7,12 @@ const FLOOR_LENGTH: float = 2000.0
 const RUN_UP_POSITION: Vector2 = Vector2(-1000.0, -2.0)
 ## Where the drops start: high enough above the floor to reach top falling speed before landing.
 const DROP_POSITION: Vector2 = Vector2(-1000.0, -400.0)
-## The wall is on the player's left, with its face at x = WALL_FACE, far past the ledge, so the wall
-## cases have no floor under them.
+## The wall is on the player's left, with its face at x = WALL_FACE, far past the ledge.
 const WALL_FACE: float = 5000.0
 const WALL_THICKNESS: float = 200.0
 const WALL_TOP: float = -5000.0
 const WALL_BOTTOM: float = 5000.0
-## The wall cases start in the air, GAP px from the wall, or FAR_GAP px for the press kept before it.
+## The wall cases start in the air, GAP px from the wall.
 const WALL_START_HEIGHT: float = 0.0
 const GAP: float = 40.0
 const FAR_GAP: float = 200.0
@@ -82,8 +74,7 @@ func _a_coyote_jump_says_how_late_it_came() -> bool:
 		return report(false, "%s: the player never landed" % what)
 	var heard: JumpSignals = JumpSignals.new(player)
 	var coyote_frames: int = player.stats.get_coyote_frames()
-	# Frame k in the air comes _off_the_ledge_frame + k frames into the run, as in
-	# test_coyote_time.gd, and a press counts PRESS_DELAY_FRAMES after it is made.
+	# Frame k in the air comes _off_the_ledge_frame + k frames into the run.
 	var press_at: int = _off_the_ledge_frame + coyote_frames - PRESS_DELAY_FRAMES
 	Input.action_press(&"move_right")
 	for frame: int in press_at + FRAMES_TO_WATCH:
@@ -95,8 +86,7 @@ func _a_coyote_jump_says_how_late_it_came() -> bool:
 	return _report_signals(what, heard, ["jumped(%d, 0)" % coyote_frames])
 
 
-## A press made on the last frame of Jump Buffer before the landing jumps as the player lands, after
-## waiting B frames: jumped(0, B).
+## A press made on the last frame of Jump Buffer before the landing jumps as the player lands.
 func _a_kept_press_says_how_long_it_waited() -> bool:
 	var what: String = "Jump pressed on the last frame of Jump Buffer before the landing"
 	if _landing_frame == NEVER_REACHED:
@@ -106,8 +96,7 @@ func _a_kept_press_says_how_long_it_waited() -> bool:
 	var player: Player = spawn_player(DROP_POSITION)
 	var heard: JumpSignals = JumpSignals.new(player)
 	var buffer_frames: int = player.stats.get_jump_buffer_frames()
-	# Frame j before the landing comes _landing_frame + 1 - j frames into the drop, as in
-	# test_jump_buffer.gd.
+	# Frame j before the landing comes _landing_frame + 1 - j frames into the drop.
 	var press_at: int = _landing_frame + 1 - buffer_frames - PRESS_DELAY_FRAMES
 	for frame: int in _landing_frame + FRAMES_TO_WATCH:
 		if frame == press_at:
@@ -132,8 +121,7 @@ func _a_wall_jump_says_only_wall_jumped() -> bool:
 	return _report_signals(what, heard, ["wall_jumped(0, 0)"])
 
 
-## Off the wall, Jump still kicks off it on the last frame of Coyote Time, C frames late:
-## wall_jumped(C, 0).
+## Off the wall, Jump still kicks off it on the last frame of Coyote Time, C frames late.
 func _a_late_wall_jump_says_how_late_it_came() -> bool:
 	var what: String = "Jump on the last frame of Coyote Time off the wall"
 	var player: Player = await _spawn_leaving_the_wall()
@@ -141,8 +129,7 @@ func _a_late_wall_jump_says_how_late_it_came() -> bool:
 		return report(false, "%s: never got on the wall or off it" % what)
 	var heard: JumpSignals = JumpSignals.new(player)
 	var coyote_frames: int = player.stats.get_coyote_frames()
-	# Frame 1 off the wall is about to run, and a press made after w more frames counts on frame
-	# w + PRESS_DELAY_FRAMES off the wall, as in test_wall_jump.gd: here, the last of Coyote Time's.
+	# Frame 1 off the wall is about to run.
 	await _watch(coyote_frames - PRESS_DELAY_FRAMES)
 	Input.action_press(&"jump")
 	await _watch(FRAMES_TO_WATCH)
@@ -151,8 +138,7 @@ func _a_late_wall_jump_says_how_late_it_came() -> bool:
 	return _report_signals(what, heard, ["wall_jumped(%d, 0)" % coyote_frames])
 
 
-## A press made on the last frame of Jump Buffer before touching a wall kicks off it on the first
-## frame against it, after waiting B frames: wall_jumped(0, B).
+## A press made on the last frame of Jump Buffer before touching a wall kicks off it on the first.
 func _a_press_kept_for_a_wall_says_how_long_it_waited() -> bool:
 	var what: String = "Jump pressed on the last frame of Jump Buffer before touching a wall"
 	if _wall_contact_frame == NEVER_REACHED:
@@ -160,8 +146,7 @@ func _a_press_kept_for_a_wall_says_how_long_it_waited() -> bool:
 	var player: Player = _spawn_flying_into_the_wall()
 	var heard: JumpSignals = JumpSignals.new(player)
 	var buffer_frames: int = player.stats.get_jump_buffer_frames()
-	# The first frame against the wall is _wall_contact_frame + 1. A press made after f frames counts
-	# on frame f + PRESS_DELAY_FRAMES and is kept for Jump Buffer's frames after it.
+	# The first frame against the wall is _wall_contact_frame + 1.
 	await _watch(_wall_contact_frame + 1 - PRESS_DELAY_FRAMES - buffer_frames)
 	Input.action_press(&"jump")
 	await _watch(FRAMES_TO_WATCH)
@@ -170,8 +155,7 @@ func _a_press_kept_for_a_wall_says_how_long_it_waited() -> bool:
 	return _report_signals(what, heard, ["wall_jumped(0, %d)" % buffer_frames])
 
 
-## Runs right from the run-up spot without jumping and returns the frame of the run on which the
-## player is first off the floor, or NEVER_REACHED.
+## Runs right from the run-up spot without jumping and returns the frame of the run on which the.
 func _frames_until_off_the_ledge() -> int:
 	var player: Player = await spawn_on_floor(RUN_UP_POSITION)
 	if player == null:
@@ -188,8 +172,7 @@ func _frames_until_off_the_ledge() -> int:
 	return frames
 
 
-## Drops the player without jumping and returns the frame of the drop on which it is first on the
-## floor, or NEVER_REACHED. Like every drop, it starts inside a physics frame.
+## Drops the player without jumping and returns the frame of the drop on which it is first on the.
 func _frames_until_landing() -> int:
 	await physics_frame
 	var player: Player = spawn_player(DROP_POSITION)
@@ -229,8 +212,7 @@ func _spawn_flying_into_the_wall() -> Player:
 	return player
 
 
-## A player sliding down the wall on its left, still pushing into it. Null, with nothing held, if it
-## never gets on the wall.
+## A player sliding down the wall on its left, still pushing into it.
 func _spawn_sliding() -> Player:
 	var player: Player = spawn_player(Vector2(_x_near_the_wall(GAP), WALL_START_HEIGHT))
 	Input.action_press(&"move_left")
@@ -242,8 +224,7 @@ func _spawn_sliding() -> Player:
 	return player
 
 
-## A player that slid down the wall on its left and has just left it, pushing away from it, with
-## that push still held. Null, with nothing held, if it never got on the wall or off it.
+## A player that slid down the wall on its left and has just left it, pushing away from it.
 func _spawn_leaving_the_wall() -> Player:
 	var player: Player = await _spawn_sliding()
 	if player == null:
@@ -296,8 +277,7 @@ func _report_signals(what: String, heard: JumpSignals, expected: PackedStringArr
 			% [what, ", ".join(heard.entries), ", ".join(expected)])
 
 
-## The jump signals a player emits, in order, as text: "jumped(late_frames, buffered_frames)" or
-## "wall_jumped(late_frames, buffered_frames)". missing names the signals the player does not have.
+## The jump signals a player emits, in order, as text: "jumped(late_frames.
 class JumpSignals:
 	var entries: PackedStringArray = []
 	var missing: PackedStringArray = []

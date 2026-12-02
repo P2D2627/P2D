@@ -1,9 +1,4 @@
-# Checks the key beside the options' Back (#284): a PromptGlyph for ui_cancel, right before the BACK
-# button and in the same row as it, apart from Reset to defaults. On the keyboard it names Escape,
-# though Escape is a reserved key, one the controls screen never offers, so it has no binding; once a
-# pad is the device used last, it shows the pad's B.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_options_back_key.gd
+# Checks the key beside the options' Back (#284): a PromptGlyph for ui_cancel.
 extends "res://tests/support/player_test.gd"
 
 const OPTIONS_SCENE: PackedScene = preload("res://scenes/screens/options_menu.tscn")

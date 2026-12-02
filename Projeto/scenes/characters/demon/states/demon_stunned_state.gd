@@ -1,9 +1,7 @@
 class_name DemonStunnedState
 extends DemonState
 
-## STUNNED: for Stunned Time from landing after the man broke free and threw it off (ADR 0028), the
-## demon lies still, and then backs off from him or chases him again. Only its own physics frames
-## count, so a pause never shortens it.
+## STUNNED: for Stunned Time from landing after the man broke free and threw it off (ADR 0028).
 
 ## Physics frames the demon has lain still since it landed.
 var _frames: int = 0

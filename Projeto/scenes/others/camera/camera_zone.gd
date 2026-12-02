@@ -2,12 +2,7 @@
 class_name CameraZone
 extends Area2D
 
-## A part of a level with its own camera limits and zoom, made of rectangle shapes. While the player
-## is in it, the screen does not show above or below the box around them (nor past its sides, with
-## Limit Horizontally). Where zones overlap, the one entered last wins; entered together, the
-## smallest. The camera reads the shapes itself, so the zone monitors nothing.
-## Selected in the editor, the zone shows what the screen can show in it (blue) and one screen at
-## its zoom (white), as the level's GameCamera computes them.
+## A part of a level with its own camera limits and zoom, made of rectangle shapes.
 
 const GROUP: StringName = &"camera_zones"
 const PREVIEW_FILL: Color = Color(0.3, 0.6, 1.0, 0.12)
@@ -16,13 +11,12 @@ const PREVIEW_SCREEN: Color = Color(1.0, 1.0, 1.0, 0.9)
 const PREVIEW_LINE: float = 6.0
 const PREVIEW_FONT_SIZE: int = 64
 
-## On a zone shorter than the screen, where the screen sits: 1 its bottom on the zone's bottom, 0 its
-## top on the zone's top.
+## On a zone shorter than the screen, where the screen sits: 1 its bottom on the zone's bottom.
 @export_range(0.0, 1.0, 0.05) var vertical_anchor: float = 0.5:
 	set(value):
 		vertical_anchor = value
 		queue_redraw()
-## How much further than the zone's bottom the screen may show, in px. 96 = two tiles more of floor.
+## How much further than the zone's bottom the screen may show, in px.
 @export_range(0.0, 540.0, 1.0, "suffix:px") var bottom_margin: float = 0.0:
 	set(value):
 		bottom_margin = value
@@ -32,31 +26,28 @@ const PREVIEW_FONT_SIZE: int = 64
 	set(value):
 		limit_horizontally = value
 		queue_redraw()
-## With Limit Horizontally, on a zone narrower than the screen: 1 the screen's right edge on the
-## zone's right edge, 0 its left on the left.
+## With Limit Horizontally, on a zone narrower than the screen.
 @export_range(0.0, 1.0, 0.05) var horizontal_anchor: float = 0.5:
 	set(value):
 		horizontal_anchor = value
 		queue_redraw()
-## How close the camera comes at least, 1 being the normal view. Fit Height and Auto Zoom only go
-## closer.
+## How close the camera comes at least, 1 being the normal view.
 @export_range(0.5, 3.0, 0.05) var zoom: float = 1.0:
 	set(value):
 		zoom = value
 		queue_redraw()
-## On a zone shorter than the screen, zoom in until the zone fills the screen's height (low tunnels).
+## On a zone shorter than the screen, zoom in until the zone fills the screen's height.
 @export var fit_height: bool = false:
 	set(value):
 		fit_height = value
 		queue_redraw()
-## Zoom in just enough that no other passage shows above the zone. Openings out of it still show.
+## Zoom in just enough that no other passage shows above the zone.
 @export var auto_zoom: bool = true:
 	set(value):
 		auto_zoom = value
 		queue_redraw()
 
-## The zone's rectangles in global coordinates, the box around them and their area. Read once in the
-## game, where zones do not move; every time in the editor.
+## The zone's rectangles in global coordinates, the box around them and their area.
 var _rects: Array[Rect2] = []
 var _limits: Rect2 = Rect2()
 var _area: float = 0.0
@@ -106,7 +97,7 @@ func get_limits() -> Rect2:
 	return _limits
 
 
-## The total area, in px². Breaks a tie between overlapping zones.
+## The total area, in px².
 func get_area() -> float:
 	_read_shapes()
 	return _area
@@ -121,8 +112,7 @@ func has_point(point: Vector2) -> bool:
 	return false
 
 
-## The rectangles of area's enabled rectangle shapes, in global coordinates. Rotated or skewed ones
-## are left out, with an error: they do not line up with the screen. Lookouts use it too.
+## The rectangles of area's enabled rectangle shapes, in global coordinates.
 static func read_rects(area: Area2D) -> Array[Rect2]:
 	var rects: Array[Rect2] = []
 	for child: Node in area.get_children():

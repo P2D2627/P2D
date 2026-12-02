@@ -1,24 +1,15 @@
 extends Node2D
-## PROTOTYPE (#261): depth for the rock. A copy of the rock is drawn behind the man, the dogs and the
-## spikes, nudged out of each face into the open: floors up, ceilings down, walls sideways and outer
-## corners on the diagonal; along floors, ceilings and walls its stones are slid so they do not
-## repeat the ones in front. The rig then draws the rock itself in front of them, so they stand between
-## the two. Only the faces get a copy, since the rock in front hides the rest. The copy has no
-## collision, light occluders or navigation, so physics, the line of sight and the camera never see
-## it. Darker and pulled towards the level's dark red, it reads as the far edge of the same rock.
+## PROTOTYPE (#261): depth for the rock.
 
-## Px the copy is nudged out of each face: a quarter of a 48 px tile, in whole pixels so the pixel art
-## stays on its grid.
+## Px the copy is nudged out of each face: a quarter of a 48 px tile.
 const OFFSET: float = 12.0
 ## The copy's tint: about 60 % of the rock's value, pulled towards the level's dark red.
 const TINT := Color(0.6, 0.48, 0.54)
-## Along each straight run of the rim, the copy's stones slide this share of the strip's drawing, so
-## they do not repeat the stones in front. Corner pieces stay as they are.
+## Along each straight run of the rim, the copy's stones slide this share of the strip's drawing.
 const PATTERN_SHIFT: float = 0.5
 ## A face opens onto the air on one of these sides.
 const SIDES: Array[Vector2i] = [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]
-## The diagonals, clockwise from up-left. An outer corner opens onto one of them; the stone rim turns
-## each corner piece a quarter right per step from up-left to its open side (stone_rim.gd).
+## The diagonals, clockwise from up-left.
 const DIAGONALS: Array[Vector2i] = [Vector2i(-1, -1), Vector2i(1, -1), Vector2i(1, 1), Vector2i(-1, 1)]
 
 var _tiles: TileMapLayer
@@ -27,9 +18,7 @@ var _rock_mask: int
 var _layers: Dictionary[Vector2i, TileMapLayer] = {}
 
 
-## Builds the copy from the level's tiles and stone rim; call it once this node is in the tree. Rock
-## is a tile's first alternative; the second is a one-way platform, which keeps its own look and gets
-## no copy, as it gets no rim.
+## Builds the copy from the level's tiles and stone rim; call it once this node is in the tree.
 func setup(tiles: TileMapLayer, rim: Node2D, rock_mask: int) -> void:
 	var start: int = Time.get_ticks_msec()
 	_tiles = tiles
@@ -93,8 +82,7 @@ func _copy_rim(rim: Node2D) -> int:
 	return copy.get_child_count()
 
 
-## The way a rim piece faces the open, from what stone_rim.gd names and turns it: a floor faces up, a
-## ceiling down, a left wall left and a right wall right; a corner piece by its quarter turns.
+## The way a rim piece faces the open, from what stone_rim.gd names and turns it: a floor faces up.
 func _rim_way(piece: Sprite2D) -> Vector2i:
 	var piece_name := String(piece.name)
 	if piece_name.contains("Corner"):

@@ -1,12 +1,3 @@
-# Measure (#263). Prints what the brambles' motion costs a frame in level 1, with the camera on its
-# widest strip of lethal spikes: the brambles still, as before they moved, and moving, twice each in
-# turn, so the noise shows. Each line: the frame time and the render times, in ms. Then the strips'
-# own work on one frame of the effects (all of them, on screen or not), timed alone.
-# It runs with a window, since a headless run draws nothing: 1920 x 1080 with vsync off, so the frame
-# time is what a frame really takes on this PC. The strips are drawn whole, out of the man's sight.
-# It checks nothing: the exit code is 1 only if there are no strips to look at.
-# Run from the repository root, with a window (no --headless):
-# godot --path Projeto --script res://tests/measures/measure_brambles.gd
 extends SceneTree
 
 const LEVEL_PATH: String = "res://scenes/levels/lust/level1.tscn"
@@ -71,8 +62,7 @@ func _run() -> void:
 	quit(0)
 
 
-## Steps every strip by one frame of the effects at a time, as the game does, and prints how long
-## that takes on average: on screen they move and ask to be drawn again; off screen they stop early.
+## Steps every strip by one frame of the effects at a time, as the game does.
 func _time_the_strips(strips: Array[LethalSpikes]) -> void:
 	var frame: float = 1.0 / LethalSpikes.DEFAULT_MOTION.frame_rate
 	for spikes: LethalSpikes in strips:

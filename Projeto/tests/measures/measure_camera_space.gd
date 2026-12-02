@@ -1,22 +1,7 @@
-# Prints how much of the screen each way of the camera fills with plain rock in level 1, and how far from the
-# screen's centre it keeps the man. The stones the level lays along the rock's faces (StoneRim) reach about a tile
-# into the rock, so rock with rock all round it, on the 8 sides, shows as the plain fill; the rest of the rock is
-# drawn. Rock is read as the camera with one zoom reads it, through RockMap. Each switch of the camera's way is
-# timed: the first one onto a map reads the map. The man is put on one tile in SPOT_STEP of every floor he can
-# reach from his start (open cells joined to his, with room for his body), floor after nearest floor, and the
-# camera settles on him before the screen is read.
-# Every way of the level's camera is read over the same spots: its own (Zones) and each CameraBrain child. Then a
-# screen centred on him, kept inside the reachable map plus MAP_MARGIN, is read at each zoom from SWEEP_FIRST to
-# SWEEP_LAST: how a camera with one zoom frames him standing. The mean fill of the camera's own way is the budget
-# that zoom has to keep within. The level goes without its dogs, its cutscenes count as seen, the idle zoom is off
-# (the screen is read as while he moves) and he is in god mode, so no spike kills him where he is put.
-# It checks nothing: the exit code is 1 only if there is no spot to put him on.
-# Run from the repository root:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/measures/measure_camera_space.gd
+# Prints how much of the screen each way of the camera fills with plain rock in level 1.
 extends "res://tests/support/player_test.gd"
 
-## A reachable open cell; rock beside an open cell, on one of its 8 sides, which the stones cover; rock with rock
-## all round, the fill; and an open cell he cannot reach, or past the map, which shows the backdrop.
+## A reachable open cell; rock beside an open cell, on one of its 8 sides, which the stones cover.
 enum Cell { OPEN, DRAWN, FILL, OUTSIDE }
 
 const SCENE_PATH: String = "res://scenes/levels/lust/level1_lit.tscn"
@@ -24,8 +9,7 @@ const SCENE_PATH: String = "res://scenes/levels/lust/level1_lit.tscn"
 const VELVET_MET: StringName = &"velvet_met"
 ## He is put on one tile in this many along each floor, and on its last.
 const SPOT_STEP: int = 3
-## The camera has settled once it moved less than SETTLED_MOVE px and zoomed less than SETTLED_ZOOM on
-## SETTLED_FRAMES frames in a row. It gets SETTLE_LIMIT frames at most.
+## The camera has settled once it moved less than SETTLED_MOVE px and zoomed less than.
 const SETTLED_MOVE: float = 0.5
 const SETTLED_ZOOM: float = 0.0005
 const SETTLED_FRAMES: int = 10
@@ -40,13 +24,11 @@ const SWEEP_STEP: float = 0.1
 const MAP_MARGIN: int = 2
 ## How far below the screen's centre a screen with one zoom may put him, in shares of its height.
 const BELOW_CENTRE: Array[float] = [0.0, 0.2, 0.25, 0.3]
-## How far past the rock around him, above, below and to the sides, a screen kept to the open space may show, in
-## tiles: about what the stones cover, and more.
+## How far past the rock around him, above, below and to the sides.
 const SPACE_MARGINS: Array[float] = [1.0, 3.0]
 ## The share of spots the high line is over.
 const HIGH_SHARE: float = 0.9
-## The level's nodes that would make the reading depend on them: the dogs, the demon that blocks the tutorial and
-## Asmodeus, who stops him to talk.
+## The level's nodes that would make the reading depend on them: the dogs.
 const LEFT_OUT: Array[NodePath] = [^"Dogs", ^"Tutorial/BlockerDemon", ^"AsmodeusDirector"]
 
 var _level: Node
@@ -60,7 +42,7 @@ var _body: Rect2 = Rect2()
 var _origin: Vector2i = Vector2i.ZERO
 var _size: Vector2i = Vector2i.ZERO
 var _cells: PackedByteArray = PackedByteArray()
-## Sums of the fill and the outside cells above and to the left of each corner, for any rectangle's count at once.
+## Sums of the fill and the outside cells above and to the left of each corner.
 var _fill_sums: PackedInt32Array = PackedInt32Array()
 var _outside_sums: PackedInt32Array = PackedInt32Array()
 ## The reachable open cells' box, in the world.
@@ -142,8 +124,7 @@ func _prepare(level: Node) -> void:
 			progress.mark_event(cutscene.event)
 
 
-## Sorts every cell of the used rectangle, and a cell around it, from the open cells joined to start, reading the
-## rock as the camera does (RockMap). Returns false if start is not open.
+## Sorts every cell of the used rectangle, and a cell around it.
 func _map(start: Vector2i) -> bool:
 	var rocks: RockMap = RockMap.new(_tiles)
 	var space: RockMap.OpenSpace = rocks.open_space(start)
@@ -191,8 +172,7 @@ func _sums_of(kind: Cell) -> PackedInt32Array:
 	return sums
 
 
-## Every floor he fits on, as (row, first cell, last cell) in the grid: runs of reachable open cells with a tile
-## under them (rock or a platform) and open cells, with no tile, for the height of his body.
+## Every floor he fits on, as (row, first cell, last cell) in the grid.
 func _floors(body_cells: int) -> Array[Vector3i]:
 	var floors: Array[Vector3i] = []
 	for y: int in range(body_cells, _size.y - 1):
@@ -216,8 +196,7 @@ func _fits(cell: Vector2i, body_cells: int) -> bool:
 	return true
 
 
-## The floors from his start on, each next the nearest to the end of the one before, walked from its nearer end;
-## (row, from, to), with to before from when it is walked leftwards.
+## The floors from his start on, each next the nearest to the end of the one before.
 func _ordered_floors(floors: Array[Vector3i]) -> Array[Vector3i]:
 	var ordered: Array[Vector3i] = []
 	var left: Array[Vector3i] = floors.duplicate()
@@ -293,8 +272,7 @@ func _feet(cell: Vector2i) -> Vector2:
 	return _tiles.to_global(_tiles.map_to_local(_origin + cell)) + Vector2(0.0, _tile.y / 2.0 - 0.1)
 
 
-## The shares of the screen centred at centre, at zoom, that are fill (x) and outside the reachable map (y),
-## counting the cells whose middles it shows. Cells past the grid are outside.
+## The shares of the screen centred at centre, at zoom, that are fill.
 func _shares(centre: Vector2, zoom_level: float) -> Vector2:
 	var half: Vector2 = root.get_visible_rect().size / (2.0 * zoom_level)
 	var near: Vector2 = _tiles.to_local(centre - half) / _tile - Vector2.ONE * 0.5
@@ -330,7 +308,7 @@ func _print_map(floors: int, spots: int) -> void:
 			"; THE OPEN CELLS REACH THE MAP'S EDGE" if _open_reaches_the_edge else ""])
 
 
-## Prints what the way named framing showed over the samples, and hands back its mean fill and its high fill.
+## Prints what the way named framing showed over the samples.
 func _print_framing(framing: String, samples: Array[Dictionary], floor_of_spot: PackedInt32Array) -> Vector2:
 	var fills: PackedFloat32Array = PackedFloat32Array()
 	var outsides: PackedFloat32Array = PackedFloat32Array()
@@ -381,9 +359,7 @@ func _feet_of(sample: Dictionary) -> Vector2:
 	return (Vector2(sample["man"]) - _body.get_center()).round()
 
 
-## Screens with one zoom, kept inside the reachable map and MAP_MARGIN, read at each zoom of the sweep: with him
-## at each height of BELOW_CENTRE under the centre, kept to the open space around him, and kept to it only up and
-## down, centred across. For each, the widest zoom whose mean fill, and whose high fill, keep within budget's.
+## Screens with one zoom, kept inside the reachable map and MAP_MARGIN.
 func _print_sweep(spots: Array[Vector2i], budget: Vector2) -> void:
 	for below: float in BELOW_CENTRE:
 		_print_framer("%.0f %% of the screen under the centre" % (100.0 * below), spots, budget,
@@ -396,7 +372,7 @@ func _print_sweep(spots: Array[Vector2i], budget: Vector2) -> void:
 				budget, _kept_to_the_space.bind(margin, false))
 
 
-## Reads the screen centred where framer(spot, man, view) says, kept inside the map, at each zoom of the sweep.
+## Reads the screen centred where framer(spot, man, view) says, kept inside the map.
 func _print_framer(framing: String, spots: Array[Vector2i], budget: Vector2, framer: Callable) -> void:
 	var limits: Rect2 = _open_box.grow(MAP_MARGIN * _tile.x)
 	var within_mean: float = NAN
@@ -430,9 +406,7 @@ func _print_framer(framing: String, spots: Array[Vector2i], budget: Vector2, fra
 			"none" if is_nan(within_high) else "%.1f" % within_high])
 
 
-## man, kept to the open space around spot: between the rock above him and the rock under the floor (through
-## platforms) and, if across, between the walls at his feet, each margin tiles further out, as far as a screen of
-## size view reaches. A screen that does not fit in that space is centred on it.
+## man, kept to the open space around spot.
 func _kept_to_the_space(spot: Vector2i, man: Vector2, view: Vector2, margin_tiles: float, across: bool) -> Vector2:
 	var reach: Vector2i = Vector2i(ceili(view.x / _tile.x), ceili(view.y / _tile.y))
 	var up: int = _open_run(spot, Vector2i.UP, reach.y)
@@ -449,7 +423,7 @@ func _kept_to_the_space(spot: Vector2i, man: Vector2, view: Vector2, margin_tile
 			_kept_between(man.y, low.y if up < reach.y else -INF, high.y if down < reach.y else INF, view.y))
 
 
-## How many cells past spot, going way, are open before rock or the grid's edge, counting up to reach.
+## How many cells past spot, going way, are open before rock or the grid's edge.
 func _open_run(spot: Vector2i, way: Vector2i, reach: int) -> int:
 	var count: int = 0
 	var cell: Vector2i = spot + way
@@ -459,14 +433,14 @@ func _open_run(spot: Vector2i, way: Vector2i, reach: int) -> int:
 	return count
 
 
-## value, moved so a screen of size length around it stays between low and high; their middle if it does not fit.
+## value, moved so a screen of size length around it stays between low and high.
 func _kept_between(value: float, low: float, high: float, length: float) -> float:
 	if high - low <= length:
 		return (low + high) / 2.0
 	return clampf(value, low + length / 2.0, high - length / 2.0)
 
 
-## centre, moved so a screen of size view stays inside limits; centred on limits on an axis it does not fit.
+## centre, moved so a screen of size view stays inside limits.
 func _inside(centre: Vector2, view: Vector2, limits: Rect2) -> Vector2:
 	var low: Vector2 = limits.position + view / 2.0
 	var high: Vector2 = limits.end - view / 2.0

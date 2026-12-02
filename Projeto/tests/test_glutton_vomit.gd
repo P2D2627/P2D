@@ -1,21 +1,4 @@
-# Checks the glutton's vomit (S3.28):
-# - the spit's arc falls on its target, level with its mouth, below it and above it;
-# - the spit takes Spit Damage from the man it hits and leaves no puddle;
-# - on a floor, it leaves a puddle there that takes Puddle SP Per Second from the man in it and is
-#   gone after Puddle Time;
-# - the puddle spreads only over its surface: cut at a ledge's edge, and clinging to a wall;
-# - what is left of it past an edge falls off and makes a puddle as wide on the floor below;
-# - the pour's stream runs along the foot of its L and then falls with gravity; it lies in an L off
-#   the edge of the glutton's floor, gets down to the man below only after a while, and goes on
-#   taking SP after the mouth stops, until its last drop goes past him; it is then gone;
-# - the glutton pours at an edge with no man about, and never away from an edge;
-# - the crucifix stops its mouth, and what has left it falls on;
-# - its Attacks switch holds: neither, only the spit, only the pour;
-# - the vomit kills a man whose SP it runs out, the death put down to the vomit;
-# - the glutton, its spit, its puddle and its pour are on the README's collision layers;
-# - it only spits at a man in its Sight Distance.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_glutton_vomit.gd
+# Checks the glutton's vomit (S3.28): - the spit's arc falls on its target, level with its mouth.
 extends "res://tests/support/player_test.gd"
 
 const GLUTTON_SCENE: PackedScene = preload("res://scenes/characters/demon/glutton/glutton.tscn")
@@ -46,7 +29,7 @@ const MEASURE_FRAMES: int = 60
 const SP_TOLERANCE: float = 0.5
 ## How many frames off Puddle Time the puddle may go.
 const FRAME_TOLERANCE: int = 2
-## The pour cases: a short one, to measure, and a long one, for the crucifix to cut.
+## The pour cases: a short one, to measure, and a long one, for the crucifix to stop.
 const SHORT_POUR: float = 1.0
 const LONG_POUR: float = 5.0
 ## The pour case of the switch: a short pour, and the frames watched, long enough for both waits.
@@ -54,15 +37,12 @@ const SWITCH_POUR: float = 0.3
 const SWITCH_FRAMES: int = 150
 ## Seconds into the fall at which the stream's run along its L is checked.
 const FALL_CHECK_TIME: float = 0.5
-## How many frames off its sums the stream may get to the man: its shape follows its front on its
-## own frame, and his body is found inside it on the next.
+## How many frames off its sums the stream may get to the man.
 const POUR_FRAME_TOLERANCE: int = 3
-## The pour cases' ledge: its end just past a glutton's front at x = 0, where its patrol stops it,
-## short of where its stream falls, and the floor below it.
+## The pour cases' ledge: its end just past a glutton's front at x = 0, where its patrol stops it.
 const LEDGE_RIGHT: float = 54.0
 const LOWER_Y: float = 200.0
-## The step-out case: how far the man steps aside, out from under the stream, and how far short of
-## the floor its fall still is two frames after.
+## The step-out case: how far the man steps aside, out from under the stream.
 const STEP_OUT: float = 200.0
 const STEP_OUT_FALL_MARGIN: float = 40.0
 ## The limit case: a floor far under the ledge, and the limit it is tried with.
@@ -71,8 +51,7 @@ const LIMITED_FALL: float = 1200.0
 ## A wall just past the ledge, inside the foot of a stream from a glutton at its edge.
 const WALL_BY_LEDGE_LEFT: float = 60.0
 const WALL_BY_LEDGE_WIDTH: float = 60.0
-## The puddles' cases: a floor ending at EDGE_X, the spit falling EDGE_SHORT short of it; a wall
-## from WALL_LEFT to WALL_RIGHT, the spit aimed past it at PAST_WALL_X.
+## The puddles' cases: a floor ending at EDGE_X, the spit falling EDGE_SHORT short of it.
 const EDGE_X: float = 320.0
 const EDGE_SHORT: float = 20.0
 const WALL_LEFT: float = 400.0
@@ -87,6 +66,15 @@ const SHORT_SIGHT: float = 300.0
 const OUT_OF_SIGHT_X: float = 700.0
 const IN_SIGHT_X: float = 250.0
 const QUICK_WAIT: float = 0.1
+## The crucifix cases: the floor far under the ledge, so its reach is well below the mouth.
+const REACH_FLOOR_Y: float = 600.0
+const REACH_SETTLE_FRAMES: int = 10
+const REACH_TOLERANCE: float = 3.0
+const REACH_OUTSIDE_SHARE: float = 0.8
+const INSIDE_SPIT_OFFSET: Vector2 = Vector2(120.0, -40.0)
+const INSIDE_SPIT_VELOCITY: Vector2 = Vector2(-300.0, 0.0)
+## The spit's radius, in px: a drop is out of the crucifix's reach once that far past it.
+const SPIT_RADIUS: float = 12.0
 
 
 func _initialize() -> void:
@@ -103,7 +91,8 @@ func _initialize() -> void:
 	results.append(await _it_pours_with_no_man_about())
 	results.append(await _it_never_pours_away_from_an_edge())
 	results.append(await _it_never_pours_into_a_wall())
-	results.append(await _the_crucifix_stops_the_mouth_and_the_rest_falls())
+	results.append(await _the_crucifix_stops_the_pour_at_its_reach_and_sprays_it())
+	results.append(await _the_crucifix_pushes_the_spit_off_to_puddle_outside_its_reach())
 	results.append(await _its_attacks_switch_holds())
 	results.append(await _the_vomit_kills_him_once_his_sp_runs_out())
 	results.append(_the_vomit_is_on_the_readme_layers())
@@ -111,8 +100,7 @@ func _initialize() -> void:
 	finish(results)
 
 
-## Played out frame by frame as the spit moves, gravity before each move, the arc from ARC_FROM
-## falls within ARC_TOLERANCE of each target and peaks Spit Arc Height over the higher of the two.
+## Played out frame by frame as the spit moves, gravity before each move.
 func _the_arc_falls_on_its_target() -> bool:
 	var stats: GluttonStats = load(STATS_PATH) as GluttonStats
 	var frame_time: float = 1.0 / Engine.physics_ticks_per_second
@@ -141,8 +129,7 @@ func _the_arc_falls_on_its_target() -> bool:
 	return report(all_on, "Spit's arc: " + "; ".join(lines))
 
 
-## A spit aimed at the feet of a man standing still takes Spit Damage from him, once, and leaves no
-## puddle.
+## A spit aimed at the feet of a man standing still takes Spit Damage from him, once.
 func _a_spit_on_the_man_takes_spit_damage() -> bool:
 	var stats: GluttonStats = load(STATS_PATH) as GluttonStats
 	var ground: StaticBody2D = make_platform(-FLOOR_HALF_WIDTH, FLOOR_HALF_WIDTH)
@@ -161,8 +148,7 @@ func _a_spit_on_the_man_takes_spit_damage() -> bool:
 			% [gone, lost[0], stats.spit_damage, puddles])
 
 
-## A spit that falls on a floor leaves a puddle where it was aimed; the man in it loses Puddle SP
-## Per Second, and the puddle is gone Puddle Time after it came, and he loses no more.
+## A spit that falls on a floor leaves a puddle where it was aimed.
 func _a_spit_on_the_floor_leaves_a_puddle_that_drains_and_goes() -> bool:
 	var stats: GluttonStats = load(STATS_PATH) as GluttonStats
 	var ground: StaticBody2D = make_platform(-FLOOR_HALF_WIDTH, FLOOR_HALF_WIDTH)
@@ -197,9 +183,7 @@ func _a_spit_on_the_floor_leaves_a_puddle_that_drains_and_goes() -> bool:
 			stats.get_puddle_frames(), on_time, lost_after])
 
 
-## Where a spit falls, the puddle spreads both ways along the floor: half Puddle Width each way in
-## the middle of a floor; at a ledge's edge, only as far as the floor goes, never over the drop; on a
-## wall, up and down it, clinging to its face, and never into the floor under it.
+## Where a spit falls, the puddle spreads both ways along the floor.
 func _the_puddle_spreads_over_its_surface_only() -> bool:
 	var stats: GluttonStats = load(STATS_PATH) as GluttonStats
 	var half: float = stats.puddle_width / 2.0
@@ -222,9 +206,7 @@ func _the_puddle_spreads_over_its_surface_only() -> bool:
 			% [middle, spread, EDGE_X, at_edge, cut, WALL_LEFT, on_wall, clings])
 
 
-## A spit that falls EDGE_SHORT short of a ledge's edge: what is left of its puddle past the edge
-## spills off it, falls, and makes a puddle as wide as that on the floor LOWER_Y below, past the
-## edge; the man it falls on loses no SP to it.
+## A spit that falls EDGE_SHORT short of a ledge's edge.
 func _what_is_left_past_an_edge_falls_and_puddles_below() -> bool:
 	var stats: GluttonStats = load(STATS_PATH) as GluttonStats
 	var made: Array[Node] = [make_platform(-FLOOR_HALF_WIDTH, EDGE_X),
@@ -248,8 +230,7 @@ func _what_is_left_past_an_edge_falls_and_puddles_below() -> bool:
 			% [EDGE_X, both, top, top.size.x, stats.puddle_width, below, left_over, fell])
 
 
-## The puddle a spit flung at target leaves, where it lies in the world, on floors from x to y of
-## each of spans, at y = 0, and with a wall, a wall from WALL_LEFT to WALL_RIGHT up from the floor.
+## The puddle a spit flung at target leaves, where it lies in the world.
 func _puddle_rect_after(stats: GluttonStats, spans: Array, target: Vector2,
 		with_wall: bool = false) -> Rect2:
 	var made: Array[Node] = []
@@ -264,8 +245,7 @@ func _puddle_rect_after(stats: GluttonStats, spans: Array, target: Vector2,
 	return rect
 
 
-## The stream's front and tail along its L: at Pour Speed along the foot, Pour Reach long, and past
-## it a fall from no speed down at Pour Gravity.
+## The stream's front and tail along its L: at Pour Speed along the foot, Pour Reach long.
 func _the_stream_runs_along_its_foot_and_then_falls() -> bool:
 	var stats: GluttonStats = load(STATS_PATH) as GluttonStats
 	var foot_time: float = stats.pour_reach / stats.pour_speed
@@ -286,11 +266,7 @@ func _the_stream_runs_along_its_foot_and_then_falls() -> bool:
 			FALL_CHECK_TIME, expected_fall])
 
 
-## A glutton at the edge of a ledge that only pours, with the man on the floor below where its
-## stream falls: the stream leaves its mouth and lies in an L, ahead of the mouth and then down onto
-## his head, where it stops, never falling through him; he loses SP only once its front gets down to
-## him, and goes on losing it after the mouth stops, until the last drop lands on him; in all, Pour
-## SP Per Second times Pour Time; and the stream is gone once its tail is down.
+## A glutton at the edge of a ledge that only pours.
 func _the_pour_falls_and_takes_its_sp_on_the_way() -> bool:
 	var stats: GluttonStats = _pouring_stats(SHORT_POUR)
 	var floors: Array[Node] = _make_ledge()
@@ -340,8 +316,7 @@ func _the_pour_falls_and_takes_its_sp_on_the_way() -> bool:
 			expected, lost_after_stop, gone])
 
 
-## The man under a long pour: the stream stops on his head; once he steps out from under it, it
-## falls on from there, a frame at a time, not at once, down to the floor.
+## The man under a long pour: the stream stops on his head; once he steps out from under it.
 func _it_stops_on_him_and_falls_on_once_he_steps_out() -> bool:
 	var stats: GluttonStats = _pouring_stats(LONG_POUR)
 	var floors: Array[Node] = _make_ledge()
@@ -377,9 +352,7 @@ func _drop_end(stream: VomitPour) -> float:
 	return stream.get_world_pieces()[1].end.y
 
 
-## Off a ledge FAR_FLOOR_Y above the floor, past the old 1200 px: with no Pour Max Length the
-## stream falls all the way down to the floor; with Pour Max Length LIMITED_FALL, it stops that far
-## down from the mouth, in the air.
+## Off a ledge FAR_FLOOR_Y above the floor, past the old 1200 px.
 func _with_no_limit_it_falls_to_a_far_floor() -> bool:
 	var lengths: Array[float] = []
 	for limit: float in [0.0, LIMITED_FALL]:
@@ -427,8 +400,7 @@ func _it_never_pours_away_from_an_edge() -> bool:
 			% [seen.has(Glutton.State.WARNING), seen.has(Glutton.State.POUR)])
 
 
-## At a ledge's edge with a wall just past it, in the way of the foot of its L, a glutton that only
-## pours never does: it never pours into a wall.
+## At a ledge's edge with a wall just past it, in the way of the foot of its L.
 func _it_never_pours_into_a_wall() -> bool:
 	var stats: GluttonStats = _pouring_stats(SHORT_POUR)
 	var floors: Array[Node] = _make_ledge()
@@ -444,36 +416,128 @@ func _it_never_pours_into_a_wall() -> bool:
 			% [WALL_BY_LEDGE_LEFT - 50, seen.has(Glutton.State.POUR)])
 
 
-## The man raises his crucifix while the glutton pours off a ledge onto him: the glutton stops at
-## once and its mouth with it, but what has left it falls on, so he still loses SP until the last
-## drop goes past him, and then no more, and the stream is gone after the trip.
-func _the_crucifix_stops_the_mouth_and_the_rest_falls() -> bool:
+## The man stands under the stream, far below the ledge, and raises his crucifix once it hurts him.
+func _the_crucifix_stops_the_pour_at_its_reach_and_sprays_it() -> bool:
 	var stats: GluttonStats = _pouring_stats(LONG_POUR)
-	var floors: Array[Node] = _make_ledge()
+	var floors: Array[Node] = [make_platform(-FLOOR_HALF_WIDTH, LEDGE_RIGHT),
+			make_platform(-FLOOR_HALF_WIDTH, FLOOR_HALF_WIDTH, REACH_FLOOR_Y)]
 	var glutton: Glutton = await _spawn_glutton(stats, Glutton.ATTACK_POUR)
-	var man: Player = await spawn_on_floor(Vector2(_stream_x(glutton, stats), LOWER_Y + SPAWN_Y))
+	var man: Player = await spawn_on_floor(Vector2(_stream_x(glutton, stats),
+			REACH_FLOOR_Y + SPAWN_Y))
 	var stand_in: StandInInput = put_a_stand_in(man)
+	var crucifix: Crucifix = man.get_node(^"Crucifix") as Crucifix
 	var start_sp: float = man.soul_points.get_sp()
 	var hit: bool = await wait_until(func() -> bool: return man.soul_points.get_sp() < start_sp,
 			WAIT_FRAMES)
 	stand_in.crucifix_held = true
-	var stopped: bool = await wait_until(
-			func() -> bool: return glutton.get_state() == Glutton.State.STUNNED, MEASURE_FRAMES)
-	var at_stop: float = man.soul_points.get_sp()
-	var gone: bool = await wait_until(func() -> bool: return _streams().is_empty(), WAIT_FRAMES)
-	var at_gone: float = man.soul_points.get_sp()
-	await wait_frames(MEASURE_FRAMES)
-	var no_more: bool = man.soul_points.get_sp() >= at_gone
+	await wait_until(crucifix.is_raised, MEASURE_FRAMES)
+	await wait_frames(REACH_SETTLE_FRAMES)
+	var streams: Array[VomitPour] = _streams()
+	var stream: VomitPour = streams[0] if not streams.is_empty() else null
+	var top: float = crucifix.global_position.y - crucifix.stats.repel_radius + VomitPour.CONTACT_DEPTH
+	var landed_at: float = _drop_end(stream)
+	var at_the_edge: bool = absf(landed_at - top) <= REACH_TOLERANCE \
+			and stream != null and stream.is_held_off()
+	var held_sp: float = man.soul_points.get_sp()
+	var lowest_sp: float = held_sp
+	var spray: Array[VomitSpit] = []
+	var watch: Array[bool] = [true, false]
+	var splashed_late: bool = false
+	for frame: int in MEASURE_FRAMES:
+		await physics_frame
+		lowest_sp = minf(lowest_sp, man.soul_points.get_sp())
+		for drop: VomitSpit in _spits():
+			if drop not in spray:
+				spray.append(drop)
+				watch[0] = watch[0] and drop.is_spill()
+				splashed_late = splashed_late or frame > 0
+		_watch_flung_off(spray, crucifix, watch)
+	var kept_off: bool = lowest_sp >= held_sp
+	var sprays_off: bool = watch[0] and not watch[1]
+	var sprayed: bool = spray.size() > 1 and sprays_off and not splashed_late
+	stand_in.crucifix_held = false
+	await wait_until(func() -> bool: return not crucifix.is_raised(), MEASURE_FRAMES)
+	var let_down_sp: float = man.soul_points.get_sp()
+	var hurt_again: bool = await wait_until(
+			func() -> bool: return man.soul_points.get_sp() < let_down_sp, WAIT_FRAMES)
 	floors.append_array([glutton, man])
 	await _clear(floors)
-	return report(hit and stopped and at_gone < at_stop and gone and no_more,
-			"Crucifix in the pour: stopped %s; he lost %.2f SP more as the rest fell, the stream gone %s, and then none %s"
-			% [stopped, at_stop - at_gone, gone, no_more])
+	return report(hit and at_the_edge and sprayed and kept_off and hurt_again,
+			"Pour and the crucifix: hurt first %s; stopped at y %.1f (edge of its reach %.1f) %s; splashed %d drops once %s, all harmless and out for good %s; no SP lost %s; let down, hurt again %s"
+			% [hit, landed_at, top, at_the_edge, spray.size(), not splashed_late, sprays_off, kept_off,
+			hurt_again])
 
 
-## On a ledge's edge, with the man in its sight below where its stream falls and quick waits, a
-## glutton with no attacks never vomits, one that only spits never pours, and one that only pours
-## never spits.
+## Marks, in watch[1], any of drops that has been out of crucifix's reach and is back in it.
+func _watch_flung_off(drops: Array[VomitSpit], crucifix: Crucifix, watch: Array[bool]) -> void:
+	for drop: VomitSpit in drops:
+		if not is_instance_valid(drop) or drop.is_queued_for_deletion():
+			continue
+		var gap: float = drop.global_position.distance_to(crucifix.global_position)
+		var outside: bool = gap > crucifix.stats.repel_radius + SPIT_RADIUS
+		if outside:
+			drop.set_meta(&"was_out", true)
+		elif drop.has_meta(&"was_out") and gap < crucifix.stats.repel_radius:
+			watch[1] = true
+
+
+## The spits in root, spray included.
+func _spits() -> Array[VomitSpit]:
+	var found: Array[VomitSpit] = []
+	for child: Node in root.get_children():
+		if child is VomitSpit and not child.is_queued_for_deletion():
+			found.append(child as VomitSpit)
+	return found
+
+
+## The man's crucifix up, a spit flung at him from outside its radius.
+func _the_crucifix_pushes_the_spit_off_to_puddle_outside_its_reach() -> bool:
+	var lines: PackedStringArray = []
+	var all_right: bool = true
+	for inside: bool in [false, true]:
+		var stats: GluttonStats = load(STATS_PATH) as GluttonStats
+		var ground: StaticBody2D = make_platform(-FLOOR_HALF_WIDTH, FLOOR_HALF_WIDTH)
+		var man: Player = await spawn_on_floor(Vector2(TARGET_X, SPAWN_Y))
+		var stand_in: StandInInput = put_a_stand_in(man)
+		var crucifix: Crucifix = man.get_node(^"Crucifix") as Crucifix
+		stand_in.crucifix_held = true
+		await wait_until(crucifix.is_raised, MEASURE_FRAMES)
+		await wait_frames(REACH_SETTLE_FRAMES)
+		var start_sp: float = man.soul_points.get_sp()
+		var spit: VomitSpit = null
+		if inside:
+			spit = SPIT_SCENE.instantiate() as VomitSpit
+			spit.position = crucifix.global_position + INSIDE_SPIT_OFFSET
+			root.add_child(spit)
+			spit.launch(stats, INSIDE_SPIT_VELOCITY)
+		else:
+			spit = _fling(stats, man.global_position)
+		var watch: Array[bool] = [true, false]
+		var puddled: bool = false
+		for _frame: int in WAIT_FRAMES:
+			await physics_frame
+			_watch_flung_off([spit], crucifix, watch)
+			if not _puddles().is_empty():
+				puddled = true
+				break
+		var once: bool = not watch[1]
+		var lost: bool = man.soul_points.get_sp() < start_sp
+		var gap: float = absf(_puddles()[0].global_position.x - man.global_position.x) \
+				if puddled else 0.0
+		var outside: bool = gap >= crucifix.stats.repel_radius * REACH_OUTSIDE_SHARE
+		stand_in.crucifix_held = false
+		var nodes: Array[Node] = [ground, man]
+		nodes.append_array(_puddles())
+		await _clear(nodes)
+		var right: bool = puddled and not lost and outside and once
+		all_right = all_right and right
+		lines.append("%s: puddle %s, %.0f px from him, outside %s, never back in its reach %s, SP lost %s"
+				% ["already inside" if inside else "flung from outside", puddled, gap, outside, once,
+				lost])
+	return report(all_right, "Spit and the crucifix: " + "; ".join(lines))
+
+
+## On a ledge's edge, with the man in its sight below where its stream falls and quick waits.
 func _its_attacks_switch_holds() -> bool:
 	var lines: PackedStringArray = []
 	var all_right: bool = true
@@ -513,10 +577,7 @@ func _the_vomit_kills_him_once_his_sp_runs_out() -> bool:
 			% [stats.spit_damage, LAST_SP, died, cause])
 
 
-## The README's layers: the glutton's body on enemy, against world, player and one-way platforms;
-## what its vomit hurts with on enemy_hitbox, looking for the man's body on player; the spit itself
-## on no layer, against world and one-way platforms; the crucifix reaching it on repellable; its
-## sight and its bounce pad looking for the man on player.
+## The README's layers: the glutton's body on enemy, against world, player and one-way platforms.
 func _the_vomit_is_on_the_readme_layers() -> bool:
 	var glutton: Glutton = GLUTTON_SCENE.instantiate() as Glutton
 	var spit: VomitSpit = SPIT_SCENE.instantiate() as VomitSpit
@@ -526,6 +587,7 @@ func _the_vomit_is_on_the_readme_layers() -> bool:
 	var player: int = _bit_of("player")
 	var one_way: int = _bit_of("one_way_platform")
 	var hurts: int = _bit_of("enemy_hitbox")
+	var repellable: Area2D = glutton.get_node(^"%Repellable") as Area2D
 	var checks: Dictionary[String, bool] = {
 		"body": glutton.collision_layer == _bit_of("enemy")
 				and glutton.collision_mask == world | player | one_way,
@@ -535,8 +597,10 @@ func _the_vomit_is_on_the_readme_layers() -> bool:
 		"spit": spit.collision_layer == 0 and spit.collision_mask == world | one_way,
 		"spit's hit": _is_on(spit.get_node(^"HitArea") as Area2D, hurts, player),
 		"puddle": _is_on(puddle, hurts, player),
-		"crucifix sensor": (glutton.get_node(^"%CrucifixSensor") as Area2D).collision_layer
-				== _bit_of("repellable"),
+		"repellable": repellable.collision_layer == _bit_of("repellable")
+				and repellable.collision_mask == 0,
+		"spit's repellable": _is_repellable(spit.get_node(^"Repellable") as Area2D),
+		"pour's repellable": _is_repellable(pour.get_node(^"Repellable") as Area2D),
 		"sight": _is_on(glutton.get_node(^"%SightArea") as Area2D, 0, player),
 		"bounce pad": _is_on(glutton.get_node(^"%BouncePad") as Area2D, 0, player),
 	}
@@ -547,8 +611,7 @@ func _the_vomit_is_on_the_readme_layers() -> bool:
 	return report(not checks.values().has(false), "Collision layers as in the README: %s" % checks)
 
 
-## A glutton with a short sight and quick waits never vomits at a man out of its sight; once he is
-## inside it, it warns and spits, and the spit takes Spit Damage from him.
+## A glutton with a short sight and quick waits never vomits at a man out of its sight.
 func _it_vomits_only_at_a_man_in_its_sight() -> bool:
 	var stats: GluttonStats = (load(STATS_PATH) as GluttonStats).duplicate() as GluttonStats
 	stats.patrol_width = 0.0
@@ -594,8 +657,7 @@ func _puddles() -> Array[VomitPuddle]:
 	return found
 
 
-## Stats for a glutton that stands where it is put and pours soon and often, pour_time seconds at a
-## time.
+## Stats for a glutton that stands where it is put and pours soon and often.
 func _pouring_stats(pour_time: float) -> GluttonStats:
 	var stats: GluttonStats = (load(STATS_PATH) as GluttonStats).duplicate() as GluttonStats
 	stats.patrol_width = 0.0
@@ -606,8 +668,7 @@ func _pouring_stats(pour_time: float) -> GluttonStats:
 	return stats
 
 
-## How many physics frames the stream takes from the mouth to drop px below it, Pour Reach ahead:
-## its front played out on the frames the stream runs on.
+## How many physics frames the stream takes from the mouth to drop px below it, Pour Reach ahead.
 func _frames_to_fall(stats: GluttonStats, drop: float) -> int:
 	var frame_time: float = 1.0 / Engine.physics_ticks_per_second
 	var frames: int = 0
@@ -635,8 +696,7 @@ func _states_seen(glutton: Glutton) -> Array[Glutton.State]:
 	return seen
 
 
-## A ledge whose top is at y = 0 and whose right end is LEDGE_RIGHT, just past the front of a
-## glutton put at x = 0, and a floor LOWER_Y under it, reaching past the ledge's end.
+## A ledge whose top is at y = 0 and whose right end is LEDGE_RIGHT.
 func _make_ledge() -> Array[Node]:
 	return [make_platform(-FLOOR_HALF_WIDTH, LEDGE_RIGHT),
 			make_platform(-FLOOR_HALF_WIDTH, FLOOR_HALF_WIDTH, LOWER_Y)]
@@ -670,8 +730,7 @@ func _bit_of(layer_name: String) -> int:
 	return 0
 
 
-## Takes out what a case made, and every spit and puddle left in root, at the end of the frame, and
-## waits for it.
+## Takes out what a case made, and every spit and puddle left in root, at the end of the frame.
 func _clear(nodes: Array[Node]) -> void:
 	for child: Node in root.get_children():
 		if child is VomitSpit or child is VomitPuddle or child is VomitPour:
@@ -680,3 +739,9 @@ func _clear(nodes: Array[Node]) -> void:
 		if is_instance_valid(node):
 			node.queue_free()
 	await physics_frame
+
+
+## True when area is on the repellable layer, looking for nothing, as the crucifix finds it.
+func _is_repellable(area: Area2D) -> bool:
+	return area.collision_layer == _bit_of("repellable") and area.collision_mask == 0 \
+			and not area.monitoring

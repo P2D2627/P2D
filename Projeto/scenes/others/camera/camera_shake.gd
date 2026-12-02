@@ -1,14 +1,9 @@
 class_name CameraShake
 extends Node
 
-## Shakes Camera for a moment after an impact, through the camera's offset, so where the camera goes
-## (its following, zones and limits) never sees the shake. Impacts add trauma with add_trauma(); the
-## rules are in ShakeTrauma and the look in Stats. The Screen shake option of the autoload Settings
-## scales the shake, and 0 turns it off. It runs each drawn frame, since it only changes what is
-## drawn, and a pause puts the screen back in place until the game goes on.
+## Shakes Camera for a moment after an impact, through the camera's offset.
 
-## Where the autoload Settings is in the tree. Looked up there instead of named in the code, as the
-## options screen does, so this script compiles before the autoloads exist.
+## Where the autoload Settings is in the tree.
 const SETTINGS_PATH: NodePath = ^"/root/Settings"
 
 ## How the shake looks.
@@ -35,8 +30,7 @@ func _process(delta: float) -> void:
 	_show_offset()
 
 
-## The camera stops in a pause, and with physics interpolation it keeps drawing what it worked out on
-## its last physics frame, offset and all: so the offset goes back to 0 and the camera redraws now.
+## The camera stops in a pause, and with physics interpolation it keeps drawing what it worked out.
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PAUSED and is_instance_valid(camera):
 		camera.offset = Vector2.ZERO

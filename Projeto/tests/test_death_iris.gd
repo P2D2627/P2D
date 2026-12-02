@@ -1,12 +1,4 @@
-# Checks the dark of a restart (#263). At the man's death the level waits Restart Delay; over the
-# last Close Time of the wait the screen fades to dark, all dark for the last frame of the effects,
-# so the swap to the new copy happens on black, and the new copy fades in over Open Time; a level
-# that is not a restart shows none. With Iris on, a dark iris closes on his body instead, held to the
-# frames of the effects, and the new copy opens it on him. A fresh press of Jump after Skip After
-# cuts the wait to the close; one before it does nothing. Paused, the dark holds. The values are in
-# the level's Iris Stats.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_death_iris.gd
+# Checks the dark of a restart (#263).
 extends "res://tests/support/menu_test.gd"
 
 const DeathIrisPlan := preload("res://scenes/levels/death_iris_plan.gd")
@@ -19,10 +11,7 @@ const SCREEN := Vector2(1920.0, 1080.0)
 const SETTLE_FRAMES: int = 3
 ## A press of Jump this many physics frames after the death comes before Skip After.
 const EARLY_PRESS_FRAMES: int = 6
-## How far the iris's centre may be from the man, as a share of its radius. It is placed in the
-## frame's process, on the camera as the last physics frame left it, so a moving camera can lead it
-## by one physics frame (23 px at the new man's drop in the test room, on a radius of hundreds of
-## px): a share of the radius the eye does not see. A closed iris has no centre to see.
+## How far the iris's centre may be from the man, as a share of its radius.
 const OFF_SHARE: float = 0.1
 
 
@@ -45,8 +34,7 @@ func _initialize() -> void:
 	finish(results)
 
 
-## Fading out, darkness starts at 0, never falls and is all dark for the last frame of the effects
-## and not before; fading in, it starts all dark, never grows and is gone at Open Time.
+## Fading out, darkness starts at 0, never falls and is all dark for the last frame of the effects.
 func _the_plan_fades_smoothly_to_dark_and_back() -> bool:
 	var stats: DeathIrisStats = DeathIrisStats.new()
 	var plan: DeathIrisPlan = DeathIrisPlan.new(stats)
@@ -76,9 +64,7 @@ func _the_plan_fades_smoothly_to_dark_and_back() -> bool:
 			never_falls, dark_at_the_end, not_dark_before, starts_dark, never_grows, gone])
 
 
-## The test room on its own, as by default: no dark until the close; in it, the screen never gets
-## lighter and the last frame of the old copy is all dark; the new copy starts all dark, never gets
-## darker and is clear after Open Time.
+## The test room on its own, as by default: no dark until the close; in it.
 func _the_screen_fades_out_then_the_new_copy_fades_in() -> bool:
 	var level: Level = await _test_room_on_its_own()
 	var delay_frames: int = _frames_of(level.restart_delay)
@@ -136,9 +122,7 @@ func _the_screen_fades_out_then_the_new_copy_fades_in() -> bool:
 			darkening, dark, dark_at_first, lightening, gone])
 
 
-## Closing, the radius starts full, never grows, holds within a frame of the effects and is 0 for
-## the last frame of them; opening, it starts at 0, never shrinks and ends full. The full radius
-## reaches past the farthest corner of the screen by the wobble, so no ink is left in a corner.
+## Closing, the radius starts full, never grows.
 func _the_plan_closes_and_opens_in_held_steps() -> bool:
 	var stats: DeathIrisStats = DeathIrisStats.new()
 	var plan: DeathIrisPlan = DeathIrisPlan.new(stats)
@@ -174,8 +158,7 @@ func _the_plan_closes_and_opens_in_held_steps() -> bool:
 			not_dark_before, opens_from_dark, opens_full, never_shrinks, reaches])
 
 
-## The test room on its own: no iris until the close; in it, the radius never grows, around his
-## body where he died, through the camera as it is; and the last frame of the old copy is dark.
+## The test room on its own: no iris until the close; in it, the radius never grows.
 func _the_iris_closes_on_his_body_at_the_end_of_the_wait() -> bool:
 	var level: Level = await _test_room_on_its_own()
 	var player: Player = level.player
@@ -210,8 +193,7 @@ func _the_iris_closes_on_his_body_at_the_end_of_the_wait() -> bool:
 			off_him, dark])
 
 
-## After the swap, the new copy shows the iris dark at first and opening, around the new man, and
-## none once Open Time is over; a copy that is not a restart shows none.
+## After the swap, the new copy shows the iris dark at first and opening, around the new man.
 func _the_new_copy_opens_on_him() -> bool:
 	var first: Level = await _test_room_on_its_own()
 	var fresh_none: bool = not first.get_iris().is_drawn()
@@ -252,8 +234,7 @@ func _the_new_copy_opens_on_him() -> bool:
 			opening, off_him, gone])
 
 
-## A press of Jump EARLY_PRESS_FRAMES after the death leaves the wait whole; a fresh press once Skip
-## After is over brings the swap Close Time later, before the wait would have ended.
+## A press of Jump EARLY_PRESS_FRAMES after the death leaves the wait whole.
 func _a_fresh_jump_after_skip_after_cuts_the_wait() -> bool:
 	var level: Level = await _test_room_on_its_own()
 	var stand_in: StandInInput = put_a_stand_in(level.player)
@@ -279,8 +260,7 @@ func _a_fresh_jump_after_skip_after_cuts_the_wait() -> bool:
 			% [early_ignored, skip_frames, SETTLE_FRAMES, kept, swapped, sooner])
 
 
-## Paused in the middle of the fade out for longer than the rest of the wait: the darkness and the
-## level stay as they were.
+## Paused in the middle of the fade out for longer than the rest of the wait.
 func _paused_in_the_close_the_dark_holds() -> bool:
 	var level: Level = await _test_room_on_its_own()
 	var delay_frames: int = _frames_of(level.restart_delay)
@@ -299,8 +279,7 @@ func _paused_in_the_close_the_dark_holds() -> bool:
 			"Paused in the fade: darkness %.2f held %s" % [before, held])
 
 
-## Through Main, as in the game: the first level started shows no iris; after a death, the copy Main
-## puts in the slot opens it.
+## Through Main, as in the game: the first level started shows no iris; after a death.
 func _through_main_the_new_copy_opens_too() -> bool:
 	var main: Node = await new_main_in_a_level()
 	var level: Level = level_in(main) as Level
@@ -320,8 +299,7 @@ func _through_main_the_new_copy_opens_too() -> bool:
 			opening])
 
 
-## A new copy's first frames can be long (level 1 takes about 0.4 s to draw its first one): a frame
-## longer than Open Time still leaves the fade in to be seen, not cut to clear.
+## A new copy's first frames can be long (level 1 takes about 0.4 s to draw its first one).
 func _a_long_first_frame_does_not_skip_the_fade_in() -> bool:
 	var level: Level = await _a_new_copy()
 	if level == null:
@@ -336,13 +314,7 @@ func _a_long_first_frame_does_not_skip_the_fade_in() -> bool:
 			% [long_frame, still_dark, darkness])
 
 
-## Dying while the new copy fades in, the screen goes on lightening and then darkens for the wait,
-## with no jump between two frames bigger than the fades' own steepest one. A fade of T s eased to
-## the power Fade Ease climbs at most Fade Ease times its average, at its firm end, so a frame moves
-## it by at most Fade Ease / (frames a second * T); Step Margin covers the clock's rounding. A fixed
-## bound would fail each time the fades were tuned faster, though nothing jumped. A bound of Most
-## Step Cap or more is a cut, not a fade, so it fails too: a fade tuned that fast would pass
-## whatever it did.
+## Dying while the new copy fades in, the screen goes on lightening and then darkens for the wait.
 func _a_death_in_the_fade_in_never_jumps() -> bool:
 	const STEP_MARGIN: float = 0.01
 	const MOST_STEP_CAP: float = 0.5
@@ -371,9 +343,7 @@ func _a_death_in_the_fade_in_never_jumps() -> bool:
 			% [at_death, biggest, most_step])
 
 
-## Dying as the new copy appears and skipping the wait as soon as Skip After allows, the close
-## begins while the screen still lightens: it darkens on from where it is, with no step bigger than
-## the fade's own, never back to clear first.
+## Dying as the new copy appears and skipping the wait as soon as Skip After allows.
 func _a_skipped_death_in_the_fade_in_never_jumps() -> bool:
 	var level: Level = await _a_new_copy()
 	if level == null:
@@ -418,8 +388,7 @@ func _a_new_copy() -> Level:
 	return null
 
 
-## The test room as the current scene, with no Main, after its first frames, with the screen set as
-## the viewport of the game.
+## The test room as the current scene, with no Main, after its first frames.
 func _test_room_on_its_own() -> Level:
 	var level: Level = (load(TEST_ROOM_PATH) as PackedScene).instantiate() as Level
 	root.add_child(level)

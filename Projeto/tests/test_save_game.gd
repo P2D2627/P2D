@@ -1,20 +1,3 @@
-# Checks the save. What GameState and Moral hold reads back from the file as it was. A save that is
-# missing, damaged, of another version or of a scene that is gone reads as no save, and a write
-# leaves no copy behind. In the main scene, Continue only shows with a save, and is then selected. A
-# new game empties the state and saves at once, with the word in the corner; a level that does not
-# start the game saves nothing. A save keeps the phase he is in, and a debug jump the phase it goes
-# to, before the restart. A death saves nothing and undoes what came after the save; outside
-# the run, as in the test room, it leaves the state alone. Leaving the tutorial saves, and a death
-# after it starts in the hall. Walking into an exit saves the next phase, and Continue comes back to
-# it, with the state of that moment, whatever happened after it. A new game over a save asks first.
-# The run's numbers (RunStats) read back from a file of their own beside the save, and writing them
-# leaves the save as it was. A new game empties them; a death counts, is written at once, and is not
-# put back with the rest; Continue puts the numbers back as they were written. With three slots,
-# Continue opens the slot played last, passing over a damaged one, and the game then writes to that
-# slot only; a new game after it starts in the slot picked and leaves the other slots as they were.
-# The tests use a file of their own, never the player's save.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_save_game.gd
 extends "res://tests/support/menu_test.gd"
 
 const SAVE_PATH: String = "user://test_save.cfg"
@@ -107,8 +90,7 @@ func _level_1_entry() -> Array[LevelEntry]:
 	return entries
 
 
-## A main scene with Level 1, on a new game already in the level. Enter opens the list and Enter
-## picks the level.
+## A main scene with Level 1, on a new game already in the level.
 func _main_in_a_new_game() -> Node:
 	var main: Node = await new_main(_level_1_entry())
 	await tap(KEY_ENTER)
@@ -210,8 +192,7 @@ func _a_new_game_empties_the_state_and_saves() -> bool:
 			% [saved.get("scene", "") == PHASE_1_PATH, says_so, emptied])
 
 
-## The debug jump saves before the restart, while the run's numbers still say the phase he jumps
-## from, so it has to save the phase it goes to.
+## The debug jump saves before the restart.
 func _a_save_keeps_its_phase_and_a_jump_the_one_it_goes_to() -> bool:
 	_delete_save()
 	var main: Node = await _main_in_a_new_game()
@@ -227,9 +208,7 @@ func _a_save_keeps_its_phase_and_a_jump_the_one_it_goes_to() -> bool:
 	main = await new_main(entries)
 	await tap(KEY_ENTER)
 	await tap(KEY_ENTER)
-	# The save point that starts phase 2 saves phase 2: the level hears it first and moves the run's
-	# numbers to phase 2, and only then does Main save. What is checked is that order, so the man's
-	# walking in is told to the save point straight away.
+	# The save point that starts phase 2 saves phase 2.
 	var level: Level = level_in(main) as Level
 	var phase_2_save: SavePoint = level.get_node(^"Phase2Save") as SavePoint
 	phase_2_save.body_entered.emit(level.player)
@@ -305,8 +284,7 @@ func _a_death_in_a_level_outside_the_run_leaves_the_state() -> bool:
 			% [restarted, kept])
 
 
-## Out of the tutorial, the game saves, and that save is the hall: a death after it starts there,
-## with what he did in the tutorial kept and what he did after it undone.
+## Out of the tutorial, the game saves, and that save is the hall: a death after it starts there.
 func _past_the_tutorial_a_death_starts_in_the_hall() -> bool:
 	_delete_save()
 	var main: Node = await _main_in_a_new_game()
@@ -341,9 +319,7 @@ func _past_the_tutorial_a_death_starts_in_the_hall() -> bool:
 			% [marked, says_so, moral_saved, restarted, at_hall, camera_there, undone])
 
 
-## New Game with a save lists the slots, and the slot with the save asks first, and only then: No
-## leaves the save, with that slot selected again, and Yes starts over there. With one level, New
-## Game lists the slots at once, with the first empty one, slot 2, selected; Up goes to slot 1.
+## New Game with a save lists the slots, and the slot with the save asks first, and only then.
 func _a_new_game_over_a_save_asks_first() -> bool:
 	_delete_save()
 	_progress().mark_event(AN_EVENT)
@@ -449,8 +425,7 @@ func _the_run_reads_back_beside_the_save() -> bool:
 			+ "was %s, no copy left %s") % [missing, wrote, same, beside, save_kept, no_copy])
 
 
-## Numbers from before a new game go; a death counts, reaches the disk, and leaves the save alone;
-## after the menu, Continue puts back the numbers as written, though they were emptied meanwhile.
+## Numbers from before a new game go; a death counts, reaches the disk, and leaves the save alone.
 func _a_death_counts_and_continue_puts_the_numbers_back() -> bool:
 	_delete_save()
 	_run_stats().enter(&"elsewhere", 1)
@@ -480,9 +455,7 @@ func _a_death_counts_and_continue_puts_the_numbers_back() -> bool:
 			% [emptied, restarted, counted, written, save_kept, back])
 
 
-## With a save in slot 3 alone, Continue shows. Then slot 3 was played after slot 1, and slot 2 is
-## damaged: Continue opens slot 3, and a death there writes its numbers beside slot 3 and leaves
-## slot 1 as it was.
+## With a save in slot 3 alone, Continue shows.
 func _continue_takes_the_slot_played_last_and_saves_there() -> bool:
 	_delete_save()
 	_write_slot(3, PHASE_1_PATH, &"slot_3_event", 300.0)
@@ -519,8 +492,7 @@ func _continue_takes_the_slot_played_last_and_saves_there() -> bool:
 			% [shows_alone, offered, in_slot_3, restarted, counted_there, slot_1_kept])
 
 
-## After Continue opened slot 3, a new game starts in the slot picked, the empty slot 2, not in
-## slot 3; slots 1 and 3 are left as they were.
+## After Continue opened slot 3, a new game starts in the slot picked, the empty slot 2.
 func _a_new_game_after_continue_starts_in_the_slot_picked() -> bool:
 	_delete_save()
 	_write_slot(1, PHASE_2_PATH, &"slot_1_event", 200.0)

@@ -1,6 +1,4 @@
-# Screenshots of Asmodeus appearing at the spots measure_asmodeus_spots.gd wrote (run it first), with a
-# window, a fresh copy of the level for each. godot --path Projeto --script
-# res://tests/measures/shoot_asmodeus_spots.gd -- <out dir>
+# Screenshots of Asmodeus appearing at the spots measure_asmodeus_spots.gd wrote (run it first).
 extends "res://tests/support/base_test.gd"
 
 const SCENE_PATH: String = "res://scenes/levels/lust/level1.tscn"

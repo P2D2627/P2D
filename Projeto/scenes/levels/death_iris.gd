@@ -1,9 +1,6 @@
 extends CanvasLayer
 
-## The dark a level draws over the screen at a restart (#263), above the level and its own overlays
-## and below the pause menu, so a pause during a death still shows. It only draws what the level
-## asks for: the whole screen at some darkness (cover), an iris of some radius around a point on the
-## screen (draw_at), or nothing. Hidden, it costs nothing.
+## The dark a level draws over the screen at a restart (#263).
 
 const SHADER: Shader = preload("res://scenes/others/shaders/death_iris.gdshader")
 const DeathIrisStats := preload("res://scenes/levels/death_iris_stats.gd")
@@ -30,8 +27,7 @@ func _init() -> void:
 	add_child(_cover)
 
 
-## Draws the iris: ink outside Radius px around Centre, a point on the screen, in Stats' look. Frame
-## is the frame of the effects it is on: a new one turns the edge's bumps.
+## Draws the iris: ink outside Radius px around Centre, a point on the screen, in Stats' look.
 func draw_at(centre: Vector2, radius: float, frame: int, stats: DeathIrisStats) -> void:
 	_centre = centre
 	_radius = maxf(radius, 0.0)
@@ -60,15 +56,13 @@ func cover(darkness: float, stats: DeathIrisStats) -> void:
 	_cover.visible = true
 
 
-## Draws nothing.
 func clear() -> void:
 	_radius = -1.0
 	_darkness = 0.0
 	_cover.visible = false
 
 
-## How dark it makes the screen where it is dark: 1 for an iris, the fade's darkness for a cover, 0
-## when nothing is drawn.
+## How dark it makes the screen where it is dark: 1 for an iris, the fade's darkness for a cover.
 func get_darkness() -> float:
 	return _darkness
 

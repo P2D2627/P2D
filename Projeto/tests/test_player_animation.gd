@@ -1,21 +1,3 @@
-# Checks PlayerAnimation. The choice alone: each state and velocity gives its animation, a
-# knockback gives hurt over any of them, and held by a demon he shows escape over everything.
-# Missing art falls back: the wall slide to the fall, the fall to the jump, the rest to idle. The
-# jump's frame comes from the speed up or down: crouched on the take-off, then up, top, down and
-# braced, with the top only after going up. A press in the grab jumps to the start of escape's next
-# pose, from any of its frames, and the poses must start in order, once each, within its frames. In
-# player.tscn:
-# standing he is idle, running he walks, in the air he jumps, and a jump from standing shows its
-# frames in order, from the crouch to the braced landing. Running, the walk plays one loop every
-# Steps Per Loop × Step Length, so the feet keep to the ground; landing while running, the walk
-# starts from its first frame, with the legs together. Sliding down a wall he shows wall_slide,
-# turned to the wall: the art, drawn with the wall on his right, is stored turned over, so the
-# Sprite, flipped when he faces right, shows it as drawn against a wall on his right. With the
-# crucifix up only idle and walk change, to cross_idle and cross_walk, which without art fall back
-# to them; each swap, in the scene, goes on from the same moment of the loop, walk Cross Walk Lead
-# of its frames ahead of cross_walk, and cross_walk started afresh starts where walk would.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_player_animation.gd
 extends "res://tests/support/player_test.gd"
 
 const FLOOR_LEFT: float = -2000.0
@@ -33,8 +15,7 @@ const RUN_FRAMES: int = 240
 const RUN_START: Vector2 = Vector2(FLOOR_LEFT + 200.0, -2.0)
 ## Loops at the start of the run left out of the spacing, while he speeds up.
 const SPEED_UP_LOOPS: int = 1
-## How far two loops may be from their length apart, in px: a frame of the walk only changes on a
-## drawn frame, 12 px of running apart at top speed, and the speed it reads is a frame old.
+## How far two loops may be from their length apart, in px.
 const LOOP_SPACING_TOLERANCE: float = 30.0
 ## Frames of running before the jump, to be at top speed.
 const RUN_UP_FRAMES: int = 30
@@ -48,13 +29,11 @@ const WALL_HEIGHT: float = 2000.0
 const SLIDE_START_HEIGHT: float = 1200.0
 ## Frames given to reach the wall and slide down it.
 const SLIDE_FRAMES: int = 120
-## Frames in walk's and cross_walk's art, and the Cross Walk Lead the carried positions are checked
-## against, in walk's frames.
+## Frames in walk's and cross_walk's art.
 const WALK_FRAMES: int = 12
 const CROSS_WALK_FRAMES: int = 9
 const CROSS_WALK_LEAD: float = 2.0
-## Frames with the crucifix up, or down, before the next swap: long enough for the speed to settle,
-## short of the crucifix running out.
+## Frames with the crucifix up, or down, before the next swap: long enough for the speed to settle.
 const SWAP_GAP_FRAMES: int = 20
 ## How far, in frames of the animation swapped to, it may start from the carried position.
 const SWAP_TOLERANCE: float = 0.01
@@ -179,8 +158,7 @@ func _missing_crucifix_art_falls_back_to_the_animation_without_it() -> bool:
 			"" if wrong.is_empty() else ": " + "; ".join(wrong)])
 
 
-## With walk 2 of its frames ahead: cross_walk's planted foot on frame 1 is walk on 3⅓, walk's first
-## frame is half way into cross_walk's frame 7, and there and back comes to where it started.
+## With walk 2 of its frames ahead: cross_walk's planted foot on frame 1 is walk on 3⅓.
 func _the_step_carries_between_walk_and_cross_walk() -> bool:
 	var ahead: float = CROSS_WALK_LEAD / WALK_FRAMES
 	var foot: float = PlayerAnimation.carried_position(1.0, CROSS_WALK_FRAMES, WALK_FRAMES, ahead)
@@ -224,9 +202,7 @@ func _the_jump_frame_follows_the_speed_up_or_down() -> bool:
 			"" if wrong.is_empty() else ": " + "; ".join(wrong)])
 
 
-## A press jumps to the start of the pose after the one the frame is in; a frame before the first
-## start is still in the last pose; with no poses, the frame stays. The poses must start in order,
-## once each, within the animation's frames.
+## A press jumps to the start of the pose after the one the frame is in.
 func _a_press_jumps_to_the_next_pose() -> bool:
 	# [where the poses start, frame, frame after the press]
 	var presses: Array[Array] = [
@@ -255,8 +231,7 @@ func _a_press_jumps_to_the_next_pose() -> bool:
 			lists.size(), "" if wrong.is_empty() else ": " + "; ".join(wrong)])
 
 
-## From standing, a full jump: every frame drawn in the air, from the take-off to the landing, is
-## the jump's, and they go 0, 1, 2, 3, 4 in order, never back.
+## From standing, a full jump: every frame drawn in the air, from the take-off to the landing.
 func _a_jump_shows_its_frames_in_order() -> bool:
 	var player: Player = await spawn_on_floor(START)
 	if player == null:
@@ -314,8 +289,7 @@ func _in_the_scene_he_stands_walks_and_jumps() -> bool:
 			walked, left_floor, in_air])
 
 
-## The walk comes back to its first frame once every Steps Per Loop × Step Length run, so the feet
-## keep to the ground.
+## The walk comes back to its first frame once every Steps Per Loop × Step Length run.
 func _running_the_walk_loops_every_steps_per_loop_step_lengths() -> bool:
 	var player: Player = await spawn_on_floor(RUN_START)
 	if player == null:
@@ -374,9 +348,7 @@ func _landing_while_running_starts_the_walk_from_its_first_frame() -> bool:
 			% [in_air, landed, walking, first_frame])
 
 
-## Pressed against a wall on side (1 right, -1 left) and sliding down it, he shows wall_slide facing
-## the wall: flipped with the wall on his right, which shows the stored art as drawn; let go and
-## turned away, he stays on it and the drawing turns back to the wall.
+## Pressed against a wall on side (1 right, -1 left) and sliding down it.
 func _down_a_wall_he_slides_turned_to_it(side: float) -> bool:
 	var face: float = side * WALL_GAP
 	var wall: StaticBody2D = make_wall(face if side > 0.0 else face - WALL_THICKNESS,
@@ -391,8 +363,7 @@ func _down_a_wall_he_slides_turned_to_it(side: float) -> bool:
 	await process_frame
 	var shown: StringName = sprite.animation
 	var flipped: bool = sprite.flip_h
-	# Let go, he stays on the wall; turned the other way, as a last press away would leave him, the
-	# drawing turns back to the wall on the next frame drawn.
+	# Let go, he stays on the wall; turned the other way, as a last press away would leave him.
 	stand_in.run_direction = 0.0
 	sprite.flip_h = side < 0.0
 	await physics_frame
@@ -409,10 +380,7 @@ func _down_a_wall_he_slides_turned_to_it(side: float) -> bool:
 			flipped, side > 0.0, still_on, turned_back])
 
 
-## In player.tscn, each swap the crucifix makes goes on from the same moment of the loop: raised
-## standing, cross_idle keeps idle's frame and progress; starting to run with it up, cross_walk
-## starts where walk would, half way into its frame 7; let go mid-stride, walk picks up the step
-## Cross Walk Lead ahead; raised again mid-stride, cross_walk picks it up again.
+## In player.tscn, each swap the crucifix makes goes on from the same moment of the loop.
 func _swapping_to_and_from_the_crucifix_keeps_the_moment() -> bool:
 	var player: Player = await spawn_on_floor(RUN_START)
 	if player == null:
@@ -447,12 +415,7 @@ func _swapping_to_and_from_the_crucifix_keeps_the_moment() -> bool:
 			% [started, "" if offs.is_empty() else "; " + "; ".join(offs)])
 
 
-## Watches the Sprite on from for two frames, to know how far it moves in one, then calls swap and
-## waits for it to go to to. Compares where to starts with where from would have been after the
-## frame of the swap, carried ahead_loops of a loop ahead. Empty if they match; otherwise what went
-## wrong.
-## The Sprite plays before PlayerAnimation in each frame, so from moves on once more, by as much as
-## the frame before, before the swap.
+## Watches the Sprite on from for two frames, to know how far it moves in one.
 func _swap_off(sprite: AnimatedSprite2D, from: StringName, to: StringName, ahead_loops: float,
 		swap: Callable) -> String:
 	var from_count: int = sprite.sprite_frames.get_frame_count(from)

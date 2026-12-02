@@ -1,22 +1,12 @@
-# Checks Velvet's stroll, in the tutorial of level 1. With the man away, she walks to each end of
-# her Walk Reach and back, never past it, turned the way she walks, playing the dogs' idle while she
-# waits at an end and starting each walk on her standing frame; her key goes with her body and her
-# Talk Area stays where she stands in the level. While the man is in her Talk Area she stands still,
-# playing her idle, turned to his side, also when he crosses to her other side; while she talks she
-# stands still even with him away. Once he goes, she walks again.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_velvet_walk.gd
+# Checks Velvet's stroll, in the tutorial of level 1.
 extends "res://tests/support/player_test.gd"
 
 const LEVEL_SCENE: PackedScene = preload("res://scenes/levels/lust/level1.tscn")
-## Frames to watch her stroll: from her first pause, to both ends and back, at the values in the
-## scene (about 7.4 s).
+## Frames to watch her stroll: from her first pause, to both ends and back.
 const STROLL_FRAMES: int = 600
-## Where the man waits away from her, in px from where she stands: just left of her Talk Area, on
-## the floor she walks on.
+## Where the man waits away from her, in px from where she stands: just left of her Talk Area.
 const AWAY: float = -272.0
-## Where the man stands near her, in px from where she stands, on either side: inside her Talk
-## Area, and past her body at the end of her reach.
+## Where the man stands near her, in px from where she stands, on either side.
 const NEAR: float = 200.0
 ## Frames he stays near her while she has to stand still.
 const NEAR_FRAMES: int = 90
@@ -44,8 +34,7 @@ func _progress() -> GameProgress:
 	return root.get_node(^"GameState") as GameProgress
 
 
-## The level, with the first talk already over when met is true, so the man coming near does not
-## open the balloon.
+## The level, with the first talk already over when met is true.
 func _new_level(met: bool) -> Node2D:
 	_progress().reset()
 	if met:

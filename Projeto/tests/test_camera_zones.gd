@@ -1,30 +1,4 @@
-# Test of the camera zones. A zone's limits are the box around its rectangles, and a point is in the
-# zone if it is in one of them. In a zone the size of the screen, the camera stays at its centre. Near
-# a zone's edge, the screen stops at the edge, look ahead included, and never shows past it. Turning
-# at an edge, the screen moves as soon as the lead does, instead of waiting for a camera that went
-# past the edge to come back. Moving into another zone, the camera slides to the new zone's range
-# without jumps. The test room's zones cover the room without overlapping, and in the room the
-# camera follows the player from the start. A zone freed while the camera has it lets the camera
-# go, without an error, and the camera still finds the zones after it. With the real values and the
-# physics, running to an inner edge or falling to a zone's bottom, the screen never passes the edge,
-# though the smoothing and the look ahead lag behind. A change of zone moves the camera no faster
-# than Zone Change Speed. A zone in a sub-scene of the level counts, and the zones of a level being
-# freed do not. A scaled zone has the rectangle the editor shows, without its disabled shapes. In a
-# zone shorter than the screen, the zone's Vertical Anchor puts the screen's top edge on the zone's
-# top at 0, its centre on the zone's centre at 0.5 and its bottom edge on the zone's bottom at 1; in
-# a zone taller than the screen it changes nothing. A zone's Bottom Margin lowers the screen's bottom
-# edge by as much. A change of zone eases in: the camera's first step is a fraction of its biggest,
-# and it never goes past the new zone's range. A zone with Limit Horizontally off keeps its anchor up
-# and down but lets the camera follow the player across, where one with it on holds the camera on
-# its centre. Where two zones overlap, the one the player came into last counts, or the smaller if
-# it came into both at once, and leaving the overlap gives the camera back the zone it is in.
-# Running at top speed into a shaft that comes closer, the player's whole body stays on the screen
-# while the camera slides in. The
-# screen size comes from the camera itself, as the engine takes it: in headless runs the window is
-# 64 × 64 and the stretch would make the screen 1920 × 1920, so the test first gives the window the
-# game's screen size.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_camera_zones.gd
+# Test of the camera zones.
 extends "res://tests/support/player_test.gd"
 
 const TEST_ROOM_SCENE: PackedScene = preload("res://scenes/levels/test_room/test_room.tscn")
@@ -39,9 +13,7 @@ const MOVED: float = 1.0
 const SCREEN_AFTER_LEAD_FRAMES: int = 3
 ## Steps for the camera to settle when called by hand: 4 s.
 const SETTLE_STEPS: int = 240
-## After its slide at Zone Change Speed, a change of zone settles in this many seconds times 1 / the
-## slower of Follow Sharpness and Zone Change Sharpness: a critically damped spring then has
-## (1 + 20) × exp(-20), about 4e-8, of the distance left.
+## After its slide at Zone Change Speed.
 const ZONE_SETTLE_TIMES: float = 20.0
 ## Physics frames to settle with the physics running: 2 s.
 const SETTLE_FRAMES: int = 120
@@ -53,38 +25,30 @@ const LARGEST_STEP_SHARE: float = 0.1
 const EDGE_GAP: float = 100.0
 ## How far the freed-zone case moves the player inside the zone before freeing it, in px.
 const LATER_MOVE: float = 500.0
-## How far the zone-change case moves the player inside the new zone once the change is over, in px:
-## past the screen's edge, so keeping the player on screen takes a bigger step than Zone Change
-## Speed allows.
+## How far the zone-change case moves the player inside the new zone once the change is over.
 const JUMP_IN_THE_ZONE: float = 3000.0
-## The fall case: a ledge this high above the floor, ending at LEDGE_END_X, with the player starting
-## LEDGE_START_GAP before its end; the zone's bottom is ZONE_FLOOR_DEPTH below the floor's top.
+## The fall case: a ledge this high above the floor, ending at LEDGE_END_X.
 const FALL_HEIGHT: float = 2500.0
 const LEDGE_END_X: float = 600.0
 const LEDGE_START_GAP: float = 200.0
 const ZONE_FLOOR_DEPTH: float = 100.0
-## The scale case: a 1000 × 500 rectangle centred at (500, 250) in a zone scaled by 2, so the
-## editor and the physics show it from (0, 0) to (2000, 1000); and a disabled shape far away.
+## The scale case: a 1000 × 500 rectangle centred at (500, 250) in a zone scaled by 2.
 const SCALED_SHAPE: Rect2 = Rect2(0.0, 0.0, 1000.0, 500.0)
 const ZONE_SCALE: float = 2.0
 const DISABLED_SHAPE_SPOT: Vector2 = Vector2(5000.0, 5000.0)
 ## The edge-turn case: the player stops this far from the wall, and starts this far from it.
 const STOP_BEFORE_THE_WALL: float = 200.0
 const START_FROM_THE_WALL: float = 1500.0
-## The anchor cases: a zone this tall, much shorter than the 1080 px screen, and the share of its
-## height down from its top where the player's feet are in turn, low enough for its 96 px body to be
-## inside the zone, since the camera always shows the whole body.
+## The anchor cases: a zone this tall, much shorter than the 1080 px screen.
 const SHORT_ZONE_HEIGHT: float = 400.0
 const SPOTS_DOWN_THE_ZONE: Array[float] = [0.3, 0.9]
-## The head case: the player's feet this far under the top of a zone anchored at the top, so its head
-## pokes out above the zone.
+## The head case: the player's feet this far under the top of a zone anchored at the top.
 const FEET_UNDER_THE_TOP: float = 20.0
 ## The edge margin case: how far up the player is moved in one step, in px.
 const SUDDEN_CLIMB: float = 600.0
 ## The horizontal anchor case: a zone this wide, narrower than the screen.
 const NARROW_SHAFT_WIDTH: float = 600.0
-## The shaft case: the narrow zone comes this close, as a shaft does, and the player stops this far
-## from its far side, as by the column of Lust phase 3's Zone08: two and a half tiles.
+## The shaft case: the narrow zone comes this close, as a shaft does.
 const SHAFT_ZOOM: float = 2.0
 const SHAFT_STOP_GAP: float = 120.0
 ## The margin case: how much further below the zone the screen may show, in px.
@@ -96,10 +60,9 @@ const REFERENCE_ZONE_CHANGE_SPEED: float = 2000.0
 const FIRST_STEP_SHARE: float = 1.0 / 3.0
 ## The easing case: a change counts as done at this share of the way.
 const MOSTLY_DONE: float = 0.95
-## The easing case: a short change of zone, from a zone one screen wide into one lower down by this
-## much, in px.
+## The easing case: a short change of zone.
 const SHORT_CHANGE: float = 300.0
-## The horizontal case: a zone this wide, narrower than the screen, and the player's two spots in it.
+## The horizontal case: a zone this wide, narrower than the screen.
 const NARROW_ZONE_WIDTH: float = 1200.0
 const NARROW_ZONE_START_X: float = 100.0
 const NARROW_ZONE_END_X: float = 1100.0
@@ -109,11 +72,9 @@ const FLOOR_SPAWN_HEIGHT: float = -2.0
 
 
 func _initialize() -> void:
-	# Nodes added before the first frame only get _ready on it, and the cases need the camera ready
-	# as soon as it is added.
+	# Nodes added before the first frame only get _ready on it.
 	await process_frame
-	# Without a window the root is 64 × 64 px, and the Expand aspect makes that a 1920 × 1920 screen.
-	# The game's screen size takes effect on the next frame.
+	# Without a window the root is 64 × 64 px.
 	root.size = Vector2i(int(ProjectSettings.get_setting("display/window/size/viewport_width")),
 			int(ProjectSettings.get_setting("display/window/size/viewport_height")))
 	await process_frame
@@ -147,8 +108,7 @@ func _initialize() -> void:
 	finish(results)
 
 
-## An L-shaped zone of two rectangles: its limits are the box around both, its points are those of
-## either rectangle, and the notch of the L and the rectangles' right edges are outside it.
+## An L-shaped zone of two rectangles: its limits are the box around both.
 func _a_zone_s_limits_are_the_box_around_its_rectangles() -> bool:
 	var zone: CameraZone = _make_zone([Rect2(0.0, 0.0, 400.0, 100.0), Rect2(0.0, 100.0, 100.0, 300.0)])
 	var limits: Rect2 = zone.get_limits()
@@ -161,8 +121,7 @@ func _a_zone_s_limits_are_the_box_around_its_rectangles() -> bool:
 			% [limits, inside, outside])
 
 
-## In a zone exactly the size of the screen, wherever the player goes in it, the camera stays at the
-## zone's centre.
+## In a zone exactly the size of the screen, wherever the player goes in it.
 func _in_a_zone_the_size_of_the_screen_the_camera_stays_at_its_centre() -> bool:
 	var screen: Vector2 = root.get_visible_rect().size
 	var zone: CameraZone = _make_zone([Rect2(Vector2.ZERO, screen)])
@@ -179,8 +138,7 @@ func _in_a_zone_the_size_of_the_screen_the_camera_stays_at_its_centre() -> bool:
 			% [screen, largest_shift])
 
 
-## Leading to the right, near the right edge of a wide zone, the screen's right edge stops at the
-## zone's edge, and on the way it never goes past it.
+## Leading to the right, near the right edge of a wide zone.
 func _near_an_edge_the_screen_stops_at_it_even_with_the_lead() -> bool:
 	var screen: Vector2 = root.get_visible_rect().size
 	var zone_rect: Rect2 = Rect2(Vector2.ZERO, Vector2(4.0, 2.0) * screen)
@@ -201,9 +159,7 @@ func _near_an_edge_the_screen_stops_at_it_even_with_the_lead() -> bool:
 			% [zone_rect.end.x, settled_edge, furthest_past, lead])
 
 
-## Running into a wall at the end of a zone, then running back: the screen, which the camera's own
-## limits clamp as the engine does, starts to move within 3 frames of the lead turning, because the
-## camera never went past what the zone lets the screen show.
+## Running into a wall at the end of a zone, then running back: the screen.
 func _turning_at_an_edge_the_screen_moves_with_the_lead() -> bool:
 	var screen: Vector2 = root.get_visible_rect().size
 	var width: float = 3.0 * screen.x
@@ -251,9 +207,7 @@ func _turning_at_an_edge_the_screen_moves_with_the_lead() -> bool:
 			% [lead_moved_frame, screen_moved_frame, SCREEN_AFTER_LEAD_FRAMES])
 
 
-## With the player standing in a zone one screen wide, moving it into the zone on its right: the
-## camera slides to the new zone's range, where it lets the screen go no further left, never covering
-## more than a tenth of the way in one step.
+## With the player standing in a zone one screen wide, moving it into the zone on its right.
 func _moving_into_another_zone_the_camera_slides_to_its_range() -> bool:
 	var screen: Vector2 = root.get_visible_rect().size
 	var left_zone: CameraZone = _make_zone([Rect2(Vector2.ZERO, screen)])
@@ -279,8 +233,7 @@ func _moving_into_another_zone_the_camera_slides_to_its_range() -> bool:
 			% [before.x, settled_x, expected_x, largest_step, distance])
 
 
-## The test room's zones together are the box the camera's own limits give, and no two of their
-## rectangles overlap.
+## The test room's zones together are the box the camera's own limits give.
 func _the_test_room_s_zones_cover_it_without_overlapping() -> bool:
 	var room: Node = TEST_ROOM_SCENE.instantiate()
 	root.add_child(room)
@@ -308,8 +261,7 @@ func _the_test_room_s_zones_cover_it_without_overlapping() -> bool:
 			% [zones, rects.size(), union, room_box, overlap])
 
 
-## In the test room the camera follows the player from the start: with the player walking right
-## from where it starts, the camera moves before the player leaves the first screen.
+## In the test room the camera follows the player from the start.
 func _the_test_room_follows_the_player_from_the_start() -> bool:
 	var room: Node = TEST_ROOM_SCENE.instantiate()
 	root.add_child(room)
@@ -335,10 +287,7 @@ func _the_test_room_follows_the_player_from_the_start() -> bool:
 			% [moved, player_x, first_screen_end])
 
 
-## Two zones one screen wide, side by side. The left one holds the camera at its centre, then goes
-## with queue_free() while the camera still has it: the camera lets go of it on the same frame. Once
-## it is freed, on the next frame, the player moves into the right zone, and the camera, looking past
-## the freed zone without stopping on an error, settles at the right zone's centre.
+## Two zones one screen wide, side by side.
 func _a_zone_that_goes_away_lets_the_camera_go() -> bool:
 	var screen: Vector2 = root.get_visible_rect().size
 	var left_zone: CameraZone = _make_zone([Rect2(Vector2.ZERO, screen)])
@@ -363,9 +312,7 @@ func _a_zone_that_goes_away_lets_the_camera_go() -> bool:
 			% [held_x, screen.x / 2.0, let_go_x, in_the_right_zone_x, right_centre_x])
 
 
-## With the real values and the physics, the player runs right from inside a zone towards the zone
-## next to it. While the player is still in the first zone, the screen never shows past its edge,
-## though the smoothing and the look ahead each lag behind where they head.
+## With the real values and the physics.
 func _running_to_an_inner_edge_the_screen_never_passes_it() -> bool:
 	var screen: Vector2 = root.get_visible_rect().size
 	var edge: float = 2.0 * screen.x
@@ -393,9 +340,7 @@ func _running_to_an_inner_edge_the_screen_never_passes_it() -> bool:
 			% [edge, furthest_past])
 
 
-## With the real values and the physics, the player walks off a 2500 px ledge and falls to the
-## floor of a zone whose bottom is just below the floor: the screen never shows past the bottom,
-## though the camera looks down into the fall.
+## With the real values and the physics.
 func _falling_to_a_zone_s_bottom_the_screen_never_passes_it() -> bool:
 	var screen: Vector2 = root.get_visible_rect().size
 	var top: float = -FALL_HEIGHT - screen.y
@@ -427,10 +372,7 @@ func _falling_to_a_zone_s_bottom_the_screen_never_passes_it() -> bool:
 			% [FALL_HEIGHT, landed, most_look_down, furthest_past])
 
 
-## From a zone one screen wide into the zone on its right, the camera moves no faster than Zone
-## Change Speed until it reaches the new zone's range, instead of whipping the screen across, and it
-## still settles there. Once the change is over, a big jump of the player inside the same zone is no
-## longer held to that speed.
+## From a zone one screen wide into the zone on its right.
 func _moving_into_another_zone_the_camera_keeps_to_zone_change_speed() -> bool:
 	var screen: Vector2 = root.get_visible_rect().size
 	var left_zone: CameraZone = _make_zone([Rect2(Vector2.ZERO, screen)])
@@ -461,8 +403,7 @@ func _moving_into_another_zone_the_camera_keeps_to_zone_change_speed() -> bool:
 			% [largest_step, most_per_step, settled_x, expected_x, JUMP_IN_THE_ZONE, step_after_jump])
 
 
-## A level built with a sub-scene: the zone belongs to the sub-scene (its owner), not to the level,
-## and the camera, in the level, still uses it.
+## A level built with a sub-scene: the zone belongs to the sub-scene (its owner), not to the level.
 func _a_zone_in_a_sub_scene_of_the_level_counts() -> bool:
 	var screen: Vector2 = root.get_visible_rect().size
 	var player: Player = _spawn_still_player(screen / 2.0)
@@ -483,8 +424,7 @@ func _a_zone_in_a_sub_scene_of_the_level_counts() -> bool:
 			"Zone owned by a sub-scene of the level: the camera is in zone \"%s\"" % zone_name)
 
 
-## A camera with no owner, added in the same frame as an old level is freed: the old level's zones,
-## which stay in the tree until the end of the frame, do not count.
+## A camera with no owner, added in the same frame as an old level is freed: the old level's zones.
 func _the_zones_of_a_level_being_freed_do_not_count() -> bool:
 	var screen: Vector2 = root.get_visible_rect().size
 	var old_level: Node2D = Node2D.new()
@@ -499,8 +439,7 @@ func _the_zones_of_a_level_being_freed_do_not_count() -> bool:
 			"Old level being freed: the new camera is in zone \"%s\" (expected none)" % zone_name)
 
 
-## A zone scaled by 2 has the rectangle the editor and the physics show, and a disabled shape is not
-## part of it.
+## A zone scaled by 2 has the rectangle the editor and the physics show.
 func _a_zone_s_rectangles_follow_its_scale_and_skip_disabled_shapes() -> bool:
 	var zone: CameraZone = CameraZone.new()
 	var shape: RectangleShape2D = RectangleShape2D.new()
@@ -527,9 +466,7 @@ func _a_zone_s_rectangles_follow_its_scale_and_skip_disabled_shapes() -> bool:
 			% [ZONE_SCALE, limits, expected, off_counts])
 
 
-## In a wide zone 400 px tall, with the player near its top and then near its bottom, the screen's
-## top edge sits on the zone's top at Vertical Anchor 0, its centre on the zone's centre at 0.5 and
-## its bottom edge on the zone's bottom at 1.
+## In a wide zone 400 px tall, with the player near its top and then near its bottom.
 func _in_a_zone_shorter_than_the_screen_the_anchor_places_the_screen() -> bool:
 	var screen: Vector2 = root.get_visible_rect().size
 	var zone_rect: Rect2 = Rect2(0.0, 0.0, 3.0 * screen.x, SHORT_ZONE_HEIGHT)
@@ -558,8 +495,7 @@ func _in_a_zone_shorter_than_the_screen_the_anchor_places_the_screen() -> bool:
 			% [SHORT_ZONE_HEIGHT, screen.y, found, largest_miss])
 
 
-## In a zone taller than the screen, with Vertical Anchor 1, the camera follows the player in the
-## middle of the zone, and near the zone's bottom the screen stops at it, as with any anchor.
+## In a zone taller than the screen, with Vertical Anchor 1.
 func _in_a_zone_taller_than_the_screen_the_anchor_changes_nothing() -> bool:
 	var screen: Vector2 = root.get_visible_rect().size
 	var zone_rect: Rect2 = Rect2(Vector2.ZERO, 3.0 * screen)
@@ -579,8 +515,7 @@ func _in_a_zone_taller_than_the_screen_the_anchor_changes_nothing() -> bool:
 			% [zone_rect.size.y, middle_miss, bottom_edge, zone_rect.end.y])
 
 
-## In a zone 400 px tall with Vertical Anchor 1 and Bottom Margin 96, the screen's bottom edge sits
-## 96 px below the zone's bottom.
+## In a zone 400 px tall with Vertical Anchor 1 and Bottom Margin 96.
 func _a_bottom_margin_lets_the_screen_show_more_below() -> bool:
 	var screen: Vector2 = root.get_visible_rect().size
 	var zone_rect: Rect2 = Rect2(0.0, 0.0, 3.0 * screen.x, SHORT_ZONE_HEIGHT)
@@ -598,9 +533,7 @@ func _a_bottom_margin_lets_the_screen_show_more_below() -> bool:
 			% [zone_rect.end.y, BOTTOM_MARGIN, bottom_edge, expected])
 
 
-## From a zone one screen wide into the zone on its right, with the real smoothing: the camera's
-## first step is at most a third of its biggest, it never goes past the new zone's range, and it
-## settles there.
+## From a zone one screen wide into the zone on its right, with the real smoothing.
 func _a_change_of_zone_eases_in_and_never_goes_past() -> bool:
 	var screen: Vector2 = root.get_visible_rect().size
 	var left_zone: CameraZone = _make_zone([Rect2(Vector2.ZERO, screen)])
@@ -631,9 +564,7 @@ func _a_change_of_zone_eases_in_and_never_goes_past() -> bool:
 			% [start_x, expected_x, steps[0], biggest, furthest_x, previous_x])
 
 
-## From a low zone, one screen wide and anchored at the bottom, into the one under it, 300 px tall
-## and anchored at the bottom too, as when the player drops to a floor 300 px lower, with the real
-## smoothing: the camera moves 300 px down, 95 % of the way in under a second, and settles.
+## From a low zone, one screen wide and anchored at the bottom, into the one under it.
 func _a_short_change_of_zone_is_mostly_done_in_under_a_second() -> bool:
 	var screen: Vector2 = root.get_visible_rect().size
 	var upper_zone: CameraZone = _make_zone([Rect2(0.0, 0.0, screen.x, SHORT_ZONE_HEIGHT)])
@@ -661,10 +592,7 @@ func _a_short_change_of_zone_is_mostly_done_in_under_a_second() -> bool:
 			% [expected_y - start_y, mostly_done_time, settled_y, expected_y])
 
 
-## In a zone 1200 px wide and 400 px tall, anchored at the bottom, with the player moved from near
-## its left side to near its right side: with Limit Horizontally on, the camera stays on the zone's
-## centre across; with it off, it follows the player across, to Window Half Width behind it, while
-## the screen's bottom edge stays on the zone's bottom.
+## In a zone 1200 px wide and 400 px tall, anchored at the bottom.
 func _a_zone_that_does_not_limit_horizontally_lets_the_camera_follow_across() -> bool:
 	var screen: Vector2 = root.get_visible_rect().size
 	var zone_rect: Rect2 = Rect2(0.0, 0.0, NARROW_ZONE_WIDTH, SHORT_ZONE_HEIGHT)
@@ -694,11 +622,7 @@ func _a_zone_that_does_not_limit_horizontally_lets_the_camera_follow_across() ->
 			NARROW_ZONE_END_X - window, bottom_y])
 
 
-## A big zone four screens wide and a small one two screens wide that overlaps its last screen. With
-## the player walking from the big zone into the overlap, the camera takes the small zone there, the
-## one it came into last; back in the big zone alone, the big one; walking from the small zone alone
-## into the overlap, the big one, which it came into last; starting in the overlap, in both at once,
-## the smaller.
+## A big zone four screens wide and a small one two screens wide that overlaps its last screen.
 func _where_zones_overlap_the_one_entered_last_counts() -> bool:
 	var screen: Vector2 = root.get_visible_rect().size
 	var big: CameraZone = _make_zone([Rect2(Vector2.ZERO, Vector2(4.0, 1.0) * screen)])
@@ -725,9 +649,7 @@ func _where_zones_overlap_the_one_entered_last_counts() -> bool:
 			% [found[0], found[1], found[2]])
 
 
-## In a zone 400 px tall anchored at the top, with the player's feet 20 px under its top, so its
-## head pokes out above the zone: the camera moves up past the zone's top just enough for the head
-## to be on the screen's top edge.
+## In a zone 400 px tall anchored at the top, with the player's feet 20 px under its top.
 func _the_player_s_head_stays_on_screen_past_a_zone_s_top() -> bool:
 	var screen: Vector2 = root.get_visible_rect().size
 	var zone: CameraZone = _make_zone([Rect2(0.0, 0.0, 3.0 * screen.x, SHORT_ZONE_HEIGHT)])
@@ -743,8 +665,7 @@ func _the_player_s_head_stays_on_screen_past_a_zone_s_top() -> bool:
 			% [-head, top_edge, head])
 
 
-## A zone 600 px wide, limiting the screen across, with Horizontal Anchor 1 and then 0: the screen's
-## right edge sits on the zone's right edge, and then its left edge on the zone's left edge.
+## A zone 600 px wide, limiting the screen across, with Horizontal Anchor 1 and then 0.
 func _the_horizontal_anchor_puts_the_screen_s_side_on_the_zone_s_side() -> bool:
 	var screen: Vector2 = root.get_visible_rect().size
 	var zone_rect: Rect2 = Rect2(screen.x, 0.0, NARROW_SHAFT_WIDTH, 3.0 * screen.y)
@@ -763,9 +684,7 @@ func _the_horizontal_anchor_puts_the_screen_s_side_on_the_zone_s_side() -> bool:
 			% [NARROW_SHAFT_WIDTH, zone_rect.position.x, zone_rect.end.x, right_edge, left_edge])
 
 
-## Outside every zone, with the real smoothing, the player moved 600 px up in one step: on that very
-## step the camera already keeps the top of its body Edge Margin of the screen from the top edge,
-## instead of letting the smoothing catch up.
+## Outside every zone, with the real smoothing, the player moved 600 px up in one step.
 func _a_sudden_climb_keeps_the_body_edge_margin_from_the_top() -> bool:
 	var screen: Vector2 = root.get_visible_rect().size
 	var player: Player = _spawn_still_player(Vector2.ZERO)
@@ -782,10 +701,7 @@ func _a_sudden_climb_keeps_the_body_edge_margin_from_the_top() -> bool:
 			% [SUDDEN_CLIMB, from_top, margin])
 
 
-## The player leads the camera to the right in a wide zone that does not limit across, then steps
-## into a narrow zone on its right that does, anchored on its right side: the camera slides into the
-## new range with no step longer than Zone Change Speed allows, the lead included, instead of
-## dropping the lead in one step.
+## The player leads the camera to the right in a wide zone that does not limit across.
 func _into_a_zone_that_limits_across_the_lead_does_not_snap() -> bool:
 	var screen: Vector2 = root.get_visible_rect().size
 	var wide: CameraZone = _make_zone([Rect2(Vector2.ZERO, Vector2(3.0, 1.0) * screen)])
@@ -812,11 +728,7 @@ func _into_a_zone_that_limits_across_the_lead_does_not_snap() -> bool:
 			% [lead_before, largest_step, most_per_step, previous.x, expected_x])
 
 
-## The player runs at top speed out of a wide zone into a narrow one beside it, as into a shaft: it
-## limits across, is anchored on its far side and comes closer, at Zoom 2. The player stops Shaft Stop
-## Gap from that side. From the step the player is in the shaft, while the camera slides into the new
-## range and closes in, the player's whole body stays on the screen. Before, the wide zone's side may
-## cut off up to half of it, as at any inner edge.
+## The player runs at top speed out of a wide zone into a narrow one beside it, as into a shaft.
 func _running_into_a_shaft_the_body_stays_on_screen() -> bool:
 	var screen: Vector2 = root.get_visible_rect().size
 	var wide: CameraZone = _make_zone([Rect2(Vector2.ZERO, Vector2(3.0, 3.0) * screen)])
@@ -852,9 +764,7 @@ func _make_zone(rects: Array) -> CameraZone:
 	return _make_zone_under(root, rects)
 
 
-## A zone with these rectangles, under parent at the origin, that limits the screen on all four
-## sides, as the cases here need. Unless parent is the root, the zone is owned by parent, as the
-## nodes of a scene are owned by the scene's root.
+## A zone with these rectangles, under parent at the origin.
 func _make_zone_under(parent: Node, rects: Array) -> CameraZone:
 	var zone: CameraZone = CameraZone.new()
 	zone.limit_horizontally = true
@@ -871,8 +781,7 @@ func _make_zone_under(parent: Node, rects: Array) -> CameraZone:
 	return zone
 
 
-## spawn_on_floor, then waits for the state to turn ON_FLOOR too, which comes a frame after the
-## touch, so a camera added then knows the floor. Returns null if the player never lands.
+## spawn_on_floor, then waits for the state to turn ON_FLOOR too.
 func _spawn_standing(at: Vector2) -> Player:
 	var player: Player = await spawn_on_floor(at)
 	if player == null:
@@ -911,8 +820,7 @@ func _spawn_still_player(at: Vector2) -> Player:
 	return player
 
 
-## A camera following player with its own copy of Stats, physics step off so that the case calls
-## it by hand. An instant camera closes the whole distance in one step, so it sits where it heads.
+## A camera following player with its own copy of Stats.
 func _spawn_camera_by_hand(player: Player, instant: bool) -> GameCamera:
 	var camera: GameCamera = CAMERA_SCENE.instantiate() as GameCamera
 	camera.player = player
@@ -924,9 +832,7 @@ func _spawn_camera_by_hand(player: Player, instant: bool) -> GameCamera:
 	return camera
 
 
-## A camera following player with the real values, except that it never closes in on a player
-## standing still: the cases here stop the player at walls and floors, and test_camera_zoom.gd checks
-## that on its own.
+## A camera following player with the real values.
 func _spawn_camera(player: Player) -> GameCamera:
 	var camera: GameCamera = CAMERA_SCENE.instantiate() as GameCamera
 	camera.player = player

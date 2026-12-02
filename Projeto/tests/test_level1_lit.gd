@@ -1,15 +1,4 @@
-# Holds level 1's approved look in the game (ADR 0068): the lighting prototype, fenced in. The menu's
-# New Game starts level1_lit.tscn, which is level1.tscn with the lighting rig as its last child. It
-# runs with no errors; the rig's settings are the approved ones; the rig builds in it what it builds
-# in the prototype's own scene (lighting_level1.tscn), where the look was approved: the same nodes,
-# drawn in the same order, at the same depth; and when the level starts over through Main, as after
-# a death, the new copy has its rig again, set up, with the settings as they were. That the rig's
-# keys work only on the debug overlay's lighting page is test_lighting_debug_page.gd's. The autoload
-# Settings' effects options reach the rig's dust: Background motion off hides the air's dust and
-# stops it, and Fewer particles halves the air's dust and the man's and the dogs' contact dust,
-# also with both already chosen when the level comes in; the contact dust keeps running.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_level1_lit.gd
+# Holds level 1's approved look in the game (ADR 0068): the lighting prototype, fenced in.
 extends "res://tests/support/menu_test.gd"
 
 const LightingRig := preload("res://scenes/levels/prototypes/lighting/lighting_rig.gd")
@@ -23,17 +12,11 @@ const SHORTCUT: StringName = &"lust_shortcut"
 const SAVE_TEST_PATH: String = "user://test_level1_lit.cfg"
 ## Frames the shortcut gets to fade out and bring in the next copy of the level.
 const SHORTCUT_FRAMES: int = 600
-## Frames the rig gets to set itself up, which it does once the level is in the tree; it is ready
-## well before this.
+## Frames the rig gets to set itself up, which it does once the level is in the tree.
 const SETUP_FRAMES: int = 120
-## Frames the level runs once the rig is set up, before its errors are counted and its nodes
-## compared.
+## Frames the level runs once the rig is set up.
 const RUN_FRAMES: int = 60
-## The rig's settings as they were approved, played on 18/11 (#263, #266): mode A with the glow, the
-## grade, the fires' ramp, one air, the rim light, the scene's light on the man, his outline, depth,
-## the ink style, the crucifix's light, the squash and the soul trail; off, what was played and
-## turned down: the vision masks, the blur of what he does not see, the rocks in front, his contact
-## shadow, the dogs' ash and the fires in the background.
+## The rig's settings as they were approved, played on 18/11 (#263, #266): mode A with the glow.
 const APPROVED: Dictionary[StringName, Variant] = {
 	&"mode": LightingRig.Mode.HYBRID,
 	&"glow_on": true,
@@ -91,8 +74,7 @@ func _new_game_starts_level_1_with_the_light() -> bool:
 	return report(starts == [LIT_SCENE], "The levels that start the game: %s" % [starts])
 
 
-## The lit level is level 1 itself, the same root and children in the same order, with the rig added
-## as the last child, so the rig sets itself up after the whole level, as in the prototype.
+## The lit level is level 1 itself, the same root and children in the same order.
 func _the_lit_level_is_level_1_with_the_rig_last() -> bool:
 	var lit: Node = (load(LIT_SCENE) as PackedScene).instantiate()
 	var plain: Node = (load(PLAIN_SCENE) as PackedScene).instantiate()
@@ -122,14 +104,12 @@ func _the_rig_s_settings_are_the_approved_ones() -> bool:
 			% [differ])
 
 
-## The lit level, and then the prototype's own scene, each run until the rig is set up and a little
-## more. The lit level logs no error, and the rig leaves the same nodes in both.
+## The lit level, and then the prototype's own scene.
 func _it_runs_with_no_errors_and_builds_what_the_prototype_builds() -> bool:
 	_errors.clear()
 	var lit: Node = (load(LIT_SCENE) as PackedScene).instantiate()
 	root.add_child(lit)
-	# Each verdict on a node is taken while it is in the tree: once freed, it can no longer be told
-	# from null.
+	# Each verdict on a node is taken while it is in the tree: once freed.
 	var lit_rig: LightingRig = await _rig_in(lit)
 	var lit_set_up: bool = lit_rig != null
 	await wait_frames(RUN_FRAMES)
@@ -160,9 +140,7 @@ func _it_runs_with_no_errors_and_builds_what_the_prototype_builds() -> bool:
 			first_difference])
 
 
-## Through Main, with the lit level as the menu's only level, outside the run, so nothing is saved:
-## a setting changed before the restart is still the same after it, and the new copy's rig, set up
-## again, shows it.
+## Through Main, with the lit level as the menu's only level, outside the run, so nothing is saved.
 func _a_restart_through_main_brings_the_rig_back_with_its_settings() -> bool:
 	var entry: LevelEntry = LevelEntry.new()
 	entry.title = "Level 1, lit"
@@ -203,10 +181,7 @@ func _a_restart_through_main_brings_the_rig_back_with_its_settings() -> bool:
 			glow_shown])
 
 
-## RunStats files deaths and times by the level's run id, and a new id starts the level's numbers
-## over and opens its death offers again. The lit level is level 1, so its id is the plain level's:
-## a run that goes from one to the other, as an old save's Continue and then the shortcut, keeps
-## its numbers and keeps the offers closed once he took the shortcut.
+## RunStats files deaths and times by the level's run id.
 func _the_lit_level_counts_as_level_1_in_the_run() -> bool:
 	var ids: Array[StringName] = []
 	for path: String in [PLAIN_SCENE, LIT_SCENE]:
@@ -217,9 +192,7 @@ func _the_lit_level_counts_as_level_1_in_the_run() -> bool:
 	return report(ids[0] == ids[1], "Run ids, plain and lit: %s" % [ids])
 
 
-## In a new game on the lit level, Lust's shortcut, accepted with no balloon showing, takes him to
-## the lit level again, at the tent, with its rig set up, and the save holds the lit level, so
-## Continue brings the light back too. The save goes to a test file, deleted before and after.
+## In a new game on the lit level, Lust's shortcut, accepted with no balloon showing.
 func _lust_s_shortcut_keeps_the_light_and_saves_the_lit_level() -> bool:
 	var progress: GameProgress = root.get_node(^"GameState") as GameProgress
 	var offers: GameOffers = root.get_node(^"Offers") as GameOffers
@@ -298,10 +271,7 @@ func _rig_settings() -> Dictionary[StringName, Variant]:
 	}
 
 
-## In the lit level, Background motion off hides the air's dust and stops its emitters, and on
-## again it shows and emits; Fewer particles on gives each emitter of the air's dust and of the
-## contact dust what the autoload Settings' particle_amount gives for its full amount, and off,
-## its full amount again. Both options go back to their defaults.
+## In the lit level, Background motion off hides the air's dust and stops its emitters.
 func _the_effects_options_reach_the_dust() -> bool:
 	var global_settings: GameSettings = root.get_node_or_null(^"Settings") as GameSettings
 	if global_settings == null:
@@ -348,11 +318,7 @@ func _the_effects_options_reach_the_dust() -> bool:
 			air_still, air_moves])
 
 
-## With Fewer particles on and Background motion off before the lit level comes in, as from the
-## player's settings file, the air's dust starts hidden and stopped, each of its emitters with
-## what particle_amount gives for its full amount, and each contact dust emitter with what it
-## gives for the full amount it keeps; the contact dust still shows and runs, since it answers the
-## man and the dogs. Both options go back to their defaults.
+## With Fewer particles on and Background motion off before the lit level comes in.
 func _with_the_effects_options_already_chosen_the_dust_starts_fitted() -> bool:
 	var global_settings: GameSettings = root.get_node_or_null(^"Settings") as GameSettings
 	if global_settings == null:
@@ -430,9 +396,7 @@ func _glow_shown_in(level: Node) -> Variant:
 	return (found[0] as WorldEnvironment).environment.glow_enabled
 
 
-## The nodes under level, in the tree's order, which is the order they are drawn in: each by class
-## and name, and those that draw with their depth and whether they show. A name the engine made up
-## (@Node2D@123) differs from one copy to the next, so it counts as its class alone.
+## The nodes under level, in the tree's order, which is the order they are drawn in.
 func _nodes_of(level: Node) -> Array[String]:
 	var nodes: Array[String] = []
 	if level == null:
@@ -448,8 +412,7 @@ func _nodes_of(level: Node) -> Array[String]:
 	return nodes
 
 
-## Counts what the engine logs as an error, script and shader errors included; warnings do not
-## count. The engine may log from any thread, so the list is locked.
+## Counts what the engine logs as an error, script and shader errors included.
 class ErrorCounter extends Logger:
 	var _mutex: Mutex = Mutex.new()
 	var _errors: PackedStringArray = []

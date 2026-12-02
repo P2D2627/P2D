@@ -1,28 +1,13 @@
 class_name Glutton
 extends DemonBase
 
-## The common demon of level 2, gluttony (S3.27, S3.28): fat and slow, it only walks to and fro
-## along its own floor, never jumping and never chasing. It vomits two ways, each with its own wait
-## and each after a warning, and Attacks says which it makes: the spit, an arc at the man inside its
-## Sight Distance that hits him for Spit Damage or leaves a puddle where it falls (VomitSpit); and
-## the pour, a stream that leaves its mouth and falls off the edge of its floor (VomitPour), when it
-## pauses there facing off it, whether the man is about or not. The man who comes down on it is
-## thrown up, as on a trampoline (BouncePad), but not one who comes from below. The crucifix stops it
-## where it is, and cuts its warning or its pour short, while it reaches it and for Stun Time after:
-## it is a CrucifixSensor, which the crucifix reaches and never pushes. What it does in each State
-## is that state's own GluttonState, in states/, as with the dogs (ADR 0034): it makes one of each in
-## _ready, changes between them only through change_state, and says so with state_changed, for the
-## art, the sounds and the tests. When it spits and pours next is drawn in _draw_next_spit and
-## _draw_next_pour alone, so a fixed pattern for each glutton can take the draws' place with nothing
-## else changed. Its values are its Stats, such as glutton_stats.tres; where it lives, which way it
-## faces and which attacks it makes are the level's.
+## The common demon of level 2, gluttony (S3.27, S3.28): fat and slow.
 
 ## The glutton changed from previous to current this physics frame.
 signal state_changed(previous: State, current: State)
 
-## What the glutton is doing. Each has its own GluttonState in states/, whose doc says when it
-## starts and how long it lasts.
-enum State { IDLE, PATROL, WARNING, SPIT, POUR, STUNNED }
+## What the glutton is doing.
+enum State { IDLE, PATROL, WARNING, SPIT, POUR }
 ## The two ways the glutton vomits.
 enum Vomit { SPIT, POUR }
 
@@ -35,8 +20,7 @@ const SPIT_SCENE: PackedScene = preload("res://scenes/characters/demon/glutton/v
 const POUR_SCENE: PackedScene = preload("res://scenes/characters/demon/glutton/vomit_pour.tscn")
 
 @export var stats: GluttonStats
-## Which of its attacks this glutton makes: both, one or neither, as the level wants it. With one
-## off, its wait does not even run; with neither, it only walks and bounces the man.
+## Which of its attacks this glutton makes: both, one or neither, as the level wants it.
 @export_flags("Spit", "Pour") var attacks: int = ATTACK_SPIT | ATTACK_POUR
 
 var _state: State = State.IDLE
@@ -45,8 +29,7 @@ var _states: Array[GluttonState] = []
 var _current: GluttonState = null
 ## Where the level put it: the middle of its patrol.
 var _post: Vector2 = Vector2.ZERO
-## Draws its pauses and its vomits. Each glutton has its own, seeded from the global generator, so
-## gluttons put in on the same frame do not vomit in step.
+## Draws its pauses and its vomits.
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 ## The man while his body is inside its sight area.
 var _man: Player = null
@@ -65,8 +48,6 @@ var _stream: VomitPour = null
 ## Finds the man inside Sight Distance.
 @onready var _sight_area: Area2D = %SightArea
 @onready var _sight_shape: CollisionShape2D = %SightShape
-## The crucifix reaches it here, and never moves it.
-@onready var _crucifix_sensor: CrucifixSensor = %CrucifixSensor
 ## Says when the man comes down on it.
 @onready var _bounce_pad: BouncePad = %BouncePad
 
@@ -85,7 +66,6 @@ func _ready() -> void:
 	_make_states()
 	_sight_area.body_entered.connect(_on_sight_area_body_entered)
 	_sight_area.body_exited.connect(_on_sight_area_body_exited)
-	_crucifix_sensor.repelled.connect(_on_crucifix_sensor_repelled)
 	_bounce_pad.touched.connect(_on_bounce_pad_touched)
 	_bounce_pad.lowest_feet_height = 2.0 * _half_size.y * stats.bounce_from_share
 	stats.changed.connect(_apply_stats)
@@ -94,8 +74,7 @@ func _ready() -> void:
 	_draw_next_pour(true)
 
 
-## Gravity pulls it while it is off its floor; its state moves it. Its bounce pad throws the man
-## from Bounce From Share of its height up, read on every frame so it can be tuned while it runs.
+## Gravity pulls it while it is off its floor; its state moves it.
 func _physics_process(delta: float) -> void:
 	_bounce_pad.lowest_feet_height = 2.0 * _half_size.y * stats.bounce_from_share
 	if not is_on_floor():
@@ -113,8 +92,7 @@ func get_state() -> State:
 	return _state
 
 
-## For its states, and the only way the glutton changes state: the state it leaves tidies up, the
-## new one sets up. Changing to the state it is in starts that state again.
+## For its states, and the only way the glutton changes state: the state it leaves tidies up.
 func change_state(new_state: State) -> void:
 	var previous: State = _state
 	_current.exit()
@@ -134,17 +112,12 @@ func random_share() -> float:
 	return _rng.randf()
 
 
-## For the states that stop it: walks its patrol again (PATROL), or with no Patrol Width stands where
-## it is (IDLE), so a glutton that only stands keeps facing the way it faced.
+## For the states that stop it to vomit: walks its patrol again (PATROL).
 func walk_on() -> void:
 	change_state(State.PATROL if stats.patrol_width > 0.0 else State.IDLE)
 
 
-## For IDLE and PATROL: runs the waits of the attacks it makes down by a frame, and once one is over
-## starts warning of it (WARNING) and says true. The pour comes first, and only while it stands at
-## rest, as in IDLE, at the edge of its floor facing off it, the man about or not; over elsewhere, its
-## wait holds until it next pauses at an edge. The spit needs the man in its sight and not over it,
-## as when he bounces on it; with him out of it or over it, it draws another wait.
+## For IDLE and PATROL: runs the waits of the attacks it makes down by a frame.
 func vomits_when_due(at_rest: bool) -> bool:
 	var pours: bool = attacks & ATTACK_POUR != 0
 	var spits: bool = attacks & ATTACK_SPIT != 0
@@ -171,8 +144,7 @@ func get_coming_vomit() -> Vomit:
 	return _coming_vomit
 
 
-## For WARNING: before a spit, turns to the man, or to where it last saw him; before a pour it keeps
-## facing off the edge.
+## For WARNING: before a spit, turns to the man, or to where it last saw him.
 func face_the_man() -> void:
 	if _coming_vomit != Vomit.SPIT:
 		return
@@ -181,8 +153,7 @@ func face_the_man() -> void:
 	turn_to(_aim.x - global_position.x)
 
 
-## For SPIT: flings the spit from its mouth, in its parent, in an arc onto the man's feet, or onto
-## where they were when it last saw him.
+## For SPIT: flings the spit from its mouth, in its parent, in an arc onto the man's feet.
 func spit() -> void:
 	if _sees_the_man():
 		_aim = _man.global_position
@@ -193,8 +164,7 @@ func spit() -> void:
 	lump.launch_at(stats, _aim)
 
 
-## For POUR: starts a stream from its mouth, the way it faces, in its parent, so the stream falls on
-## whatever the glutton does next.
+## For POUR: starts a stream from its mouth, the way it faces, in its parent.
 func start_pour() -> void:
 	stop_pour()
 	_stream = POUR_SCENE.instantiate() as VomitPour
@@ -203,7 +173,7 @@ func start_pour() -> void:
 	_stream.start(stats, _facing)
 
 
-## For POUR: its mouth stops pouring; the stream's last drop falls on its own and the stream is gone.
+## For POUR: its mouth stops pouring.
 func stop_pour() -> void:
 	if is_instance_valid(_stream):
 		_stream.stop()
@@ -222,14 +192,11 @@ func _make_states() -> void:
 	_states[State.WARNING] = GluttonWarningState.new(self)
 	_states[State.SPIT] = GluttonSpitState.new(self)
 	_states[State.POUR] = GluttonPourState.new(self)
-	_states[State.STUNNED] = GluttonStunnedState.new(self)
 	assert(not _states.has(null), "Glutton: every State needs its object in _make_states.")
 	_current = _states[_state]
 
 
-## When the glutton may spit next: for now, a wait drawn between Spit Interval Min and Max, the
-## first from 0 to Max so a row of gluttons never starts in step. A fixed pattern for each glutton,
-## so the man can learn where they spit, takes this draw's place and nothing else changes.
+## When the glutton may spit next: for now, a wait drawn between Spit Interval Min and Max.
 func _draw_next_spit(first: bool = false) -> void:
 	_spit_frames_left = stats.get_spit_wait_frames(_rng.randf(), first)
 
@@ -250,9 +217,7 @@ func _sees_the_man() -> bool:
 	return is_instance_valid(_man) and not _man.is_dead()
 
 
-## True when its stream, the way it faces, would fall past the end of its floor: nothing in the way
-## of its foot, from its mouth to Pour Reach past it, so it never pours into a wall, and no floor
-## under the foot's end. Both looks go on LedgeCheck's layers.
+## True when its stream, the way it faces, would fall past the end of its floor.
 func _pour_falls_off_its_floor() -> bool:
 	var mouth: Vector2 = get_mouth_position()
 	var foot_end: Vector2 = mouth + Vector2(stats.pour_reach * _facing, 0.0)
@@ -263,8 +228,7 @@ func _pour_falls_off_its_floor() -> bool:
 	return not _has_floor_at((_mouth.position.x + stats.pour_reach) * _facing)
 
 
-## True while the man's feet are over its top, inside the width of its bounce pad: on it or
-## bouncing on it, where its mouth cannot reach him.
+## True while the man's feet are over its top, inside the width of its bounce pad.
 func _is_the_man_over_it() -> bool:
 	return absf(_man.global_position.x - global_position.x) <= _bounce_pad.get_half_width() \
 			and _man.global_position.y < global_position.y - 2.0 * _half_size.y
@@ -285,17 +249,6 @@ func _on_sight_area_body_exited(body: Node2D) -> void:
 		_man = null
 
 
-## The crucifix reaches the glutton on this physics frame: it stops where it is, or stays stopped
-## for Stun Time from now.
-func _on_crucifix_sensor_repelled(_origin: Vector2) -> void:
-	if _state == State.STUNNED:
-		(_states[State.STUNNED] as GluttonStunnedState).refresh()
-	else:
-		change_state(State.STUNNED)
-
-
-## The man came down on it: it bounces him (Player.bounce) Bounce Jump Share times
-## his Jump Height up, as a jump that high with no press, whatever he does with Jump, and he steers
-## in the air all the way, as in any jump.
+## The man came down on it: it bounces him.
 func _on_bounce_pad_touched(man: Player) -> void:
 	man.bounce(stats.bounce_jump_share * man.stats.jump_height)

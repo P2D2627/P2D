@@ -1,14 +1,4 @@
-# Checks that level 1 tells RunStats where the man is and where he dies. Started fresh, it is
-# phase 1 of "level1"; with phase 2's or phase 3's save already reached in GameState, it starts in
-# that phase, and walking into phase 2's save moves him on. A death counts in the phase he is in,
-# in the camera zone the camera shows, the one he entered last, even where a smaller zone overlaps
-# it, and a death outside every zone counts in a cell.
-# Time adds up in the phase while the level runs, stops while the game is paused, and is not lost
-# when a new copy of the level takes the place of the old one, as after a death. RunStats says once
-# when deaths make a shortcut offer due, keeps it waiting through a save, and starts the offers over
-# in another level.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_level_run_stats.gd
+# Checks that level 1 tells RunStats where the man is and where he dies.
 extends "res://tests/support/player_test.gd"
 
 const LEVEL_1: PackedScene = preload("res://scenes/levels/lust/level1.tscn")
@@ -47,8 +37,7 @@ func _initialize() -> void:
 	finish(results)
 
 
-## In phase 2, deaths in one zone bring death_offer_due once, for that zone; the save keeps the
-## offer waiting; and another level starts the offers over, with nothing waiting.
+## In phase 2, deaths in one zone bring death_offer_due once, for that zone.
 func _run_stats_says_when_an_offer_is_due_and_keeps_it() -> bool:
 	_stats.reset()
 	_stats.enter(&"a_level", 2)
@@ -107,9 +96,7 @@ func _walking_into_phase_2s_save_moves_him_on() -> bool:
 	return report(phase == 2, "walking into phase 2's save moves him to phase %d" % phase)
 
 
-## Walking from the corridor knot into the part it shares with pocket B, the camera shows pocket B,
-## the zone he entered last, though the knot is the smaller: the death counts in pocket B, the zone
-## he sees, so the offer it may bring waits where he sees it.
+## Walking from the corridor knot into the part it shares with pocket B, the camera shows pocket B.
 func _a_death_counts_in_the_zone_the_camera_shows() -> bool:
 	_progress.reset()
 	_stats.reset()
@@ -141,8 +128,7 @@ func _outside_every_zone_a_death_counts_in_a_cell() -> bool:
 	return report(String(zone).begins_with("cell_"), "outside every zone, a death counts in %s" % zone)
 
 
-## A second of frames counts about a second in phase 1, a paused second adds nothing, and a new copy
-## of the level, as after a death, goes on from there instead of starting at 0.
+## A second of frames counts about a second in phase 1, a paused second adds nothing.
 func _time_counts_in_the_phase_but_not_while_paused() -> bool:
 	_progress.reset()
 	_stats.reset()

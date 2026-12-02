@@ -1,7 +1,4 @@
-# Checks the dialogue files with the Dialogue Manager compiler (ADR 0030). Every .dialogue file in
-# the dialogue folder compiles with no errors, and each chapter has the cues its level starts.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_dialogue_compiles.gd
+# Checks the dialogue files with the Dialogue Manager compiler (ADR 0030).
 extends "res://tests/support/player_test.gd"
 
 const DIALOGUE_FOLDER: String = "res://dialogue/"

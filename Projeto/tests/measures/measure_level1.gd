@@ -1,20 +1,8 @@
-# Prints what level 1 costs on a frame at five of its spots, with its ActivityTracker off and on, and with every
-# dog's and every parallax drawing's processing off, the least they could cost. At each spot the man stands on a
-# floor of the paper check's route (support/level1_route.json), the camera settles on him, and the level is
-# measured those three ways; the tracker goes first off at one spot and first on at the next, so neither is always
-# measured first. With it on, it also prints how many of its members are awake. Each cost is over MEASURED_FRAMES
-# frames: the whole frame, from one physics frame to the next, which
-# with --fixed-fps and no window waits for nothing, so it takes in the physics server's step and the _process of
-# every node; and inside it the physics scripts and the process scripts, each from a node that runs before every
-# other node's callback to one that runs after them all. It checks nothing: the exit code is 1 only if the man
-# never stands at a spot. The README quotes the result in its section on activity off the screen.
-# Run from the repository root:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/measures/measure_level1.gd
+# Prints what level 1 costs on a frame at five of its spots, with its ActivityTracker off and on.
 extends "res://tests/support/player_test.gd"
 
 
-## Stamps the time of its own _physics_process and _process. With the lowest priority it runs before every other
-## node's, and with the highest after them all.
+## Stamps the time of its own _physics_process and _process.
 class Stamp extends Node:
 	var physics_usec: int = 0
 	var process_usec: int = 0
@@ -42,13 +30,11 @@ const SCENE_PATH: String = "res://scenes/levels/lust/level1.tscn"
 const ROUTE_PATH: String = "res://tests/support/level1_route.json"
 ## With this event, Velvet does not stop the man to talk as he walks past.
 const VELVET_MET: StringName = &"velvet_met"
-## The route's legs whose first floor is a spot, after the man's own start in the tutorial: phase 1's start, its
-## climb to F's room, phase 2's start and phase 2's way out.
+## The route's legs whose first floor is a spot, after the man's own start in the tutorial.
 const SPOT_LEGS: Array[int] = [1, 2, 4, 8]
 ## Physics frames each measure averages over: five seconds.
 const MEASURED_FRAMES: int = 300
-## Physics frames for the camera to reach the man after he is put at a spot, and for a change of processing to
-## settle.
+## Physics frames for the camera to reach the man after he is put at a spot.
 const CAMERA_FRAMES: int = 240
 const CHANGE_FRAMES: int = 30
 ## Priorities that put a Stamp before or after every other node's callbacks.
@@ -141,7 +127,7 @@ func _first_floor(leg: Dictionary) -> Vector2:
 	return Vector2.ZERO
 
 
-## Puts the man just above spot, waits for him to land and for the camera to reach him; false if he never lands.
+## Puts the man just above spot, waits for him to land and for the camera to reach him.
 func _stand_at(spot: Vector2) -> bool:
 	_player.global_position = spot - Vector2(0.0, ABOVE_FLOOR)
 	_player.velocity = Vector2.ZERO
@@ -155,8 +141,7 @@ func _set_processing(nodes: Array[Node], on: bool) -> void:
 		node.process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
 
 
-## The whole frame and the scripts' time between the two Stamps, over MEASURED_FRAMES frames. Each read runs as a
-## physics frame starts, so it reads the frame before, which has run whole by then.
+## The whole frame and the scripts' time between the two Stamps, over MEASURED_FRAMES frames.
 func _measure(first: Stamp, last: Stamp) -> Cost:
 	var cost: Cost = Cost.new()
 	await physics_frame

@@ -1,9 +1,7 @@
 class_name DemonRepelledState
 extends DemonState
 
-## REPELLED: for Repelled Time from landing after the crucifix's throw (ADR 0021), the demon stays
-## still, and then chases the man again, or with no man to chase stands or walks back to its post.
-## Only its own physics frames count, so a pause never shortens it.
+## REPELLED: for Repelled Time from landing after the crucifix's throw (ADR 0021).
 
 ## Physics frames the demon has stood still since it landed.
 var _frames: int = 0

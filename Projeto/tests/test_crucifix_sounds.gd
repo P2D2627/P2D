@@ -1,16 +1,4 @@
-# Checks the crucifix's sounds and the signals they follow. Raising plays the raise, then the hold
-# once the raise ends; letting go or leaving the floor cuts both off and plays the holster; running
-# out of Max Use Time plays the cooldown's sound instead, or nothing while it has no file. The end of
-# the cooldown plays the available sound, and a press during it plays the unavailable sound, except
-# a press close enough to the end that the kept press raises the crucifix once it is ready; so does a
-# press while something keeps the crucifix down, once a press, unless it keeps it down silently, as a
-# talk does, and the last block of each source says which. The scene holds the files of those
-# three. The cases put the step sounds in those slots instead, so they can tell which one played
-# whatever the files are. The raise, the holster and the available sound play from their own start
-# into the file, where it is already loud. The timing cases use short times on their own copy of
-# Crucifix Stats, as test_crucifix.gd does.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_crucifix_sounds.gd
+# Checks the crucifix's sounds and the signals they follow.
 extends "res://tests/support/player_test.gd"
 
 ## Stand-ins for the cooldown's, the available and the unavailable sounds.
@@ -33,17 +21,13 @@ const SHORT_HOLD_FRAMES: int = 10
 ## Max Use Time and Cooldown Time of the timing cases, in s: 30 and 60 frames.
 const SHORT_USE_TIME: float = 0.5
 const SHORT_COOLDOWN_TIME: float = 1.0
-## Max Use Time of the case that waits for the raise's sound to end, in s (1800 frames), so the
-## crucifix is still up then.
+## Max Use Time of the case that waits for the raise's sound to end, in s (1800 frames).
 const LONG_USE_TIME: float = 30.0
-## Real time the raise's sound may take to end, in ms. The sounds play in real time, while the frames
-## of a test run far faster than that: about 6000 a second, so the raise (0.22 s) ended on frame 1626.
+## Real time the raise's sound may take to end, in ms.
 const RAISE_END_WAIT_MS: int = 2000
-## Real time each frame of that wait takes at least, in ms, so the wait stays well under the long
-## use's frames: at most 1000 of its 1800.
+## Real time each frame of that wait takes at least, in ms.
 const FRAME_DELAY_MS: int = 2
-## A start into a sound's file unlike any of the defaults, in s, so a case can tell it was used. Less
-## than the shortest stand-in, 0.14 s.
+## A start into a sound's file unlike any of the defaults, in s, so a case can tell it was used.
 const TEST_START: float = 0.05
 ## Rounding room for a start read back from the sound player, in s.
 const START_TOLERANCE: float = 0.0001
@@ -68,9 +52,7 @@ func _initialize() -> void:
 	finish(results)
 
 
-## The raise plays on the cue, from Raise Start, with the hold quiet; once it ends, with the
-## crucifix still up, the hold plays. The bug: the raise's file is loudest 120 ms in, while the
-## light comes on at once.
+## The raise plays on the cue, from Raise Start, with the hold quiet; once it ends.
 func _raising_plays_the_raise_then_the_hold() -> bool:
 	var player: Player = await spawn_on_floor(FLOOR_START)
 	if player == null:
@@ -98,8 +80,7 @@ func _raising_plays_the_raise_then_the_hold() -> bool:
 			% [raise_playing, starts, TEST_START, hold_quiet, hold_then])
 
 
-## The holster plays from Holster Start. The bug: its file is loudest 120 ms in, while the light
-## goes out at once.
+## The holster plays from Holster Start.
 func _letting_go_plays_the_holster() -> bool:
 	var player: Player = await spawn_on_floor(FLOOR_START)
 	if player == null:
@@ -187,8 +168,7 @@ func _running_out_of_time_with_no_cooldown_sound_plays_nothing() -> bool:
 			% [cooling, silent])
 
 
-## The available sound plays from Available Start. The bug: its file is near-silent for its first
-## 100 ms, so it came late for the moment the crucifix is ready.
+## The available sound plays from Available Start.
 func _the_end_of_the_cooldown_plays_the_available_sound() -> bool:
 	var player: Player = await spawn_on_floor(FLOOR_START)
 	if player == null:
@@ -239,8 +219,7 @@ func _a_press_in_the_cooldown_plays_the_unavailable_sound() -> bool:
 			% [refusals[0], unavailable, still_down])
 
 
-## The kept press lasts Raise Buffer Time. A press with that many frames of cooldown left raises the
-## crucifix once it is ready and is not refused; one a frame earlier is refused and raises nothing.
+## The kept press lasts Raise Buffer Time.
 func _a_press_is_refused_exactly_when_it_does_not_raise_it() -> bool:
 	var probe: Player = PLAYER_SCENE.instantiate() as Player
 	var buffer_frames: int = _crucifix_of(probe).stats.get_raise_buffer_frames()
@@ -254,8 +233,7 @@ func _a_press_is_refused_exactly_when_it_does_not_raise_it() -> bool:
 			% [buffer_frames, kept[1], kept[2], buffer_frames + 1, early[1], early[2]])
 
 
-## A press while something keeps the crucifix down, as the lesson does until it is taught, is refused
-## once a press, held or not, and plays the unavailable sound; the crucifix stays down.
+## A press while something keeps the crucifix down, as the lesson does until it is taught.
 func _a_press_while_blocked_plays_the_unavailable_sound() -> bool:
 	var player: Player = await spawn_on_floor(FLOOR_START)
 	if player == null:
@@ -285,9 +263,7 @@ func _a_press_while_blocked_plays_the_unavailable_sound() -> bool:
 			% [held_refusals, refusals[0], unavailable, still_down])
 
 
-## A press while a talk or a camera scene keeps the crucifix down, silently, is not refused, even with
-## another source keeping it down aloud, as the lesson does; once the silent one lets go, the next
-## press is refused again.
+## A press while a talk or a camera scene keeps the crucifix down, silently, is not refused.
 func _a_press_while_blocked_silently_is_not_refused() -> bool:
 	var player: Player = await spawn_on_floor(FLOOR_START)
 	if player == null:
@@ -314,9 +290,7 @@ func _a_press_while_blocked_silently_is_not_refused() -> bool:
 			+ " silent one lets go, %d (expected 1); still down %s") % [silent_refusals, refusals[0], still_down])
 
 
-## The last block() of a source says whether it is silent: blocked silently, then aloud, a press is
-## refused, and silently again, it is not. A source blocked silently twice and let go once keeps
-## nothing silent after. Crucifix held from a silent block into a loud one is no new press.
+## The last block() of a source says whether it is silent: blocked silently, then aloud.
 func _the_last_block_of_a_source_says_whether_it_is_silent() -> bool:
 	var player: Player = await spawn_on_floor(FLOOR_START)
 	if player == null:
@@ -352,8 +326,7 @@ func _the_last_block_of_a_source_says_whether_it_is_silent() -> bool:
 			% [aloud, silent_again, after_twice, held_across])
 
 
-## The crucifix scene has the cooldown's, the available and the unavailable sounds in their slots,
-## so none of those moments goes silent.
+## The crucifix scene has the cooldown's, the available and the unavailable sounds in their slots.
 func _the_scene_holds_the_cooldown_sounds() -> bool:
 	var probe: Player = PLAYER_SCENE.instantiate() as Player
 	var sounds: CrucifixSounds = _sounds_of(_crucifix_of(probe))
@@ -376,9 +349,7 @@ func _refusals_of_a_press(stand_in: StandInInput, refusals: Array[int]) -> int:
 	return refusals[0] - before
 
 
-## Runs the crucifix empty, presses and holds Crucifix with frames_left frames of cooldown left, and
-## gives back [whether that moment came, how many refusals, whether it went up], or [] if the player
-## never landed.
+## Runs the crucifix empty, presses and holds Crucifix with frames_left frames of cooldown left.
 func _press_with_cooldown_frames_left(frames_left: int) -> Array:
 	var player: Player = await spawn_on_floor(FLOOR_START)
 	if player == null:
@@ -391,8 +362,7 @@ func _press_with_cooldown_frames_left(frames_left: int) -> Array:
 	stand_in.crucifix_held = true
 	await _wait_for_the_cooldown(crucifix)
 	stand_in.crucifix_held = false
-	# Each wait ends just before a frame runs, so the press counts on a frame that starts with
-	# frames_left frames of cooldown.
+	# Each wait ends just before a frame runs.
 	var reached: bool = await wait_until(func() -> bool:
 		return roundi(crucifix.get_cooldown_left() * Engine.physics_ticks_per_second) == frames_left)
 	stand_in.crucifix_held = true
@@ -409,16 +379,13 @@ func _wait_for_the_cooldown(crucifix: Crucifix) -> bool:
 		crucifix.stats.get_max_use_frames() + SETTLE_FRAMES)
 
 
-## Where in its file the cue starts each time moment is emitted. CrucifixSounds connected to it
-## first, in its _ready(), so the cue has just been told to play; until its first physics frame, the
-## sound player gives back the start it was told.
+## Where in its file the cue starts each time moment is emitted.
 func _starts_on(moment: Signal, sounds: CrucifixSounds) -> Array[float]:
 	var starts: Array[float] = []
 	moment.connect(func() -> void: starts.append(sounds.cue.get_playback_position()))
 	return starts
 
 
-## Once, from start.
 func _started_at(starts: Array[float], start: float) -> bool:
 	return starts.size() == 1 and absf(starts[0] - start) <= START_TOLERANCE
 
@@ -431,8 +398,7 @@ func _sounds_of(crucifix: Crucifix) -> CrucifixSounds:
 	return crucifix.get_node(^"CrucifixSounds") as CrucifixSounds
 
 
-## Gives the crucifix its own copy of Stats with SHORT_USE_TIME and SHORT_COOLDOWN_TIME, so the case
-## neither waits the real times nor touches the .tres or the other cases.
+## Gives the crucifix its own copy of Stats with SHORT_USE_TIME and SHORT_COOLDOWN_TIME.
 func _use_short_times(crucifix: Crucifix) -> void:
 	crucifix.stats = crucifix.stats.duplicate() as CrucifixStats
 	crucifix.stats.max_use_time = SHORT_USE_TIME

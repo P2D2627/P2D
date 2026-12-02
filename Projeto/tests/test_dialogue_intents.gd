@@ -1,9 +1,4 @@
-# Checks how the balloon goes on from an answer. An answer wholly in parentheses, as "(Ask who she
-# is)", is what the man means or does, not his words: it is not written in the box, and the lines
-# under it go on at once, the first his own words, said by the name he was given, on the left. An
-# answer in words, as in levels 2 and 3, is still written in the box as his line first.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_dialogue_intents.gd
+# Checks how the balloon goes on from an answer.
 extends "res://tests/support/player_test.gd"
 
 const BALLOON_SCENE: PackedScene = preload("res://scenes/screens/dialogue_balloon.tscn")

@@ -1,30 +1,15 @@
 class_name BackgroundLayer
 extends Parallax2D
 
-## One layer of a level's background, at one distance from the camera. The farther the layer, the
-## smaller its Scroll Scale and the slower it slides across the screen: about 0.25 far away, 0.5 in
-## the middle, 0.75 near, and above 1 in front of the play plane. The art comes painted in grays,
-## and the layer's Ramp gives it the level's colors, darker and less saturated the farther away.
-##
-## A level's background starts from res://scenes/levels/background/level_background.tscn, which already has the
-## four layers, Far, Middle, Near and Front, back to front: new art goes, as a Sprite2D, into the
-## layer of its distance. The README, under "Fundo em camadas", says how, and where a piece must go
-## to show up at a given point of the level. tests/test_background_layer.gd checks this script and
-## the template.
-##
-## FIT follows the camera: it covers the screen again when the window, the Scroll Scale, the camera
-## or the camera's limits change, and while there is no camera yet it waits for one. Assumes a
-## camera without zoom, as the game's.
+## One layer of a level's background, at one distance from the camera.
 
 ## How the layer fills the screen.
 enum Cover {
 	## Loose pieces placed by hand, such as rocks or towers; the layer leaves them where they are.
 	NONE,
-	## One picture that does not repeat. It grows just enough to cover the screen wherever the
-	## camera goes inside its limits.
+	## One picture that does not repeat.
 	FIT,
-	## One picture painted to repeat without a seam, across and down. It repeats over the whole
-	## level, and grows first if it is smaller than the screen.
+	## One picture painted to repeat without a seam, across and down.
 	REPEAT,
 }
 
@@ -32,25 +17,21 @@ enum Cover {
 const NO_LIMIT: int = 10000000
 const RAMP_SHADER: Shader = preload("res://scenes/others/shaders/color_ramp.gdshader")
 
-## How the layer fills the screen. FIT and REPEAT work on one picture.
+## How the layer fills the screen.
 @export var cover: Cover = Cover.NONE:
 	set(value):
 		cover = value
 		_cover_pending = true
-## The picture FIT and REPEAT work on. Without one, the layer's first Sprite2D. FIT and REPEAT take
-## over its Centered, Position and Scale, and this layer's Repeat Size; FIT also takes over the
-## layer's Scroll Offset. Changes made to those in the editor are undone when the game runs.
+## The picture FIT and REPEAT work on.
 @export var picture: Sprite2D:
 	set(value):
 		picture = value
 		_cover_pending = true
-## The camera whose limits a FIT picture covers. Without one, the camera the viewport is using.
+## The camera whose limits a FIT picture covers.
 @export var camera: Camera2D
 
 @export_group("Color")
-## The layer's colors, light on the left and black on the right, which replace the grays of every
-## piece in the layer that has no material of its own (scenes/others/shaders/color_ramp.gdshader): a 256 × 1
-## PNG or a GradientTexture1D. Without a ramp, the pieces keep the colors they were painted in.
+## The layer's colors, light on the left and black on the right.
 @export var ramp: Texture2D:
 	set(value):
 		ramp = value
@@ -89,8 +70,7 @@ func _process(_delta: float) -> void:
 		_cover_screen()
 
 
-## Gives the layer's ramp to every piece without a material of its own, or takes it back from them
-## all when the layer has no ramp. Runs when the layer starts and whenever Ramp changes.
+## Gives the layer's ramp to every piece without a material of its own.
 func _paint_pieces() -> void:
 	_ramp_material.set_shader_parameter(&"ramp", ramp)
 	_ramp_material.set_shader_parameter(&"reverse", reverse_ramp)
@@ -128,9 +108,7 @@ func _camera_changed() -> bool:
 			or (watched != null and _limits_of(watched) != _covered_limits)
 
 
-## Scales and places the picture so that it covers the screen as Cover asks. Runs on the first
-## frame, when the window changes size, since a wider screen shows more, and after any change to
-## Cover, Picture, Scroll Scale, the camera or its limits.
+## Scales and places the picture so that it covers the screen as Cover asks.
 func _cover_screen() -> void:
 	_cover_pending = false
 	_covered_scale = scroll_scale
@@ -148,9 +126,7 @@ func _cover_screen() -> void:
 		_repeat(shown, screen)
 
 
-## FIT: the screen's top-left corner travels the camera's limits less the screen, and the layer
-## slides that far times Scroll Scale, so the picture needs the screen plus that slide. Returns
-## false if there is no camera yet.
+## FIT: the screen's top-left corner travels the camera's limits less the screen.
 func _fit(shown: Sprite2D, screen: Vector2) -> bool:
 	var watched: Camera2D = _watched_camera()
 	_covered_camera = watched
@@ -171,15 +147,13 @@ func _fit(shown: Sprite2D, screen: Vector2) -> bool:
 	return true
 
 
-## REPEAT: the picture, at least as big as the screen, repeats every picture size. Repeat Size
-## ignores the picture's scale, so it takes the size the picture grew to.
+## REPEAT: the picture, at least as big as the screen, repeats every picture size.
 func _repeat(shown: Sprite2D, screen: Vector2) -> void:
 	var grow: float = _place(shown, screen)
 	repeat_size = shown.texture.get_size() * grow
 
 
-## Puts the picture's top-left corner on the layer's origin and grows it, keeping its proportions,
-## until it is at least at_least big; it never shrinks it. Returns how much it grew.
+## Puts the picture's top-left corner on the layer's origin and grows it, keeping its proportions.
 func _place(shown: Sprite2D, at_least: Vector2) -> float:
 	var texture_size: Vector2 = shown.texture.get_size()
 	var grow: float = maxf(1.0, maxf(at_least.x / texture_size.x, at_least.y / texture_size.y))

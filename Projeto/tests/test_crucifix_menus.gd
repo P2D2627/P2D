@@ -1,13 +1,4 @@
-# Checks that the left mouse button, when the player puts Crucifix on it in the Custom profile, and
-# so makes it both Crucifix and the menus' click, only raises the crucifix when it is pressed in
-# the game (the default controls need no mouse, ADR 0063). Held down through the pause and still
-# held as Esc resumes the game, it leaves the crucifix down; a click on Resume, slow or quick,
-# leaves it down; held down from the main menu as Continue brings back a game saved past the
-# tutorial, where the crucifix is free, it leaves it down. In each case, letting go and pressing again
-# in the game raises it. A new game keeps the crucifix down until its lesson, which
-# test_crucifix_lesson covers.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_crucifix_menus.gd
+# Checks that the left mouse button, when the player puts Crucifix on it in the Custom profile.
 extends "res://tests/support/menu_test.gd"
 
 const Lesson = preload("res://scenes/levels/crucifix_lesson/crucifix_lesson.gd")
@@ -20,15 +11,12 @@ const SAVED_PHASE: int = 1
 
 
 func _initialize() -> void:
-	# Without a window the root is 64 × 64 px, and the Expand aspect makes that a 1920 × 1920 screen,
-	# so a click would land away from the button it aims at. A size set before the first frame is
-	# undone when the window starts, and a new size takes effect on the next frame.
+	# Without a window the root is 64 × 64 px.
 	await process_frame
 	root.size = Vector2i(int(ProjectSettings.get_setting("display/window/size/viewport_width")),
 			int(ProjectSettings.get_setting("display/window/size/viewport_height")))
 	await process_frame
-	# Settings is only found, and pointed at the test file, by main_scene(); it is only changed once it
-	# is ready, as test_controls does.
+	# Settings is only found, and pointed at the test file, by main_scene().
 	await main_scene()
 	if not settings.is_node_ready():
 		await settings.ready
@@ -62,8 +50,7 @@ func _held_through_the_pause_and_esc_to_resume_it_stays_down() -> bool:
 			% [resumed, up_while_held, up_after_fresh_press])
 
 
-## A click on Resume with the left mouse button, slow and in one frame, resumes the game with the
-## crucifix down.
+## A click on Resume with the left mouse button, slow and in one frame.
 func _a_click_on_resume_leaves_it_down() -> bool:
 	var outcomes: PackedStringArray = []
 	var all_right: bool = true
@@ -89,8 +76,7 @@ func _a_click_on_resume_leaves_it_down() -> bool:
 	return report(all_right, "A click on Resume: %s" % ", ".join(outcomes))
 
 
-## Level 1 saved past the tutorial's save point; the mouse button goes down in the main menu and stays
-## down while Enter on Continue, which the menu selects, brings the game back and the player lands.
+## Level 1 saved past the tutorial's save point.
 func _held_from_the_main_menu_into_a_saved_game_it_stays_down() -> bool:
 	SaveFile.default_path = SAVE_PATH
 	var progress: GameProgress = root.get_node(^"GameState") as GameProgress

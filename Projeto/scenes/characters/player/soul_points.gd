@@ -1,25 +1,18 @@
 class_name SoulPoints
 extends Node
 
-## The man's Soul Points (SP), the game's health. It keeps the SP between 0 and Max SP, takes damage
-## and healing, and says what happened by signals: the bar, the sounds, the warnings and death
-## listen to them, and it knows none of them. The SP comes back on its own, but not for Regen Delay
-## after each hit; then slowly at first, at Regen Start Per Second, and faster the longer no hit
-## comes, up to Regen Top Per Second. Once the SP runs out, damage, healing and regeneration do
-## nothing. It goes as a child of the player, and stops with it when the game is paused.
+## The man's Soul Points (SP), the game's health.
 
-## The SP or Max SP changed. Also when Max SP or Low Threshold change in Stats, so the bar takes a
-## new maximum at once.
+## The SP or Max SP changed.
 signal sp_changed(current: float, maximum: float)
-## The man lost amount SP to damage: what he lost, never more than he had. sp_changed follows.
+## The man lost amount SP to damage: what he lost, never more than he had.
 signal damaged(amount: float)
 ## The SP reached Low Threshold or went under it (is_low true), or went back above it (false).
 signal low_changed(is_low: bool)
-## The SP ran out. Comes last, and only once.
+## The SP ran out.
 signal depleted
 
-## Max SP, Low Threshold and regeneration. A change to Max SP or Low Threshold takes effect at once,
-## also while the game runs, and so does a new file put here.
+## Max SP, Low Threshold and regeneration.
 @export var stats: SoulPointsStats:
 	set(value):
 		if stats != null and stats.changed.is_connected(_apply_stats):
@@ -33,8 +26,7 @@ var _sp: float = 0.0
 var _is_low: bool = false
 ## Physics frames left before regeneration starts again, after a hit.
 var _regen_wait_frames: int = 0
-## Physics frames regeneration has run since it last started again: how far up the ramp it is. A hit
-## sets it back to 0. It only grows; a 64-bit int would take billions of years to run out.
+## Physics frames regeneration has run since it last started again: how far up the ramp it is.
 var _regen_frames: int = 0
 
 
@@ -44,8 +36,7 @@ func _ready() -> void:
 	_is_low = _sp <= stats.low_threshold
 
 
-## Counts the pause after a hit down, one physics frame at a time, and then regenerates, a little
-## faster on every frame until the top of the ramp.
+## Counts the pause after a hit down, one physics frame at a time, and then regenerates.
 func _physics_process(delta: float) -> void:
 	if _regen_wait_frames > 0:
 		_regen_wait_frames -= 1
@@ -71,18 +62,14 @@ func is_depleted() -> bool:
 	return _sp <= 0.0
 
 
-## SP per second regeneration gives on the next physics frame: nothing when full, during the pause
-## after a hit or once run out.
+## SP per second regeneration gives on the next physics frame: nothing when full.
 func get_regen_rate() -> float:
 	if _regen_wait_frames > 0 or _sp >= stats.max_sp or is_depleted():
 		return 0.0
 	return stats.get_regen_rate(_regen_frames)
 
 
-## Takes amount SP away, down to 0. A negative, infinite or nan amount is an error and changes
-## nothing; so does any damage once the SP has run out. What hurts the man in the game goes through
-## Player.lose_sp(), so the debug cheats can stop it (#273); only the debug overlay's F4 comes here
-## straight.
+## Takes amount SP away, down to 0.
 func take_damage(amount: float) -> void:
 	if not _is_valid_amount(amount) or amount == 0.0 or is_depleted():
 		return
@@ -97,8 +84,7 @@ func take_damage(amount: float) -> void:
 		depleted.emit()
 
 
-## Gives amount SP back, up to Max SP. A negative, infinite or nan amount is an error and changes
-## nothing; so does any healing once the SP has run out.
+## Gives amount SP back, up to Max SP.
 func heal(amount: float) -> void:
 	if not _is_valid_amount(amount) or is_depleted():
 		return
@@ -110,8 +96,7 @@ func heal(amount: float) -> void:
 	_update_low()
 
 
-## Brings the SP down to a lower Max SP and says what changed. Stats says when Max SP or Low
-## Threshold change, so this runs again then; before the node is ready, _ready() starts it full.
+## Brings the SP down to a lower Max SP and says what changed.
 func _apply_stats() -> void:
 	if not is_node_ready():
 		return

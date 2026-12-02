@@ -1,20 +1,10 @@
-# Test of the game camera's vertical moves. The values meet their criteria: neither a jump nor a
-# drop shorter than a full jump looks down, and at top falling speed the screen shows at least
-# 0.25 s of fall below the player's feet. Landing higher than the focus, inside the window, reframes
-# the camera on the new floor. In a long fall the camera looks down only once the player is Look
-# Down Threshold below the last floor, shows 0.25 s of fall below the feet, and after the landing
-# comes back up and settles on the floor. A short drop and a full jump do not look down, and
-# neither does the fall of a player that appears in the air, before its first landing, nor a
-# player below the threshold going up. The swing down is a critically damped spring at Look Down
-# Sharpness.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_camera_vertical.gd
+# Test of the game camera's vertical moves.
 extends "res://tests/support/player_test.gd"
 
 const CAMERA_SCENE: PackedScene = preload("res://scenes/others/camera/game_camera.tscn")
 ## The least fall, in seconds, the screen must show below the player's feet at top falling speed.
 const SECONDS_BELOW: float = 0.25
-## A smoothing so fast that one step closes the whole distance, to see the camera's moves on their own.
+## A smoothing so fast that one step closes the whole distance.
 const INSTANT_SHARPNESS: float = 1.0e6
 ## Where the cases that call the camera by hand put the player.
 const START: Vector2 = Vector2(1000.0, 500.0)
@@ -26,8 +16,7 @@ const PAST_THE_THRESHOLD: float = 10.0
 const SAME_SPOT: float = 0.01
 ## The floor's top is at y = 0, from -FLOOR_HALF_WIDTH to 3 × FLOOR_HALF_WIDTH.
 const FLOOR_HALF_WIDTH: float = 1000.0
-## The long fall: a ledge this high above the floor, ending at x = 0, with the player starting on it.
-## At top falling speed the trail has about 2.8 s to settle before the landing.
+## The long fall: a ledge this high above the floor, ending at x = 0.
 const HIGH_LEDGE: float = 4000.0
 ## The short drop: a ledge this high, shorter than a full jump.
 const SHORT_DROP: float = 200.0
@@ -37,9 +26,7 @@ const LEDGE_START_X: float = -300.0
 const AIR_START_HEIGHT: float = 1000.0
 ## Physics frames a fall or a drop may take before the case gives up.
 const FALL_FRAMES: int = 240
-## After a landing, the follow settles in this many seconds times 1 / Follow Sharpness, which leaves
-## exp(-9) of the distance, and the look down in SETTLE_TIMES times 1 / Look Down Sharpness; the
-## long fall waits for the slower of the two.
+## After a landing, the follow settles in this many seconds times 1 / Follow Sharpness.
 const LANDING_SETTLE_TIMES: float = 9.0
 ## How close to settled the camera must be after them, in px.
 const SETTLE_TOLERANCE: float = 0.5
@@ -47,23 +34,19 @@ const SETTLE_TOLERANCE: float = 0.5
 const FULL_JUMP_FRAMES: int = 60
 ## The spring case: a swing settles in this many seconds times 1 / Look Down Sharpness.
 const SETTLE_TIMES: float = 20.0
-## What a critically damped spring has left to go, as a share of the swing, when it is 95 % done,
-## and that time times the sharpness: (1 + x) × exp(-x) = 0.05 at x = 4.744.
+## What a critically damped spring has left to go, as a share of the swing, when it is 95 % done.
 const SHARE_LEFT_WHEN_DONE: float = 0.05
 const DONE_TIME_TIMES_SHARPNESS: float = 4.744
-## How much the first step of the swing may move, as a share of it. A spring at sharpness 10 moves
-## about 1.2 %; a first-order smoothing at the same sharpness would move about 15 %.
+## How much the first step of the swing may move, as a share of it.
 const FIRST_STEP_SHARE: float = 0.02
 ## How far the swing's top speed may be from a spring's, swing × sharpness / e, as a share of it.
 const PEAK_SPEED_TOLERANCE: float = 0.02
 
 
 func _initialize() -> void:
-	# Nodes added before the first frame only get _ready on it, and the cases need the camera ready
-	# as soon as it is added.
+	# Nodes added before the first frame only get _ready on it.
 	await process_frame
-	# Without a window the root is 64 × 64 px, and the Expand aspect makes that a 1920 × 1920 screen.
-	# The game's screen size takes effect on the next frame.
+	# Without a window the root is 64 × 64 px.
 	root.size = Vector2i(int(ProjectSettings.get_setting("display/window/size/viewport_width")),
 			int(ProjectSettings.get_setting("display/window/size/viewport_height")))
 	await process_frame
@@ -78,9 +61,7 @@ func _initialize() -> void:
 	finish(results)
 
 
-## The look-down threshold is at least a full jump, and at top falling speed the screen shows at
-## least 0.25 s of fall below the feet: half the screen, plus the look down, minus the window below
-## the focus and what the smoothing leaves behind.
+## The look-down threshold is at least a full jump.
 func _the_values_meet_their_criteria() -> bool:
 	var stats: CameraStats = load("res://scenes/others/camera/camera_stats.tres") as CameraStats
 	var player: Player = PLAYER_SCENE.instantiate() as Player
@@ -98,8 +79,7 @@ func _the_values_meet_their_criteria() -> bool:
 					SECONDS_BELOW])
 
 
-## Landing 200 px above the focus, inside the window, does not move the camera until the landing;
-## then the camera reframes on the new floor.
+## Landing 200 px above the focus, inside the window, does not move the camera until the landing.
 func _landing_higher_reframes_on_the_new_floor() -> bool:
 	var player: Player = _spawn_still_player(START)
 	var camera: GameCamera = _spawn_camera_by_hand(player)
@@ -117,9 +97,7 @@ func _landing_higher_reframes_on_the_new_floor() -> bool:
 			% [LANDING_RISE, before_landing, START.y, after_landing, START.y - LANDING_RISE])
 
 
-## Off a 4000 px ledge, the camera does not look down until the player is Look Down Threshold below
-## the ledge; at the end of the fall, at top falling speed, it shows at least 0.25 s of fall below
-## the feet; after the landing it comes back up and settles on the floor.
+## Off a 4000 px ledge, the camera does not look down until the player is Look Down Threshold.
 func _a_long_fall_looks_down_enough_and_comes_back_up() -> bool:
 	var ledge: StaticBody2D = make_platform(-FLOOR_HALF_WIDTH, 0.0, -HIGH_LEDGE)
 	var ground: StaticBody2D = make_platform(-FLOOR_HALF_WIDTH, 3.0 * FLOOR_HALF_WIDTH)
@@ -191,8 +169,7 @@ func _a_short_drop_and_a_full_jump_do_not_look_down() -> bool:
 			% [SHORT_DROP, reached_the_floor, largest_look_down])
 
 
-## A player that appears in the air, with the camera added at the same time, falls to the floor
-## without the camera looking down: there is no floor it fell from yet.
+## A player that appears in the air, with the camera added at the same time.
 func _a_player_that_appears_in_the_air_does_not_look_down() -> bool:
 	var ground: StaticBody2D = make_platform(-FLOOR_HALF_WIDTH, FLOOR_HALF_WIDTH)
 	var player: Player = spawn_player(Vector2(0.0, -AIR_START_HEIGHT))
@@ -211,9 +188,7 @@ func _a_player_that_appears_in_the_air_does_not_look_down() -> bool:
 			% [AIR_START_HEIGHT, landed, largest_look_down])
 
 
-## Once the player falls past the threshold, the look down swings like a critically damped spring at
-## Look Down Sharpness: the first step moves little, the top speed is swing × sharpness / e, it never
-## goes past Look Down Distance and it is 95 % done at 4.744 / sharpness s.
+## Once the player falls past the threshold.
 func _the_swing_down_is_a_spring_at_look_down_sharpness() -> bool:
 	var player: Player = _spawn_still_player(START)
 	var camera: GameCamera = _spawn_camera_by_hand(player)
@@ -251,8 +226,7 @@ func _the_swing_down_is_a_spring_at_look_down_sharpness() -> bool:
 			% [swing, first_move, top_speed, spring_top_speed, highest, done_time, spring_done_time])
 
 
-## Below the threshold but going up, as when climbing back up a wall after a fall, the camera does
-## not look down: only a fall does.
+## Below the threshold but going up, as when climbing back up a wall after a fall.
 func _going_up_below_the_threshold_does_not_look_down() -> bool:
 	var player: Player = _spawn_still_player(START)
 	var camera: GameCamera = _spawn_camera_by_hand(player)
@@ -277,8 +251,7 @@ func _spawn_still_player(at: Vector2) -> Player:
 	return player
 
 
-## spawn_on_floor, then waits for the state to turn ON_FLOOR too, which comes a frame after the
-## touch. Returns null if the player never lands.
+## spawn_on_floor, then waits for the state to turn ON_FLOOR too.
 func _spawn_standing(at: Vector2) -> Player:
 	var player: Player = await spawn_on_floor(at)
 	if player == null:
@@ -291,8 +264,7 @@ func _spawn_standing(at: Vector2) -> Player:
 	return null
 
 
-## A camera following player with its own copy of Stats and an instant follow, so that it sits on
-## its focus plus its lead. Its physics step is off, so the case calls it by hand.
+## A camera following player with its own copy of Stats and an instant follow.
 func _spawn_camera_by_hand(player: Player) -> GameCamera:
 	var camera: GameCamera = CAMERA_SCENE.instantiate() as GameCamera
 	camera.player = player

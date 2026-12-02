@@ -1,17 +1,12 @@
 class_name RockMap
 extends RefCounted
-## Which cells of a level's tiles are rock, read once: a tile with a collision polygon that is not one-way is rock,
-## so the rock and its ramps are, flipped or turned too, and an empty cell or a one-way platform is open. It covers
-## the tiles' used rectangle and a cell around it, which is open. From a cell it finds the open space joined to it,
-## and around a point it finds a chimney. Both the camera that frames the man with one zoom and the measure of how
-## much rock the screen shows read the level through it, so they agree on what rock is.
+## Which cells of a level's tiles are rock, read once.
 
 ## In OpenSpace.cells: rock, an open cell not joined to the space, and a cell of the space.
 const ROCK: int = 1
 const OPEN: int = 0
 const REACHED: int = 2
-## The bits of a cell's alternative id that say how it was flipped and turned, as the TileMap editor's Z and X
-## keys paint it.
+## The bits of a cell's alternative id that say how it was flipped and turned.
 const TRANSFORM_BITS: int = (TileSetAtlasSource.TRANSFORM_FLIP_H | TileSetAtlasSource.TRANSFORM_FLIP_V
 		| TileSetAtlasSource.TRANSFORM_TRANSPOSE)
 
@@ -34,10 +29,7 @@ var size: Vector2i = Vector2i.ZERO
 var _rock: PackedByteArray = PackedByteArray()
 
 
-## Reads level_tiles: each kind of tile of its tile set at once, flipped and turned cells included. A kind whose
-## alternatives are all solid marks all its cells rock; only a kind with solid and open alternatives, as the rock
-## with its one-way platform, looks at each cell's alternative, without the bits of its flips and turn. One call
-## per kind: each call goes through every cell of the map.
+## Reads level_tiles: each kind of tile of its tile set at once, flipped and turned cells included.
 func _init(level_tiles: TileMapLayer) -> void:
 	tiles = level_tiles
 	var used: Rect2i = tiles.get_used_rect().grow(1)
@@ -88,8 +80,7 @@ func index_of(cell: Vector2i) -> int:
 	return (cell.y - origin.y) * size.x + cell.x - origin.x
 
 
-## The open space joined to cell through open cells across and up and down, or null if cell is not open. It works
-## on grid indices, so a level of 373 x 381 cells takes a few milliseconds.
+## The open space joined to cell through open cells across and up and down.
 func open_space(cell: Vector2i) -> OpenSpace:
 	if not is_open(cell):
 		return null
@@ -122,9 +113,7 @@ func open_space(cell: Vector2i) -> OpenSpace:
 	return space
 
 
-## The x, in the world, of the middle of the chimney around point, or NAN if point is in none: the row of open
-## cells across it, between rock on both sides, is at most max_width cells, and so are the rows above and below it
-## for min_height rows in all. A narrow niche or pit is not a chimney.
+## The x, in the world, of the middle of the chimney around point, or NAN if point is in none.
 func chimney_axis(point: Vector2, max_width: int, min_height: int) -> float:
 	var cell: Vector2i = cell_at(point)
 	var span: Vector2i = _narrow_span(cell, max_width)
@@ -146,8 +135,7 @@ func chimney_axis(point: Vector2, max_width: int, min_height: int) -> float:
 	return left_edge + (span.y - span.x + 1) * tile.x / 2.0
 
 
-## The first and last x of the open cells across cell, if they lie between rock on both sides and are at most
-## max_width; otherwise a span with its first after its last.
+## The first and last x of the open cells across cell.
 func _narrow_span(cell: Vector2i, max_width: int) -> Vector2i:
 	if not is_open(cell):
 		return Vector2i(1, 0)

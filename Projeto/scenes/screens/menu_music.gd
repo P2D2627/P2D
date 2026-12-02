@@ -1,12 +1,7 @@
 class_name MenuMusic
 extends AudioStreamPlayer
 
-## The menus' music, the main menu's theme: it plays while one of the menus in Menus shows, the main
-## menu or the pause, and fades out when none does. Faded out, it pauses where it was, and the next
-## menu to show goes on from there: from the main menu to a level and its pause, the song carries
-## on, not from the top. At its end it starts again from the top (with Loop on in the file's import,
-## it loops by itself and this never happens). The menus never know it is there: it follows their
-## visibility. It runs while the game is paused, as Main does, so it plays in the pause.
+## The menus' music, the main menu's theme: it plays while one of the menus in Menus shows.
 
 ## The menus it plays for, each one a CanvasLayer, as the main menu and the pause are.
 @export var menus: Array[CanvasLayer] = []
@@ -14,10 +9,6 @@ extends AudioStreamPlayer
 @export_range(0.0, 5.0, 0.05, "suffix:s") var fade_in_time: float = 1.5
 ## The time it takes to go quiet when the last menu hides, before it pauses.
 @export_range(0.0, 5.0, 0.05, "suffix:s") var fade_out_time: float = 1.5
-## The fades' curve. The ear hears loudness in decibels, not in gain: a straight ramp of the gain (Linear)
-## brings most of the loudness at once and drops it all at the end. Cubic eases the gain in slowly and out
-## quickly, closer to an even change of loudness, -18 dB halfway against the ramp's -6, with no -80 dB floor
-## to wait through as a ramp in decibels would have (#284).
 @export var fade_curve: Tween.TransitionType = Tween.TRANS_CUBIC
 
 ## The volume set in the Inspector, the one a fade-in comes up to, as a linear gain.
@@ -36,8 +27,7 @@ func _ready() -> void:
 		if menu == null:
 			push_warning("MenuMusic: entry %d of Menus has no menu." % index)
 			continue
-		# At the end of the frame, so a menu that hides as another shows, as the pause's Main Menu
-		# does, leaves the music as it was.
+		# At the end of the frame, so a menu that hides as another shows.
 		menu.visibility_changed.connect(_follow_the_menus, CONNECT_DEFERRED)
 	_follow_the_menus()
 
@@ -52,8 +42,7 @@ func full_volume() -> float:
 	return _full_volume
 
 
-## Fades in when the first menu shows, from where the song was left, and fades out and pauses when
-## the last one hides.
+## Fades in when the first menu shows, from where the song was left.
 func _follow_the_menus() -> void:
 	var wanted: bool = _a_menu_shows()
 	if wanted == _wanted:

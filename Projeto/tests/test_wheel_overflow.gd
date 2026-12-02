@@ -1,15 +1,4 @@
-# Checks that the wheel never cuts an answer of level 1's lines for good (ADR 0079). The wheel has
-# room for four answers; with more, it shows the first three and the last, and the ones between
-# only come in as the ones before are asked and hidden. So each block of lust.dialogue with more
-# answers than the wheel has room for must bring the player back: each answer on show while others
-# hide, once confirmed on the game's wheel, leads back to the same block with itself gone. Every
-# answer of the block shows at some point, and the block's last answer, the way out, shows in the
-# last place every time. Every block of lust.dialogue with more than four answers must be one this
-# test walks, so a new one fails here until it is added to Overflowing Cues. The lines are
-# compiled from the file's text as it is now; test_dialogue_imported checks that the game's import
-# says the same.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_wheel_overflow.gd
+# Checks that the wheel never cuts an answer of level 1's lines for good (ADR 0079).
 extends "res://tests/support/player_test.gd"
 
 const CompiledDialogue = preload("res://tests/support/compiled_dialogue.gd")
@@ -49,16 +38,12 @@ func _initialize() -> void:
 	finish(results)
 
 
-## From the block cue leads to, with nothing asked: in each view that hides answers, each answer on
-## show but the last, confirmed on the wheel, comes back to the block without itself. Adds the
-## block's id to walked.
+## From the block cue leads to, with nothing asked: in each view that hides answers.
 func _no_answer_is_cut_from(cue: String, walked: Array[String]) -> bool:
 	var balloon: DialogueBalloon = BALLOON_SCENE.instantiate()
 	root.add_child(balloon)
 	var wheel: DialogueWheel = balloon.get_node(^"%Wheel") as DialogueWheel
-	# The balloon would go on from each answer with lines of its own, and put them on the wheel
-	# while the walk reads it; the walk follows the lines itself, so the balloon only hosts the
-	# wheel.
+	# The balloon would go on from each answer with lines of its own.
 	var goes_on: Callable = Callable(balloon, &"_on_responses_menu_response_selected")
 	if not wheel.response_selected.is_connected(goes_on):
 		balloon.queue_free()
@@ -131,8 +116,7 @@ func _no_answer_is_cut_from(cue: String, walked: Array[String]) -> bool:
 			"%s: %d answers, never shown %s; problems %s" % [cue, answers.size(), unseen, problems])
 
 
-## Every block of lust.dialogue with more answers than the wheel has room for is one of those
-## walked.
+## Every block of lust.dialogue with more answers than the wheel has room for is one of those.
 func _every_overflowing_block_is_walked(walked: Array[String]) -> bool:
 	var overflowing: Array[String] = []
 	var not_walked: Array[String] = []
@@ -150,8 +134,7 @@ func _every_overflowing_block_is_walked(walked: Array[String]) -> bool:
 			% [overflowing.size(), DialogueWheel.SLOTS, not_walked])
 
 
-## The first line with answers from next_id on, with the lines' mutations applied to locals, or null
-## if the lines end or loop first.
+## The first line with answers from next_id on, with the lines' mutations applied to locals.
 func _next_answers(next_id: String, locals: Dictionary) -> DialogueLine:
 	var states: Array = [{"GameState": StandInGameState.new(), "locals": locals}]
 	var line: DialogueLine = await _lust.get_next_dialogue_line(next_id, states)

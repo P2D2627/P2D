@@ -1,26 +1,13 @@
-# Checks the crucifix's warning that it is about to come down, which every player gets, with or
-# without vibration (ADR 0062). Held up until its use runs out: its warning's progress is 0 until
-# Warning Time is left, then grows to all of it, and is 0 again as it comes down; its light keeps all
-# of its brightness until then and pulses after, never below what Warning Dim Depth allows, deeper as
-# the end comes, the deepest as the use runs out, and no faster than Warning Pulse Rate; once it is
-# down, the light is back to all of its brightness. Its hold sound wavers with the light, its volume
-# following the light's share, and is back to its volume once down. The crucifix's _process() and its
-# sounds' only run while it is up. Let go during the warning, the light and the sound are back at
-# once, the sound to a volume set while the crucifix was down. The game's crucifix pulses three
-# times a second or fewer, the most that is safe for players with photosensitive epilepsy.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_crucifix_warning.gd
+# Checks the crucifix's warning that it is about to come down, which every player gets.
 extends "res://tests/support/player_test.gd"
 
 const CRUCIFIX_STATS: CrucifixStats = preload("res://scenes/characters/crucifix/crucifix_stats.tres")
 ## Where the player stands, above a floor at y = 0.
 const START: Vector2 = Vector2(0.0, -100.0)
 const FLOOR_HALF_WIDTH: float = 2000.0
-## The crucifix's use time in the cases, in s: longer than its warning, so part of the use warns
-## nothing.
+## The crucifix's use time in the cases, in s: longer than its warning.
 const USE_TIME: float = 3.0
-## The most times a second a light may flash and stay safe for players with photosensitive epilepsy
-## (WCAG 2.2, criterion 2.3.1).
+## The most times a second a light may flash and stay safe for players with photosensitive.
 const SAFE_FLASHES: float = 3.0
 ## How close two numbers must be to count as the same.
 const TOLERANCE: float = 0.0001
@@ -30,8 +17,7 @@ const NEAR_ALL: float = 0.95
 const MARGIN_FRAMES: int = 30
 ## How close the hold sound's volume must be to the light's share, in dB.
 const DB_TOLERANCE: float = 0.01
-## How far the let-go case turns the hold sound down before the crucifix goes up, in dB, as a
-## volume set in the Remote tab while it is down.
+## How far the let-go case turns the hold sound down before the crucifix goes up, in dB.
 const TUNED_DOWN_DB: float = 6.0
 
 
@@ -44,8 +30,7 @@ func _initialize() -> void:
 	finish(results)
 
 
-## The crucifix's values in crucifix_stats.tres pulse its light three times a second or fewer, and
-## warn for part of a use.
+## The crucifix's values in crucifix_stats.tres pulse its light three times a second or fewer.
 func _the_game_s_crucifix_pulses_at_a_safe_rate() -> bool:
 	var stats: CrucifixStats = CRUCIFIX_STATS
 	return report(stats.warning_pulse_rate <= SAFE_FLASHES and stats.warning_time > 0.0
@@ -55,12 +40,7 @@ func _the_game_s_crucifix_pulses_at_a_safe_rate() -> bool:
 			SAFE_FLASHES, stats.warning_time, stats.max_use_time, stats.warning_dim_depth])
 
 
-## Held up until its use runs out: its _process() is off before it goes up and once it is down; the
-## warning's progress is 0 while more than Warning Time is left, grows to near all of it by the end
-## and is 0 as it comes down; the light keeps all of its brightness before the warning, stays between
-## 1 - Warning Dim Depth and all of it during it, dips deeper in its second half than in its first, the
-## deepest on the use's last frame, and no more often than Warning Pulse Rate allows; once down, it
-## has all of it back.
+## Held up until its use runs out: its _process() is off before it goes up and once it is down.
 func _held_up_to_the_end_its_light_warns_and_comes_back() -> bool:
 	var floor_body: StaticBody2D = make_platform(-FLOOR_HALF_WIDTH, FLOOR_HALF_WIDTH)
 	var player: Player = await spawn_on_floor(START)
@@ -137,9 +117,7 @@ func _held_up_to_the_end_its_light_warns_and_comes_back() -> bool:
 			most_dips, sound_off, down, back, sound_back, processing_after, progress_as_lowered])
 
 
-## Let go halfway through the warning, the crucifix comes down and its light has all of its
-## brightness back at once, with no warning left. Its hold sound, turned down while the crucifix was
-## down, as in the Remote tab, wavers from that volume and is back to it.
+## Let go halfway through the warning.
 func _let_go_during_the_warning_its_light_comes_back_at_once() -> bool:
 	var floor_body: StaticBody2D = make_platform(-FLOOR_HALF_WIDTH, FLOOR_HALF_WIDTH)
 	var player: Player = await spawn_on_floor(START)

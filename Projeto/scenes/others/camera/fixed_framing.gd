@@ -1,20 +1,8 @@
 class_name FixedFraming
 extends CameraBrain
-## Frames the man with one zoom: centred across, and Below Centre under the screen's middle, as the floor under him
-## is rock. The screen frames a focus that moves only when he leaves a dead zone around it, which in the air takes
-## in a whole jump and on the floor closes on him. A critically damped spring, never faster than Max Speed, takes
-## the screen there; while he drags the focus it aims ahead by the spring's own lag, so at an even speed it neither
-## trails him nor overshoots. Running, it leads a little to his side; after Fall Delay of falling, it looks down.
-## Once his body is on the screen it stays inside the Edge Margin, unless the limits stop the screen first. Put far
-## away, as the debug tools do, he is framed at once; so is he when a new copy of the level starts with this way
-## already chosen (cut_to_framing()).
-## The limits come from the map, not from shapes drawn in the level: the box of the open cells he can reach from
-## where he is when it first begins on a map (read through RockMap), Map Margin tiles further out and inside the
-## camera's own limits, which the camera gives it, so a new or changed map needs nothing set by hand. With no map,
-## or a map open to the outside, the camera's own limits alone hold the screen. In a chimney, a way up no wider than
-## Chimney Width and at least Chimney Height high between rock, the screen holds its axis.
+## Frames the man with one zoom: centred across, and Below Centre under the screen's middle.
 
-## A man that went further than this in one step was placed there, not moved, in px: as for the camera's own way.
+## A man that went further than this in one step was placed there, not moved, in px.
 const PLACED_DISTANCE: float = GameCamera.PLACED_DISTANCE
 
 @export var stats: FixedFramingStats
@@ -27,22 +15,19 @@ var _speed: Vector2 = Vector2.ZERO
 var _zoom: float = 1.0
 ## The point the screen frames him from: it moves only when he leaves the dead zone around it.
 var _focus: Vector2 = Vector2.ZERO
-## How far the screen leads, as a share of its width, and how far under its middle his middle sits, as a share of
-## its height.
+## How far the screen leads, as a share of its width, and how far under its middle his middle sits.
 var _lead: float = 0.0
 var _below: float = 0.0
 var _fall_time: float = 0.0
 ## Where his middle was at the last step, to tell a move from a placing.
 var _last_man: Vector2 = Vector2.ZERO
-## Whether his body has been inside the Edge Margin since the brain began: until then the screen glides to him.
+## Whether his body has been inside the Edge Margin since the brain began.
 var _holding_body: bool = false
 ## Whether the screen jumped on the last step.
 var _cut: bool = false
-## How far above where the screen frames him he may go in the air before it follows, in px: a whole jump and
-## Jump Room.
+## How far above where the screen frames him he may go in the air before it follows, in px.
 var _jump_up: float = 0.0
-## The map read from the tiles last begun with, the camera's limits last begun with, and the box the screen keeps
-## to. While he is in rock the box waits.
+## The map read from the tiles last begun with, the camera's limits last begun with.
 var _mapped: TileMapLayer = null
 var _mapped_limits: Rect2 = Rect2()
 var _rocks: RockMap = null
@@ -134,17 +119,14 @@ func has_cut() -> bool:
 	return _cut
 
 
-## Where the screen goes, kept inside the limits: on the chimney's axis across, or the focus, the lead and lag;
-## and the focus with him Below Centre under the middle, and lag, up and down.
+## Where the screen goes, kept inside the limits: on the chimney's axis across, or the focus.
 func _aim(view: Vector2, axis: float, lag: Vector2) -> Vector2:
 	var aim: Vector2 = Vector2(axis if not is_nan(axis) else _focus.x + _lead * view.x + lag.x,
 			_focus.y - _below * view.y + lag.y)
 	return _inside_limits(aim, view)
 
 
-## Moves the focus as he leaves the dead zone around it, and gives back how fast he dragged it, in px/s. On the
-## floor it frames him up and down at once, which is not a drag: the landing is where the screen settles, and a
-## jump never moves it.
+## Moves the focus as he leaves the dead zone around it, and gives back how fast he dragged it.
 func _move_focus(man: Vector2, delta: float) -> Vector2:
 	var drag: Vector2 = Vector2.ZERO
 	var x: float = clampf(_focus.x, man.x - stats.dead_zone_across, man.x + stats.dead_zone_across)
@@ -172,8 +154,7 @@ func _ease_below(falling: bool, delta: float) -> void:
 	_below = lerpf(_below, target, 1.0 - exp(-stats.look_down_sharpness * delta))
 
 
-## True once he has been falling for Fall Delay. A slide down a wall is no fall: he holds on to it, and on a climb
-## up a chimney the screen would swing up and down at each slide.
+## True once he has been falling for Fall Delay.
 func _update_fall(delta: float) -> bool:
 	if _player.is_on_floor() or _player.is_on_wall() or _player.velocity.y <= 0.0:
 		_fall_time = 0.0
@@ -182,8 +163,7 @@ func _update_fall(delta: float) -> bool:
 	return _fall_time >= stats.fall_delay
 
 
-## One step of a critically damped spring towards target, solved exactly for the step, and never faster than Max
-## Speed.
+## One step of a critically damped spring towards target, solved exactly for the step.
 func _follow(target: Vector2, delta: float) -> void:
 	var omega: float = stats.follow_sharpness
 	var offset: Vector2 = _centre - target
@@ -198,7 +178,7 @@ func _follow(target: Vector2, delta: float) -> void:
 	_centre += step
 
 
-## Once his body is inside the Edge Margin, keeps it there, moving the screen with him on an axis it stops.
+## Once his body is inside the Edge Margin, keeps it there.
 func _keep_body_on_screen(view: Vector2) -> void:
 	var room: Vector2 = view / 2.0 - view * stats.edge_margin
 	var body: Rect2 = Rect2(_player.global_position + _body.position, _body.size)
@@ -217,8 +197,7 @@ func _keep_body_on_screen(view: Vector2) -> void:
 			_speed[axis] = _player.velocity[axis]
 
 
-## Keeps the screen inside the limits, which win over the Edge Margin: his open cells are inside them, so by the
-## map's outline his body stays Map Margin tiles from the screen's edge, if the camera's own limits allow it.
+## Keeps the screen inside the limits, which win over the Edge Margin.
 func _keep_inside_limits(view: Vector2) -> void:
 	var kept: Vector2 = _inside_limits(_centre, view)
 	for axis: int in 2:
@@ -245,9 +224,7 @@ func _chimney_axis(man: Vector2) -> float:
 	return _rocks.chimney_axis(man, stats.chimney_width, stats.chimney_height)
 
 
-## The box of the open cells joined to his, Map Margin tiles further out and inside the camera's own limits; with
-## no map, or with the open cells reaching past it, the camera's own limits alone. While he is in rock it waits for
-## a later step.
+## The box of the open cells joined to his.
 func _find_limits() -> void:
 	var box: Rect2 = camera_limits
 	if _rocks != null and is_instance_valid(_rocks.tiles):

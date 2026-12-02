@@ -1,51 +1,5 @@
 extends Node2D
-## PROTOTYPE (#257): lights level 1 in two ways, to compare by eye and by cost. Add it as the
-## level's last child. The game plays it as it is, fenced in (ADR 0068): level1_lit.tscn is
-## level1.tscn with this rig as its last child, the menu's New Game starts it, its keys work only on
-## the debug overlay's lighting page and never in an exported game, and test_level1_lit.gd holds
-## the approved look; each part is rewritten, with tests, when it changes.
-## A, hybrid (chosen): the level's dark color (CanvasModulate); soft lights without shadows on the
-## world's and the parallax's light masks, smaller ones on the rock's (tiles and stone rim), so rock
-## faces glow; a wide, faint fill light on the man.
-## B, propagation: no lights; the light spreads through the cave's tiles (light_propagation.gd) and
-## one full-screen multiply (light_composite.gdshader) shows only what it reaches.
-## Vision: what the man does not see is dimmed, with a soft edge (vision_mask.gdshader), in two ways
-## to compare: SDF, a march from each pixel to his eyes through Godot's distance field of the rock,
-## as rectangles of occluders; polygon, his field of view cast exactly to the rock's corners and
-## blurred. Only the rock blocks his sight: Velvet does not. The dogs, the spikes and the fires show
-## only while he sees them, by their SightReveal (#253).
-## All: the level's fires on the floors past the start and in the background, with halos, sparks and
-## embers (off); a gate statue's flame, once used, lights the cave as a fainter fire (mode A, #284); dust in the air that only shows where it is lit, blown by the storm's wind in gusts;
-## the man's and the dogs' dust where they touch the floor or a wall (proto_contact_dust.gd); all the
-## particles drawn behind the rock; the autoload Settings' Background motion hides the air's dust,
-## and Fewer particles thins it and the contact dust; glow. A stone slab (#263) over each run of
-## one-way tiles, whose tile is then drawn clear, as is the collapsing platforms', which draw their own crumbling slab (#284).
-## Depth (#261): a copy of the rock, nudged out of each face (proto_depth.gd), is drawn behind the
-## man, the dogs, the spikes, the fires and the backdrop's near rocks, and the rock itself in front
-## of them. Copies of some of the backdrop's near rocks, dark and out of focus, frame the screen from
-## in front of everything (proto_foreground.gd), off by default. The background takes one colour, the darkest of the
-## level's colour ramp, in place of the cave map's coloured areas.
-## Shaders (#261), in modes A and B; the current look (F1) keeps none of them: glow from what is near
-## full brightness in some channel (most of each flame, and today the white placeholder man); a colour
-## grade of the whole frame that takes the hue of level 1's ramp and keeps each colour's brightness;
-## the fires' own ramp, each at its own speed; one air for the backdrop's layers, fading into the
-## background's colour; a rim of light on the characters (mode A, the only one with lights).
-## Keys, on the lighting page of the debug overlay (F3), which passes them on (handle_debug_key) and
-## shows the settings (get_debug_text): F1 mode (current look, A, B), F2 glow, F4 vision (off, SDF,
-## polygon), F5/F6 darkness, F7 blur what he does not see, F9 how soft the edge of his sight is,
-## F10/F11 the man's light, F12 depth; with Ctrl (Shift raises the crucifix): F1 grade, F2 the fires'
-## ramp, F3 one air, F4 rim light, F12 the rocks in front; Alt+F3 the painted shade, since F3 alone
-## turns the overlay's page.
-## The man in the scene (#261, proto_man_look.gd): his body lit by the scene and not by the light he
-## carries (mode A), the scenery's ink round him, a squash as he lands, a short trail of ash (or
-## light) as he moves fast, and a contact shadow (off: the stone rim hides it;
-## "--lighting-shadow=1"). The crucifix's light on its events (proto_crucifix_fx.gd), smoke off the
-## dogs (proto_dog_smoke.gd; the trail and the smoke are proto_smoke.gd), and the effects' ink style
-## (proto_puff.gdshaderinc): two flat tones, an ink line, each image held, as the man's drawing is.
-## The trail is light leaving his body by default (proto_soul_light.gd, #263); ash and light stay to
-## compare.
-## Keys, with Ctrl: F5 scene light, F6 outline, F7 trail (off, ash, light, soul), F8 ink style, F9 the
-## crucifix's light, F10 the dogs' smoke, F11 squash.
+## PROTOTYPE (#257): lights level 1 in two ways, to compare by eye and by cost.
 
 enum Mode { CURRENT, HYBRID, PROPAGATION }
 
@@ -64,23 +18,16 @@ const TRAIL_SOUL: int = 3
 const TRAIL_NAMES: Array[String] = ["off", "ash", "light", "soul"]
 ## The canvas layer of the rocks in front: above the level's, which is 0.
 const FOREGROUND_LAYER: int = 1
-## The background's one colour: the darkest of level 1's colour ramp, pink and bright red. Each level
-## would set its own, from its sin's ramp.
+## The background's one colour: the darkest of level 1's colour ramp, pink and bright red.
 const BACKGROUND_COLOR := Color8(30, 18, 24)
-## Glow: only what reaches Threshold in its brightest channel glows, fully from Threshold + HDR
-## Scale. 2D never goes past 1.0, so with Godot's default scale (2.0) the most a pixel gave was
-## ~0.007 of glow (smoothstep in Godot 4.7.2's drivers/gles3/shaders/effects/glow.glsl).
+## Glow: only what reaches Threshold in its brightest channel glows.
 const GLOW_THRESHOLD: float = 0.9
 const GLOW_HDR_SCALE: float = 0.1
 const GLOW_INTENSITY: float = 0.8
-## The grade: a Lut Size³ table of the whole frame, applied after glow. Each colour takes Grade
-## Strength of the hue of level 1's ramp at its brightness, as the tiles' ramp reads it (light on the
-## left): the ramp's colour minus its own luma, added to the colour's luma, so brightness and
-## contrast stay; the ramp's light end is a deep pink, darker than the colours it lands on.
+## The grade: a Lut Size³ table of the whole frame, applied after glow.
 const GRADE_RAMP_PATH: String = "res://assets/sprites/ramps/lust_ramp.jpg"
 const LUT_SIZE: int = 32
 const GRADE_STRENGTH: float = 0.3
-## Luma weights (Rec. 601), as color_ramp.gdshader reads a gray.
 const LUMA := Vector3(0.299, 0.587, 0.114)
 ## One air: the backdrop's layers, far to near, and how much of the background's colour each takes.
 const FOG_LAYERS: PackedStringArray = ["Far", "Mid", "Near"]
@@ -101,12 +48,10 @@ const MODE_NAMES: PackedStringArray = ["current look", "A hybrid", "B propagatio
 const MASK_WORLD: int = 1
 const MASK_ROCK: int = 2
 const MASK_PARALLAX: int = 4
-## The man's drawing while the scene lights it: the fires, his fill light and the crucifix reach it,
-## his main light does not.
+## The man's drawing while the scene lights it: the fires.
 const MASK_MAN: int = 8
 const TILE: int = 48
-## The fires, taken in turn along the level: sheet, frames, seconds each frame shows and each
-## frame's brightness over the mean (both from the GIFs), size.
+## The fires, taken in turn along the level: sheet, frames.
 const FIRE_KINDS: Array[Dictionary] = [
 	{"path": "res://assets/sprites/fire/fire_bonfire_sheet.png", "frames": 17, "frame_time": 0.11,
 	"scale": 0.45, "curve": [0.985, 0.923, 1.003, 1.046, 1.060, 1.318, 1.127, 1.059, 0.922, 1.004,
@@ -124,27 +69,17 @@ const FIRE_COLOR := Color(1.0, 0.36, 0.78)
 const FIRE_ENERGY: float = 0.6
 const FIRE_RADIUS: float = 950.0
 const FIRE_LIGHT_HEIGHT: float = 50.0
-## A gate statue's flame, once it burns (#284): a fire's light at this share of a fire's energy and reach,
-## from this height over the statue's base, where the flame burns on it.
+## A gate statue's flame, once it burns (#284).
 const STATUE_LIGHT_SHARE: float = 0.5
 const STATUE_LIGHT_HEIGHT: float = 170.0
 ## Each fire's sound, heard as the man nears it, and the embers its crackles throw.
 const FIRE_SOUND: PackedScene = preload("res://scenes/others/ambience/fire_sound.tscn")
-## Where those embers leave from: the middle Width share of the flame, between the shares of its
-## height (x, y) above its base.
+## Where those embers leave from: the middle Width share of the flame.
 const FIRE_EMBER_WIDTH: float = 0.5
 const FIRE_EMBER_HEIGHT := Vector2(0.5, 0.85)
-## How far below the rock's top each fire stands, in px. The flames thin out at their base (the bonfire's
-## takes 10.8 px to reach its full width) and the rim's stones, drawn in front, stick 20.4 px out of the
-## rock: sunk this far, the stones hide the thin base and the flame burns in them, not on top (#284).
+## How far below the rock's top each fire stands, in px.
 const FIRE_SINK: float = 12.0
-## Where fires go, over the whole level: in the middle of each floor at least Min Floor tiles wide,
-## so on ground he walks and not on a step he jumps to, with Open Above open tiles over it inside the
-## map (the rock round the cave has open air above its top row); a long floor gets one every
-## Spacing tiles. Never within Spike Margin tiles of a strip of lethal spikes, at least Spacing tiles
-## from each other and Start Gap tiles from the man's start. Spacing keeps the fire lights that
-## reach one screen under the 15 lights a drawing takes in gl_compatibility (ADR 0065); the set-up
-## print says how many reach one.
+## Where fires go, over the whole level: in the middle of each floor at least Min Floor tiles wide.
 const FIRE_START_GAP: int = 6
 const FIRE_SPACING: int = 20
 const FIRE_MIN_FLOOR: int = 5
@@ -153,10 +88,7 @@ const FIRE_SPIKE_MARGIN: int = 2
 const MAX_FIRES: int = 200
 ## How far up and down from a row the rig looks for the floor a background rock stands on, in tiles.
 const FIRE_SCAN_HEIGHT: int = 14
-## The platforms' slab: as tall as its drawing's shape makes it up to Slab Height, so a slab
-## stretches sideways at most by what a Max Tiles run asks (1.32 at 4 tiles), and wider runs take
-## two slabs, mirrored. The stones' mean top, Top In Art of the drawing's height down (measured on
-## 17/11: 8 px of 144), sits on the tile's top, where the man stands.
+## The platforms' slab: as tall as its drawing's shape makes it up to Slab Height.
 const SLAB_PATH: String = "res://assets/sprites/environment/platform_slab.png"
 const SLAB_HEIGHT: float = 96.0
 const SLAB_MAX_TILES: int = 4
@@ -168,10 +100,7 @@ const NEAR_FIRE_OFFSET := Vector2(-300.0, -10.0)
 const NEAR_DOG_OFFSET := Vector2(-260.0, -10.0)
 ## How long a recorded run holds the crucifix ("--lighting-raise=N"): past a whole use (5 s).
 const RAISE_HOLD_FRAMES: int = 360
-## Fires far in the background, at the foot of the far layer's rocks within Range of the man's
-## start, at least Spacing apart: big, out of focus and dimmed by distance.
-## Off until they are placed by hand: placed by the rocks' feet, some sat against the ceiling and read
-## as fires in the level that the man's sight does not hide.
+## Fires far in the background, at the foot of the far layer's rocks within Range of the man's.
 const BACKGROUND_FIRES_ON: bool = false
 const BLUR_SHADER: Shader = preload("res://scenes/levels/prototypes/lighting/background_fire_blur.gdshader")
 const BACKGROUND_LAYERS: PackedStringArray = ["Backdrop/Far", "Backdrop/Mid"]
@@ -194,17 +123,13 @@ const MAN_LIGHT_HEIGHT: float = 60.0
 const MAN_LIGHT_SHARES: Array[float] = [1.0, 0.6, 1.7]
 const MAN_LIGHT_ENERGIES: Array[float] = [0.45, 0.35, 0.12]
 const LEVEL_COLOR := Color(1.0, 0.68, 1.0)
-## Mode B: cell sizes of the fires' map and of the man's aura, the steps entering rock costs, the
-## sweeps of the spread, the aura's strength and the time it takes to move to a new cell.
+## Mode B: cell sizes of the fires' map and of the man's aura, the steps entering rock costs.
 const FIRE_CELL: int = 24
 const AURA_CELL: int = 48
 const ROCK_COST: float = 7.0
 const SPREAD_PASSES: int = 2
 const AURA_ENERGY: float = 1.2
 const AURA_BLEND_TIME: float = 0.15
-## Vision. What he does not see is multiplied by Outside; Unseen Blur puts it out of focus (F7).
-## Eye Height: his eyes above his feet when the player has no SightEyes. Softness (F9) scales the
-## edge: the SDF's eye disc and the polygon's blur.
 const SDF_SHADER: Shader = preload("res://scenes/levels/prototypes/lighting/vision_mask.gdshader")
 const POLYGON_SHADER: Shader = preload("res://scenes/levels/prototypes/lighting/vision_polygon.gdshader")
 const VISION_NAMES: PackedStringArray = ["off", "SDF", "polygon"]
@@ -215,16 +140,11 @@ const EYE_HEIGHT: float = 84.0
 const VISION_OUTSIDE: float = 0.35
 const UNSEEN_BLUR_PX: float = 5.0
 const SOFTNESS_STEPS: Array[float] = [0.5, 1.0, 2.0]
-## SDF: the eye disc's radius and how deep into rock a face still counts as seen, in world px; the
-## distance field at half the screen's resolution, Godot's default: at full, building it cost 2.6 ms
-## of GPU a frame on the RTX 5090 Laptop, at half 0.8 ms (measure_lighting.gd).
+## SDF: the eye disc's radius and how deep into rock a face still counts as seen, in world px.
 const SDF_EYE_RADIUS: float = 40.0
 const SDF_WALL_DEPTH: float = 24.0
 const SDF_SCALE: Viewport.SDFScale = Viewport.SDF_SCALE_50_PERCENT
-## Polygon: a ray to each side of every rock corner on the screen, grown by Corner Margin, Corner
-## Nudge radians apart, plus Base Rays evenly round, up to Reach; each hit goes Wall Depth into the
-## rock, so the faces he sees count as seen. The mask is drawn at Mask Scale of the screen and read
-## through a blur of Mask Blur px. Corners are kept in square chunks of Chunk Tiles.
+## Polygon: a ray to each side of every rock corner on the screen, grown by Corner Margin.
 const POLYGON_BASE_RAYS: int = 64
 const POLYGON_CORNER_NUDGE: float = 0.0005
 const POLYGON_CORNER_MARGIN: float = 200.0
@@ -235,8 +155,7 @@ const POLYGON_MASK_BLUR: float = 24.0
 const CHUNK_TILES: int = 16
 ## Bodies one ray goes past before it counts as blocked: someone on the world's layer, as Velvet.
 const MOST_LOOKED_PAST: int = 4
-## The dust in the air round the man: two layers of soft motes, fine ones and a few big, faint ones,
-## as if out of focus. Sizes are pixels on screen, min and max.
+## The dust in the air round the man: two layers of soft motes, fine ones and a few big.
 const DUST_EXTENTS := Vector2(1100.0, 650.0)
 const DUST_LIFETIME: float = 8.0
 const DUST_COLOR := Color(1.0, 0.85, 0.92)
@@ -249,21 +168,16 @@ const DUST_BIG_SIZE := Vector2(10.0, 20.0)
 const DUST_BIG_ALPHA: float = 0.1
 ## Each dust layer's motes, in the layers' order, before the autoload Settings' Fewer particles.
 const DUST_AMOUNTS: Array[int] = [DUST_FINE_AMOUNT, DUST_BIG_AMOUNT]
-## Where the autoload Settings is in the tree. Looked up there instead of named in the code, as the
-## options screen does, so this script compiles before the autoloads exist.
+## Where the autoload Settings is in the tree.
 const SETTINGS_PATH: NodePath = ^"/root/Settings"
-## The storm's wind (prototype of the level's weather): one for the whole level, at Wind Speed px/s;
-## played on 16/11, it blows to the right. Every Gust Gap seconds (min, max) a gust raises it to Gust
-## Strength times as fast over Gust Rise seconds and lets it fall back over Gust Fall: it changes how
-## fast the dust goes, never how bright anything is.
+## The storm's wind (prototype of the level's weather): one for the whole level.
 const WIND_DIRECTION := Vector2.RIGHT
 const WIND_SPEED: float = 25.0
 const GUST_STRENGTH: float = 3.0
 const GUST_GAP := Vector2(5.0, 9.0)
 const GUST_RISE: float = 1.5
 const GUST_FALL: float = 2.5
-## Each dust layer's speed in the wind: the big motes are out of focus, so nearer the camera, and
-## pass faster. Wind Spread is how far, in degrees, each mote may stray from the wind's direction.
+## Each dust layer's speed in the wind: the big motes are out of focus, so nearer the camera.
 const DUST_SPEED_SHARES: Array[float] = [1.0, 1.3]
 const WIND_SPREAD: float = 20.0
 ## How fast, in px/s², the dust rises as it drifts.
@@ -276,8 +190,7 @@ const HOP_HOLD: int = 9
 static var mode: Mode = Mode.HYBRID
 static var glow_on: bool = true
 static var shade_on: bool = true
-## Off by default: played, both masks drew the shadow of each rock as a wedge with straight edges,
-## and the look is the lights' soft areas alone (ADR 0065).
+## Off by default: played, both masks drew the shadow of each rock as a wedge with straight edges.
 static var vision: int = VISION_OFF
 static var unseen_blur_on: bool = false
 static var softness_step: int = 1
@@ -294,14 +207,12 @@ static var rim_on: bool = true
 static var scene_light_on: bool = true
 ## Off by default since 22/11; the code stays, Ctrl+F6 turns it on.
 static var outline_on: bool = false
-## Off by default: the stone rim in front of the floor hides his feet and the shadow with them
-## (seen in recorded frames, 16/11); it stays for floors without a rim.
+## Off by default: the stone rim in front of the floor hides his feet and the shadow with them.
 static var shadow_on: bool = false
 static var trail: int = TRAIL_SOUL
 static var ink_on: bool = true
 static var crucifix_fx_on: bool = true
-## Off by default: the ash on the dogs does not read right yet (17/11); the code stays, Ctrl+F10
-## turns it on.
+## Off by default: the ash on the dogs does not read right yet (17/11); the code stays.
 static var dog_smoke_on: bool = false
 static var squash_on: bool = true
 ## The grade's table, built once: a restart after a death keeps it.
@@ -329,8 +240,7 @@ var _darkness: CanvasModulate
 var _man_lights: Array[PointLight2D] = []
 var _environment: Environment
 var _fire_ramp: ShaderMaterial
-## One air: each backdrop layer's haze material, this level's own copy, with the colour and amount
-## level1.tscn gave it.
+## One air: each backdrop layer's haze material, this level's own copy.
 var _fog_materials: Array[ShaderMaterial] = []
 var _haze_colors: Array[Color] = []
 var _haze_amounts: Array[float] = []
@@ -400,8 +310,7 @@ func _process(delta: float) -> void:
 		_update_vision()
 
 
-## A key from the debug overlay's lighting page; true if it changed a setting. Only the overlay
-## calls it, so the keys do nothing on its other pages or in a release export, where it frees itself.
+## A key from the debug overlay's lighting page; true if it changed a setting.
 func handle_debug_key(event: InputEvent) -> bool:
 	var key := event as InputEventKey
 	if key == null or not key.pressed or key.echo or not _ready_done:
@@ -446,7 +355,7 @@ func handle_debug_key(event: InputEvent) -> bool:
 			else:
 				unseen_blur_on = not unseen_blur_on
 		KEY_F8:
-			# Without Ctrl, F8 is the game's own debug key (and stops a run from the editor): left alone.
+			# Without Ctrl, F8 is the game's own debug key (and stops a run from the editor).
 			if not key.ctrl_pressed:
 				return false
 			ink_on = not ink_on
@@ -527,8 +436,7 @@ func get_smoking_dog_count() -> int:
 	return _dog_smoke.get_dog_count()
 
 
-## For the measure: the flames drawn now, on the screen, in the window's px (the stretch's final
-## transform after the camera's).
+## For the measure: the flames drawn now, on the screen, in the window's px.
 func get_flame_screen_rects() -> Array[Rect2]:
 	var rects: Array[Rect2] = []
 	var viewport: Viewport = get_viewport()
@@ -544,8 +452,7 @@ func get_flame_screen_rects() -> Array[Rect2]:
 	return rects
 
 
-## For the measure: the average cost of one update of the man's sight with the current technique,
-## in microseconds.
+## For the measure: the average cost of one update of the man's sight with the current technique.
 func measure_vision_update(times: int) -> float:
 	var start: int = Time.get_ticks_usec()
 	for i: int in times:
@@ -555,9 +462,7 @@ func measure_vision_update(times: int) -> float:
 
 func _setup() -> void:
 	_level = get_parent() as Node2D
-	# In level1_lit.tscn the rig is part of the scene, so the level's _ready adds its own nodes (the
-	# restart timer, the death iris) after it: last again, it stands where it does when it is added
-	# to a level that is ready.
+	# In level1_lit.tscn the rig is part of the scene, so the level's _ready adds its own nodes.
 	_level.move_child(self, -1)
 	_tiles = _level.get_node("Tiles") as TileMapLayer
 	_player = _level.get_node("Player") as Node2D
@@ -588,14 +493,7 @@ func _setup() -> void:
 	_add_rim()
 	_add_man_look()
 	_add_vision()
-	# For recorded runs: "-- --lighting-mode=0" (current look), 1 (A) or 2 (B); "--lighting-vision=0"
-	# (off), 1 (SDF) or 2 (polygon); "--lighting-blur-unseen"; "--lighting-near-fire=N" puts the man
-	# a little before fire N, to record a spot with more rock; "--lighting-fire-gap=PX" sets how far;
-	# "--lighting-near-dog=N" puts him a little before dog N (the camera takes ~7 s to get there);
-	# "--lighting-drop=PX" lifts him PX, to record a landing; "--lighting-hops=N" and
-	# "--lighting-raise=N" (frames before he raises the crucifix) move him. Each toggle has its own
-	# "--lighting-<name>=0|1" (glow, grade, fire-ramp, fog, rim, scene-light, outline, shadow, ink,
-	# crucifix-fx, dog-smoke, squash); "--lighting-trail=0|1|2|3" (off, ash, light, soul).
+	# For recorded runs: "-- --lighting-mode=0" (current look), 1 (A) or 2 (B).
 	var near_fire: int = -1
 	var near_dog: int = -1
 	var fire_offset: Vector2 = NEAR_FIRE_OFFSET
@@ -660,8 +558,7 @@ func _setup() -> void:
 	_apply()
 
 
-## For recorded runs ("--lighting-hops=N"): the man walks right and jumps N times, Hop Gap physics
-## frames apart, holding Jump for Hop Hold frames, to record his dust.
+## For recorded runs ("--lighting-hops=N"): the man walks right and jumps N times.
 func _hop(times: int) -> void:
 	Input.action_press(&"move_right")
 	for k: int in times:
@@ -672,8 +569,7 @@ func _hop(times: int) -> void:
 	Input.action_release(&"move_right")
 
 
-## For recorded runs ("--lighting-raise=N"): after N physics frames the man raises the crucifix and
-## holds it for Raise Hold Frames, past the end of a use, to record its raise, warning and end.
+## For recorded runs ("--lighting-raise=N").
 func _raise_crucifix(after: int) -> void:
 	await _physics_frames(after)
 	if not is_inside_tree():
@@ -696,8 +592,7 @@ func _set_light_masks() -> void:
 	var backdrop: Node = _level.get_node_or_null("Backdrop")
 	if backdrop != null:
 		_set_mask_deep(backdrop, MASK_PARALLAX)
-	# The crucifix's light lit everything when everything sat on mask 1; with the rock and the
-	# parallax moved off it, it would light only the characters and lose its shield of light.
+	# The crucifix's light lit everything when everything sat on mask 1.
 	var crucifix_light := _player.get_node_or_null("Crucifix/Light") as PointLight2D
 	if crucifix_light != null:
 		crucifix_light.range_item_cull_mask = MASK_WORLD | MASK_ROCK | MASK_PARALLAX | MASK_MAN
@@ -744,8 +639,7 @@ func _add_fires() -> void:
 			% [spots.size(), placed_ms, densest.x, screen.x, screen.y, densest.y])
 
 
-## Each gate statue (GateUnlocker) lights the cave round it once its flame burns, as a fainter fire: the fires'
-## colour, falloff and layers, at Statue Light Share of a fire's energy and reach, from Statue Light Height.
+## Each gate statue (GateUnlocker) lights the cave round it once its flame burns.
 func _add_statue_lights() -> void:
 	var statues: Node = _level.get_node_or_null(^"GateUnlockers")
 	if statues == null:
@@ -777,8 +671,7 @@ func _on_statue_lit(statue: GateUnlocker) -> void:
 			light.enabled = mode == Mode.HYBRID
 
 
-## The fire's sound (fire_sound.tscn), at its base: its embers leave from the flame's body and take
-## the fire's opacity, so a fire the man cannot see throws none that show, though he hears it.
+## The fire's sound (fire_sound.tscn), at its base.
 func _add_fire_sound(fire: ProtoFire) -> void:
 	var sound: SoundEmitter = FIRE_SOUND.instantiate() as SoundEmitter
 	fire.add_child(sound)
@@ -861,8 +754,7 @@ func _add_platform_slabs() -> void:
 	print("ProtoSlabs: %d runs of one-way tiles, %d collapsing platforms" % [runs.size(), platforms])
 
 
-## Slabs over a platform Width Tiles wide whose top left corner is Corner, in Parent's space;
-## Column, the tile column of its left end, mirrors every other slab along the level.
+## Slabs over a platform Width Tiles wide whose top left corner is Corner, in Parent's space.
 func _add_slabs(parent: Node2D, slab: Texture2D, corner: Vector2, width_tiles: int,
 		column: int) -> void:
 	var count: int = ceili(float(width_tiles) / float(SLAB_MAX_TILES))
@@ -880,8 +772,7 @@ func _add_slabs(parent: Node2D, slab: Texture2D, corner: Vector2, width_tiles: i
 		parent.add_child(sprite)
 
 
-## The one-way tile drawn clear, so only the slab shows: a change to the level's TileSet in memory,
-## for this run only, which the collapsing platforms share.
+## The one-way tile drawn clear, so only the slab shows: a change to the level's TileSet in memory.
 func _clear_one_way_tile() -> void:
 	var source := _tiles.tile_set.get_source(CollapsingPlatform.ONE_WAY_SOURCE) \
 			as TileSetAtlasSource
@@ -890,8 +781,7 @@ func _clear_one_way_tile() -> void:
 	data.modulate = Color(data.modulate, 0.0)
 
 
-## The spots on a floor of Length tiles from First: none if it is narrower than Min Floor, else one
-## every Spacing tiles, spread evenly and away from its ends.
+## The spots on a floor of Length tiles from First: none if it is narrower than Min Floor.
 func _add_floor_spots(first: Vector2i, length: int, into: Array[Vector2i]) -> void:
 	if length < FIRE_MIN_FLOOR:
 		return
@@ -900,8 +790,7 @@ func _add_floor_spots(first: Vector2i, length: int, into: Array[Vector2i]) -> vo
 		into.append(first + Vector2i(floori((float(i) + 0.5) * float(length) / float(count)), 0))
 
 
-## The floor tiles under each strip of lethal spikes and Spike Margin tiles to each side of it: a
-## fire there would hide the teeth.
+## The floor tiles under each strip of lethal spikes and Spike Margin tiles to each side of it.
 func _floor_by_spikes() -> Dictionary[Vector2i, bool]:
 	var cells: Dictionary[Vector2i, bool] = {}
 	for node: Node in _level.find_children("*", "Area2D", true, false):
@@ -930,10 +819,7 @@ func _screen_in_world() -> Vector2:
 	return _level.get_viewport().get_visible_rect().size / zoom
 
 
-## The screen whose light comes from the most fires, wherever it is: x is how many fires light it
-## and y the index of the fire on its left edge. A fire lights a screen when its spot falls in the
-## screen grown by the light's radius on each side; the fullest such box has a fire on its left edge
-## and one on its top edge, so those are the boxes it tries. Spots come left to right.
+## The screen whose light comes from the most fires, wherever it is.
 func _densest_screen(spots: Array[Vector2], screen: Vector2) -> Vector2i:
 	var box: Vector2 = screen + Vector2.ONE * FIRE_RADIUS * 2.0
 	var densest := Vector2i.ZERO
@@ -1014,7 +900,7 @@ func _add_background_fires() -> void:
 		last_x = rock.global_position.x
 
 
-## True when the rock's foot is near the play floor below it: a rock that stands, not one that hangs.
+## True when the rock's foot is near the play floor below it: a rock that stands.
 func _stands_on_floor(rock: Sprite2D, around_row: int) -> bool:
 	var column: int = _tiles.local_to_map(_tiles.to_local(rock.global_position)).x
 	var floor_row: int = _floor_near(column, around_row)
@@ -1057,7 +943,7 @@ func _add_hybrid() -> void:
 	_darkness = CanvasModulate.new()
 	add_child(_darkness)
 	var colors: Array[Color] = [MAN_COLOR, MAN_COLOR, FILL_COLOR]
-	# His main light leaves his own drawing out while the scene lights it (MASK_MAN); the fill reaches it.
+	# His main light leaves his own drawing out while the scene lights it (MASK_MAN).
 	var masks: Array[int] = [MASK_WORLD | MASK_PARALLAX, MASK_ROCK, MASK_WORLD | MASK_PARALLAX | MASK_MAN]
 	for k: int in MAN_LIGHT_SHARES.size():
 		var light := PointLight2D.new()
@@ -1171,15 +1057,13 @@ func _world_to_cell(world: Vector2, cell_size: int) -> Vector2i:
 	return Vector2i(((world - _grid_origin) / float(cell_size)).floor())
 
 
-## Drawn before the tiles, so the rock hides what drifts into it, and so behind the man and the dogs;
-## shaded, so it shows only where a light reaches.
+## Drawn before the tiles, so the rock hides what drifts into it.
 func _add_dust() -> void:
 	_dust = Node2D.new()
 	_dust.name = "ProtoDust"
 	_level.add_child(_dust)
 	_level.move_child(_dust, _tiles.get_index())
-	# Where the man is before the layers join: they preprocess their first Dust Lifetime seconds where
-	# they stand, so the air round him is full from the first frame.
+	# Where the man is before the layers join.
 	_dust.global_position = _dust_origin()
 	# Moved by hand every frame, never by physics: not interpolated (project.godot interpolates).
 	_dust.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
@@ -1200,10 +1084,7 @@ func _add_dust() -> void:
 	_fit_the_dust()
 
 
-## The air's dust follows the autoload Settings, read each frame from the Settings found once, and
-## only a change is fitted: Background motion off hides the dust and stops its emitters, and Fewer
-## particles thins each layer. A layer that starts again, or changes how many motes it has, starts
-## over full, as at the start (Preprocess).
+## The air's dust follows the autoload Settings, read each frame from the Settings found once.
 func _fit_the_dust() -> void:
 	if _settings == null:
 		return
@@ -1222,8 +1103,7 @@ func _fit_the_dust() -> void:
 			layer.restart()
 
 
-## The man's and the dogs' dust where they touch the floor or a wall (proto_contact_dust.gd), before
-## the tiles like the air's dust.
+## The man's and the dogs' dust where they touch the floor or a wall (proto_contact_dust.gd).
 func _add_contact_dust() -> void:
 	_contact_dust = ProtoContactDust.new()
 	_contact_dust.name = "ProtoContactDust"
@@ -1241,9 +1121,7 @@ func _find_dogs() -> Array[Demon]:
 	return dogs
 
 
-## The rock's far copy goes just before the gates, so they and everything after them stand in front
-## of it; the air's dust goes before it, and the backdrop's near rocks right after it, between the
-## two copies like the man. The rock and its rim come to the front in _apply.
+## The rock's far copy goes just before the gates.
 func _add_depth() -> void:
 	var depth := ProtoDepth.new()
 	depth.name = "ProtoDepth"
@@ -1260,12 +1138,9 @@ func _add_depth() -> void:
 	_depth = depth
 
 
-## Copies of some of the backdrop's near rocks in front of everything, framing the screen
-## (proto_foreground.gd). The near ones stand on the floors and hang from the ceilings the man
-## sees; the far ones stand far below them, behind the rock. Run after _add_depth, which moves them.
+## Copies of some of the backdrop's near rocks in front of everything, framing the screen.
 func _add_foreground() -> void:
-	# A canvas of its own, which follows the camera like the level: the cave's darkness
-	# (CanvasModulate) and the level's lights stay in the level's canvas.
+	# A canvas of its own, which follows the camera like the level: the cave's darkness.
 	var layer := CanvasLayer.new()
 	layer.name = "ProtoForegroundLayer"
 	layer.layer = FOREGROUND_LAYER
@@ -1282,8 +1157,7 @@ func _add_foreground() -> void:
 	_foreground = foreground
 
 
-## The background in one colour: the cave map's coloured areas are hidden and the plain backing under
-## them takes Background Color. The painted shade by the rock stays.
+## The background in one colour: the cave map's coloured areas are hidden and the plain backing.
 func _set_background() -> void:
 	var cave_map := _level.get_node_or_null(^"Backdrop/CaveMap") as CanvasItem
 	if cave_map != null:
@@ -1293,8 +1167,7 @@ func _set_background() -> void:
 		backing.color = BACKGROUND_COLOR
 
 
-## Each mote is born at the wind's speed of the moment, and the layer's gravity is how fast the wind
-## changes, so every mote alive keeps the wind's speed through a gust (born at w0, it gains w - w0).
+## Each mote is born at the wind's speed of the moment.
 func _update_wind(delta: float) -> void:
 	if delta <= 0.0:
 		return
@@ -1320,8 +1193,7 @@ func _update_wind(delta: float) -> void:
 	_dust.global_position = _dust_origin()
 
 
-## The motes drift downwind over their life: born half that drift upwind of the man, they fill the
-## screen round him.
+## The motes drift downwind over their life: born half that drift upwind of the man.
 func _dust_origin() -> Vector2:
 	return _player.global_position - WIND_DIRECTION * WIND_SPEED * DUST_LIFETIME * 0.5
 
@@ -1352,9 +1224,7 @@ func _make_dust_layer(texture: Texture2D, amount: int, size_px: Vector2, alpha: 
 	return layer
 
 
-## The man's sight: one full-screen pass above the level (vision_mask.gdshader), fed by the SDF of
-## the rock's occluders or by the polygon drawn white on a small clear viewport that follows the
-## camera.
+## The man's sight: one full-screen pass above the level (vision_mask.gdshader).
 func _add_vision() -> void:
 	_ray.collision_mask = _tiles.tile_set.get_physics_layer_collision_layer(0)
 	_add_occluders()
@@ -1384,9 +1254,7 @@ func _add_vision() -> void:
 	add_child(_vision_layer)
 
 
-## The rock as few occluder rectangles as it takes, made once: each run of solid tiles along a row,
-## grown down while the rows below match. Godot draws the ones on the screen into its distance field
-## each frame; with no light casting shadows, that is all they do.
+## The rock as few occluder rectangles as it takes, made once: each run of solid tiles along a row.
 func _add_occluders() -> void:
 	var holder := Node2D.new()
 	holder.name = "ProtoOccluders"
@@ -1431,8 +1299,7 @@ func _is_free_run(x: int, y: int, width: int, taken: PackedByteArray) -> bool:
 	return true
 
 
-## The rock's corners: the grid points where one or three of the four tiles round them are solid, or
-## two on a diagonal. Outside the grid counts as rock.
+## The rock's corners: the grid points where one or three of the four tiles round them are solid.
 func _find_corners() -> void:
 	for y: int in _grid_rect.size.y + 1:
 		for x: int in _grid_rect.size.x + 1:
@@ -1479,9 +1346,7 @@ func _eye() -> Vector2:
 	return _player.global_position - Vector2(0.0, EYE_HEIGHT)
 
 
-## His field of view, exact: rays sorted by angle to each side of every rock corner near the screen,
-## plus a few evenly round and to the screen's corners, so two neighbours that hit the same face
-## draw it straight, with no streaks.
+## His field of view, exact: rays sorted by angle to each side of every rock corner near the.
 func _cast_polygon(eye: Vector2, screen: Rect2) -> void:
 	var near: Rect2 = screen.grow(POLYGON_CORNER_MARGIN)
 	_angles.resize(0)
@@ -1519,8 +1384,7 @@ func _chunk_at(world: Vector2) -> Vector2i:
 	return Vector2i(((world - _grid_origin) / float(TILE * CHUNK_TILES)).floor())
 
 
-## The first thing the ray hits that is not someone's body on the world's layer, as Velvet's; a body
-## once gone past stays left out of every later ray.
+## The first thing the ray hits that is not someone's body on the world's layer, as Velvet's.
 func _cast_past_bodies(space: PhysicsDirectSpaceState2D) -> Dictionary:
 	var hit: Dictionary = {}
 	for i: int in MOST_LOOKED_PAST + 1:
@@ -1560,8 +1424,7 @@ class VisionFan extends Node2D:
 			RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), _indices, _points, _colors)
 
 
-## Glow and the grade, in the environment's one pass over the frame. Canvas layers up to the first
-## one at or above Background Canvas Max Layer take them; the debug overlay, on layer 100, does not.
+## Glow and the grade, in the environment's one pass over the frame.
 func _add_glow() -> void:
 	_environment = Environment.new()
 	_environment.background_mode = Environment.BG_CANVAS
@@ -1577,9 +1440,7 @@ func _add_glow() -> void:
 	add_child(world_environment)
 
 
-## The grade's table: the environment reads it at the frame's sRGB colour, so each cell holds what
-## the colour at its centre becomes (the outermost half cells read the edge cell). Null if the table
-## cannot be made; the grade then does nothing.
+## The grade's table: the environment reads it at the frame's sRGB colour.
 func _make_grade() -> ImageTexture3D:
 	var ramp: Image = _load_texture(GRADE_RAMP_PATH).get_image()
 	if ramp.is_compressed():
@@ -1607,8 +1468,6 @@ func _make_grade() -> ImageTexture3D:
 
 
 ## One air: the backdrop layers' haze materials (Near sits in the level once depth has moved it).
-## Each layer gets its own copy: the scene's materials are shared by every instance of the level,
-## so writing to them would leave the next level, after a death, with this one's fog as "original".
 func _add_fog() -> void:
 	for layer_name: String in FOG_LAYERS:
 		var layer := _level.get_node_or_null(NodePath("Backdrop/" + layer_name)) as CanvasItem
@@ -1623,8 +1482,7 @@ func _add_fog() -> void:
 		_haze_amounts.append(float(haze.get_shader_parameter(&"haze_amount")))
 
 
-## The man in the scene (his light, outline, shadow, squash and trail), the crucifix's light on its
-## events and the dogs' smoke.
+## The man in the scene (his light, outline, shadow, squash and trail).
 func _add_man_look() -> void:
 	var drawing := _player.get_node_or_null(^"Sprite") as CanvasItem
 	if drawing != null:
@@ -1639,8 +1497,7 @@ func _add_man_look() -> void:
 	_dog_smoke.setup(_find_dogs(), _player)
 	var crucifix := _player.get_node_or_null(^"Crucifix") as Crucifix
 	if crucifix != null:
-		# In the level, so its camera draws it; last and on the rock's z, so the light is in front of
-		# the man, the dogs and the rock.
+		# In the level, so its camera draws it; last and on the rock's z.
 		_crucifix_fx = ProtoCrucifixFx.new()
 		_crucifix_fx.name = "ProtoCrucifixFx"
 		_crucifix_fx.z_index = 1
@@ -1686,7 +1543,7 @@ func _apply() -> void:
 	for k: int in _fog_materials.size():
 		_fog_materials[k].set_shader_parameter(&"haze_color", BACKGROUND_COLOR if fog else _haze_colors[k])
 		_fog_materials[k].set_shader_parameter(&"haze_amount", FOG_AMOUNTS[k] if fog else _haze_amounts[k])
-	# proto_rim.gdshader draws the rim (mode A) and the man's outline; without either, sink.gdshader.
+	# proto_rim.gdshader draws the rim (mode A) and the man's outline; without either.
 	var rim: bool = rim_on and hybrid
 	var outline: bool = outline_on and styled
 	var stretch: float = get_viewport().get_final_transform().get_scale().x

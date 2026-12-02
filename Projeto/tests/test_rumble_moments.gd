@@ -1,22 +1,4 @@
-# Checks which moments and states make the controller vibrate, and how (ADR 0062). The ladder in
-# rumble_stats.tres, one group a step: every tick is short and runs the strong motor below a hit, in
-# level and summed over its time, the moves' ticks with a thump on it; only the grave moments run
-# the strong motor at a half or more; his death is the strongest on each motor and the longest, but
-# for the short stab of a death on spikes; and the held vibrations stay low. In a scene with the
-# player and the game camera: each moment starts its own pulse, a rock near the man by the share its
-# distance gives, a normal landing by how hard PlayerSounds says it was and a press to break free by
-# the share his headway gives, and the moments that should not start one start none; presses in the
-# same frame keep their tick, and breaking free right after them takes each motor to the stronger of
-# the two. The grab holds a vibration under its pulse that grows as he sinks and ends as he breaks
-# free or dies; in a real grab, presses tick firmer as his headway grows. The crucifix held up holds
-# one under its pulse that grows through its warning and ends as it comes down or as he dies with it
-# up; its running out fades out; what it pushes coming into its light knocks once a frame, not a
-# gate's unlocker; after his death, nothing it says vibrates. His death on lethal spikes stabs,
-# whichever of the two is heard first, and only on one frame. The real moves start their ticks: a
-# jump, a landing by how far he fell, his head hitting a ceiling, once even when pushed against it
-# for frames in a row, and getting on a wall, once.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_rumble_moments.gd
+# Checks which moments and states make the controller vibrate, and how (ADR 0062).
 extends "res://tests/support/player_test.gd"
 
 const CAMERA_SCENE: PackedScene = preload("res://scenes/others/camera/game_camera.tscn")
@@ -32,23 +14,17 @@ const RUMBLE_STATS: RumbleStats = preload("res://scenes/others/feedback/rumble_s
 const TOLERANCE: float = 0.0001
 ## How close a level read a frame after the state it follows must be.
 const FRAME_TOLERANCE: float = 0.02
-## A controller id no controller plugged into the computer running the tests is likely to have, so
-## no real controller vibrates, and a button no action uses, pressed to make it the one in use.
+## A controller id no controller plugged into the computer running the tests is likely to have.
 const PAD: int = 6
 const SPARE_BUTTON: JoyButton = JOY_BUTTON_PADDLE4
-## The ladder's limits: the longest tick, in s; the strong motor's level only grave moments reach;
-## the most a held vibration runs on each motor.
+## The ladder's limits: the longest tick, in s; the strong motor's level only grave moments reach.
 const TICK_MOST: float = 0.1
 const STRONG_GRAVE: float = 0.5
 const HELD_MOST: float = 0.4
-## The moves' ticks, which thump on the strong motor, and the least they ask of it: on the weak motor
-## alone, near where it is felt at all, a tick felt like a tickle in play and then not at all. The
-## ticks that come over a held vibration, Struggle and Crucifix Struck, run the weak motor alone.
+## The moves' ticks, which thump on the strong motor, and the least they ask of it.
 const MOVE_TICKS: Array[StringName] = [&"jump", &"landing", &"head_bump", &"on_wall"]
 const MOVE_STRONG_LEAST: float = 0.2
-## Where the player stands, above a floor at y = 0, and the rest of the moments' scene, as in
-## test_camera_shake.gd: the hazard away from him, a rock beside him, outside its trigger, and one
-## past Rock Reach.
+## Where the player stands, above a floor at y = 0, and the rest of the moments' scene.
 const START: Vector2 = Vector2(0.0, -100.0)
 const FLOOR_HALF_WIDTH: float = 2000.0
 const HAZARD_AT: Vector2 = Vector2(-600.0, -40.0)
@@ -63,19 +39,16 @@ const END_MARGIN_FRAMES: int = 3
 const HALF_SUNK: float = 0.5
 ## The fall that lands hard: higher than Hard Land Height (PlayerSounds) by this much.
 const HARD_FALL_MARGIN: float = 200.0
-## The gap between his head and the ceiling above him, and where the wall stands from him and how
-## high he starts beside it.
+## The gap between his head and the ceiling above him.
 const CEILING_GAP: float = 60.0
 const WALL_FROM_START: float = 80.0
 const WALL_HEIGHT: float = 1200.0
 const IN_THE_AIR: float = 400.0
-## Pushed up into the ceiling: the speed set on each frame, in px/s, more than a frame of gravity
-## takes off; for how many frames; and the fewest of them his head must spend on the ceiling.
+## Pushed up into the ceiling: the speed set on each frame, in px/s.
 const PUSH_UP_SPEED: float = 900.0
 const PUSH_FRAMES: int = 12
 const MIN_FRAMES_ON_CEILING: int = 3
-## A bite at low SP, as in test_grab_escape.gd: the damage that takes his SP low, the bite's box, how
-## far to his left it stands, what it does, and the frames it has to grab him in.
+## A bite at low SP, as in test_grab_escape.gd: the damage that takes his SP low, the bite's box.
 const DAMAGE_TO_LOW: float = 80.0
 const BITE_SIZE: Vector2 = Vector2(96.0, 96.0)
 const BITE_OFFSET: float = 30.0
@@ -87,9 +60,7 @@ const HIT_FRAMES: int = 10
 const PRESSES: int = 3
 ## The crucifix's use time in the case that lets it run out, in s.
 const SHORT_USE_TIME: float = 0.5
-## A lost soul's stand-in for the crucifix's light: its radius, where it waits until a case puts it
-## somewhere, how far from the crucifix it is put in the light, and the frames the light's overlap
-## takes to see it gone once it is out.
+## A lost soul's stand-in for the crucifix's light: its radius.
 const SOUL_RADIUS: float = 16.0
 const FAR_AWAY: Vector2 = Vector2(0.0, -5000.0)
 const INSIDE_THE_LIGHT: float = 50.0
@@ -121,14 +92,7 @@ func _initialize() -> void:
 	finish(results)
 
 
-## The ladder in rumble_stats.tres, one group a step: every tick lasts TICK_MOST s or less and runs
-## the strong motor lower than Hit, both at its top and over its time, so a hit from a demon or a
-## hazard weighs more than a move; each move's tick asks the strong motor for MOVE_STRONG_LEAST or
-## more; only the grave moments run the strong motor at STRONG_GRAVE or more; his death lasts longer
-## than any other pulse and is at least as strong as any other on each motor, but for Spike Death,
-## the stab that is part of a death on spikes, which may run the weak motor above it but runs it
-## alone, for TICK_MOST s or less; the held vibrations are all in Held and run each motor at
-## HELD_MOST or less. Every step has something.
+## The ladder in rumble_stats.tres, one group a step.
 func _the_ladder_keeps_the_strong_motor_for_the_grave_moments() -> bool:
 	var death: RumblePulse = RUMBLE_STATS.death
 	var spike_death: RumblePulse = RUMBLE_STATS.spike_death
@@ -181,12 +145,7 @@ func _the_ladder_keeps_the_strong_motor_for_the_grave_moments() -> bool:
 	return report(wrong.is_empty(), "the ladder's steps hold %s; wrong: %s" % [counted, wrong])
 
 
-## The shares the moments and states run at: a press to break free from Struggle Start Share with no
-## headway to all of it close to breaking free; a held vibration from its Start Share as its state
-## begins to all of it at its worst; a pulse blended a weight of the way to another; a landing from
-## Landing at 0 to Hard Landing at 1, below the straight line halfway. Values out of 0 to 1 are kept
-## in range and ones that are not a number count as 0. The crucifix's warning is in
-## test_crucifix_warning.gd.
+## The shares the moments and states run at.
 func _shares_follow_progress_and_the_fall() -> bool:
 	var stats: RumbleStats = RUMBLE_STATS
 	var start: float = stats.struggle_start_share
@@ -227,14 +186,7 @@ func _same_pulse(a: RumblePulse, b: RumblePulse) -> bool:
 			and is_equal_approx(a.duration, b.duration) and is_equal_approx(a.fade, b.fade))
 
 
-## The camera's impacts start a pulse on PAD, the controller in use, for each moment: the moment's
-## own pulse; a rock near the man that pulse times the share its distance gives, which lies between 0
-## and 1; a normal landing the blend from Landing to Hard Landing by how hard PlayerSounds says the
-## last one was; a press to break free Struggle at the share his headway gives. A grab and raising
-## the crucifix start their held vibrations too, under their pulses. A hazard hitting another body,
-## holding Jump to break free and a rock past Rock Reach start none. Each handler is called with
-## what its signal carries, so the other listeners do not run. Presses in the same frame keep their
-## tick, and breaking free right after them takes each motor to the stronger of the two pulses.
+## The camera's impacts start a pulse on PAD, the controller in use, for each moment.
 func _each_moment_starts_its_own_pulse() -> bool:
 	var hazard: Hazard = HAZARD_SCENE.instantiate() as Hazard
 	hazard.position = HAZARD_AT
@@ -260,8 +212,7 @@ func _each_moment_starts_its_own_pulse() -> bool:
 	var near_share: float = impacts.stats.rock_closeness(broke_at.distance_to(player.global_position))
 	var press_share: float = pulses.struggle_share(grab.get_escape_progress())
 	var soft_landing: RumblePulse = pulses.landing_at(sounds.get_last_landing_share())
-	# What happens, its signal, what the signal carries, its pulse (null for none), and the share of
-	# that pulse it must ask for.
+	# What happens, its signal, what the signal carries, its pulse (null for none).
 	var moments: Array[Array] = [
 		["a hit", hurtbox.hit_received, [null], pulses.hit, 1.0],
 		["a hazard on him", hazard.player_hit, [player, hazard.health_fraction], pulses.hit, 1.0],
@@ -315,11 +266,7 @@ func _each_moment_starts_its_own_pulse() -> bool:
 	return report(wrong.is_empty(), "each moment starts its own pulse; wrong: %s" % [wrong])
 
 
-## A grab starts its pulse with the held vibration under it; once the pulse is over, the held one
-## runs at its Start Share, and it grows as he sinks: at HALF_SUNK and at 1, his death's depth. Breaking
-## free ends it, so once the snap is over the controller stops and the node goes idle. A grab that
-## ends in his death ends it too. The cases' held vibration is flat, so its level reads the same on
-## every frame.
+## A grab starts its pulse with the held vibration under it; once the pulse is over.
 func _the_grab_holds_a_vibration_that_grows_as_he_sinks() -> bool:
 	var scene: Scene = await _spawn_scene(START)
 	if scene == null:
@@ -363,9 +310,7 @@ func _the_grab_holds_a_vibration_that_grows_as_he_sinks() -> bool:
 			death, after_death])
 
 
-## In a real grab, by a bite at low SP, each press to break free ticks at the share his headway gives
-## when it counts: after PRESSES presses the headway is above 0, so the last tick is firmer than
-## Struggle Start Share, on the weak motor, where nothing else runs as strong.
+## In a real grab, by a bite at low SP.
 func _presses_in_a_real_grab_tick_firmer_with_his_headway() -> bool:
 	var scene: Scene = await _spawn_scene(START)
 	if scene == null:
@@ -401,11 +346,7 @@ func _presses_in_a_real_grab_tick_firmer_with_his_headway() -> bool:
 			pulses.struggle_start_share])
 
 
-## The crucifix raised with Crucifix held: its pulse, with the held vibration under it; once the pulse
-## is over, the held one runs at its Start Share while more than Crucifix Warning Time is left, and
-## it grows once less is left, to the share the time left gives. Letting Crucifix go lowers it and
-## ends the held vibration. The case's held vibration is flat, so its level reads the same on every
-## frame.
+## The crucifix raised with Crucifix held: its pulse, with the held vibration under it.
 func _the_crucifix_held_up_holds_a_vibration_that_grows_as_it_runs_out() -> bool:
 	var scene: Scene = await _spawn_scene(START)
 	if scene == null:
@@ -443,11 +384,7 @@ func _the_crucifix_held_up_holds_a_vibration_that_grows_as_it_runs_out() -> bool
 			held_up, full * held.start_share, time_left, growing, wanted_growing, down, lowered])
 
 
-## Walking into lethal spikes, he dies on them, and his death stabs: while Spike Death lasts, the
-## weak motor runs at its level, above Death's, with the strong one at Death's; once it is over, Death
-## runs alone, weaker on the weak motor than it was. The game's freeze at his death in brambles
-## (#263) holds the stab too, so its time counts from the end of the freeze. A death without spikes,
-## in the case of every moment, asks for Death alone.
+## Walking into lethal spikes, he dies on them, and his death stabs: while Spike Death lasts.
 func _his_death_on_spikes_stabs_first() -> bool:
 	var spikes: LethalSpikes = SPIKES_SCENE.instantiate() as LethalSpikes
 	spikes.position = Vector2(START.x + SPIKES_FROM_START, 0.0)
@@ -462,8 +399,7 @@ func _his_death_on_spikes_stabs_first() -> bool:
 	input.run_direction = 1.0
 	var died: bool = await wait_until(scene.player.is_dead)
 	var stabbed: Vector2 = _asked_of(PAD)
-	# The brambles' hitstop slows the game first: the stab is timed from its end. Waited out for a
-	# second at most, so a freeze that never ends fails the case instead of hanging the run.
+	# The brambles' hitstop slows the game first: the stab is timed from its end.
 	var bramble_death: Node = scene.player.get_node(^"BrambleDeath")
 	for frame: int in Engine.physics_ticks_per_second:
 		if not bramble_death.is_frozen():
@@ -481,10 +417,7 @@ func _his_death_on_spikes_stabs_first() -> bool:
 			% [died, stabbed, stab, after_stab])
 
 
-## The stab needs his coming into lethal spikes and his death on the same physics frame, whichever
-## is heard first. The spikes kill him as he comes in, so their death is heard first in the game; here
-## the coming in is heard first, then he dies on that frame, and it stabs. A man killed by something
-## else whose body comes into the spikes a frame later gets no stab.
+## The stab needs his coming into lethal spikes and his death on the same physics frame.
 func _a_stab_needs_the_spikes_and_his_death_on_one_frame() -> bool:
 	var spikes: LethalSpikes = SPIKES_SCENE.instantiate() as LethalSpikes
 	spikes.position = FAR_AWAY
@@ -521,11 +454,7 @@ func _a_stab_needs_the_spikes_and_his_death_on_one_frame() -> bool:
 			a_frame_later, pulses.spike_death.weak])
 
 
-## Two souls in the crucifix's light while it is down strike nothing; raised over them, the crucifix is
-## struck once, on that frame, though both are in and are pushed for frames until they are out. A
-## gate's unlocker coming into the light strikes nothing and opens nothing: it answers Interact, not
-## the crucifix. Both souls put back in on one frame strike it once more, asking for Crucifix Struck over
-## the held vibration, once the raise's pulse is over. The case's held vibration is flat.
+## Two souls in the crucifix's light while it is down strike nothing; raised over them.
 func _something_coming_into_the_crucifix_s_light_knocks_once() -> bool:
 	var scene: Scene = await _spawn_scene(START)
 	if scene == null:
@@ -581,9 +510,7 @@ func _something_coming_into_the_crucifix_s_light_knocks_once() -> bool:
 			strikes_put_back, last_knock, knock])
 
 
-## His death with the crucifix up leaves it up until the room starts over. Once Death is over, nothing
-## the crucifix says vibrates: neither a soul coming into its light nor its use running out, though
-## the crucifix says both.
+## His death with the crucifix up leaves it up until the room starts over.
 func _after_his_death_the_crucifix_vibrates_nothing() -> bool:
 	var scene: Scene = await _spawn_scene(START)
 	if scene == null:
@@ -619,9 +546,7 @@ func _after_his_death_the_crucifix_vibrates_nothing() -> bool:
 			still_up, after_death, said[0], said[1], most])
 
 
-## Held up until its use runs out, SHORT_USE_TIME here, the crucifix ends with Crucifix Ran Out in
-## place of its held vibration: at the pulse's levels as it runs out, below them halfway through it,
-## and nothing once it is over.
+## Held up until its use runs out, SHORT_USE_TIME here.
 func _the_crucifix_running_out_fades_out() -> bool:
 	var scene: Scene = await _spawn_scene(START)
 	if scene == null:
@@ -650,9 +575,7 @@ func _the_crucifix_running_out_fades_out() -> bool:
 			% [ran_out, ended, full, halfway, over])
 
 
-## His death with the crucifix still up ends its held vibration: once his death's pulse is over, the
-## controller stops and the node goes idle, though the crucifix is up. Only the vibration's handler
-## hears the death, so the crucifix stays up. The case's held vibration is flat.
+## His death with the crucifix still up ends its held vibration: once his death's pulse is over.
 func _his_death_with_the_crucifix_up_ends_its_held_vibration() -> bool:
 	var scene: Scene = await _spawn_scene(START)
 	if scene == null:
@@ -678,9 +601,7 @@ func _his_death_with_the_crucifix_up_ends_its_held_vibration() -> bool:
 			+ "%s, with the node idle: %s") % [raised, held_up, still_up, after_death, idle])
 
 
-## A real jump asks for the jump's tick as it leaves the floor, and its landing for the blend from
-## Landing to Hard Landing by how hard PlayerSounds says it was, a share between 0 and 1. A fall from
-## higher than Hard Land Height lands hard, asking for Hard Landing itself.
+## A real jump asks for the jump's tick as it leaves the floor.
 func _a_jump_and_each_landing_tick_by_how_far_he_fell() -> bool:
 	var scene: Scene = await _spawn_scene(START)
 	if scene == null:
@@ -715,9 +636,7 @@ func _a_jump_and_each_landing_tick_by_how_far_he_fell() -> bool:
 			asked.get("hard landing"), hard])
 
 
-## A jump under a low ceiling hits it once and asks for the head bump's tick. Pushed up into it on
-## every frame, his head stays on it for frames in a row, and that is still one bump. Falling beside
-## a wall while running into it gets him on it once and asks for the wall's tick.
+## A jump under a low ceiling hits it once and asks for the head bump's tick.
 func _his_head_on_a_ceiling_and_getting_on_a_wall_tick_once() -> bool:
 	var scene: Scene = await _spawn_scene(START)
 	if scene == null:
@@ -775,8 +694,7 @@ func _his_head_on_a_ceiling_and_getting_on_a_wall_tick_once() -> bool:
 			wall_tick])
 
 
-## A floor, the player standing on it at at and the game camera following him, with PAD in use and
-## stopped; null if he never lands.
+## A floor, the player standing on it at at and the game camera following him.
 func _spawn_scene(at: Vector2) -> Scene:
 	var scene: Scene = Scene.new()
 	scene.floor_body = make_platform(-FLOOR_HALF_WIDTH, FLOOR_HALF_WIDTH)
@@ -805,7 +723,6 @@ func _free_scene(scene: Scene) -> void:
 
 
 ## The game's values, with the held vibrations flat, so their levels read the same on every frame.
-## The loaded resource is left as it is: the copy takes new held vibrations.
 func _flat_stats() -> RumbleStats:
 	var stats: RumbleStats = RUMBLE_STATS.duplicate() as RumbleStats
 	var grab_sink: RumbleSustain = RUMBLE_STATS.grab_sink
@@ -816,8 +733,7 @@ func _flat_stats() -> RumbleStats:
 	return stats
 
 
-## What pulse asks of the strong motor over its time: its level by its duration, the fading part
-## counting half, as it falls in a straight line. A slow motor answers to both, not to the top alone.
+## What pulse asks of the strong motor over its time: its level by its duration.
 func _strong_motor_area(pulse: RumblePulse) -> float:
 	return pulse.strong * pulse.duration * (1.0 - pulse.fade / 2.0)
 
@@ -844,8 +760,7 @@ func _press_on(device: int) -> void:
 	root.push_input(release)
 
 
-## A lost soul's stand-in, far from everything: a Node2D with a Repellable of SOUL_RADIUS px that
-## flies, so the crucifix pushes it straight away. The case frees it.
+## A lost soul's stand-in, far from everything.
 func _add_soul() -> Node2D:
 	var soul: Node2D = Node2D.new()
 	soul.position = FAR_AWAY
@@ -854,6 +769,7 @@ func _add_soul() -> Node2D:
 	var shape: CollisionShape2D = CollisionShape2D.new()
 	shape.shape = circle
 	var repellable: Repellable = REPELLABLE_SCENE.instantiate() as Repellable
+	repellable.weight = Repellable.REFERENCE_WEIGHT
 	repellable.target = soul
 	repellable.add_child(shape)
 	soul.add_child(repellable)
@@ -867,7 +783,7 @@ func _put_in_the_light(souls: Array[Node2D], crucifix: Crucifix) -> void:
 		soul.global_position = crucifix.global_position + Vector2(INSIDE_THE_LIGHT, 0.0)
 
 
-## A gate's unlocker far from everything, with its gate further still. _free_unlocker() frees both.
+## A gate's unlocker far from everything, with its gate further still.
 func _add_unlocker() -> GateUnlocker:
 	var gate: Gate = GATE_SCENE.instantiate() as Gate
 	gate.position = FAR_AWAY * 2.0
@@ -886,7 +802,7 @@ func _free_unlocker(unlocker: GateUnlocker) -> void:
 	unlocker.queue_free()
 
 
-## A bite on the man's left, still off, as in test_grab_escape.gd. The case frees it.
+## A bite on the man's left, still off, as in test_grab_escape.gd.
 func _make_bite_by(man: Player) -> Hitbox:
 	var rectangle: RectangleShape2D = RectangleShape2D.new()
 	rectangle.size = BITE_SIZE
@@ -910,8 +826,7 @@ func _add_rock(at: Vector2) -> FallingRock:
 	return rock
 
 
-## Calls listener's handler of sent with args, as if sent had been emitted with them, without
-## reaching sent's other listeners; false if listener does not listen to sent.
+## Calls listener's handler of sent with args, as if sent had been emitted with them.
 func _call_handler(sent: Signal, listener: Object, args: Array) -> bool:
 	for connection: Dictionary in sent.get_connections():
 		var handler: Callable = connection["callable"]

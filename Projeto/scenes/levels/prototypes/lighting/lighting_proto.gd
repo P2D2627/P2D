@@ -1,10 +1,5 @@
 extends Node2D
-## PROTOTYPE (#257, ADR 0065): answers four questions and is then rewritten, never copied. Can a dog
-## be seen in time in the dark? Do the tiles' shadows help or confuse? What does lighting cost a
-## frame? Do unshaded eyes and marks show through the darkness?
-## It builds the room's rock from rectangles and gives the tiles a copy of the tile set with
-## occluders taken from their collision shapes. At run time it adds the darkness, the man's aura,
-## the dogs' eyes and the fires, so no shared scene changes. Keys in the corner of the screen.
+## PROTOTYPE (#257, ADR 0065): answers four questions and is then rewritten, never copied.
 
 const TILE: int = 48
 const ROOM_SIZE := Vector2i(90, 20)

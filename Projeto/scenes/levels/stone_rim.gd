@@ -1,20 +1,12 @@
 @tool
 class_name StoneRim
 extends Node2D
-## Lines the rock's outline with stones: each straight run of floor, ceiling or wall as one repeating strip, and a
-## corner piece where two runs meet, turned to face the open side. It reads the tiles when the level opens (and in
-## the editor), so the map stays the only source and the rim follows it when the map changes. Only rock gets a
-## rim: the one-way platforms keep their own look.
-##
-## To edit the stones by hand, press Bake in the Inspector and save the scene: the stones become ordinary nodes of
-## the scene and stop being laid again. Turning Auto Build back on lays them again from the tiles and throws the
-## hand edits away.
+## Lines the rock's outline with stones: each straight run of floor.
 
-## In drawing order: walls, then ceilings, then floors, so the floor the man walks on is drawn on top.
+## In drawing order: walls, then ceilings, then floors.
 enum Side { LEFT_WALL, RIGHT_WALL, CEILING, FLOOR }
 
-## The tile that is rock: source 0, atlas cell (0, 0), first alternative. The second alternative is a one-way
-## platform.
+## The tile that is rock: source 0, atlas cell (0, 0), first alternative.
 const ROCK_SOURCE: int = 0
 const ROCK_ATLAS: Vector2i = Vector2i(0, 0)
 const ROCK_ALTERNATIVE: int = 0
@@ -25,20 +17,19 @@ const FADE_SHADER: Shader = preload("res://scenes/others/shaders/rim_fade.gdshad
 
 ## The rock it lines.
 @export var tiles: TileMapLayer
-## On: the stones are laid from the tiles each time the level opens, and hand edits are lost. Off: the stones saved
-## in the scene stay as they are. Bake turns it off; turning it on lays the stones again at once.
+## On: the stones are laid from the tiles each time the level opens, and hand edits are lost.
 @export var auto_build: bool = true:
 	set(value):
 		auto_build = value
 		if auto_build and is_node_ready():
 			rebuild()
-## Lays the stones again from the tiles, to see a change to the values below. Only while Auto Build is on.
+## Lays the stones again from the tiles, to see a change to the values below.
 @export_tool_button("Build", "Reload") var build_button: Callable = _build_pressed
-## Keeps the stones in the scene as ordinary nodes, to edit by hand, and turns Auto Build off. Save the scene after.
+## Keeps the stones in the scene as ordinary nodes, to edit by hand, and turns Auto Build off.
 @export_tool_button("Bake", "Save") var bake_button: Callable = bake
 
 @export_group("Strip")
-## A strip whose left and right edges meet, so it repeats with no seam (cut from chao_sprite, columns 65 to 376).
+## A strip whose left and right edges meet, so it repeats with no seam (cut from chao_sprite.
 @export var strip: Texture2D = preload("res://assets/sprites/environment/floor_strip.png")
 ## Size of the strip on screen: 1 is the drawing's own size.
 @export_range(0.1, 2.0, 0.05) var strip_scale: float = 0.6
@@ -46,18 +37,16 @@ const FADE_SHADER: Shader = preload("res://scenes/others/shaders/rim_fade.gdshad
 @export_range(0.0, 118.0, 1.0) var surface_row: float = 34.0
 
 @export_group("Corners")
-## The corner of a wall's end (rock on one side of the corner only), drawn with the open side up and left.
+## The corner of a wall's end (rock on one side of the corner only).
 @export var outer_corner: Texture2D = preload("res://assets/sprites/environment/extern_angle.png")
-## The corner where a floor meets a wall (rock on three sides), drawn with the open side up and left.
+## The corner where a floor meets a wall (rock on three sides).
 @export var inner_corner: Texture2D = preload("res://assets/sprites/environment/intern_angle.png")
 ## The stones in each drawing, in its own pixels: the piece is fitted by this box.
 @export var outer_corner_rect: Rect2 = Rect2(241.0, 211.0, 217.0, 228.0)
 @export var inner_corner_rect: Rect2 = Rect2(316.0, 249.0, 180.0, 224.0)
-## Size of a corner piece against the strip's thickness: at 1 it reaches from the strip's outer edge, in the open,
-## to the strip's bottom edge, in the rock, so no stone sticks out further than the strip's.
+## Size of a corner piece against the strip's thickness.
 @export_range(0.3, 2.0, 0.05) var corner_fit: float = 1.0
-## Where another corner is closer than the strip's thickness, both shrink to this share of the gap between them,
-## so steps and narrow walls are not piled with stones.
+## Where another corner is closer than the strip's thickness.
 @export_range(0.3, 2.0, 0.05) var crowded_fit: float = 1.0
 
 @export_group("Sinking")
@@ -70,7 +59,7 @@ const FADE_SHADER: Shader = preload("res://scenes/others/shaders/rim_fade.gdshad
 ## Render layers for 2D lights, as the old stones had.
 @export_flags_2d_render var strip_light_mask: int = 3
 
-## One fade material per kind and size of piece, shared by the pieces alike, so a baked scene keeps few of them.
+## One fade material per kind and size of piece, shared by the pieces alike.
 var _materials: Dictionary[String, ShaderMaterial] = {}
 
 
@@ -79,7 +68,7 @@ func _ready() -> void:
 		rebuild()
 
 
-## Makes the stones part of the scene being edited, so they are saved with it and can be edited by hand.
+## Makes the stones part of the scene being edited.
 func bake() -> void:
 	var scene_root: Node = get_tree().edited_scene_root if Engine.is_editor_hint() else owner
 	if scene_root == null:
@@ -122,8 +111,7 @@ func rebuild() -> void:
 	_add_corners(rock, bounds, cell)
 
 
-## Straight runs of open edges on one side: (line, first, last) in cells, where line is the row for floors and
-## ceilings and the column for walls. Edges that face out of the map are left bare: nobody sees them.
+## Straight runs of open edges on one side: (line, first, last) in cells.
 func _runs(rock: Dictionary[Vector2i, bool], bounds: Rect2i, side: Side) -> Array[Vector3i]:
 	var open: Vector2i = [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.UP][side]
 	var horizontal: bool = side == Side.FLOOR or side == Side.CEILING
@@ -185,8 +173,7 @@ func _strip_for(run: Vector3i, side: Side, cell: float) -> Sprite2D:
 	return sprite
 
 
-## A piece on every tiles' corner where the outline turns: an outer piece where one of the four cells around the
-## corner is rock, an inner piece where three are.
+## A piece on every tiles' corner where the outline turns.
 func _add_corners(rock: Dictionary[Vector2i, bool], bounds: Rect2i, cell: float) -> void:
 	var opens: Dictionary[Vector2i, Vector2i] = {}  # corner -> way into the open
 	var outer: Dictionary[Vector2i, bool] = {}
@@ -209,7 +196,7 @@ func _add_corners(rock: Dictionary[Vector2i, bool], bounds: Rect2i, cell: float)
 		add_child(piece)
 
 
-## Records the corner's way into the open, and whether it is an outer corner, when the outline turns there.
+## Records the corner's way into the open, and whether it is an outer corner.
 func _classify(rock: Dictionary[Vector2i, bool], bounds: Rect2i, corner: Vector2i,
 		opens: Dictionary[Vector2i, Vector2i], outer: Dictionary[Vector2i, bool]) -> void:
 	var rock_ways: Array[Vector2i] = []
@@ -238,7 +225,7 @@ func _gap_to_nearest(corner: Vector2i, opens: Dictionary[Vector2i, Vector2i], re
 	return nearest
 
 
-## The piece fills a square of the given size whose outer corner sits on the strip's outer edge, in the open.
+## The piece fills a square of the given size whose outer corner sits on the strip's outer edge.
 func _corner_piece(corner: Vector2i, open: Vector2i, is_outer: bool, size: float, cell: float) -> Sprite2D:
 	var texture: Texture2D = outer_corner if is_outer else inner_corner
 	var rect: Rect2 = outer_corner_rect if is_outer else inner_corner_rect
@@ -247,7 +234,7 @@ func _corner_piece(corner: Vector2i, open: Vector2i, is_outer: bool, size: float
 	var sprite: Sprite2D = Sprite2D.new()
 	sprite.texture = texture
 	sprite.centered = false
-	# Drawn open up and left, so the drawing's top-left stone goes out to (-out, -out) from the tiles' corner.
+	# Drawn open up and left, so the drawing's top-left stone goes out to (-out.
 	sprite.offset = -rect.position - Vector2(out, out) / piece_scale
 	sprite.scale = Vector2(piece_scale, piece_scale)
 	sprite.light_mask = strip_light_mask
@@ -267,7 +254,7 @@ func _fade_material(key: String, mode: int, corner_point: Vector2, piece_scale: 
 	fade.set_shader_parameter(&"mode", mode)
 	fade.set_shader_parameter(&"surface_row", surface_row)
 	fade.set_shader_parameter(&"corner_point", corner_point)
-	# The shader counts in the drawing's pixels, so the world length is divided by the piece's scale.
+	# The shader counts in the drawing's pixels.
 	fade.set_shader_parameter(&"fade_length", fade_length / piece_scale)
 	fade.set_shader_parameter(&"min_brightness", fade_brightness)
 	_materials[key] = fade

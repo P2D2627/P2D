@@ -57,6 +57,9 @@ position = Vector2(90, -1)
 [node name="StepCheck" parent="." index="12"]
 position = Vector2(92, -1)
 
+[node name="Repellable" parent="." index="13"]
+weight = 1000.0
+
 [node name="RepellableShape" parent="Repellable"]
 position = Vector2(0, -42)
 shape = SubResource("RectangleShape2D_body")

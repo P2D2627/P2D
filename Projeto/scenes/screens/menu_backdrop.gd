@@ -2,33 +2,7 @@
 class_name MenuBackdrop
 extends Control
 
-## What lies behind a menu: a black background, rays of light from the top right corner, and the
-## main character on the left, painted with its light and shade (menu_character.png). Seen in the
-## editor too, still: the screen only moves in the game, so the editor never saves a moved frame.
-## The screen is never still. The character's painting (Character/Art) breathes, swelling a little
-## from his feet, and floats, sinking a little, on two waves of their own periods, so the eye never
-## catches a loop; it moves inside Character, which the layout places and which never moves, so a
-## change of the screen's size still puts him right. The light comes from the top right (Rays); a
-## fire burns below the bottom left, by him: its glow (FireGlow), three layers of smoke, each its own
-## size, pace and depth (SmokeFar and SmokeMid behind him, SmokeNear in front of his cut bottom
-## edge; the glow and all three gather round him and thin out to nothing on both sides, so they
-## neither fill the screen's corner nor drift under the menu), its embers (EmbersFar and the ash
-## behind him, EmbersNear and the discs out of focus near the lens, EmbersBokeh, in front), and its
-## warm light on him from below (Art/Light: his own painting added over himself, so
-## his lit parts brighten most). One flame drives them all: a slow waver and a faint fast flicker,
-## kept well under the swing a flash would need. The rays from above breathe on their own, slower,
-## and their light falls on him from the top right too (Art/AboveLight), brightening and sweeping
-## across his hood as they breathe. Both lights on him move slowly, so they read as living light,
-## never as flashes.
-## While a screen such as the options is open over him, he steps back, darker (recede()), and the
-## fire's layers go left with him, each by its own depth (Depth): those behind him less, those in
-## front more, so the scene reads deep. The menu's text sits inside the scene too: the layers behind
-## him draw under it and he, the near smoke, the near embers and the rays draw over it (z index 1).
-## His painting is cut at its left edge, so it fades into the dark there (Left Fade).
-## With the autoload Settings' Background motion off, the scene holds still: its clock stops, so he,
-## the fire's light and the rays hold where they are; the smoke, the fire's glow and the rays stop on
-## their shaders' clocks, which shows each as it is at their start; and the embers and the ash hide.
-## He still steps back as a screen opens over him, since that answers the player.
+## What lies behind a menu: a black background, rays of light from the top right corner.
 
 ## The noises reach about this far each way; each waver is scaled to it.
 const NOISE_REACH: float = 0.6
@@ -36,11 +10,9 @@ const NOISE_REACH: float = 0.6
 const NOISE_FREQUENCY: float = 1.0
 ## How far along the fire's noise the fast flicker reads, so it never follows the slow waver.
 const FLICKER_NOISE_OFFSET: float = 1000.0
-## Where the autoload Settings is in the tree. Looked up there instead of named in the code, as the
-## options screen does, so this script compiles before the autoloads exist.
+## Where the autoload Settings is in the tree.
 const SETTINGS_PATH: NodePath = ^"/root/Settings"
-## The shader parameters that set how fast, on their shaders' clocks, the smoke rises, the fire's
-## glow drifts and the rays sway.
+## The shader parameters that set how fast, on their shaders' clocks, the smoke rises.
 const SMOKE_SPEED: StringName = &"rise_speed"
 const GLOW_SPEED: StringName = &"drift"
 const RAYS_SPEED: StringName = &"sway_speed"
@@ -57,8 +29,7 @@ const Embers := preload("res://scenes/screens/menu_embers.gd")
 @export_range(0.0, 0.05, 0.001) var breath_scale: float = 0.006
 ## How long one breath takes.
 @export_range(0.5, 10.0, 0.1, "suffix:s") var breath_period: float = 4.2
-## How far he sinks at the bottom of each float. He only ever sinks below where he is placed: the
-## painting is cut at its bottom edge, and rising would show the cut.
+## How far he sinks at the bottom of each float.
 @export_range(0.0, 40.0, 0.5, "suffix:px") var float_depth: float = 8.0
 ## How long one float takes: not a multiple of the breath, so the two never fall into a loop.
 @export_range(0.5, 15.0, 0.1, "suffix:s") var float_period: float = 6.5
@@ -90,8 +61,7 @@ const Embers := preload("res://scenes/screens/menu_embers.gd")
 @export_range(0.1, 2.0, 0.05) var return_share: float = 0.8
 
 @export_group("Depth")
-## How far each layer of the fire goes left as he steps back, as a share of his own slide: under 1
-## lies behind him, over 1 in front of him.
+## How far each layer of the fire goes left as he steps back, as a share of his own slide.
 @export_range(0.0, 2.0, 0.05) var smoke_far_depth: float = 0.35
 @export_range(0.0, 2.0, 0.05) var fire_glow_depth: float = 0.55
 @export_range(0.0, 2.0, 0.05) var smoke_mid_depth: float = 0.7
@@ -130,9 +100,7 @@ var _light_material: ShaderMaterial
 var _above_material: ShaderMaterial
 var _glow_material: ShaderMaterial
 var _smoke_materials: Array[ShaderMaterial] = []
-## How fast each smoke layer rises and the glow drifts as the scene gives them, kept to run them
-## again when Background motion comes back on; null where the material keeps none of its own and
-## its shader's default runs it.
+## How fast each smoke layer rises and the glow drifts as the scene gives them.
 var _smoke_speeds: Array = []
 var _glow_speed: Variant
 ## Whether the scene moves: Background motion as last fitted.
@@ -145,8 +113,7 @@ var _moving: bool = true
 @onready var _art_above_light: TextureRect = $Character/Art/AboveLight
 @onready var _smokes: Array[ColorRect] = [$SmokeFar, $SmokeMid, $SmokeNear]
 @onready var _embers: Array[Embers] = [$EmbersFar, $Ash, $EmbersNear, $EmbersBokeh]
-## Each of the fire's layers and the property that holds its depth, read each time the layers
-## slide, so a change in the Inspector shows.
+## Each of the fire's layers and the property that holds its depth.
 @onready var _layers: Dictionary[Control, StringName] = {
 	$SmokeFar: &"smoke_far_depth",
 	$FireGlow: &"fire_glow_depth",
@@ -170,8 +137,7 @@ func _ready() -> void:
 	for noise: FastNoiseLite in [_fire_noise, _rays_noise]:
 		noise.seed = randi()
 		noise.frequency = NOISE_FREQUENCY
-	# The main menu's backdrop and the pause's share the scene's materials: each takes its own, so
-	# neither sets the other's flame.
+	# The main menu's backdrop and the pause's share the scene's materials: each takes its own.
 	_rays_material = _own_material(_rays)
 	_light_material = _own_material(_art_light)
 	_above_material = _own_material(_art_above_light)
@@ -194,7 +160,6 @@ func _ready() -> void:
 
 
 ## Nothing moves while the menu is hidden: the pause's stays in the tree through the whole game.
-## Background motion is read each frame, from the Settings found once, and a change is fitted.
 func _process(delta: float) -> void:
 	if not is_visible_in_tree():
 		return
@@ -229,8 +194,7 @@ func _process(delta: float) -> void:
 	_above_material.set_shader_parameter(&"shift", above_sweep * breath)
 
 
-## He steps back, darker, while a screen such as the options is open over him, so the two do not
-## fight for the eye, and comes forward again as it closes; at once, with instantly, as a menu opens.
+## He steps back, darker, while a screen such as the options is open over him.
 func recede(back: bool, instantly: bool = false) -> void:
 	if _recede_tween != null:
 		_recede_tween.kill()
@@ -254,9 +218,7 @@ func _background_moves() -> bool:
 	return _settings == null or _settings.is_background_motion_on()
 
 
-## Off, the smoke, the fire's glow and the rays stop on their shaders' clocks and the embers and the
-## ash hide; on, each runs at the speed the scene gives it (a kept null runs the shader's default)
-## and they show.
+## Off, the smoke, the fire's glow and the rays stop on their shaders' clocks and the embers and.
 func _set_moving(on: bool) -> void:
 	_moving = on
 	for k: int in _smoke_materials.size():
@@ -267,8 +229,7 @@ func _set_moving(on: bool) -> void:
 		embers.visible = on
 
 
-## The fire's layers go left with him, each by its depth. Through their offsets, which stay
-## measured from their anchors, so a change of the screen's size still puts them right.
+## The fire's layers go left with him, each by its depth.
 func _slide_the_layers() -> void:
 	_layers_receded = _receded
 	for layer: Control in _layers:

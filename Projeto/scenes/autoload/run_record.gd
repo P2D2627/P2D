@@ -1,13 +1,7 @@
 class_name RunRecord
 extends RefCounted
 
-## The rules of the run's numbers, with no nodes, so they can be tested on their own; the autoload
-## RunStats only puts them where the levels and the .dialogue lines can reach them. It counts the
-## man's deaths in each phase of each level, in each zone and of each cause (spikes, the demon that
-## held him), the time spent in each phase and the
-## lines he skipped. None of it is moral: the moral record counts only what he decides. A death
-## does not undo it, as it undoes GameState, so a death is never forgotten; only reset() starts
-## over. Nothing here is shown while he plays: the numbers wait for the judgment.
+## The rules of the run's numbers, with no nodes, so they can be tested on their own.
 
 ## Joins a level's id and a phase, or a level's id and a zone, into one key.
 const KEY_FORMAT: String = "%s/%s"
@@ -20,10 +14,7 @@ var _zone_deaths: Dictionary[String, int] = {}
 var _phase_seconds: Dictionary[String, float] = {}
 ## Seconds spent in each zone, by "level/zone".
 var _zone_seconds: Dictionary[String, float] = {}
-## Deaths at each spot of each zone, by "level/zone/spot". The spot is what killed him: one strip of
-## spikes by its name, as Spikes2, since one jump is harder than another; the dogs by their kind, as
-## a pack, whichever of them it was. Spikes 1 and 2, or the spikes and the dogs, of one zone are two
-## spots.
+## Deaths at each spot of each zone, by "level/zone/spot".
 var _spot_deaths: Dictionary[String, int] = {}
 ## Deaths of each cause, by "level/cause".
 var _cause_deaths: Dictionary[String, int] = {}
@@ -37,10 +28,7 @@ var _last_cause: String = ""
 var _skipped_lines: int = 0
 
 
-## He died in phase of level, inside zone, of cause (as spikes, or the demon that held him), on
-## source, the one thing that killed him when which one matters (the strip of spikes, as Spikes2);
-## an empty source makes the spot the cause, as for the dogs, a pack. An empty level or zone, or a
-## phase below 1, changes nothing, with a warning; an empty cause counts as unknown.
+## He died in phase of level, inside zone, of cause (as spikes, or the demon that held him).
 func record_death(level: StringName, phase: int, zone: StringName,
 		cause: StringName = Player.UNKNOWN_CAUSE, source: StringName = &"") -> void:
 	if level.is_empty() or zone.is_empty() or phase < 1:
@@ -60,7 +48,7 @@ func record_death(level: StringName, phase: int, zone: StringName,
 	_cause_deaths[cause_key] = _cause_deaths.get(cause_key, 0) + 1
 
 
-## He spent seconds more in phase of level. Negative, infinite or nan seconds change nothing.
+## He spent seconds more in phase of level.
 func add_time(level: StringName, phase: int, seconds: float) -> void:
 	if level.is_empty() or phase < 1 or not is_finite(seconds) or seconds < 0.0:
 		return
@@ -68,8 +56,7 @@ func add_time(level: StringName, phase: int, seconds: float) -> void:
 	_phase_seconds[key] = _phase_seconds.get(key, 0.0) + seconds
 
 
-## He spent seconds more in zone of level, trying to get past it. Bad seconds, or an empty level or
-## zone, change nothing.
+## He spent seconds more in zone of level, trying to get past it.
 func add_zone_time(level: StringName, zone: StringName, seconds: float) -> void:
 	if level.is_empty() or zone.is_empty() or not is_finite(seconds) or seconds < 0.0:
 		return
@@ -82,7 +69,7 @@ func zone_seconds(level: StringName, zone: StringName) -> float:
 	return _zone_seconds.get(_key(level, zone), 0.0)
 
 
-## He skipped count lines by holding the key. Zero or less changes nothing.
+## He skipped count lines by holding the key.
 func record_skip(count: int) -> void:
 	if count > 0:
 		_skipped_lines += count
@@ -114,7 +101,6 @@ func total_deaths() -> int:
 
 
 ## How many times he died where and of what he died last, that one included; 0 before the first.
-## Another strip of spikes, or another cause, in the same zone is another spot.
 func same_spot_deaths() -> int:
 	return _spot_deaths.get(_last_spot, 0)
 
@@ -144,8 +130,7 @@ func last_zone() -> StringName:
 	return StringName(_last_zone.get_slice("/", 1)) if not _last_zone.is_empty() else &""
 
 
-## The zone of level where he died most, and on a tie the one named first; empty if he never died
-## there.
+## The zone of level where he died most, and on a tie the one named first.
 func deadliest_zone(level: StringName) -> StringName:
 	var prefix: String = _key(level, "")
 	var keys: Array[String] = []
@@ -206,8 +191,7 @@ func to_save() -> Dictionary:
 	}
 
 
-## Puts back what to_save() gave, in place of what was counted. Anything missing or of the wrong
-## type counts as nothing.
+## Puts back what to_save() gave, in place of what was counted.
 func from_save(data: Dictionary) -> void:
 	reset()
 	_load_counts(data.get("phase_deaths"), _phase_deaths)

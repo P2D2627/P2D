@@ -1,12 +1,7 @@
 class_name ShakeTrauma
 extends RefCounted
 
-## The rules of the screen shake, apart from any node, so the tests can run them on their own. Each
-## impact adds trauma, from 0 to 1, which falls back to 0 at Decay per second, or raises it to a
-## level, for a moment that repeats fast and must not pile up. The shake is the trauma to the power
-## Exponent, so light knocks barely show and several knocks in a row add up to a strong one. The
-## screen's offset follows smooth noise, so it trembles instead of jumping about, and is never more
-## than Max Offset times the shake to each side.
+## The rules of the screen shake, apart from any node, so the tests can run them on their own.
 
 ## Where the second axis reads the noise: far enough from the first for the two to move apart.
 const SECOND_AXIS_ROW: float = 100.0
@@ -30,13 +25,12 @@ func get_trauma() -> float:
 	return _trauma
 
 
-## Adds amount, keeping the trauma at 1 at most. A negative amount adds nothing.
+## Adds amount, keeping the trauma at 1 at most.
 func add(amount: float) -> void:
 	_trauma = minf(_trauma + maxf(amount, 0.0), 1.0)
 
 
-## Raises the trauma to level, at 1 at most, and leaves a higher one alone: however often it comes,
-## it never piles up past level.
+## Raises the trauma to level, at 1 at most, and leaves a higher one alone: however often it comes.
 func raise_to(level: float) -> void:
 	_trauma = maxf(_trauma, minf(level, 1.0))
 
@@ -52,8 +46,7 @@ func get_shake() -> float:
 	return pow(_trauma, _stats.exponent)
 
 
-## The screen's offset now, in px on the screen, with the shake scaled by strength, as the Screen
-## shake option gives it: 1 is the full shake and 0 none.
+## The screen's offset now, in px on the screen, with the shake scaled by strength.
 func get_offset(strength: float) -> Vector2:
 	var reach: float = _stats.max_offset * get_shake() * clampf(strength, 0.0, 1.0)
 	if reach <= 0.0:

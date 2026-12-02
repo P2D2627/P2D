@@ -1,10 +1,7 @@
 class_name MotionBlur
 extends CanvasLayer
 
-## A slight streak over the whole screen along the camera's move, for its fast moves, as a camera
-## cutscene's pans: each pixel shows the mean of the screen along the streak. It sits over the level
-## and under the pause menu, the dialogue and the HUD (keep Layer between the level's 0 and theirs).
-## Its GameCamera sets the streak; with none, it hides and costs nothing.
+## A slight streak over the whole screen along the camera's move, for its fast moves.
 
 ## Below this length, in px of the screen, there is no streak.
 const MIN_STREAK: float = 0.5
@@ -32,7 +29,6 @@ func _ready() -> void:
 
 
 ## Streaks the screen along streak, in px of the screen; its way does not matter, only its line.
-## Shorter than MIN_STREAK, it hides.
 func set_streak(streak: Vector2) -> void:
 	_streak = streak if streak.length() >= MIN_STREAK else Vector2.ZERO
 	if _rect == null:
@@ -42,6 +38,6 @@ func set_streak(streak: Vector2) -> void:
 		_material.set_shader_parameter(&"streak", _streak / _rect.get_viewport_rect().size)
 
 
-## The streak on the screen now, in px. For the tests.
+## The streak on the screen now, in px.
 func get_streak() -> Vector2:
 	return _streak

@@ -2,15 +2,7 @@
 class_name Gate
 extends AnimatableBody2D
 
-## A gate that bars a passage until it is unlocked, and then slides out of the way: up, as a door, or
-## sideways, as a trapdoor across a drop. It stops the man and the demons, and the demons' sight, as rock
-## does. Its origin is the middle of its bottom edge, on the floor. Put it before the level's tiles in the
-## scene, so it slides behind the rock. Something
-## else, such as a GateUnlocker, calls unlock(). A level that starts over has its gates shut again.
-## A cutscene that shows a gate locking puts it out of the way with open_now() and slides it back
-## with lock(); unlock() opens it again. Its Art child (GateArt) draws it: a door stays where it bars the
-## passage and topples out, or comes back, over Slide Time while the body slides, since the gate moves
-## the Art back by as much as it slides; a trapdoor's door slides with it.
+## A gate that bars a passage until it is unlocked, and then slides out of the way: up, as a door.
 
 ## The gate started to slide out of the way.
 signal unlocked
@@ -21,8 +13,7 @@ signal locked
 ## The gate is all the way back and bars the passage again.
 signal shut
 
-## Which way a gate slides once unlocked: up, for a door in a passage; left or right, for a trapdoor lying across
-## a drop, which slides sideways into the rock beside the hole.
+## Which way a gate slides once unlocked: up, for a door in a passage; left or right.
 enum SlideWay { UP, LEFT, RIGHT }
 
 const TILE: float = 48.0
@@ -32,7 +23,7 @@ const TILE: float = 48.0
 	set(value):
 		width_tiles = value
 		_apply_size()
-## How tall it is, in tiles: the height of the passage it bars. Sliding up, it moves by as much.
+## How tall it is, in tiles: the height of the passage it bars.
 @export_range(1, 32) var height_tiles: int = 4:
 	set(value):
 		height_tiles = value
@@ -60,7 +51,7 @@ func _ready() -> void:
 	_shut_position = position
 
 
-## Slides the gate out of the way, Slide Way. Only a shut or locking gate does anything.
+## Slides the gate out of the way, Slide Way.
 func unlock() -> void:
 	if _is_unlocked:
 		return
@@ -70,8 +61,7 @@ func unlock() -> void:
 	_slide_to(_shut_position + slide_offset(), _finish_opening)
 
 
-## Slides the gate back into the passage, in Slide Time, so it bars it again. Only an open or
-## opening gate does anything.
+## Slides the gate back into the passage, in Slide Time, so it bars it again.
 func lock() -> void:
 	if not _is_unlocked:
 		return
@@ -81,8 +71,7 @@ func lock() -> void:
 	_slide_to(_shut_position, _finish_shutting)
 
 
-## Puts the gate out of the way at once, with no slide and no signal, as if it had opened long ago:
-## a cutscene does it before it shows the gate locking.
+## Puts the gate out of the way at once, with no slide and no signal, as if it had opened long ago.
 func open_now() -> void:
 	_stop_slide()
 	_is_unlocked = true
@@ -107,8 +96,7 @@ func slide_offset() -> Vector2:
 			return Vector2(0.0, -height_tiles * TILE)
 
 
-## Slides to target in Slide Time, from wherever it is, and calls done there. A slide under way
-## stops first. The Art slides back by as much at the same pace, so a door's stays in place.
+## Slides to target in Slide Time, from wherever it is, and calls done there.
 func _slide_to(target: Vector2, done: Callable) -> void:
 	_stop_slide()
 	_slide = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
@@ -119,8 +107,7 @@ func _slide_to(target: Vector2, done: Callable) -> void:
 	_slide.tween_callback(done)
 
 
-## Where the Art goes with the gate at its_position: where the gate is shut, for a door that stays in
-## place; on the gate, for a trapdoor.
+## Where the Art goes with the gate at its_position: where the gate is shut.
 func _art_place(its_position: Vector2) -> Vector2:
 	return _shut_position - its_position if _art.stays_in_place() else Vector2.ZERO
 

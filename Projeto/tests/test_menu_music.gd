@@ -1,11 +1,4 @@
-# Checks the menus' music, through the main scene. The main menu's theme plays on the Music bus
-# while the main menu shows, and comes up to full within Fade In Time. Starting a level fades it out
-# and pauses it where it was, and it stays there while the level runs. The pause brings it back
-# while the game is paused, from where it was left, not from the top, and Resume fades it out and
-# pauses it again. Main Menu, from the pause, goes from one menu to the other with no dip in the
-# music. At its end, the song starts again from the top.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_menu_music.gd
+# Checks the menus' music, through the main scene.
 extends "res://tests/support/menu_test.gd"
 
 const MUSIC_BUS: StringName = &"Music"

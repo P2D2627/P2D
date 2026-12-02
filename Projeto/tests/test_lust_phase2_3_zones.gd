@@ -1,10 +1,4 @@
-# Checks the camera zones and lookouts of Lust phases 2 and 3, drawn with the rules of phase 1, with
-# the checks every level shares (see support/level_camera_checks.gd), that no zone shows another path
-# nor the level below its floor, that a zone limited across shows wall past its sides rather than the
-# level's inside, and that the player starts in a zone anchored at the bottom. In phase 3 a lookout
-# may be boarded from a moving platform instead of a floor.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_lust_phase2_3_zones.gd
+# Checks the camera zones and lookouts of Lust phases 2 and 3, drawn with the rules of phase 1.
 extends "res://tests/support/player_test.gd"
 
 const Checks = preload("res://tests/support/level_camera_checks.gd")

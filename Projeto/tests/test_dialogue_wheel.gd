@@ -1,13 +1,4 @@
-# Checks the balloon's look and its wheel of answers. With 1 to 4 answers, as many platforms and
-# links show, in order; with three, the third's link is the one drawn alone, not the one that joins
-# the fourth's. With more than 4, the first 3 and the last show, and the fourth place answers the
-# last (ADR 0079). Only the stick held towards a place points at it: let go, or towards an empty place, nothing is, and Jump
-# does nothing; with three answers, down with either side points at the third. The one pointed at is drawn inverted with its link, the third's own when it is the
-# last, and Jump confirms it, which says that answer and writes it in the box as the man's line. The man speaks on the left, the box mirrored, and a demon on the right; while the
-# balloon talks, the soul bar's group hides, and it shows again when the talk ends. The balloon sits
-# under the pause menu, so a pause shows over the talk.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_dialogue_wheel.gd
+# Checks the balloon's look and its wheel of answers.
 extends "res://tests/support/player_test.gd"
 
 const BALLOON_SCENE: PackedScene = preload("res://scenes/screens/dialogue_balloon.tscn")
@@ -60,9 +51,7 @@ func _as_many_places_show_as_answers() -> bool:
 	return report(passed, "places and links per answers, none pointed at: %s" % [seen])
 
 
-## With 5 and 6 answers, and with 6 of which the first is not allowed, the four places show the
-## first three allowed and the last; pointed at, the fourth is confirmed with Jump, as the player
-## does, and says the last answer.
+## With 5 and 6 answers, and with 6 of which the first is not allowed.
 func _with_more_than_four_the_first_three_and_the_last_show() -> bool:
 	var balloon: DialogueBalloon = _add_balloon()
 	var wheel: DialogueWheel = balloon.get_node(^"%Wheel") as DialogueWheel

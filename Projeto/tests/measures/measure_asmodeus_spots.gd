@@ -1,13 +1,4 @@
-# Looks at every floor of level 1 the man can stand on, out of the brambles and hazards, a column
-# every COLUMN px, and asks
-# Asmodeus's find_spot() where she would stand to talk to him there, facing right and facing left.
-# Prints, per camera zone (the one zone_at() gives, as the offers for his deaths count them), how
-# many floors it has, how often she stands in front of him and behind him, and where she finds no
-# spot and so falls back to standing in front of him at his height: those floors are the map's to
-# fix. Writes a few of each case to OUT_PATH for screenshots. It checks nothing: the exit code is 1
-# only if the level has no Asmodeus or no camera zones.
-# Run from the repository root:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/measures/measure_asmodeus_spots.gd
+# Looks at every floor of level 1 the man can stand on, out of the brambles and hazards.
 extends "res://tests/support/base_test.gd"
 
 const SCENE_PATH: String = "res://scenes/levels/lust/level1.tscn"
@@ -93,8 +84,7 @@ func _initialize() -> void:
 	quit(0)
 
 
-## The floors the man fits on in the column at x, between top and bottom: where the solid starts
-## below empty room, at its exact height.
+## The floors the man fits on in the column at x, between top and bottom.
 func _floors_in_column(space: PhysicsDirectSpaceState2D, x: float, top: float,
 		bottom: float) -> Array[Vector2]:
 	var floors: Array[Vector2] = []
@@ -167,8 +157,7 @@ func _print(by_zone: Dictionary) -> void:
 	print("All: %d floors, %d with no spot" % [floors, nones])
 
 
-## Where she stands at each save point that starts a phase, where her phase talks come: on the
-## floor under it, facing right and facing left.
+## Where she stands at each save point that starts a phase, where her phase talks come.
 func _print_save_points(level: Level, asmodeus: Asmodeus, space: PhysicsDirectSpaceState2D) -> void:
 	print("Phase save points: where the man stands -> facing right / facing left")
 	for node: Node in get_nodes_in_group(SavePoint.GROUP):

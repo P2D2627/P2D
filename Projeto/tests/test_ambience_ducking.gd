@@ -1,15 +1,4 @@
-# Checks the ducking on the Ambience bus, with the bus layout as it is. Every sound the man needs to
-# hear to stay alive, the crucifix's and the demon's, played on the Alerts bus, turns the ambience
-# down by at least MIN_ALERT_DIP, even the quietest, and by no more than MAX_DIP, even the loudest.
-# His own sounds, steps and landings among them, played on SFX, turn it down by MAX_STEADY_DIP at
-# most, so it breathes with his steps instead of pumping. The sounds are read from the scenes, so a
-# new one is checked too.
-# A steady tone plays on Ambience, so its level only moves when a compressor acts. Headless, the
-# audio mixes in real time with no output: nothing is heard, and the test takes about a minute.
-# Each line gives, for every sound, the loudest it gets on its bus (what the compressors listen to)
-# and the ambience's dip, at the most, in dB.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_ambience_ducking.gd
+# Checks the ducking on the Ambience bus, with the bus layout as it is.
 extends "res://tests/support/base_test.gd"
 
 const AMBIENCE_BUS: StringName = &"Ambience"
@@ -22,10 +11,7 @@ const ALERT_SOUNDS: Array[Array] = [
 ]
 const PLAYER_SCENE: String = "res://scenes/characters/player/player.tscn"
 const PLAYER_SOUNDS: NodePath = ^"PlayerSounds"
-## The least an alert must turn the ambience down, so it is heard over it, and the most any sound
-## may, so the ambience does not vanish; and the most the man's own sounds may: the compressor that
-## listens to SFX turns the ambience down a little for them too, gently, so it breathes with his
-## steps instead of pumping.
+## The least an alert must turn the ambience down, so it is heard over it.
 const MIN_ALERT_DIP: float = 5.0
 const MAX_DIP: float = 18.0
 const MAX_STEADY_DIP: float = 3.0
@@ -37,12 +23,10 @@ const TONE_RATE: int = 44100
 const SETTLE_MS: int = 600
 const LEVEL_MS: int = 300
 const SAMPLE_MS: int = 5
-## A deep dip takes seconds to come back, so before each sound the test waits, up to RECOVER_MS,
-## until the ambience is back within RECOVERED_DB of its level with nothing playing.
+## A deep dip takes seconds to come back, so before each sound the test waits, up to RECOVER_MS.
 const RECOVER_MS: int = 8000
 const RECOVERED_DB: float = 0.3
-## Each sound plays this many times, and its dip is the smallest: a missed reading can only make a
-## dip look deeper.
+## Each sound plays this many times, and its dip is the smallest.
 const TRIES: int = 2
 ## The longest a sound is listened to, in ms: the loops get this long.
 const LONGEST_MS: int = 1500
@@ -109,8 +93,7 @@ func _the_mans_own_sounds_hardly_touch_it(steady: Array[AudioStream]) -> bool:
 			% [steady.size(), MAX_STEADY_DIP, "\n  ".join(lines)])
 
 
-## Plays sound TRIES times on bus, each once the ambience is back at its level, and returns the
-## loudest it got on that bus, in dB, and the smallest of its dips under the ambience's level, in dB.
+## Plays sound TRIES times on bus, each once the ambience is back at its level.
 func _dip_under(sound: AudioStream, bus: StringName) -> Vector2:
 	var ambience: int = AudioServer.get_bus_index(AMBIENCE_BUS)
 	var index: int = AudioServer.get_bus_index(bus)
@@ -140,8 +123,7 @@ func _wait_until_the_ambience_is_back(ambience: int) -> void:
 			return
 
 
-## Every sound the node at holder holds in the scene at path: in its properties, in arrays among
-## them, and in the streams of its sound players. Each once.
+## Every sound the node at holder holds in the scene at path: in its properties.
 func _sounds_in(path: String, holder: NodePath) -> Array[AudioStream]:
 	var found: Array[AudioStream] = []
 	var scene: PackedScene = load(path) as PackedScene

@@ -1,6 +1,8 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scenes/characters/demon/glutton/vomit_spit.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://scenes/characters/components/repellable.tscn" id="2_repellable"]
+[ext_resource type="Script" path="res://scenes/characters/components/reach_repellable.gd" id="3_reach"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_spit"]
 radius = 12.0
@@ -19,6 +21,15 @@ collision_mask = 2
 monitorable = false
 
 [node name="HitShape" type="CollisionShape2D" parent="HitArea"]
+shape = SubResource("CircleShape2D_spit")
+
+[node name="Repellable" parent="." node_paths=PackedStringArray("target") instance=ExtResource("2_repellable")]
+editor_description = "Thin slime, Weight 4. A ReachRepellable: the crucifix moves nothing here, the spit bounces off the edge of its reach."
+script = ExtResource("3_reach")
+target = NodePath("..")
+weight = 4.0
+
+[node name="RepellableShape" type="CollisionShape2D" parent="Repellable"]
 shape = SubResource("CircleShape2D_spit")
 
 [node name="Drawing" type="Polygon2D" parent="."]

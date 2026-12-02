@@ -1,25 +1,4 @@
-# Checks SightReveal with the man's eyes in a scene (#253). With no eyes in the tree, all is drawn,
-# but nothing counts as seen: one that remembers, behind a wall when the man comes, fades out. A box
-# in plain sight is drawn; one behind a wall stays undrawn; a one-way platform does not hide it, nor
-# does someone standing on the world's layer, as Velvet's body does. Seen and then put behind a
-# wall, it stays drawn for a while and then fades out; one that remembers stays drawn and stops
-# looking. A wide box seen only near one end is drawn in part, while narrow boxes at its other end
-# and its middle stay hidden. With senses that see the man, a box behind a wall is drawn, and with
-# senses that do not, it is not. The game's demon behind a wall is undrawn and is drawn once the wall
-# is gone; behind a slab that hides it from the man but not him from it, it is drawn, through its
-# senses; hidden, it is drawn in full on the frame it starts an attack's warning. The game's spikes
-# behind a wall stay undrawn, while in plain sight they are drawn and then stop looking. Paused, a
-# fade stops where it is. With the player's Show Hidden on, a box behind a wall is drawn, and turned
-# off, it fades out again; turned on in the pause, it applies as play resumes. With no Look Box, a
-# box is always drawn, and a warning says so (printed on purpose, once). With a camera, what is past
-# the screen and the eyes' margin is not seen, even in plain sight. Within Near Radius of his eyes,
-# a box behind a wall is drawn. A post whose top spot is hidden behind a slab, with its middle and
-# bottom spots in sight, is drawn in full, while the same post looking at its top only (Rows 1)
-# stays hidden; with only its bottom spot in sight, it is drawn in part, neither nothing nor all,
-# and one that remembers is then drawn in full. Someone standing in front of a wall does not let the
-# man see through the wall.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_sight_reveal.gd
+# Checks SightReveal with the man's eyes in a scene (#253).
 extends "res://tests/support/player_test.gd"
 
 const StandInSenses = preload("res://tests/support/stand_in_senses.gd")
@@ -42,17 +21,13 @@ const ONE_WAY_LAYER: int = 1 << 8
 const NEAR_RADIUS: float = 240.0
 ## Two of three rows of spots seen draw a box in full.
 const FULL_SHARE: float = 0.5
-## A wall between the man and a box close to him, at x = 180: its nearest corner is about 154 px
-## from his eyes.
+## A wall between the man and a box close to him, at x = 180.
 const NEAR_WALL_LEFT: float = 100.0
 const NEAR_WALL_RIGHT: float = 140.0
 const NEAR_BOX_X: float = 180.0
-## A post too narrow for more than one spot per row: at x = 400, its three spots sit 36, 21 and 6 px
-## up, and two of them seen draw it in full.
+## A post too narrow for more than one spot per row: at x = 400, its three spots sit 36.
 const POST_SIZE: Vector2 = Vector2(12.0, 40.0)
-## A slab just short of the post. It cuts the ray from his eyes, 84 px up, to the top spot with about
-## 6 px to spare each way, and the rays to the middle and bottom spots pass under it. The deeper one
-## also cuts the middle spot's ray, with about 5 px to spare over the bottom spot's.
+## A slab just short of the post.
 const POST_SLAB_LEFT: float = 380.0
 const POST_SLAB_RIGHT: float = 390.0
 const POST_SLAB_TOP: float = -60.0
@@ -65,13 +40,11 @@ const PAST_SOMEONE_WALL_RIGHT: float = 320.0
 const WALL_LEFT: float = 200.0
 const WALL_RIGHT: float = 240.0
 const WALL_TOP: float = -400.0
-## A low wall nearer the man: from his eyes, 84 px up, it hides the row of spots of a box 40 px tall
-## (36 px up) out to about x = 960, and not past it.
+## A low wall nearer the man: from his eyes, 84 px up.
 const LOW_WALL_LEFT: float = 150.0
 const LOW_WALL_RIGHT: float = 190.0
 const LOW_WALL_TOP: float = -74.0
-## A thin slab between the man and the game's demon at x = 400: it cuts every ray from his eyes to
-## the demon's row of spots, 52 px up, and lets the demon's own, level at 48 px up, pass under it.
+## A thin slab between the man and the game's demon at x = 400.
 const SLAB_LEFT: float = 50.0
 const SLAB_RIGHT: float = 350.0
 const SLAB_TOP: float = -68.0
@@ -118,8 +91,7 @@ func _initialize() -> void:
 	finish(results)
 
 
-## The box made before the man came: drawn with no eyes, and once he is there, behind the wall, it
-## fades out, since what was drawn with no eyes was not seen.
+## The box made before the man came: drawn with no eyes, and once he is there, behind the wall.
 func _with_no_eyes_all_is_drawn_but_nothing_seen(early: SightReveal, drawn_with_no_eyes: bool,
 		wall: StaticBody2D) -> bool:
 	var gone: bool = await wait_until(func() -> bool: return is_zero_approx(early.get_opacity()),
@@ -161,8 +133,7 @@ func _a_one_way_platform_does_not_hide_it() -> bool:
 	return report(drawn, "Behind a one-way platform: drawn %s (expected true)" % drawn)
 
 
-## Velvet's body is a CharacterBody2D left on the world's layer. Someone as tall as the wall, where
-## the wall would be, does not hide the box: only the world blocks the man's sight.
+## Velvet's body is a CharacterBody2D left on the world's layer.
 func _someone_on_the_world_layer_does_not_hide_it() -> bool:
 	var someone: CharacterBody2D = _make_someone_standing()
 	var reveal: SightReveal = _make_box(Vector2(BOX_X, 0.0))
@@ -214,9 +185,7 @@ func _one_that_remembers_stays_drawn_and_stops_looking() -> bool:
 			+ "still looking %s (expected false)") % [WATCH_FRAMES, lowest, looking])
 
 
-## Behind the low wall, a box from x = 400 to 1200 is seen only by the top spots near its right end,
-## a few of the many across it, so it is drawn in part: neither cut off nor drawn whole. Narrow boxes
-## at its left end and at its middle stay hidden.
+## Behind the low wall, a box from x = 400 to 1200 is seen only by the top spots near its right.
 func _a_wide_box_seen_at_one_end_is_drawn_in_part() -> bool:
 	var wall: StaticBody2D = make_wall(LOW_WALL_LEFT, LOW_WALL_RIGHT, LOW_WALL_TOP)
 	var narrow: SightReveal = _make_box(Vector2(BOX_X, 0.0))
@@ -261,8 +230,7 @@ func _the_game_s_demon_hides_behind_a_wall() -> bool:
 			+ "drawn %s and alpha %s (expected true, 1)") % [highest, drawn, alpha])
 
 
-## Behind the slab, the man's rays to the demon are cut and the demon's to him are not: it is drawn
-## only through its senses, which the scene gives the reveal.
+## Behind the slab, the man's rays to the demon are cut and the demon's to him are not.
 func _the_game_s_demon_that_sees_the_man_is_drawn() -> bool:
 	var slab: StaticBody2D = make_wall(SLAB_LEFT, SLAB_RIGHT, SLAB_TOP, SLAB_BOTTOM)
 	var demon: Node2D = _add_still_demon(Vector2(BOX_X, 0.0))
@@ -381,8 +349,7 @@ func _with_no_look_box_it_is_always_drawn() -> bool:
 	return report(drawn, "No Look Box, behind a wall: drawn %s (expected true)" % drawn)
 
 
-## With a camera on the man, the headless screen is 1920 px wide: a box in plain sight past its edge
-## and the eyes' Screen Margin stays undrawn, while one on the screen is drawn.
+## With a camera on the man, the headless screen is 1920 px wide.
 func _off_the_screen_nothing_is_seen() -> bool:
 	var camera: Camera2D = Camera2D.new()
 	root.add_child(camera)
@@ -410,8 +377,7 @@ func _near_his_eyes_it_is_drawn_behind_a_wall() -> bool:
 			% drawn)
 
 
-## The same post twice: one looks at all three rows and sees two spots; the other, with Rows 1,
-## looks at its top only, which the slab hides, so the slab really cuts that ray.
+## The same post twice: one looks at all three rows and sees two spots; the other, with Rows 1.
 func _with_its_top_hidden_its_body_shows_it() -> bool:
 	var slab: StaticBody2D = make_wall(POST_SLAB_LEFT, POST_SLAB_RIGHT, POST_SLAB_TOP,
 			POST_SLAB_BOTTOM)
@@ -449,8 +415,7 @@ func _one_that_remembers_seen_in_part_is_drawn_in_full() -> bool:
 			+ "true)") % drawn)
 
 
-## The game's demon on the floor at at, standing still: its own physics is off, so it neither moves
-## nor attacks, while its senses and its reveal run.
+## The game's demon on the floor at at, standing still: its own physics is off.
 func _add_still_demon(at: Vector2) -> Node2D:
 	var demon: Node2D = DEMON_SCENE.instantiate() as Node2D
 	demon.position = at
@@ -459,8 +424,7 @@ func _add_still_demon(at: Vector2) -> Node2D:
 	return demon
 
 
-## A box standing on the floor at at, with its SightReveal, both already in the scene. With a
-## seeing value, it has stand-in senses that say it.
+## A box standing on the floor at at, with its SightReveal, both already in the scene.
 func _make_box(at: Vector2, remembers: bool = false, size: Vector2 = BOX_SIZE,
 		seeing: Variant = null) -> SightReveal:
 	var box: Node2D = Node2D.new()
@@ -505,8 +469,7 @@ func _make_full_wall() -> StaticBody2D:
 	return make_wall(WALL_LEFT, WALL_RIGHT, WALL_TOP)
 
 
-## Someone where the wall would be and as tall, on the world's layer, the default, already in the
-## scene: a CharacterBody2D, as Velvet's body is.
+## Someone where the wall would be and as tall, on the world's layer, the default.
 func _make_someone_standing() -> CharacterBody2D:
 	var shape: RectangleShape2D = RectangleShape2D.new()
 	shape.size = Vector2(WALL_RIGHT - WALL_LEFT, -WALL_TOP)

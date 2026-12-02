@@ -1,26 +1,4 @@
-# Smoke test of the debug overlay. The test room has the overlay, shown and running from the start
-# and linked to the room's player. Toggle Debug Overlay is on F3; from the numbers page, F3 goes to
-# the lighting page, then hides the overlay and stops its processing, then brings the numbers back,
-# and holding F3 turns only one page. Each shown page has its name and the next above its text. The
-# lighting page shows the lighting rig's text (a stand-in here), or that the level has none, and
-# gives it the keys only there, Ctrl ones too, before the debug actions on the same keys and before
-# a line on screen that takes every key; F3 alone still turns the page. While the game is paused,
-# F3 and the text keep working. Without a player, the text is the frame rate and the two worst step
-# times; with one, a second line follows its state and velocity, and goes away when the player is
-# freed. A third line shows the man's SP out of Max SP, the speed regeneration gives, and whether it
-# is low or has run out. Debug Damage is on F4: a press takes Debug Damage SP from the player once,
-# even held down, and nothing while the game is paused; it works with the text hidden too. After
-# the first jump, one more line says what the last jump was, from the player's jump signals, and
-# how high it went: a full jump peaks at Jump Height. A player freed in the middle of a jump stops
-# the overlay following it. With Start Visible off, the overlay starts hidden. In the test room the
-# overlay is linked to the camera too, and a camera line shows the zone the player is in and the
-# camera's look ahead and look down. With a player, a line also shows the offer the debug keys
-# answer, the moral stage and whether he holds the crucifix, and another the run's hidden numbers:
-# phase, deaths, last death, time, and the pressure of his deaths against the next offer's threshold,
-# with that offer waiting at its zone, or closed. That it frees itself outside debug
-# builds can only be checked on a release export.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_debug_overlay.gd
+# Smoke test of the debug overlay.
 extends "res://tests/support/player_test.gd"
 
 const TEST_ROOM_SCENE: PackedScene = preload("res://scenes/levels/test_room/test_room.tscn")
@@ -56,8 +34,7 @@ const SPEED_TOLERANCE: float = 1.0
 const FULL_JUMP_FRAMES: int = 60
 ## Physics frames the jump line must stay unchanged after the last jump.
 const LATCH_FRAMES: int = 30
-## Lines in the text with a player and no jump yet: the frame rate's, the player's, the SP's, the
-## offers' and the run's.
+## Lines in the text with a player and no jump yet: the frame rate's, the player's, the SP's.
 const LINES_BEFORE_ANY_JUMP: int = 5
 ## Deaths in one zone at most for the run line's case to bring a shortcut offer.
 const MAX_DEATHS_FOR_AN_OFFER: int = 40
@@ -77,9 +54,7 @@ const SP_TOP_RATE: float = 3.0
 
 
 func _initialize() -> void:
-	# Without a window the root is 64 × 64 px, and the Expand aspect makes that a 1920 × 1920 screen.
-	# A size set before the first frame is undone when the window starts, and a new size takes
-	# effect on the next frame.
+	# Without a window the root is 64 × 64 px.
 	await process_frame
 	root.size = Vector2i(int(ProjectSettings.get_setting("display/window/size/viewport_width")),
 			int(ProjectSettings.get_setting("display/window/size/viewport_height")))
@@ -122,9 +97,7 @@ func _the_debug_damage_is_on_f4() -> bool:
 	return report(keys.has("F4"), "Debug Damage keys: [%s]" % ", ".join(keys))
 
 
-## The test room has the overlay, shown and running from the start, with the process mode that
-## keeps it working while the game is paused, and linked to the room's player, whose SP line shows
-## next to the camera's.
+## The test room has the overlay, shown and running from the start.
 func _the_test_room_shows_the_overlay_from_the_start() -> bool:
 	var room: Node = TEST_ROOM_SCENE.instantiate()
 	root.add_child(room)
@@ -148,8 +121,7 @@ func _the_test_room_shows_the_overlay_from_the_start() -> bool:
 	return report(passed, what)
 
 
-## From the numbers page, F3 goes to the lighting page, then hides the overlay and stops its
-## processing, then brings the numbers back: each shown page runs, hidden is idle.
+## From the numbers page, F3 goes to the lighting page.
 func _f3_goes_through_the_pages_in_order() -> bool:
 	var overlay: DebugOverlay = await _spawn_overlay(true)
 	var states: PackedStringArray = [_page_state(overlay)]
@@ -174,8 +146,7 @@ func _each_shown_page_names_itself_and_the_next() -> bool:
 	return report(named, "Page titles: numbers \"%s\", lighting \"%s\"" % [numbers, lighting])
 
 
-## The lighting page shows the text of the node in Lighting Group, the rig; in a level without
-## one, that there is none.
+## The lighting page shows the text of the node in Lighting Group, the rig; in a level without one.
 func _the_lighting_page_shows_the_rig_s_text_or_that_there_is_none() -> bool:
 	var overlay: DebugOverlay = await _spawn_overlay(true)
 	overlay.show_page(DebugOverlay.Page.LIGHTING)
@@ -192,8 +163,7 @@ func _the_lighting_page_shows_the_rig_s_text_or_that_there_is_none() -> bool:
 			"Lighting page: without a rig \"%s\", with one \"%s\"" % [without, with_rig])
 
 
-## The lighting keys reach the rig only on its page, with or without Ctrl, and there they win over
-## the debug actions on the same F keys (F4, Ctrl+F7). F3 alone still turns the page.
+## The lighting keys reach the rig only on its page, with or without Ctrl.
 func _the_lighting_keys_reach_the_rig_only_on_its_page() -> bool:
 	var lighting: FakeLighting = FakeLighting.new()
 	root.add_child(lighting)
@@ -217,8 +187,7 @@ func _the_lighting_keys_reach_the_rig_only_on_its_page() -> bool:
 			% [elsewhere, on_its_page, page_after_f3])
 
 
-## A node after the overlay that takes every unhandled key, as a line on screen does, still leaves
-## the lighting keys to the rig on its page.
+## A node after the overlay that takes every unhandled key, as a line on screen does.
 func _a_line_on_screen_leaves_the_lighting_keys_to_the_rig() -> bool:
 	var lighting: FakeLighting = FakeLighting.new()
 	root.add_child(lighting)
@@ -256,8 +225,7 @@ func _with_start_visible_off_the_overlay_starts_hidden() -> bool:
 			% [is_ready, was_visible, was_processing])
 
 
-## The player's line follows the player: on the floor at rest, on the floor at top running speed,
-## and in the air going up after a jump.
+## The player's line follows the player: on the floor at rest, on the floor at top running speed.
 func _the_player_line_follows_the_player() -> bool:
 	var platform: StaticBody2D = make_platform(-FLOOR_HALF_WIDTH, FLOOR_HALF_WIDTH)
 	var player: Player = await spawn_on_floor(Vector2(0.0, FLOOR_SPAWN_HEIGHT))
@@ -288,8 +256,7 @@ func _the_player_line_follows_the_player() -> bool:
 			% [at_rest.text, running.text, rising.text])
 
 
-## When the player is freed, as on a respawn, the text goes back to the performance line, and the
-## overlay keeps working.
+## When the player is freed, as on a respawn, the text goes back to the performance line.
 func _a_freed_player_leaves_only_the_performance_line() -> bool:
 	# No floor in this case: the player just falls until it is freed.
 	var player: Player = spawn_player(Vector2.ZERO)
@@ -304,9 +271,7 @@ func _a_freed_player_leaves_only_the_performance_line() -> bool:
 			"Freed player: player line before %s, text after \"%s\"" % [had_player_line, text])
 
 
-## The SP line shows the man's SP out of Max SP, then "low" once a hit leaves him at or below Low
-## Threshold, and "run out" once a hit takes them all. His regeneration is off in a copy of his
-## stats, so the SP stay where the hits leave them.
+## The SP line shows the man's SP out of Max SP.
 func _the_sp_line_says_the_sp_and_whether_it_is_low_or_run_out() -> bool:
 	# No floor in this case: the player just falls while the text is read.
 	var player: Player = spawn_player(Vector2.ZERO)
@@ -333,9 +298,7 @@ func _the_sp_line_says_the_sp_and_whether_it_is_low_or_run_out() -> bool:
 	return report(heard == expected, "SP line: %s, expected %s" % [heard, expected])
 
 
-## The SP line shows the speed regeneration gives: none during the pause after a hit, and its speed
-## once it runs. The ramp of a copy of the stats is 0 s, so the speed does not change while the text
-## is read.
+## The SP line shows the speed regeneration gives: none during the pause after a hit.
 func _the_sp_line_shows_the_regen_rate() -> bool:
 	var player: Player = spawn_player(Vector2.ZERO)
 	var stats: SoulPointsStats = player.soul_points.stats.duplicate() as SoulPointsStats
@@ -358,8 +321,7 @@ func _the_sp_line_shows_the_regen_rate() -> bool:
 			% [in_the_pause, running, expected_running])
 
 
-## A press of F4 takes Debug Damage SP from the player once, even held down with its repeats, and
-## nothing while the game is paused.
+## A press of F4 takes Debug Damage SP from the player once, even held down with its repeats.
 func _f4_takes_debug_damage_once_and_not_while_paused() -> bool:
 	var player: Player = spawn_player(Vector2.ZERO)
 	var overlay: DebugOverlay = await _spawn_overlay(true, player)
@@ -397,8 +359,7 @@ func _f4_works_with_the_text_hidden() -> bool:
 			% [hidden, after_a_press, expected])
 
 
-## A full jump from the floor, holding Jump: the jump line says it was on time, and once the player
-## has landed again it still shows the peak, at Jump Height.
+## A full jump from the floor, holding Jump: the jump line says it was on time.
 func _a_full_jump_shows_its_peak_at_jump_height() -> bool:
 	var platform: StaticBody2D = make_platform(-FLOOR_HALF_WIDTH, FLOOR_HALF_WIDTH)
 	var player: Player = await spawn_on_floor(Vector2(0.0, FLOOR_SPAWN_HEIGHT))
@@ -423,9 +384,7 @@ func _a_full_jump_shows_its_peak_at_jump_height() -> bool:
 			% [landed, shown, jump_height])
 
 
-## The jump line comes from the player's signals, sent here by hand: there is none before the first
-## jump, it says what each jump was off and which tolerance it used, out of the frames in Stats,
-## and it stays until the next jump. The player stands still, so each peak is 0.
+## The jump line comes from the player's signals, sent here by hand.
 func _the_jump_line_says_what_each_jump_was_and_keeps_it() -> bool:
 	var platform: StaticBody2D = make_platform(-FLOOR_HALF_WIDTH, FLOOR_HALF_WIDTH)
 	var player: Player = await spawn_on_floor(Vector2(0.0, FLOOR_SPAWN_HEIGHT))
@@ -477,8 +436,7 @@ func _holding_f3_toggles_only_once() -> bool:
 			"F3 held, with %d repeats: from the numbers page to %s" % [KEY_REPEATS, page])
 
 
-## While the game is paused, the overlay keeps processing: F3 still hides it, after the lighting
-## page, and shows it again, and the text is still written.
+## While the game is paused, the overlay keeps processing: F3 still hides it.
 func _while_paused_f3_and_the_text_keep_working() -> bool:
 	var overlay: DebugOverlay = await _spawn_overlay(true)
 	paused = true
@@ -497,8 +455,7 @@ func _while_paused_f3_and_the_text_keep_working() -> bool:
 			"Paused: F3 hides %s, F3 shows %s, text rewritten %s" % [hidden, shown, rewritten])
 
 
-## A player freed in the middle of a jump stops the overlay following it up, instead of reading a
-## freed player on every physics frame, and the text goes back to the performance line.
+## A player freed in the middle of a jump stops the overlay following it up.
 func _a_player_freed_mid_jump_stops_the_following() -> bool:
 	var platform: StaticBody2D = make_platform(-FLOOR_HALF_WIDTH, FLOOR_HALF_WIDTH)
 	var player: Player = await spawn_on_floor(Vector2(0.0, FLOOR_SPAWN_HEIGHT))
@@ -522,17 +479,13 @@ func _a_player_freed_mid_jump_stops_the_following() -> bool:
 			% [following, stopped, text])
 
 
-## In the test room the overlay is linked to the room's camera too, and a camera line shows what the
-## camera gives: the zone the player is in, the look ahead and the look down. The line matches the
-## camera at the start, and again with the player moved along the floor and the camera settled
-## there, leading ahead.
+## In the test room the overlay is linked to the room's camera too.
 func _the_camera_line_follows_the_room_s_camera() -> bool:
 	var room: Node = TEST_ROOM_SCENE.instantiate()
 	root.add_child(room)
 	var overlay: DebugOverlay = _find_overlay(room)
 	var camera: GameCamera = room.get_node(^"GameCamera") as GameCamera
-	# The player stands still the whole case, and the camera would settle on it after Idle Delay,
-	# taking the lead back to nothing while the case reads it; this case wants it leading ahead.
+	# The player stands still the whole case, and the camera would settle on it after Idle Delay.
 	camera.stats = camera.stats.duplicate() as CameraStats
 	camera.stats.idle_delay = INF
 	var player: Player = room.get_node(^"Player") as Player
@@ -554,9 +507,7 @@ func _the_camera_line_follows_the_room_s_camera() -> bool:
 			% [linked, at_start.text, after_the_move.text])
 
 
-## With a player, the run's line: the phase, the deaths in it and in the level, the zone of the last
-## death, the time, and the death offer's pressure against its threshold, with the offer's state:
-## open, waiting at the zone of the death that brought it, then closed.
+## With a player, the run's line: the phase, the deaths in it and in the level.
 func _the_run_line_shows_the_hidden_numbers() -> bool:
 	var stats: GameRunStats = root.get_node(^"RunStats") as GameRunStats
 	stats.reset()
@@ -602,9 +553,7 @@ func _run_line(overlay: DebugOverlay) -> String:
 	return ""
 
 
-## An overlay on its own, linked to linked_player if one is given, in the scene, after a frame. The
-## frame matters: _initialize runs before the root is in the tree, so a node added then only gets
-## its _ready once _initialize yields.
+## An overlay on its own, linked to linked_player if one is given, in the scene, after a frame.
 func _spawn_overlay(start_visible: bool, linked_player: Player = null) -> DebugOverlay:
 	var overlay: DebugOverlay = OVERLAY_SCENE.instantiate() as DebugOverlay
 	overlay.start_visible = start_visible
@@ -765,7 +714,7 @@ func _remove(node: Node) -> void:
 	await physics_frame
 
 
-## What the player's line of the text says. found is false if the text has no such line.
+## What the player's line of the text says.
 class PlayerLine:
 	var found: bool = false
 	var text: String = ""
@@ -779,7 +728,7 @@ class PlayerLine:
 				and absf(velocity.y - expected_velocity.y) <= tolerance)
 
 
-## What the camera's line of the text says. found is false if the text has no such line.
+## What the camera's line of the text says.
 class CameraLine:
 	var found: bool = false
 	var text: String = ""
@@ -787,8 +736,7 @@ class CameraLine:
 	var look_ahead: float = 0.0
 	var look_down: float = 0.0
 
-	## True if the line is there, naming this zone, with a look ahead and a look down within
-	## tolerance of these.
+	## True if the line is there, naming this zone.
 	func is_like(expected_zone: String, expected_look_ahead: float, expected_look_down: float,
 			tolerance: float) -> bool:
 		return (found and zone == expected_zone

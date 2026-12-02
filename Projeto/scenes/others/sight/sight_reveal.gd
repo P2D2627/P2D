@@ -1,31 +1,16 @@
 class_name SightReveal
 extends Node
 
-## Draws what it hangs from only while the man sees it (#253). Once in Look Every physics frames, the
-## reveals taking turns over them, rays from his eyes (SightEyes) to Rows rows of spots across Look
-## Box, from its top to its bottom, check that nothing in Sight Blockers stands between. The share of
-## spots he sees sets how much is drawn: Full Share or more draws all of it, less draws it in part,
-## so an edge of rock fades it rather than cuts it; RevealRule turns that into the alpha of Target's
-## modulate. Within Near Radius of his eyes it is seen through anything, as what he could all but
-## touch is. Only the world blocks his sight, as it does the demons' (ADR 0032): one-way platforms
-## do not, nor does someone whose body sits on the world's layer. With Senses set, a demon that sees
-## the man is seen too, and reveal_now(), on its warning, draws it in full at once, so none attacks
-## unseen. With no eyes in the tree, as in a scene played on its own, all of it is drawn, as with
-## Show Hidden: nothing counts as seen. One that remembers stops looking once it is fully drawn. The
-## player's Show Hidden option is read on each frame the reveal runs, so turned on in the pause, it
-## applies as play resumes.
+## Draws what it hangs from only while the man sees it (#253).
 
-## Where the project loads the autoload Settings, looked up there so this script compiles before it
-## does.
+## Where the project loads the autoload Settings.
 const SETTINGS_PATH: NodePath = ^"/root/Settings"
-## Bodies one ray goes past on one look before it counts as blocked; one in the way is the most
-## level 1 has, Velvet.
+## Bodies one ray goes past on one look before it counts as blocked.
 const MOST_LOOKED_PAST: int = 4
 
-## What is drawn or hidden, through its modulate's alpha. The node this hangs from, if left empty.
+## What is drawn or hidden, through its modulate's alpha.
 @export var target: CanvasItem
-## The box looked at: Rows rows of spots across it, from end to end, from its top to its bottom. With
-## none, the target is always drawn.
+## The box looked at: Rows rows of spots across it, from end to end, from its top to its bottom.
 @export var look_box: CollisionShape2D
 ## Stays drawn for good once the man has seen it, as the spikes do.
 @export var remembers: bool = false:
@@ -33,7 +18,7 @@ const MOST_LOOKED_PAST: int = 4
 		remembers = value
 		if _rule != null:
 			_rule.remembers = value
-## A demon's senses, so the demon is seen whenever it sees the man. Left empty for anything else.
+## A demon's senses, so the demon is seen whenever it sees the man.
 @export var senses: DemonSenses
 ## The physics layers that block the man's sight: the world.
 @export_flags_2d_physics var sight_blockers: int = 1:
@@ -41,12 +26,9 @@ const MOST_LOOKED_PAST: int = 4
 		sight_blockers = value
 		if _ray != null:
 			_ray.collision_mask = value
-## Px above the look box's top where the top row of spots sits; below 0, inside the box. The
-## spikes' box is the part that kills, lower than the teeth drawn, so theirs sits above it.
+## Px above the look box's top where the top row of spots sits; below 0, inside the box.
 @export_range(-48.0, 48.0, 1.0, "suffix:px") var spot_rise: float = -4.0
-## Px from his eyes to the nearest edge of the look box within which it is seen through anything,
-## wall or ledge: what he could all but touch he cannot miss. Kept short, two tiles, since past it
-## only his sight counts; a demon's warning draws it in any case.
+## Px from his eyes to the nearest edge of the look box within which it is seen through anything.
 @export_range(0.0, 960.0, 1.0, "suffix:px") var near_radius: float = 96.0
 
 @export_group("Feel")
@@ -63,8 +45,6 @@ const MOST_LOOKED_PAST: int = 4
 		if _rule != null:
 			_rule.fade_out_time = value
 ## Seconds it stays drawn after the man last saw it, so the edge of a wall does not make it flicker.
-## No less than 0.3 s: going and coming back then takes over 1/3 s, so nothing flashes more than
-## three times a second (WCAG 2.2, criterion 2.3.1).
 @export_range(0.3, 2.0, 0.01, "suffix:s") var linger_time: float = 0.3:
 	set(value):
 		linger_time = value
@@ -86,7 +66,7 @@ const MOST_LOOKED_PAST: int = 4
 ## Px in from each end of the look box, so a box flush with a wall is not looked at inside it.
 @export_range(0.0, 48.0, 1.0, "suffix:px") var end_inset: float = 6.0
 
-## How many reveals have come in, so each takes the next turn and they spread evenly over the frames.
+## How many reveals have come in, so each takes the next turn and they spread evenly over the.
 static var _turns_taken: int = 0
 
 var _rule: RevealRule
@@ -150,8 +130,7 @@ func get_opacity() -> float:
 	return _rule.get_opacity() if _rule != null else 1.0
 
 
-## Draws it in full at once and counts it as seen, as a demon starts the warning of an attack: the
-## man sees it then, even between two looks or while it was fading in.
+## Draws it in full at once and counts it as seen, as a demon starts the warning of an attack.
 func reveal_now() -> void:
 	if _rule == null:
 		return
@@ -159,10 +138,7 @@ func reveal_now() -> void:
 	_draw_at(_rule.reveal_now())
 
 
-## How much of the look box the eyes see, as a share of Full Share, 0 to 1: 0 off the screen and its
-## margin; 1 within Near Radius of the eyes; else the share of spots a ray from them reaches, over
-## Rows rows from the top (Spot Rise) to the bottom (End Inset up from it), stopping once it reaches
-## Full Share. A demon that sees the man is seen in full.
+## How much of the look box the eyes see, as a share of Full Share, 0 to 1.
 func _share_seen_by(eyes: SightEyes) -> float:
 	var box: Rect2 = look_box.shape.get_rect()
 	var area: Rect2 = look_box.global_transform * box
@@ -196,8 +172,7 @@ func _share_seen_by(eyes: SightEyes) -> float:
 	return float(seen) / float(needed)
 
 
-## True when nothing in Sight Blockers stands between from and spot. Someone's body left on the
-## world's layer, as Velvet's is, does not count: the ray goes past it, and from then on always does.
+## True when nothing in Sight Blockers stands between from and spot.
 func _is_in_view(from: Vector2, spot: Vector2) -> bool:
 	_ray.global_position = from
 	_ray.target_position = spot - from

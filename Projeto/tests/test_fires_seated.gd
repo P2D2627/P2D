@@ -1,11 +1,4 @@
-# Checks that the fires of the lit level 1 burn in the rock's stones and not on top of them (#284). Each
-# flame's drawing thins out at its base: on the sheets, the bonfire's flame takes 24 rows to reach its
-# full width, 10.8 px at its 0.45, the most of the four kinds. The rim's stones stick 20.4 px out of the
-# rock (Surface Row 34 at Strip Scale 0.6) and are drawn in front of the fires. So each fire stands on
-# rock with open air above it, its base at least 10.8 px below the rock's top, where the stones hide the
-# thin part, and no deeper than the stones reach, so they never hide more of the flame than its base.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_fires_seated.gd
+# Checks that the fires of the lit level 1 burn in the rock's stones and not on top of them (#284).
 extends "res://tests/support/base_test.gd"
 
 const LIT_SCENE: String = "res://scenes/levels/lust/level1_lit.tscn"

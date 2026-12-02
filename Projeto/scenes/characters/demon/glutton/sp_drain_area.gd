@@ -1,13 +1,7 @@
 class_name SpDrainArea
 extends Area2D
 
-## Takes SP Per Second from the man while his body is inside it and it is Draining, as the
-## glutton's puddle and pour do (S3.28), and kills him once his SP runs out in it, the death put
-## down to Cause, as brambles do (Snag): a vomit never grabs, so nothing else would end him.
-## take_sp() does the same for a single hit, as the spit's. It looks for the man's body on the
-## player layer and goes on the enemy_hitbox layer, as what hurts does; the man's Hurtbox, which
-## looks there, only takes a Hitbox, so it never counts it. Nothing goes through his HitReaction,
-## which grabs him when his SP is low.
+## Takes SP Per Second from the man while his body is inside it and it is Draining.
 
 ## What a death by vomit is put down to, in the run's numbers.
 const VOMIT_CAUSE: StringName = &"vomit"
@@ -23,8 +17,7 @@ const VOMIT_CAUSE: StringName = &"vomit"
 var _man: Player = null
 
 
-## Takes amount SP from the man, through Player.lose_sp(), so not in the debug cheats, and kills him
-## of death_cause if that runs his SP out. A dead man is left as he is.
+## Takes amount SP from the man, through Player.lose_sp(), so not in the debug cheats.
 static func take_sp(man: Player, amount: float, death_cause: StringName) -> void:
 	if man.is_dead():
 		return

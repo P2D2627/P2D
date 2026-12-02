@@ -1,25 +1,17 @@
 extends RefCounted
 
 ## How brambles cut the man apart as they kill him (#263), with no scene, so the tests run it alone.
-## Slashes cross his body, all tilted the same way by a little more or less, as claw marks, evenly
-## spaced down the part of him a floor hedge leaves in sight, and split his drawing into convex
-## pieces, one more than the slashes, as long as no two cross within the box. Once the freeze is over the pieces fly: the higher a piece, the
-## harder it is thrown up and to the side and the faster it spins, every other one the other way;
-## they fall, settle into the hedge on the floor and stay; then they fade into the ink. Every value
-## over time is held to the frame of the effects. The values are in Stats.
 
 const BrambleDeathStats := preload("res://scenes/characters/player/bramble_death_stats.gd")
 ## A piece smaller than this, in px², is a sliver at a corner, and is left out.
 const SLIVER_AREA: float = 1.0
 ## Hash outcomes are spread over this many steps between 0 and 1.
 const CHANCE_STEPS: int = 1000
-## Added to a time in frames of the effects before rounding it down: a clock summed from 60 fps
-## deltas lands a hair under a frame's start now and then.
+## Added to a time in frames of the effects before rounding it down.
 const FRAME_NUDGE: float = 0.0001
 
 
-## A straight slash through Point, tilted Angle radians from level. Drawn, its middle slides along it
-## by Shift times its length, so the marks are not stacked; the cut itself goes through Point.
+## A straight slash through Point, tilted Angle radians from level.
 class Cut:
 	var point: Vector2
 	var angle: float
@@ -47,8 +39,7 @@ func held(time: float) -> float:
 	return floorf(time * stats.frame_rate + FRAME_NUDGE) / stats.frame_rate
 
 
-## The slashes across a body from Top to Bottom (y down), through its middle Middle X. Chance picks
-## the side they all tilt to, each tilt between the least and the most, and each slide.
+## The slashes across a body from Top to Bottom (y down), through its middle Middle X.
 func cuts(top: float, bottom: float, middle_x: float, chance: int) -> Array[Cut]:
 	var result: Array[Cut] = []
 	var side: float = 1.0 if _chance(chance, -1) < 0.5 else -1.0
@@ -61,8 +52,7 @@ func cuts(top: float, bottom: float, middle_x: float, chance: int) -> Array[Cut]
 	return result
 
 
-## Polygon split along every cut, in convex pieces from the top down (by their centres); slivers are
-## left out.
+## Polygon split along every cut, in convex pieces from the top down (by their centres).
 func split(polygon: PackedVector2Array, along: Array[Cut]) -> Array[PackedVector2Array]:
 	var pieces: Array[PackedVector2Array] = [polygon]
 	for cut: Cut in along:
@@ -115,8 +105,7 @@ static func centre(polygon: PackedVector2Array) -> Vector2:
 	return sum / (3.0 * twice)
 
 
-## How the piece at Rank (0 at the top) of Count is thrown, in px/s; Side is the way the top one
-## goes, 1 to the right.
+## How the piece at Rank (0 at the top) of Count is thrown, in px/s.
 func throw(rank: int, count: int, side: float) -> Vector2:
 	var height: float = _height_share(rank, count)
 	var away: float = 1.0 if rank % 2 == 0 else -stats.counter_push
@@ -129,8 +118,7 @@ func spin(rank: int, count: int, side: float) -> float:
 	return side * away * stats.spin_speed * _height_share(rank, count)
 
 
-## When a piece thrown from Start at Velocity, under Gravity, comes down to Rest Y: at once if it
-## starts below it.
+## When a piece thrown from Start at Velocity, under Gravity, comes down to Rest Y.
 static func landing(start: Vector2, velocity: Vector2, gravity: float, rest_y: float) -> float:
 	var drop: float = rest_y - start.y
 	if drop <= 0.0 or gravity <= 0.0:
@@ -166,9 +154,7 @@ func slash_length(time: float, width: float) -> float:
 	return width * stats.slash_length * (1.0 + stats.slash_growth * held(time))
 
 
-## The point of the frame's picture a sprite draws at Local, in its own px: Frame Size is the size
-## of a frame, Offset the sprite's, and Flipped whether it is drawn mirrored. Centred, as Godot's
-## sprites are by default.
+## The point of the frame's picture a sprite draws at Local, in its own px.
 static func frame_point(local: Vector2, frame_size: Vector2, offset: Vector2, flipped: bool) -> Vector2:
 	var from_middle: Vector2 = local - offset
 	if flipped:

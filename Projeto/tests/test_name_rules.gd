@@ -1,16 +1,4 @@
 # Checks NameRules on its own, the rules for the name the player gives the man on the name screen.
-# The spaces at a name's ends are cut, and what is left is checked. Nothing at all, or only spaces,
-# is a verdict of its own, empty, which the screen takes. A name has at most 12 characters, all
-# letters of the Latin script, spaces, hyphens or apostrophes, and at least one letter: "[" would
-# open a BBCode tag in the lines that say the name, "{" an expression, and a digit or a mark is no
-# name. A name of hyphens, apostrophes and spaces alone has no letter, a verdict of its own, so the
-# screen does not say its characters are wrong. A name someone already speaks under in the levels' lines is taken, in any case, because the
-# balloon tells the man's lines by his name. The speakers come from the three .dialogue files as
-# compiled, without the man's own, which is an expression. Every letter the rules accept is drawn by
-# the lines' font, the theme's default. The name screen's font is checked by test_name_entry.gd. One
-# character on its own, as the screen types it, is allowed if a name can have it.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_name_rules.gd
 extends "res://tests/support/player_test.gd"
 
 const Rules = preload("res://scenes/screens/name_entry/name_rules.gd")

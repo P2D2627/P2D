@@ -1,13 +1,9 @@
 extends RefCounted
 
-## The man's pose as brambles kill him (#263), with no scene, so the tests run it alone. Time counts
-## from the end of the freeze: over Buckle Time his knees give (he squashes and starts to tilt), and
-## by Slump Time he has slumped (tilted further, a little less squashed, sunk) and stays. Each value
-## is held to the frame of the effects, as a hand-drawn pose is. The values are in Stats.
+## The man's pose as brambles kill him (#263), with no scene, so the tests run it alone.
 
 const BrambleDeathStats := preload("res://scenes/characters/player/bramble_death_stats.gd")
-## Added to a time in frames of the effects before rounding it down: a clock summed from 60 fps
-## deltas lands a hair under a frame's start now and then.
+## Added to a time in frames of the effects before rounding it down.
 const FRAME_NUDGE: float = 0.0001
 
 var stats: BrambleDeathStats
@@ -22,8 +18,7 @@ func held(time: float) -> float:
 	return floorf(time * stats.frame_rate + FRAME_NUDGE) / stats.frame_rate
 
 
-## How far he tilts at Time, in degrees, before the side is chosen, on a floor hedge; on a wall or
-## a ceiling hedge (On Floor false), scaled down to end at Wall Tilt.
+## How far he tilts at Time, in degrees, before the side is chosen, on a floor hedge.
 func tilt(time: float, on_floor: bool = true) -> float:
 	var degrees: float = lerpf(0.0, stats.buckle_tilt, _buckled(time)) \
 			+ (stats.slump_tilt - stats.buckle_tilt) * _slumped(time)
@@ -39,8 +34,7 @@ func squash(time: float) -> Vector2:
 	return Vector2(1.0 + (1.0 - height) / 2.0, height)
 
 
-## How far he has sunk at Time, in px, on a floor hedge, caught with his feet Height px above the
-## floor it grows from: down to that floor, and never more than Sink Px.
+## How far he has sunk at Time, in px, on a floor hedge.
 func sink(time: float, height: float) -> float:
 	return clampf(height, 0.0, stats.sink_px) * _slumped(time)
 

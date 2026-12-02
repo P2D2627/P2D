@@ -1,16 +1,4 @@
-# Checks that no dog is drawn in front of the rock (#271), on level 1 with the lighting rig and its
-# depth on, as the game shows it: a dog at rest, and one raised as it warns, lunges or holds the man,
-# is drawn below the rock's tiles and the stone rim, so a tail against a wall and a dog that pulls the
-# man down stay behind the rock. What the raise is for still holds: the raised dog is drawn over the
-# man and over a dog at rest (ADR 0053). A dog's alert mark stays over the rock. The spikes are drawn
-# below the rock and the rim and over the rock's far copy (ProtoDepth), so they grow from between the
-# stones as the man and the fires stand there (#284), and still over the man, whom they pull into them
-# when they kill him. The man stays before the dogs in the tree, so he moves first on each physics frame,
-# as the bite on a dog's back counts on (DemonBackBite). Drawn over means a higher Z Index, counted up through the parents that pass theirs
-# on, or the same and later in the tree. A dog's art takes its stand-in's Z Index on every frame drawn
-# (DemonPlaceholder), so the stand-in stands for the art here, as the dogs far from the man sleep.
-# Run from the repository root:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_dogs_behind_rock.gd
+# Checks that no dog is drawn in front of the rock (#271).
 extends "res://tests/support/base_test.gd"
 
 const LightingRig := preload("res://scenes/levels/prototypes/lighting/lighting_rig.gd")
@@ -67,8 +55,7 @@ func _initialize() -> void:
 	quit(0 if passed else 1)
 
 
-## True when a is drawn over b on the same canvas: a higher Z Index, counted up through the parents
-## that pass theirs on, or the same and later in the tree.
+## True when a is drawn over b on the same canvas: a higher Z Index.
 static func _drawn_over(a: CanvasItem, b: CanvasItem) -> bool:
 	var z_a: int = _absolute_z(a)
 	var z_b: int = _absolute_z(b)

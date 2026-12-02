@@ -1,10 +1,4 @@
-# Checks the traps of the levels. Spikes hit the player who walks onto them with their share of
-# health, and again every Rehit Interval while the player stays; the half-life trap takes half. A
-# falling rock hangs while the player is away, shakes for Warn Time once the player is below it,
-# then falls, breaks on the floor and hangs again after Respawn Time; falling on a player who stands
-# below, it hits once and breaks.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_traps.gd
+# Checks the traps of the levels.
 extends "res://tests/support/player_test.gd"
 
 const SPIKES_SCENE: PackedScene = preload("res://scenes/objects/traps/spikes.tscn")
@@ -94,8 +88,7 @@ func _rock_hangs_while_the_player_is_away() -> bool:
 			% [absf(START.x - HAZARD_X), FallingRock.State.keys()[state]])
 
 
-## The player runs under the rock and on; the rock shakes for Warn Time before falling, its tip
-## stops on the floor, and it hangs again Respawn Time after breaking.
+## The player runs under the rock and on; the rock shakes for Warn Time before falling.
 func _rock_warns_falls_breaks_and_grows_back() -> bool:
 	var rock: FallingRock = _add(ROCK_SCENE, Vector2(HAZARD_X, CEILING_Y)) as FallingRock
 	var shake_frame: Array[int] = [-1]

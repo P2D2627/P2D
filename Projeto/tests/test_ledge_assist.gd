@@ -1,19 +1,7 @@
-# Checks the ledge assist. Falling into the side of a ledge with the feet a little below its top,
-# within Ledge Assist Height, while moving toward it or only touching it, the player is lifted onto
-# it by the fewest px, going right or left, onto a ledge of the levels' tiles as onto one that is a
-# body, and also falling at Max Fall Speed while drifting slowly into it. Far from the origin, as
-# most of a level's ledges are, a ledge of tiles is climbed with no direction held too, rising along
-# it or jumping straight up from rest against it. A press of Jump just after
-# the lift jumps from the ledge, not off its face. Further below, with Ledge Assist Height at 0,
-# pushing away from it, against a demon's side, under a ceiling that leaves no room, held still or
-# in a knockback, he is never lifted and falls along the side; a one-way platform has no side, so
-# he goes through it, and on the floor a low step is never climbed. Going up, he is not lifted: the
-# jump carries him on, over the top.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_ledge_assist.gd
+# Checks the ledge assist.
 extends "res://tests/support/player_test.gd"
 
-## The floor's top is at y = 0. Every ledge is a block standing on it, with its top at LEDGE_TOP.
+## The floor's top is at y = 0.
 const LEDGE_TOP: float = -200.0
 const BLOCK_WIDTH: float = 400.0
 const FLOOR_LEFT: float = -1600.0
@@ -23,34 +11,26 @@ const RIGHT_LEDGE_FACE: float = 600.0
 const LEFT_LEDGE_FACE: float = -600.0
 ## The face of a block on the demons' layer, met going right.
 const DEMON_FACE: float = 1600.0
-## The face of a ledge with a ceiling over the way to it, met going right. Nothing is over the
-## ledge, so only the ceiling can stop the lift.
+## The face of a ledge with a ceiling over the way to it, met going right.
 const CEILING_LEDGE_FACE: float = 2600.0
 ## How far from that face the ceiling reaches over the way to the ledge, and how thick it is, in px.
 const CEILING_REACH: float = 300.0
 const CEILING_THICKNESS: float = 100.0
-## The face of a ledge of the levels' solid tiles, met going right, with its top at LEDGE_TOP and
-## TILE_LEDGE_COLUMNS tiles wide.
+## The face of a ledge of the levels' solid tiles, met going right.
 const TILE_LEDGE_FACE: float = 3600.0
 const TILE_LEDGE_COLUMNS: int = 4
-## The left end of a one-way platform of the levels' tiles, met going right, with its top at
-## LEDGE_TOP and TILE_LEDGE_COLUMNS tiles long.
+## The left end of a one-way platform of the levels' tiles, met going right.
 const ONE_WAY_FACE: float = 5300.0
-## The face of another ledge of tiles, as the first, far from the origin as most of a level's ledges
-## are, on its own floor: level 1 reaches x = 17 800, and past x = 2048 the engine's touch of a face
-## read only from the safe margin comes and goes. The floor reaches FAR_FLOOR_REACH px to each side.
+## The face of another ledge of tiles, as the first.
 const FAR_TILE_LEDGE_FACE: float = 9600.0
 const FAR_FLOOR_REACH: float = 400.0
-## The face of a far ledge of tiles whose top is REST_PEAK_DEPTH px over a full jump's peak from the
-## floor, in reach of the assist, on its own floor.
+## The face of a far ledge of tiles whose top is REST_PEAK_DEPTH px over a full jump's peak from.
 const FAR_HIGH_LEDGE_FACE: float = 12000.0
 const REST_PEAK_DEPTH: float = 8.0
-## Frames a player pushing against a face on the floor keeps pushing once he touches it, and then
-## waits with no direction, so his run has stopped, before he jumps.
+## Frames a player pushing against a face on the floor keeps pushing once he touches it.
 const SETTLE_FRAMES: int = 3
 const STOP_FRAMES: int = 10
-## Less than a hug's step from a face, in px: close enough that pressing him against it could take
-## the place of his own speed toward it.
+## Less than a hug's step from a face, in px.
 const CLOSE_GAP: float = 0.5
 const TILE_SET: TileSet = preload("res://scenes/others/tilesets/cave_placeholder_tiles.tres")
 ## The levels' solid block: a full cell on the physics layer of the levels' walls.
@@ -63,31 +43,25 @@ const TILE_SIZE: float = 48.0
 const CEILING_ROOM: float = 2.0
 ## How far from a face the side of the player's body starts, in px: less than one frame of a run.
 const GAP: float = 2.0
-## How far below the top the feet start in reach of the assist, under Ledge Assist Height, and out
-## of it, over it, in px. The lift goes by whole px, so the edge itself is not checked.
+## How far below the top the feet start in reach of the assist, under Ledge Assist Height.
 const UNDER_REACH: float = 1.0
 const OVER_REACH: float = 2.0
 ## How far from a top the feet may end and still stand on it, in px.
 const STAND_TOLERANCE: float = 1.0
 ## How far the feet may rise above where they start without counting as lifted, in px.
 const LIFT_TOLERANCE: float = 0.5
-## A slow drift sideways, in px/s. The run speeds it up before the lift, but a step still carries
-## him only about a px past the face.
+## A slow drift sideways, in px/s.
 const DRIFT_SPEED: float = 30.0
 ## Going up into the ledge, in px/s, with Jump held: enough to rise RISE_ABOVE px over its top.
 const RISE_SPEED: float = 600.0
 const RISE_ABOVE: float = 30.0
-## Rising slowly along a face, touching it, from this many px below the top, in px, at this speed,
-## in px/s: one frame up along it, then the peak, in reach of the assist.
+## Rising slowly along a face, touching it, from this many px below the top, in px, at this speed.
 const SLOW_RISE_DEPTH: float = 10.0
 const SLOW_RISE_SPEED: float = 60.0
-## Rising along a ledge of tiles with no direction held, from this many px below its top, so the
-## feet pass the seam between its first two rows on the way up, to a peak about this many px below
-## its top, in reach of the assist, in px.
+## Rising along a ledge of tiles with no direction held, from this many px below its top.
 const SEAM_RISE_DEPTH: float = 60.0
 const SEAM_PEAK_DEPTH: float = 8.0
-## How far below the top the feet start for the smallest lift, in px, and how far over the top a
-## lift by the fewest px may leave them, in px.
+## How far below the top the feet start for the smallest lift, in px.
 const SHALLOW_DEPTH: float = 4.0
 const OVER_THE_TOP: float = 1.5
 ## A low step on the floor, met going right, and its height in px: under Ledge Assist Height.
@@ -176,16 +150,14 @@ func _a_ledge_of_tiles_is_climbed_as_one_of_bodies() -> bool:
 			"Falling into a ledge of tiles %.1f px below its top" % depth)
 
 
-## The lift is by the fewest px: with the feet just below the top, they end just over it, never up
-## to Ledge Assist Height over it.
+## The lift is by the fewest px: with the feet just below the top, they end just over it.
 func _just_below_the_top_the_lift_is_the_smallest() -> bool:
 	var approach: Approach = await _approach(RIGHT_LEDGE_FACE, 1.0, SHALLOW_DEPTH, 1.0)
 	return _report_on_the_ledge(approach,
 			"Falling into a ledge %.1f px below its top" % SHALLOW_DEPTH)
 
 
-## Touching a ledge's face with no direction held, at the top of a slow rise along it, he is lifted
-## onto it too: the assist takes no push, as the wall slide takes none.
+## Touching a ledge's face with no direction held, at the top of a slow rise along it.
 func _touching_the_face_with_no_direction_climbs_onto_the_ledge() -> bool:
 	var approach: Approach = await _approach(RIGHT_LEDGE_FACE, 1.0, SLOW_RISE_DEPTH, 0.0, -1.0,
 			0.0, -SLOW_RISE_SPEED, 0.0)
@@ -194,9 +166,7 @@ func _touching_the_face_with_no_direction_climbs_onto_the_ledge() -> bool:
 			% SLOW_RISE_DEPTH)
 
 
-## Most of a level's ledges are tiles far from the origin. Carried into one with no direction held,
-## rising along its face past a seam between two rows to a peak a little below its top, he is lifted
-## onto it, as near the origin. Jump is held on the way up, so the rise uses the jump's gravity.
+## Most of a level's ledges are tiles far from the origin.
 func _rising_along_far_tiles_with_no_direction_climbs_onto_the_ledge() -> bool:
 	var rise_speed: float = sqrt(2.0 * _rise_gravity * (SEAM_RISE_DEPTH - SEAM_PEAK_DEPTH))
 	var approach: Approach = await _approach(FAR_TILE_LEDGE_FACE, 1.0, SEAM_RISE_DEPTH, 0.0, -1.0,
@@ -206,8 +176,7 @@ func _rising_along_far_tiles_with_no_direction_climbs_onto_the_ledge() -> bool:
 			% SEAM_RISE_DEPTH)
 
 
-## Carried by his own speed into a far ledge with no direction held, a little below its top, he is
-## lifted onto it even from less than a hug's step away: his speed toward it counts as a push does.
+## Carried by his own speed into a far ledge with no direction held, a little below its top.
 func _carried_in_from_close_with_no_direction_climbs_onto_the_ledge() -> bool:
 	var depth: float = _reach - UNDER_REACH
 	var approach: Approach = await _approach(FAR_TILE_LEDGE_FACE, 1.0, depth, 0.0, -1.0, -1.0, 0.0,
@@ -217,8 +186,7 @@ func _carried_in_from_close_with_no_direction_climbs_onto_the_ledge() -> bool:
 			% [CLOSE_GAP, depth])
 
 
-## Getting onto a far ledge takes no push either: standing on the floor against its face, having let
-## go of the direction, a full straight jump that peaks a little below its top lifts him onto it.
+## Getting onto a far ledge takes no push either: standing on the floor against its face.
 func _jumping_from_rest_by_a_far_ledge_climbs_onto_it(jump_height: float) -> bool:
 	var what: String = ("Jumping straight up from rest by a far ledge %.1f px over the peak"
 			% REST_PEAK_DEPTH)
@@ -280,8 +248,7 @@ func _a_demon_is_never_climbed() -> bool:
 			"Falling into a demon's side %.1f px below its top" % depth)
 
 
-## No lift goes through a ceiling: with the head CEILING_ROOM px under one, he is never lifted,
-## though the ledge has room over it.
+## No lift goes through a ceiling: with the head CEILING_ROOM px under one, he is never lifted.
 func _a_ceiling_with_no_room_stops_the_lift() -> bool:
 	var depth: float = _reach - UNDER_REACH
 	var approach: Approach = await _approach(CEILING_LEDGE_FACE, 1.0, depth, 1.0)
@@ -290,8 +257,7 @@ func _a_ceiling_with_no_room_stops_the_lift() -> bool:
 			% [CEILING_ROOM, depth])
 
 
-## The assist stops the fall as it lifts: falling at Max Fall Speed, drifting into the face at
-## DRIFT_SPEED from right against it, a step carries him over the top and he lands on it.
+## The assist stops the fall as it lifts: falling at Max Fall Speed.
 func _falling_fast_while_drifting_into_a_ledge_climbs_onto_it() -> bool:
 	var depth: float = _reach - UNDER_REACH
 	var approach: Approach = await _approach(RIGHT_LEDGE_FACE, 1.0, depth, 1.0, -1.0,
@@ -300,8 +266,7 @@ func _falling_fast_while_drifting_into_a_ledge_climbs_onto_it() -> bool:
 			"Falling at Max Fall Speed, drifting into a ledge %.1f px below its top" % depth)
 
 
-## No lift going up: rising into the face a little below the top, with Jump held, the jump carries
-## him on past the top, well over it, instead of being cut at its height.
+## No lift going up: rising into the face a little below the top, with Jump held.
 func _going_up_into_a_ledge_keeps_rising() -> bool:
 	var depth: float = _reach - UNDER_REACH
 	var approach: Approach = await _approach(RIGHT_LEDGE_FACE, 1.0, depth, 1.0, -1.0, -1.0,
@@ -312,9 +277,7 @@ func _going_up_into_a_ledge_keeps_rising() -> bool:
 			+ "least %.1f") % [RISE_SPEED, depth, over_the_top, RISE_ABOVE])
 
 
-## A press of Jump on the frame after the lift jumps from the ledge, never off the face the player
-## rose along until the lift: with no direction held, the jump goes straight up, over the top, and
-## he lands back on the ledge.
+## A press of Jump on the frame after the lift jumps from the ledge.
 func _jump_just_after_the_lift_jumps_from_the_ledge() -> bool:
 	var start: Vector2 = Vector2(RIGHT_LEDGE_FACE - _half_width, LEDGE_TOP + SLOW_RISE_DEPTH)
 	var player: Player = spawn_player(start)
@@ -351,8 +314,7 @@ func _jump_just_after_the_lift_jumps_from_the_ledge() -> bool:
 			% [touched, lifted, rose, end.x, end.y, RIGHT_LEDGE_FACE, LEDGE_TOP])
 
 
-## Held still, as by Velvet's talk or by his death, he is never lifted, though the run still carries
-## him into the ledge he touches: he falls along its side.
+## Held still, as by Velvet's talk or by his death, he is never lifted.
 func _held_still_falls_along_the_side() -> bool:
 	var depth: float = _reach - UNDER_REACH
 	var approach: Approach = await _approach(RIGHT_LEDGE_FACE, 1.0, depth, 1.0, -1.0, -1.0, 0.0,
@@ -361,8 +323,7 @@ func _held_still_falls_along_the_side() -> bool:
 			"Held still, carried into a ledge %.1f px below its top" % depth)
 
 
-## In a knockback he is never lifted, though it carries him into the ledge at the top of its arc:
-## he falls along its side.
+## In a knockback he is never lifted, though it carries him into the ledge at the top of its arc.
 func _in_a_knockback_falls_along_the_side() -> bool:
 	var depth: float = _reach - UNDER_REACH
 	var approach: Approach = await _approach(RIGHT_LEDGE_FACE, 1.0, depth, 1.0, -1.0, -1.0, 0.0,
@@ -371,8 +332,7 @@ func _in_a_knockback_falls_along_the_side() -> bool:
 			"In a knockback, carried into a ledge %.1f px below its top" % depth)
 
 
-## On the floor there is no lift: running into a step lower than Ledge Assist Height, he stays on
-## the floor against it, as without the assist.
+## On the floor there is no lift: running into a step lower than Ledge Assist Height.
 func _on_the_floor_a_low_step_is_never_climbed() -> bool:
 	var player: Player = await spawn_on_floor(Vector2(STEP_FACE - _half_width - STEP_GAP, -2.0))
 	if player == null:
@@ -390,8 +350,7 @@ func _on_the_floor_a_low_step_is_never_climbed() -> bool:
 			+ "step from x %.1f") % [STEP_HEIGHT, highest_y, end.x, STEP_FACE])
 
 
-## A one-way platform has no side to meet, so the assist never lifts onto one: falling into its end
-## a little below its top, he goes through it and lands on the floor.
+## A one-way platform has no side to meet, so the assist never lifts onto one.
 func _a_one_way_platform_gets_no_lift() -> bool:
 	var depth: float = _reach - UNDER_REACH
 	var approach: Approach = await _approach(ONE_WAY_FACE, 1.0, depth, 1.0)
@@ -399,18 +358,13 @@ func _a_one_way_platform_gets_no_lift() -> bool:
 			"Falling into the end of a one-way platform %.1f px below its top" % depth)
 
 
-## Throws the player back toward the ledge, then sets him at the top of the arc at Max Run Speed
-## toward it: the knockback is under way, and the ledge's top in reach of a lift.
+## Throws the player back toward the ledge.
 func _knock_toward_the_ledge(player: Player) -> void:
 	player.knock_back(1.0, KNOCKBACK_DISTANCE, KNOCKBACK_HEIGHT)
 	player.velocity = Vector2(player.stats.max_run_speed, 0.0)
 
 
-## Spawns the player with its side gap px from face, on the side away from it, the feet depth px
-## below LEDGE_TOP, with run_direction held, and follows him until he lands. He moves toward the
-## face at across px/s, Max Run Speed if across is negative, and down at down px/s: 0 at the top of
-## a jump, below 0 going up, with Jump held. A reach of 0 or more replaces Ledge Assist Height. A
-## valid setup is called with the player once he moves, before his first frame.
+## Spawns the player with its side gap px from face, on the side away from it.
 func _approach(face: float, side: float, depth: float, run_direction: float,
 		reach: float = -1.0, across: float = -1.0, down: float = 0.0, gap: float = GAP,
 		setup: Callable = Callable()) -> Approach:
@@ -439,8 +393,7 @@ func _approach(face: float, side: float, depth: float, run_direction: float,
 	return approach
 
 
-## PASS if he landed standing on the ledge's top, lifted by the fewest px: the feet never went more
-## than OVER_THE_TOP px over it.
+## PASS if he landed standing on the ledge's top, lifted by the fewest px.
 func _report_on_the_ledge(approach: Approach, what: String) -> bool:
 	var on_ledge: bool = approach.landed and absf(approach.end.y - LEDGE_TOP) <= STAND_TOLERANCE
 	var smallest: bool = approach.highest_y >= LEDGE_TOP - OVER_THE_TOP
@@ -462,8 +415,7 @@ func _side_name(side: float) -> String:
 	return "right" if side > 0.0 else "left"
 
 
-## A ledge of the levels' solid tiles, TILE_LEDGE_COLUMNS tiles wide, with its left face at x = face
-## and its top at top, LEDGE_TOP unless given, from there down past the floor's top.
+## A ledge of the levels' solid tiles, TILE_LEDGE_COLUMNS tiles wide.
 func _make_tile_ledge(face: float, top: float = LEDGE_TOP) -> void:
 	var tiles: TileMapLayer = TileMapLayer.new()
 	tiles.tile_set = TILE_SET
@@ -474,8 +426,7 @@ func _make_tile_ledge(face: float, top: float = LEDGE_TOP) -> void:
 	root.add_child(tiles)
 
 
-## A one-way platform of the levels' One Way tiles, TILE_LEDGE_COLUMNS tiles long, with its left end
-## at x = face and its top at LEDGE_TOP.
+## A one-way platform of the levels' One Way tiles, TILE_LEDGE_COLUMNS tiles long.
 func _make_one_way_platform(face: float) -> void:
 	var tiles: TileMapLayer = TileMapLayer.new()
 	tiles.tile_set = TILE_SET
@@ -485,8 +436,7 @@ func _make_one_way_platform(face: float) -> void:
 	root.add_child(tiles)
 
 
-## What _approach follows: where the feet started and the highest they went, in y, whether he
-## landed, and where.
+## What _approach follows: where the feet started and the highest they went, in y.
 class Approach:
 	var start_y: float = 0.0
 	var highest_y: float = 0.0

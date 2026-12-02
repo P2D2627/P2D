@@ -1,26 +1,11 @@
 class_name SoundRoom
 extends Control
 
-## The sound test room: lists the sound events under Audio Folder by name and plays each one, with
-## its versions at random and on its bus, so whoever makes the sound hears it in Godot without a
-## programmer. The names follow the rule in SoundCatalog, so a new file with the right name shows up
-## the next time the room starts, or at Rescan, without a change to the code. Run it with F6.
-##
-## With the mouse, a click plays an event. With the keyboard or a controller, the arrows move
-## between the events and Enter (A) plays the one with the focus; typing a letter writes in Search,
-## which keeps only the events whose name has the text, and Enter there plays the first of them.
-## Esc (B) stops everything. An event plays over its last play, up to Max Polyphony at once, so a
-## run of presses hears the versions one after the other; an event that loops by its import plays
-## until it is pressed again.
-##
-## The sounds play as they are, through their bus, with no position: a 2D sound at the middle of the
-## screen is heard about 6 dB lower in the game, at half its level in each speaker, and lower still
-## further away.
+## The sound test room: lists the sound events under Audio Folder by name and plays each one.
 
-## Where the sounds are. Each file under it, in any subfolder, is a version of an event.
+## Where the sounds are.
 @export_dir var audio_folder: String = "res://assets/audio"
 ## The bus of each first folder under Audio Folder, so each event plays where it plays in the game.
-## A folder not here, and a file straight in Audio Folder, play on Fallback Bus.
 @export var bus_by_folder: Dictionary[String, StringName] = {
 	"music": &"Music",
 	"sfx": &"SFX",
@@ -30,12 +15,9 @@ extends Control
 }
 ## The bus of the folders that are not in Bus By Folder.
 @export var fallback_bus: StringName = &"SFX"
-## How far an event with versions moves its pitch, either way, each time it plays: 1.05 is 5% up or
-## down, as the game's new sounds do (docs/som_e_musica.md, section 4). An event of one file plays
-## at its own pitch.
+## How far an event with versions moves its pitch, either way, each time it plays.
 @export_range(1.0, 2.0, 0.005) var random_pitch: float = 1.05
-## How many plays of one event sound at once: a press while it plays adds one, up to this, and past
-## it the oldest is cut.
+## How many plays of one event sound at once: a press while it plays adds one, up to this.
 @export_range(1, 16, 1) var max_polyphony: int = 4
 
 ## The events, in the order of the list.
@@ -71,8 +53,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		stop_all()
 		get_viewport().set_input_as_handled()
 		return
-	# Typing a letter with the focus on the list writes it in Search. It reads the text typed, not
-	# a key of the game, so no action of the Input Map stands for it.
+	# Typing a letter with the focus on the list writes it in Search.
 	var key := event as InputEventKey
 	if key == null or not key.pressed or key.echo or key.unicode < 32 or _search.has_focus():
 		return
@@ -82,8 +63,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 
-## Reads Audio Folder again and makes the list anew, so a file added while the room runs shows up
-## once Godot has imported it. Stops what plays.
+## Reads Audio Folder again and makes the list anew.
 func rescan() -> void:
 	stop_all()
 	for player: AudioStreamPlayer in _players.values():
@@ -120,8 +100,7 @@ func get_events() -> Array[SoundCatalog.Event]:
 	return _events
 
 
-## The event called Event Name, as in its files (footstep), or with its folder (sfx/footstep) when
-## two folders have one of the same name; null if there is none.
+## The event called Event Name, as in its files (footstep), or with its folder.
 func find_event(event_name: String) -> SoundCatalog.Event:
 	for event: SoundCatalog.Event in _events:
 		if event.get_key() == event_name:
@@ -132,15 +111,13 @@ func find_event(event_name: String) -> SoundCatalog.Event:
 	return null
 
 
-## Plays the event called Event Name (find_event()), as a press of its button does. False if there
-## is no such event or none of its files loads.
+## Plays the event called Event Name (find_event()), as a press of its button does.
 func play_by_name(event_name: String) -> bool:
 	var event := find_event(event_name)
 	return event != null and play(event)
 
 
-## Plays Event over its last play; an event that loops and plays is stopped instead. False if none
-## of its files loads.
+## Plays Event over its last play; an event that loops and plays is stopped instead.
 func play(event: SoundCatalog.Event) -> bool:
 	var player := _player_of(event)
 	if player == null:
@@ -170,8 +147,7 @@ func stop_all() -> void:
 		_status.text = "Stopped all."
 
 
-## Shows only the events whose name, or folder and name, has Text, without case, and the
-## headings of their folders. Empty, it shows them all.
+## Shows only the events whose name, or folder and name, has Text, without case.
 func _apply_search(text: String) -> void:
 	var wanted := text.strip_edges().to_lower()
 	var shown_folders: Dictionary[String, bool] = {}
@@ -215,8 +191,7 @@ func _versions_text(event: SoundCatalog.Event) -> String:
 	return "1 version" if count == 1 else "%d versions at random" % count
 
 
-## A note for the status line when Bus, or a bus it sends to, is muted or turned all the way down,
-## as the volumes in the options can leave them; empty when it is heard.
+## A note for the status line when Bus, or a bus it sends to, is muted or turned all the way down.
 func _silence_note(bus: StringName) -> String:
 	var index := AudioServer.get_bus_index(bus)
 	while index != -1:

@@ -1,28 +1,14 @@
-# Checks the Input Map the game plays with, in the default controls profile: the whole game can be
-# played with the keyboard alone or with a gamepad alone. Every play action has a key and a gamepad
-# input; the default profile needs no mouse; the gamepad moves with the left stick and the D-pad,
-# jumps with A, interacts with X, raises the crucifix with RT and pauses with Start; the keyboard
-# raises the crucifix with Shift and interacts with E. Each play action has exactly the inputs of
-# the tables below and no others, so a missing key fails, and so does a stray one, such as B, the
-# menus' Back. The gamepad's inputs work on any gamepad plugged in, not only the first, and no dead
-# zone reaches 1, which would keep a stick from ever counting. No key, button or stick direction
-# serves two play actions, so one press never does two things. The menus move with the D-pad and
-# the left stick. The D-pad walks, and holding Shift for the crucifix does not stop A from walking
-# nor Space from reaching Jump (the raised crucifix then stops the jump itself, test_crucifix).
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_input_map.gd
+# Checks the Input Map the game plays with, in the default controls profile.
 extends "res://tests/support/player_test.gd"
 
 ## The device an Input Map event has when it stands for every gamepad, not one of them.
 const ANY_DEVICE: int = -1
-## The actions the player uses while playing. The debug actions are not here: they only exist in
-## the debug build and have no gamepad input on purpose.
+## The actions the player uses while playing.
 const PLAY_ACTIONS: Array[StringName] = [
 	&"move_left", &"move_right", &"move_up", &"move_down", &"jump", &"crucifix", &"interact",
 	&"pause",
 ]
-## The gamepad buttons of each play action, all of them and no others (ADR 0063). B stays out of
-## every play action: it is the menus' Back, and is kept for the level 5 sword with Y and LT.
+## The gamepad buttons of each play action, all of them and no others (ADR 0063).
 const GAMEPAD_BUTTONS: Dictionary[StringName, Array] = {
 	&"move_left": [JOY_BUTTON_DPAD_LEFT],
 	&"move_right": [JOY_BUTTON_DPAD_RIGHT],
@@ -33,8 +19,7 @@ const GAMEPAD_BUTTONS: Dictionary[StringName, Array] = {
 	&"interact": [JOY_BUTTON_X],
 	&"pause": [JOY_BUTTON_START],
 }
-## The stick or trigger directions of each play action, all of them and no others: the axis and the
-## sign of its value.
+## The stick or trigger directions of each play action, all of them and no others.
 const GAMEPAD_AXES: Dictionary[StringName, Array] = {
 	&"move_left": [Vector2i(JOY_AXIS_LEFT_X, -1)],
 	&"move_right": [Vector2i(JOY_AXIS_LEFT_X, 1)],
@@ -45,8 +30,7 @@ const GAMEPAD_AXES: Dictionary[StringName, Array] = {
 	&"interact": [],
 	&"pause": [],
 }
-## The keys of each play action in the default profile, all of them and no others, by their place
-## on the keyboard.
+## The keys of each play action in the default profile, all of them and no others.
 const DEFAULT_KEYS: Dictionary[StringName, Array] = {
 	&"move_left": [KEY_A, KEY_LEFT],
 	&"move_right": [KEY_D, KEY_RIGHT],
@@ -184,8 +168,7 @@ func _the_d_pad_walks_and_keys_still_work_with_shift_held() -> bool:
 	Input.parse_input_event(_button_event(JOY_BUTTON_DPAD_RIGHT, false))
 	await process_frame
 	var still: float = Input.get_axis(&"move_left", &"move_right")
-	# Shift goes down first and stays down, as when the crucifix is held; A and Space then come
-	# with Shift among their modifiers, as the keyboard sends them.
+	# Shift goes down first and stays down, as when the crucifix is held.
 	Input.parse_input_event(_key_event_with_shift(KEY_SHIFT, true))
 	await process_frame
 	var raised: bool = Input.is_action_pressed(&"crucifix")
@@ -251,8 +234,7 @@ func _sorted(values: Array) -> Array:
 	return copy
 
 
-## A name for the physical input an event stands for, the same for two events of the same key,
-## button or stick direction; empty for other events.
+## A name for the physical input an event stands for, the same for two events of the same key.
 func _input_name(event: InputEvent) -> String:
 	if event is InputEventKey:
 		var key: InputEventKey = event
@@ -275,8 +257,7 @@ func _button_event(button: JoyButton, pressed: bool) -> InputEventJoypadButton:
 	return event
 
 
-## A key event with Shift held, as the keyboard sends every key while Shift is down; Shift itself
-## comes with Shift among its modifiers when it goes down.
+## A key event with Shift held, as the keyboard sends every key while Shift is down.
 func _key_event_with_shift(key: Key, pressed: bool) -> InputEventKey:
 	var event: InputEventKey = InputEventKey.new()
 	event.keycode = key

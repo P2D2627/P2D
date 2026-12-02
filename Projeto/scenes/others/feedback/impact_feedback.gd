@@ -1,27 +1,9 @@
 class_name ImpactFeedback
 extends Node
 
-## Answers each moment and each state the man's body feels with a vibration of the controller, and
-## the blows and grave moments also with a shake of the screen: a hit from a demon or a hazard; a
-## grab, his sinking while it holds him, each press to break free of it and breaking free; lethal
-## spikes with Catches on catching him and his sinking in them; his death, sharper on lethal spikes; a
-## landing, firmer the longer the fall, which also shakes the screen after
-## a long one; a jump; his head hitting a ceiling; getting on a wall; raising the crucifix, holding it
-## up, something it pushes coming into its light, its running out and losing it; and a falling rock
-## that breaks near him. A rock that falls on him is both: its hazard hits him and it breaks where he
-## is. The moments are listed here once, so the shake and the vibration never drift apart (ADR 0062).
-## It listens to the signals the player, his parts, the hazards, the lethal spikes and the rocks
-## already send, so none of them knows it is there. Stats says how hard the screen shakes at each
-## moment and Rumble Stats how the controller vibrates, and both are read at each answer, so the
-## Remote tab tunes them live. Once he is dead, what the crucifix says vibrates nothing: it stays up
-## until the room starts over, but his body feels nothing more. It sits in the camera's scene, so
-## every level with the game camera has it. It looks for the player's parts, the hazards, the lethal
-## spikes and the rocks once, at the end of the frame the level starts on: what the level does as it
-## starts, such as taking the crucifix from a man who lost it before, is no impact. _process() only
-## runs while the crucifix is up.
+## Answers each moment and each state the man's body feels with a vibration of the controller.
 
-## The keys of the sustained vibrations in ControllerRumble: the grab's, the spikes' hold and the
-## crucifix's.
+## The keys of the sustained vibrations in ControllerRumble: the grab's.
 const GRAB_HOLD: StringName = &"grab"
 const SNAG_HOLD: StringName = &"snag"
 const CRUCIFIX_HOLD: StringName = &"crucifix"
@@ -40,13 +22,11 @@ const NO_FRAME: int = -1
 @export var rumble: ControllerRumble
 
 var _player: Player
-## The player's parts whose state the vibration reads: how close he is to breaking free, how long
-## the crucifix has left up and how hard the last landing was.
+## The player's parts whose state the vibration reads: how close he is to breaking free.
 var _grab: GrabEscape
 var _crucifix: Crucifix
 var _sounds: PlayerSounds
-## The physics frames he last died on and last came into lethal spikes on, NO_FRAME before either:
-## the two on the same frame are a death on the spikes, whichever is heard first.
+## The physics frames he last died on and last came into lethal spikes on, NO_FRAME before either.
 var _death_frame: int = NO_FRAME
 var _spikes_frame: int = NO_FRAME
 
@@ -60,8 +40,7 @@ func _ready() -> void:
 	_listen.call_deferred()
 
 
-## While the crucifix is up, its held vibration grows as its use time runs out; once it is down, by
-## any way, the vibration ends.
+## While the crucifix is up, its held vibration grows as its use time runs out; once it is down.
 func _process(_delta: float) -> void:
 	if not is_instance_valid(_crucifix) or not _crucifix.is_raised():
 		_end_crucifix_hold()
@@ -69,8 +48,7 @@ func _process(_delta: float) -> void:
 	_hold_crucifix()
 
 
-## The level's _ready() runs after this node's, as parents' do after their children's, so listening
-## waits for the end of the frame.
+## The level's _ready() runs after this node's, as parents' do after their children's.
 func _listen() -> void:
 	if camera == null or not is_instance_valid(camera.player):
 		return
@@ -111,9 +89,7 @@ func _listen_to_part(part: Node) -> void:
 		_sounds.land_played.connect(_on_land_played)
 
 
-## The hazards, the lethal spikes and the rocks in the camera's level, which it finds as the camera
-## finds its own. The spikes kill without a signal of their own, so their own sensing of a body is
-## what tells a death on them.
+## The hazards, the lethal spikes and the rocks in the camera's level.
 func _listen_to_level() -> void:
 	var level: Node = camera.owner if camera.owner != null else camera.get_parent()
 	if level == null:
@@ -133,8 +109,7 @@ func _on_hit_received(_hitbox: Hitbox) -> void:
 	rumble.play(rumble_stats.hit)
 
 
-## A hazard hits any body that walks into it; only a hit on the man shakes the screen and the
-## controller.
+## A hazard hits any body that walks into it.
 func _on_hazard_hit(body: Node2D, _health_fraction: float) -> void:
 	if body == _player:
 		shake.add_trauma(stats.hit_trauma)
@@ -148,15 +123,12 @@ func _on_grabbed() -> void:
 	rumble.sustain(GRAB_HOLD, rumble_stats.grab_sink)
 
 
-## The grab's held vibration grows as he sinks, from 0 at the grab to 1 at his death. The frame he
-## breaks free, sink comes back to 0 just before broke_free ends it.
+## The grab's held vibration grows as he sinks, from 0 at the grab to 1 at his death.
 func _on_sink_changed(sink: float) -> void:
 	rumble.sustain(GRAB_HOLD, rumble_stats.grab_sink, sink)
 
 
-## A press to break free (pressed true) gives a jolt that never piles up and a tick of the
-## controller, firmer the closer he is to breaking free; holding Jump gives neither, while the grab's
-## held vibration still says he is held.
+## A press to break free (pressed true) gives a jolt that never piles up and a tick of the.
 func _on_struggled(pressed: bool) -> void:
 	if pressed:
 		shake.raise_trauma(stats.struggle_trauma)
@@ -164,16 +136,14 @@ func _on_struggled(pressed: bool) -> void:
 		rumble.play(rumble_stats.struggle, rumble_stats.struggle_share(progress))
 
 
-## Breaking free raises the trauma to its level instead of adding to what the presses left, so it is
-## the same jolt after fast presses, slow ones or holding Jump. The grab's held vibration stops.
+## Breaking free raises the trauma to its level instead of adding to what the presses left.
 func _on_broke_free() -> void:
 	shake.raise_trauma(stats.break_free_trauma)
 	rumble.end_sustain(GRAB_HOLD)
 	rumble.play(rumble_stats.break_free)
 
 
-## His death, by any way, ends the held vibrations: the room starts over. On lethal spikes it also
-## stabs.
+## His death, by any way, ends the held vibrations: the room starts over.
 func _on_died() -> void:
 	_death_frame = Engine.get_physics_frames()
 	shake.add_trauma(stats.death_trauma)
@@ -185,8 +155,7 @@ func _on_died() -> void:
 		rumble.play(rumble_stats.spike_death)
 
 
-## Lethal spikes sense only the man. His coming into them on the frame he dies is his death on them,
-## so it stabs, whether the death was heard before or after.
+## Lethal spikes sense only the man.
 func _on_spikes_entered(body: Node2D) -> void:
 	if body != _player:
 		return
@@ -195,16 +164,14 @@ func _on_spikes_entered(body: Node2D) -> void:
 		rumble.play(rumble_stats.spike_death)
 
 
-## Lethal spikes with Catches on catching him jolt like a hit, with his sinking's held vibration
-## starting under it. His death there comes later than his coming in, so it does not stab.
+## Lethal spikes with Catches on catching him jolt like a hit.
 func _on_snag_caught() -> void:
 	shake.add_trauma(stats.hit_trauma)
 	rumble.play(rumble_stats.hit)
 	rumble.sustain(SNAG_HOLD, rumble_stats.grab_sink)
 
 
-## His sinking in the spikes grows the held vibration as the grab's does, from 0 at the catch to 1 at
-## his death.
+## His sinking in the spikes grows the held vibration as the grab's does.
 func _on_snag_sink_changed(sink: float) -> void:
 	rumble.sustain(SNAG_HOLD, rumble_stats.grab_sink, sink)
 
@@ -214,9 +181,7 @@ func _on_snag_freed() -> void:
 	rumble.end_sustain(SNAG_HOLD)
 
 
-## Every landing PlayerSounds hears vibrates, from Landing for the shortest to Hard Landing for a hard
-## one, by how hard PlayerSounds says it was, slowly over the short falls (RumbleStats.landing_at());
-## only a hard one shakes the screen.
+## Every landing PlayerSounds hears vibrates.
 func _on_land_played(hard: bool) -> void:
 	var share: float = 1.0
 	if hard:
@@ -239,7 +204,7 @@ func _on_got_on_wall() -> void:
 	rumble.play(rumble_stats.on_wall)
 
 
-## The crucifix's pulse, with its held vibration starting under it and growing each frame it stays up.
+## The crucifix's pulse, with its held vibration starting under it and growing each frame it stays.
 func _on_crucifix_raised() -> void:
 	shake.add_trauma(stats.crucifix_raised_trauma)
 	rumble.play(rumble_stats.crucifix_raised)
@@ -247,15 +212,13 @@ func _on_crucifix_raised() -> void:
 	set_process(true)
 
 
-## Something the crucifix pushes came into its light, such as a demon running at it: a knock in the
-## hands, over its held vibration. After his death, nothing.
+## Something the crucifix pushes came into its light, such as a demon running at it.
 func _on_crucifix_struck() -> void:
 	if not _is_dead():
 		rumble.play(rumble_stats.crucifix_struck)
 
 
-## The crucifix ran out of time: a pulse fades out in place of its held vibration, which ends as it
-## comes down on the same frame. After his death, nothing.
+## The crucifix ran out of time: a pulse fades out in place of its held vibration.
 func _on_crucifix_ran_out() -> void:
 	if not _is_dead():
 		rumble.play(rumble_stats.crucifix_ran_out)
@@ -282,9 +245,7 @@ func _is_dead() -> bool:
 	return is_instance_valid(_player) and _player.is_dead()
 
 
-## A rock breaks on the floor below where it hangs, or on the man on the way down, who is then even
-## closer. Before the rock has measured its fall, where it hangs stands in. The shake's trauma and
-## the vibration weaken with the distance by the same share.
+## A rock breaks on the floor below where it hangs, or on the man on the way down.
 func _on_rock_broke(rock: FallingRock) -> void:
 	if not is_instance_valid(_player):
 		return

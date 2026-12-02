@@ -1,18 +1,4 @@
-# Checks the wall slide. Against a wall it touches in the air, pushing into it or not, the player
-# falls no faster than Wall Slide Speed from the frame after it reaches the wall, and keeps sliding
-# after letting go of the direction. A jump
-# along the wall peaks at Jump Height and slides after the peak, even after letting go of the
-# direction in the air, and the fall after that peak speeds up as without a wall until it reaches
-# Wall Slide Speed. Pushing away from the wall, from the slide or while carried into it, and running
-# away from it on the floor all work as without a wall. A wall of the levels' tiles takes no push
-# either, touched or carried into. Far from the origin, on either side, carried into a wall or
-# jumping straight up from rest by it, he slides as near it; off the bottom of a wall that ends in
-# the air, he falls straight down, and past a gap in a wall he slides on down to the floor, never
-# stopping on a corner. A demon's side, a body on Knock Off Layers, still takes a push:
-# touching one without pushing into it falls as without a wall, pushing into it slides, letting go
-# against one that backs away never follows it, and once it is gone it leaves no wall behind.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_wall_slide.gd
+# Checks the wall slide.
 extends "res://tests/support/player_test.gd"
 
 ## The wall's face is at x = WALL_FACE, on the player's left; the floor's top is at y = 0.
@@ -26,42 +12,29 @@ const START_HEIGHT: float = -1500.0
 const FLOOR_SPAWN_HEIGHT: float = -2.0
 ## How far from the wall the player starts, in px.
 const GAP: float = 40.0
-## The face of a tall body on the demons' layer, on the player's right when it starts by it: far
-## enough from the wall that no case near the wall reaches it.
+## The face of a tall body on the demons' layer, on the player's right when it starts by it.
 const DEMON_FACE: float = 1200.0
-## The face of a tall wall of the levels' solid tiles, one tile thick, on the player's right when it
-## starts by it, between the demon's side and the end of the floor.
+## The face of a tall wall of the levels' solid tiles, one tile thick.
 const TILE_FACE: float = 1700.0
-## The face of a body on the demons' layer that is freed while the player touches it, on the
-## player's right, between the wall and the demon's side; it only exists in its own case.
+## The face of a body on the demons' layer that is freed while the player touches it.
 const GONE_FACE: float = 800.0
-## The face of another wall of tiles, as the first, far from the origin as most of a level's walls
-## are, on its own floor: level 1 reaches x = 17 800. From about x = 2048 (measured), the rounding
-## of 32-bit floats makes a touch the engine reads only from the safe margin come and go. Its
-## mirror, a wall on the player's left, has its face at x = -FAR_TILE_FACE.
+## The face of another wall of tiles, as the first.
 const FAR_TILE_FACE: float = 9600.0
 ## How far each far wall's floor reaches from its face into the open, in px.
 const FAR_FLOOR_REACH: float = 400.0
-## The face of a wall of tiles that ends in the air, far from the origin too, on its own floor: from
-## WALL_TOP down to OVERHANG_BOTTOM, a whole number of tiles above the floor's top.
+## The face of a wall of tiles that ends in the air, far from the origin too, on its own floor.
 const OVERHANG_FACE: float = 12000.0
 const OVERHANG_BOTTOM: float = -624.0
-## The face of a far wall of tiles with a gap in it, on its own floor: from WALL_TOP down to
-## GAP_TOP, then GAP_HEIGHT px of open air, then on down to the floor, in line; whole tiles.
+## The face of a far wall of tiles with a gap in it, on its own floor.
 const GAPPED_FACE: float = 14400.0
 const GAP_TOP: float = -1248.0
 const GAP_HEIGHT: float = 144.0
-## Falling in the gap at Max Fall Speed, in line with the face below it, as after sliding down the
-## wall above it: the feet start this many px over the top of the wall below the gap and the side
-## of the body this many px from the face's line, under the safe margin, as level 1 measured (6.3 and
-## 0.074), so the frame that takes the feet past that top starts with no wall beside.
+## Falling in the gap at Max Fall Speed, in line with the face below it.
 const OVER_THE_TOP: float = 6.0
 const IN_LINE_GAP: float = 0.05
-## Frames a player standing against a wall waits after letting go of the direction, before a jump,
-## so his run has stopped.
+## Frames a player standing against a wall waits after letting go of the direction, before a jump.
 const STOP_FRAMES: int = 10
-## The face of a body on the demons' layer that backs away slowly from the player, at BACKING_SPEED
-## px/s for BACKING_FRAMES frames, between the wall and the freed demon's side; only in its own case.
+## The face of a body on the demons' layer that backs away slowly from the player.
 const BACKING_FACE: float = 500.0
 const BACKING_SPEED: float = 20.0
 const BACKING_FRAMES: int = 60
@@ -130,8 +103,7 @@ func _initialize() -> void:
 	finish(results)
 
 
-## The slide itself, with the brake all at once: from the frame after the player reaches the wall
-## it pushed into, it falls no faster than Wall Slide Speed, and it slides at that speed.
+## The slide itself, with the brake all at once.
 func _pushing_into_the_wall_slides_at_wall_slide_speed() -> bool:
 	var player: Player = _spawn_near_the_wall(GAP, START_HEIGHT)
 	Input.action_press(&"move_left")
@@ -141,8 +113,7 @@ func _pushing_into_the_wall_slides_at_wall_slide_speed() -> bool:
 	return await _report_slide(player, touched, fall, "Falling while pushing into the wall")
 
 
-## Staying on the wall needs no holding: after letting go of the direction, the player keeps
-## sliding, because letting go does not take it off the wall.
+## Staying on the wall needs no holding: after letting go of the direction.
 func _letting_go_on_the_wall_keeps_sliding() -> bool:
 	var player: Player = _spawn_near_the_wall(GAP, START_HEIGHT)
 	Input.action_press(&"move_left")
@@ -153,8 +124,7 @@ func _letting_go_on_the_wall_keeps_sliding() -> bool:
 	return await _report_slide(player, touched, fall, "Letting go of the direction on the wall")
 
 
-## The wall also works on the way up: jumping along the wall while pushing into it puts the player
-## on the wall, so after letting go of the direction in the air it still slides after the peak.
+## The wall also works on the way up.
 func _letting_go_in_a_jump_along_the_wall_slides_after_the_peak() -> bool:
 	var player: Player = await _spawn_against_the_wall_on_the_floor()
 	if player == null:
@@ -170,9 +140,7 @@ func _letting_go_in_a_jump_along_the_wall_slides_after_the_peak() -> bool:
 			"Letting go of the direction in a jump along the wall, after the peak")
 
 
-## The brake is a cap, not a set speed: after the peak of a jump along the wall, slower than Wall
-## Slide Speed, the fall speeds up by one frame of Fall Gravity at a time, as without a wall, until
-## it reaches Wall Slide Speed.
+## The brake is a cap, not a set speed: after the peak of a jump along the wall.
 func _below_wall_slide_speed_the_fall_speeds_up_as_without_a_wall() -> bool:
 	var player: Player = await _spawn_against_the_wall_on_the_floor()
 	if player == null:
@@ -201,8 +169,7 @@ func _below_wall_slide_speed_the_fall_speeds_up_as_without_a_wall() -> bool:
 			% [", ".join(texts), step, _got_going_note(rose)])
 
 
-## Pushing away takes the player off the wall, and it falls as without a wall again, up to the top
-## falling speed.
+## Pushing away takes the player off the wall, and it falls as without a wall again.
 func _pushing_away_from_the_wall_falls_as_without_it() -> bool:
 	var player: Player = _spawn_near_the_wall(GAP, START_HEIGHT)
 	Input.action_press(&"move_left")
@@ -215,8 +182,7 @@ func _pushing_away_from_the_wall_falls_as_without_it() -> bool:
 	return await _report_fall_as_without_a_wall(player, touched, fall, "Pushing away from the wall")
 
 
-## Getting on the wall needs no push into it: touching a wall without ever pushing into it slides,
-## as pushing into it does.
+## Getting on the wall needs no push into it: touching a wall without ever pushing into it slides.
 func _touching_the_wall_without_pushing_slides() -> bool:
 	var player: Player = _spawn_near_the_wall(0.0, START_HEIGHT)
 	var touching: bool = await _wait_until_on_wall(player)
@@ -224,8 +190,7 @@ func _touching_the_wall_without_pushing_slides() -> bool:
 	return await _report_slide(player, touching, fall, "Touching the wall without pushing into it")
 
 
-## The way most players met the wall: carried into it by the speed of a jump, with no direction
-## held, the player slides once he reaches it.
+## The way most players met the wall: carried into it by the speed of a jump.
 func _carried_into_the_wall_without_pushing_slides() -> bool:
 	var player: Player = _spawn_near_the_wall(GAP, START_HEIGHT)
 	player.velocity = Vector2(-player.stats.max_run_speed, 0.0)
@@ -235,9 +200,7 @@ func _carried_into_the_wall_without_pushing_slides() -> bool:
 			"Carried into the wall with no direction held")
 
 
-## Pushing away keeps the player off the wall even while it touches it: carried into the wall by its
-## run while pushing away from it, at the top falling speed, it keeps that speed, with no brake on
-## any frame.
+## Pushing away keeps the player off the wall even while it touches it.
 func _pushing_away_while_touching_the_wall_never_brakes() -> bool:
 	var what: String = "Pushing away while carried into the wall"
 	var player: Player = _spawn_near_the_wall(GAP, START_HEIGHT)
@@ -253,9 +216,7 @@ func _pushing_away_while_touching_the_wall_never_brakes() -> bool:
 			% [what, slowest, top_speed, _got_going_note(touching)])
 
 
-## The brake only acts on the way down: a full jump along the wall, pushing into it all the way,
-## still peaks at Jump Height. As the jump starts on the floor against the wall, it also checks
-## that the floor still jumps there.
+## The brake only acts on the way down: a full jump along the wall, pushing into it all the way.
 func _jumping_along_the_wall_peaks_at_jump_height() -> bool:
 	var player: Player = await _spawn_against_the_wall_on_the_floor()
 	if player == null:
@@ -272,8 +233,7 @@ func _jumping_along_the_wall_peaks_at_jump_height() -> bool:
 			% [peak, expected, HEIGHT_TOLERANCE])
 
 
-## The floor comes before the wall: on the floor against the wall, the first step of a run away
-## from it is the floor's, which is larger than the air's.
+## The floor comes before the wall: on the floor against the wall.
 func _running_away_from_the_wall_on_the_floor_steps_as_on_the_floor() -> bool:
 	var player: Player = await _spawn_against_the_wall_on_the_floor()
 	if player == null:
@@ -296,8 +256,7 @@ func _running_away_from_the_wall_on_the_floor_steps_as_on_the_floor() -> bool:
 			% [first_step, floor_step])
 
 
-## A demon's side still takes a push into it: touching a body on Knock Off Layers without pushing
-## into it falls as without a wall, up to the top falling speed.
+## A demon's side still takes a push into it.
 func _touching_a_demon_without_pushing_falls_as_without_it() -> bool:
 	var player: Player = _spawn_near_the_demon(0.0, START_HEIGHT)
 	var touching: bool = await _wait_until_on_wall(player)
@@ -316,8 +275,7 @@ func _pushing_into_a_demon_slides() -> bool:
 	return await _report_slide(player, touched, fall, "Falling while pushing into a demon's side")
 
 
-## The levels' walls are tiles, not bodies: touching a wall of tiles without pushing into it slides,
-## as touching a wall that is a body does.
+## The levels' walls are tiles, not bodies.
 func _touching_a_wall_of_tiles_without_pushing_slides() -> bool:
 	var player: Player = spawn_player(Vector2(TILE_FACE - _half_width, START_HEIGHT))
 	var touching: bool = await _wait_until_on_wall(player)
@@ -326,10 +284,7 @@ func _touching_a_wall_of_tiles_without_pushing_slides() -> bool:
 			"Touching a wall of tiles without pushing into it")
 
 
-## The way most players meet a wall of the levels: carried into it by a jump's speed, with no
-## direction held, far from the origin, as most of a level's walls are, on the right (side 1) or
-## on the left (-1). The move that reaches it leaves him a hair off its face; he slides all the way
-## down to the floor, as near the origin.
+## The way most players meet a wall of the levels: carried into it by a jump's speed.
 func _carried_into_a_far_wall_of_tiles_without_pushing_slides(side: float) -> bool:
 	var face: float = side * FAR_TILE_FACE
 	var player: Player = spawn_player(Vector2(face - side * (_half_width + GAP), START_HEIGHT))
@@ -341,8 +296,7 @@ func _carried_into_a_far_wall_of_tiles_without_pushing_slides(side: float) -> bo
 			% ("right" if side > 0.0 else "left"))
 
 
-## Getting on a far wall needs no push either: standing against it, having let go of the direction,
-## a straight jump with no direction held puts him on the wall, so he slides after the peak.
+## Getting on a far wall needs no push either: standing against it, having let go of the direction.
 func _jumping_from_rest_by_a_far_wall_slides_after_the_peak() -> bool:
 	var what: String = "Jumping straight up from rest by a far wall"
 	var player: Player = await spawn_on_floor(
@@ -362,8 +316,7 @@ func _jumping_from_rest_by_a_far_wall_slides_after_the_peak() -> bool:
 	return await _report_slide(player, touched and rose, fall, what)
 
 
-## Staying on a wall with no direction held only presses into a wall that is still there: sliding
-## off the bottom of a wall that ends in the air, he falls straight down, never drifting under it.
+## Staying on a wall with no direction held only presses into a wall that is still there.
 func _off_the_bottom_of_a_wall_falls_straight_down() -> bool:
 	var player: Player = spawn_player(Vector2(OVERHANG_FACE - _half_width - GAP, START_HEIGHT))
 	player.velocity = Vector2(player.stats.max_run_speed, 0.0)
@@ -378,10 +331,7 @@ func _off_the_bottom_of_a_wall_falls_straight_down() -> bool:
 			% [drift, DRIFT_TOLERANCE, _got_going_note(touching and landed)])
 
 
-## Coming down along a wall never leaves him on a corner: sliding down a far wall with a gap in it,
-## with no direction held, he falls past the gap, gets on the wall below it and slides on to the
-## floor. The ledge assist never lifts him onto the top corner of the wall below the gap, as he comes
-## down to it from above, not up to it (ADR 0059).
+## Coming down along a wall never leaves him on a corner: sliding down a far wall with a gap in it.
 func _past_a_gap_in_a_far_wall_slides_on_to_the_floor() -> bool:
 	var player: Player = spawn_player(Vector2(GAPPED_FACE - _half_width - GAP, START_HEIGHT))
 	player.velocity = Vector2(player.stats.max_run_speed, 0.0)
@@ -395,9 +345,7 @@ func _past_a_gap_in_a_far_wall_slides_on_to_the_floor() -> bool:
 			% [end_y, GAP_TOP + GAP_HEIGHT, _got_going_note(touching)])
 
 
-## Pressing him against a wall needs the wall beside him for the whole frame: falling in a gap, in
-## line with the face below it and just over its top, with no direction held, he never lands on
-## that top's corner, as he would if a press made on the way past its top carried him onto it.
+## Pressing him against a wall needs the wall beside him for the whole frame: falling in a gap.
 func _falling_in_line_past_a_wall_s_top_never_lands_on_its_corner() -> bool:
 	var top: float = GAP_TOP + GAP_HEIGHT
 	var player: Player = spawn_player(
@@ -411,8 +359,7 @@ func _falling_in_line_past_a_wall_s_top_never_lands_on_its_corner() -> bool:
 			+ "floor's top at 0.0, the wall's top at %.1f") % [OVER_THE_TOP, end_y, top])
 
 
-## What keeps him on a wall with no direction held only holds him to the level's walls: pushed into a
-## demon's side and let go, while it backs away slowly he never follows it across.
+## What keeps him on a wall with no direction held only holds him to the level's walls.
 func _a_demon_s_side_backing_away_is_never_followed() -> bool:
 	var what: String = "Let go against a demon's side that backs away"
 	var side: StaticBody2D = make_wall(BACKING_FACE, BACKING_FACE + WALL_THICKNESS, WALL_TOP)
@@ -435,9 +382,7 @@ func _a_demon_s_side_backing_away_is_never_followed() -> bool:
 			% [what, BACKING_SPEED, across, DRIFT_TOLERANCE, _got_going_note(touched)])
 
 
-## A demon's side that is freed while the player touches it leaves no wall behind: falling at the
-## top falling speed against it with no push, on the frame after it goes he keeps that speed, with
-## no brake from a wall that is no longer there.
+## A demon's side that is freed while the player touches it leaves no wall behind.
 func _a_demon_s_side_freed_while_touched_leaves_no_wall() -> bool:
 	var side: StaticBody2D = make_wall(GONE_FACE, GONE_FACE + WALL_THICKNESS, WALL_TOP)
 	side.collision_layer = _demon_layers
@@ -446,8 +391,7 @@ func _a_demon_s_side_freed_while_touched_leaves_no_wall() -> bool:
 	player.velocity = Vector2(0.0, top_speed)
 	var touching: bool = await _wait_until_on_wall(player)
 	side.queue_free()
-	# physics_frame comes before the player's own physics on that frame: the side goes at the end of
-	# this one, the next one is the first to run without it, and the one after reads what it did.
+	# physics_frame comes before the player's own physics on that frame.
 	await _wait_frames(2)
 	var speed: float = player.velocity.y
 	await _remove(player)
@@ -456,8 +400,7 @@ func _a_demon_s_side_freed_while_touched_leaves_no_wall() -> bool:
 			+ "Max Fall Speed %.1f px/s%s") % [speed, top_speed, _got_going_note(touching)])
 
 
-## A wall of the levels' solid tiles, one tile thick, with its left face at x = face, from bottom up
-## to top or a little over it. Bottom is the floor's top unless given, and a whole number of tiles.
+## A wall of the levels' solid tiles, one tile thick, with its left face at x = face.
 func _make_tile_wall(face: float, top: float, bottom: float = 0.0) -> void:
 	var tiles: TileMapLayer = TileMapLayer.new()
 	tiles.tile_set = TILE_SET
@@ -481,8 +424,7 @@ func _spawn_near_the_demon(gap: float, height: float) -> Player:
 	return spawn_player(Vector2(DEMON_FACE - _half_width - gap, height))
 
 
-## A player on the floor that walked from GAP px away into the wall and is still pushing into it,
-## with move_left held. Null, with nothing held, if it never lands or never reaches the wall.
+## A player on the floor that walked from GAP px away into the wall and is still pushing into it.
 func _spawn_against_the_wall_on_the_floor() -> Player:
 	var player: Player = await spawn_on_floor(Vector2(_x_near_the_wall(GAP), FLOOR_SPAWN_HEIGHT))
 	if player == null:
@@ -538,8 +480,7 @@ func _fall_until_the_floor(player: Player) -> FallResult:
 	return fall
 
 
-## Follows the player down until it lands, for the slowest falling speed on the way; INF if it lands
-## at once.
+## Follows the player down until it lands, for the slowest falling speed on the way.
 func _slowest_fall_until_the_floor(player: Player) -> float:
 	var slowest: float = INF
 	for _frame: int in MAX_FRAMES:
@@ -550,8 +491,7 @@ func _slowest_fall_until_the_floor(player: Player) -> float:
 	return slowest
 
 
-## How high the feet go above floor_y before the player lands again, in px; 0 if it never leaves
-## the floor.
+## How high the feet go above floor_y before the player lands again, in px.
 func _peak_height(player: Player, floor_y: float) -> float:
 	var highest_y: float = floor_y
 	var left_floor: bool = false
@@ -595,8 +535,7 @@ func _remove(player: Player) -> void:
 	await physics_frame
 
 
-## What _fall_until_the_floor follows, in px/s: the fastest falling speed until the landing, and the
-## falling speed on the last frame before it.
+## What _fall_until_the_floor follows, in px/s: the fastest falling speed until the landing.
 class FallResult:
 	var fastest: float = 0.0
 	var last: float = 0.0

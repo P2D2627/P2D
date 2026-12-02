@@ -1,16 +1,4 @@
-# Checks RevealRule on its own, without a scene (#253). A new rule draws nothing and has seen
-# nothing. Seen, it fades in over Fade In Time, in even steps. Out of sight, it stays drawn for
-# Linger Time and then fades out over Fade Out Time; seen again within Linger Time, it never starts
-# to fade. What was never seen stays undrawn, however long it waits. One that remembers stays drawn
-# once seen, and then has nothing left to change. Show Hidden draws all, but is not seeing: turned
-# off, what was never seen fades out again, and one that remembers has nothing to keep. Times of 0
-# make each change at once. A negative, infinite or nan time step changes nothing, and the opacity
-# never leaves 0 to 1, whatever the step. reveal_now() draws it in full at once and counts it as
-# just seen: out of sight, it lingers from then before fading. Seen in part, it fades in only to
-# that share and lingers there before fading out; seen in full and then in part, it fades down to
-# the share at Fade Out Time's pace, and a share over 1 counts as 1.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_reveal_rule.gd
+# Checks RevealRule on its own, without a scene (#253).
 extends "res://tests/support/player_test.gd"
 
 ## The values the cases are written for, so tuning the game changes no case.

@@ -1,15 +1,10 @@
 class_name BusPan
 extends RefCounted
 
-## Pans what plays on an audio bus, through the first Panner effect (AudioEffectPanner) on it: how
-## a sound that keeps its own stereo, on a player that is not 2D, comes from one side. A panner
-## moves part of one channel into the other instead of turning one down, so a stereo sound keeps
-## its width, its reverb and its loudness; at 0 it leaves the sound as it is. It pans all the bus
-## plays at once, so the sounds that share a panned bus must not overlap.
+## Pans what plays on an audio bus, through the first Panner effect (AudioEffectPanner) on it.
 
 
-## Sets the pan of the first enabled panner on bus, from -1 (all to the left) to 1 (all to the
-## right). False, and nothing changes, if the bus does not exist or has no panner.
+## Sets the pan of the first enabled panner on bus, from -1 (all to the left) to 1.
 static func set_pan(bus: StringName, pan: float) -> bool:
 	var panner: AudioEffectPanner = panner_of(bus)
 	if panner == null:

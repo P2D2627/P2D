@@ -1,11 +1,4 @@
-# Checks the ParallaxSprite as a member of the ActivityTracker: the screen runs right, at the man's run, far past a
-# far drawing, and back. The drawing falls asleep on the way, and it is never on the screen while asleep: not where
-# it should be for the camera, nor where it stopped as it fell asleep. Its Depth, 0.3, is lower than any in level 1
-# (0.55 the lowest), so that on the way back the screen meets the spot where it stopped before the one where it
-# should be: a drawing woken only by the second would show still, in the wrong place. Back where it started, it
-# stands where a drawing that never slept would, for that camera.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_parallax_activity.gd
+# Checks the ParallaxSprite as a member of the ActivityTracker: the screen runs right.
 extends "res://tests/support/player_test.gd"
 
 const DEPTH: float = 0.3
@@ -68,8 +61,7 @@ func _screen() -> Rect2:
 	return root.get_canvas_transform().affine_inverse() * root.get_visible_rect()
 
 
-## Lets frames run whole: the physics, where the tracker checks, and then the process, where the camera moves the
-## screen and the drawing slides.
+## Lets frames run whole: the physics, where the tracker checks, and then the process.
 func _steps(frames: int) -> void:
 	for _frame: int in frames:
 		await physics_frame

@@ -29,6 +29,5 @@ puddle_sp_per_second = 5.0
 puddle_time = 4.0
 puddle_width = 120.0
 puddle_fade_time = 0.5
-stun_time = 1.5
 bounce_jump_share = 1.75
 bounce_from_share = 0.25

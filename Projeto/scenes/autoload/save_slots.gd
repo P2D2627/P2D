@@ -1,14 +1,9 @@
 class_name SaveSlots
 extends RefCounted
 
-## The game's three saves, read side by side for the menu. Slot 1 is the save the game always had,
-## at SaveFile's Default Path, so a save from before the slots is slot 1; slots 2 and 3 sit beside
-## it, with their number in the name. Each slot is a SaveFile of its own, with its run's numbers
-## beside it, so one that is damaged hides none of the others. It only reads: what each slot holds,
-## which was played last and which is the first empty. Main decides which slot to write.
+## The game's three saves, read side by side for the menu.
 
 enum State {
-	## No save file.
 	EMPTY,
 	## A save that can be continued.
 	READY,
@@ -19,7 +14,7 @@ enum State {
 const COUNT: int = 3
 
 
-## What the menu shows of a slot. Only a Ready slot fills in more than its slot and state.
+## What the menu shows of a slot.
 class Summary:
 	var slot: int = 0
 	var state: State = State.EMPTY
@@ -33,8 +28,7 @@ class Summary:
 	var last_played: float = 0.0
 
 
-## Slot's file path, slot from 1 to Count; empty when the saves keep nothing, and, with an error,
-## for a slot that does not exist, so nothing is ever written where the menu does not look.
+## Slot's file path, slot from 1 to Count; empty when the saves keep nothing, and, with an error.
 static func path_of(slot: int) -> String:
 	if slot < 1 or slot > COUNT:
 		push_error("SaveSlots: there is no slot %d." % slot)
@@ -90,8 +84,7 @@ static func first_empty() -> int:
 	return first_empty_of(summaries())
 
 
-## Of the slots in all, the Ready one played last; the lower one on a tie, and 0 with none. The menu
-## asks this of the summaries it was given, so it never reads the files.
+## Of the slots in all, the Ready one played last; the lower one on a tie, and 0 with none.
 static func latest_of(all: Array[Summary]) -> int:
 	var latest_slot: int = 0
 	var latest: float = -1.0

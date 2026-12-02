@@ -1,25 +1,7 @@
 class_name MenuFeedback
 extends Node
 
-## What a menu sounds and feels like as the player uses it: a click as the selection moves (arrow
-## keys, stick, d-pad or mouse), a heavy blow as an option is chosen, a dull thud as a screen is
-## left, and the controller in use answering each with a pulse (through ControllerRumble, so the
-## Vibration option scales it and only the controller in use vibrates). It only listens: it never
-## handles the input. With Only Asked and no menu, it listens to nothing and plays only what it is
-## asked, as the dialogue wheel's answers (#284) and the name screen's keys. It sounds while Menu shows; in the main scene the main menu and the pause have
-## one each, and only one shows at a time. A selection the game moves itself, as a panel opens,
-## makes no sound: a move counts only right after the player's own input. A switch clicks; a slider
-## ticks at a pitch that follows its value. With no stream of their own, both are the selection's
-## click, the switch's higher. A list (an OptionButton) clicks as a switch as it opens; inside it, a
-## move of its selection clicks, an item picked blows, and the list closed with nothing picked
-## thuds. A key that remaps an action on the controls screen (ControlsMenu) blows; a key or the
-## gamepad it refuses sounds the refusal, two thuds, so it never sounds as Esc, which stops its wait
-## with one. A dialog's buttons sound only through its answer, never as buttons, so No is a thud
-## alone. Its scene sets recorded sounds (assets/audio/ui/, made by tools/audio/make_menu_sounds.py,
-## with their credits in the README), the click's and the choice's as random sets that never play
-## the same one twice in a row; a sound left empty is made in code (MenuSoundSynth), once a run, and
-## played with its own mix (MADE_MIX_DB) on top of the scene's volume, as the made sounds all come
-## out at one peak.
+## What a menu sounds and feels like as the player uses it: a click as the selection moves.
 
 ## A sound was played: &"move", &"switch", &"slider", &"confirm", &"back" or &"refuse".
 signal played(sound: StringName)
@@ -34,8 +16,7 @@ const NAVIGATION: Array[StringName] = [&"ui_up", &"ui_down", &"ui_left", &"ui_ri
 		&"ui_focus_next", &"ui_focus_prev"]
 ## The audio bus the menus play on, the one the Interface volume sets.
 const BUS: StringName = &"UI"
-## How many of each sound may ring at once: the clicks overlap in a fast run, a choice may follow a
-## choice, and neither the way back nor the refusal ever stacks.
+## How many of each sound may ring at once: the clicks overlap in a fast run.
 const MOVE_POLYPHONY: int = 3
 const SWITCH_POLYPHONY: int = 2
 const CONFIRM_POLYPHONY: int = 2
@@ -43,14 +24,12 @@ const BACK_POLYPHONY: int = 1
 const REFUSE_POLYPHONY: int = 1
 ## A time long before the first input, in ms, so no gap holds back the first sound.
 const LONG_AGO_MS: int = -1000
-## The mix of the sounds made in code, added to the scene's volumes, which suit the recorded files:
-## the made ones all come out at one peak, and this keeps the move about 11 dB under the choice.
+## The mix of the sounds made in code, added to the scene's volumes, which suit the recorded files.
 const MADE_MIX_DB: Dictionary[StringName, float] = {&"move": -14.0, &"confirm": -3.0, &"back": -8.0}
 
 ## The menu this one serves: it sounds only while that shows, and only for what lies under it.
 @export var menu: CanvasLayer
-## With no menu, it listens to nothing and plays only what play_move() and play_confirm() ask, as for
-## the dialogue wheel, which has no focus or buttons (#284). Off, a missing menu is warned about.
+## With no menu, it listens to nothing and plays only what play_move() and play_confirm() ask.
 @export var only_asked: bool = false
 
 @export_group("Sounds")
@@ -64,8 +43,7 @@ const MADE_MIX_DB: Dictionary[StringName, float] = {&"move": -14.0, &"confirm": 
 @export var tick_stream: AudioStream
 ## A switch's click; empty, the selection's click at Switch Pitch.
 @export var switch_stream: AudioStream
-## The refusal's two thuds, for a key or a gamepad button the controls screen refuses; empty, the way
-## back's thud.
+## The refusal's two thuds, for a key or a gamepad button the controls screen refuses; empty.
 @export var refuse_stream: AudioStream
 @export_range(-40.0, 6.0, 0.5, "suffix:dB") var move_volume_db: float = -14.0
 @export_range(-40.0, 6.0, 0.5, "suffix:dB") var confirm_volume_db: float = -3.0
@@ -74,8 +52,7 @@ const MADE_MIX_DB: Dictionary[StringName, float] = {&"move": -14.0, &"confirm": 
 @export_range(-40.0, 6.0, 0.5, "suffix:dB") var switch_volume_db: float = -10.0
 ## Only for a Refuse Stream of its own, which holds its mix, as the recorded files do.
 @export_range(-40.0, 6.0, 0.5, "suffix:dB") var refuse_volume_db: float = 0.0
-## How far each click made in code strays in pitch, up or down, so a run of them never sounds the
-## same. A Move Stream of its own strays as its Random Pitch says.
+## How far each click made in code strays in pitch, up or down.
 @export_range(0.0, 2.0, 0.05, "suffix:semitones") var move_pitch_spread: float = 0.6
 ## How far each click made in code strays in loudness, up or down.
 @export_range(0.0, 6.0, 0.5, "suffix:dB") var move_volume_spread_db: float = 1.0
@@ -90,17 +67,15 @@ const MADE_MIX_DB: Dictionary[StringName, float] = {&"move": -14.0, &"confirm": 
 @export var move_pulse: RumblePulse
 @export var confirm_pulse: RumblePulse
 @export var back_pulse: RumblePulse
-## The shortest time between two move pulses: the motors take about this long to start and stop,
-## so closer ones would run together into a buzz.
+## The shortest time between two move pulses: the motors take about this long to start and stop.
 @export_range(0, 300, 5, "suffix:ms") var move_pulse_gap_ms: int = 90
 
-## The streams made in code, shared by every menu, so they are made once a run. The last menu to
-## leave the tree lets them go, so none is still held as the game closes.
+## The streams made in code, shared by every menu, so they are made once a run.
 static var _made: Dictionary[StringName, AudioStream] = {}
 ## How many MenuFeedback nodes are in the tree.
 static var _in_tree: int = 0
 
-## What gives the time, in ms: real time, as the gaps are felt in it. A test puts a clock of its own.
+## What gives the time, in ms: real time, as the gaps are felt in it.
 var clock: Callable = Time.get_ticks_msec
 
 var _input_msec: int = -INPUT_WINDOW_MS - 1
@@ -159,7 +134,7 @@ func _ready() -> void:
 	get_tree().node_added.connect(_on_node_added)
 
 
-## Notes the player's own input, so the selection's next move counts as theirs. It never handles it.
+## Notes the player's own input, so the selection's next move counts as theirs.
 func _input(event: InputEvent) -> void:
 	if not _is_showing():
 		return
@@ -175,20 +150,17 @@ func _input(event: InputEvent) -> void:
 				return
 
 
-## A move of a selection it cannot see, as the dialogue wheel's, which has no focus or buttons: the
-## click and the move pulse, with the same gaps as any move.
+## A move of a selection it cannot see, as the dialogue wheel's, which has no focus or buttons.
 func play_move() -> void:
 	_play_move(_move_player, 1.0, &"move")
 
 
-## A choice made where it cannot see, as an answer confirmed on the dialogue wheel: the blow and the
-## confirm pulse.
+## A choice made where it cannot see, as an answer confirmed on the dialogue wheel.
 func play_confirm() -> void:
 	_play_confirm()
 
 
-## A switch's click and the move pulse, with the gaps of any move, for a toggle or a character typed
-## where it cannot see, as on the name screen.
+## A switch's click and the move pulse, with the gaps of any move.
 func play_switch() -> void:
 	_play_move(_switch_player, 1.0 if switch_stream else switch_pitch, &"switch")
 
@@ -212,9 +184,7 @@ func _on_node_added(node: Node) -> void:
 		_listen_to(node)
 
 
-## Buttons sound when pressed, a list's items too, sliders when the player moves them, a dialog when
-## answered (its own buttons only through the answer), and the controls screen when a key remaps an
-## action or Esc stops its wait.
+## Buttons sound when pressed, a list's items too, sliders when the player moves them.
 func _listen_to(node: Node) -> void:
 	if (node is BaseButton and not _answers_a_dialog(node)
 			and not (node as BaseButton).pressed.is_connected(_on_pressed.bind(node))):
@@ -235,8 +205,7 @@ func _listen_to(node: Node) -> void:
 		(node as ControlsMenu).input_refused.connect(_on_input_refused)
 
 
-## Whether button belongs to a dialog (its OK and Cancel are its own internal children), which
-## answers with confirmed or canceled: a sound for the press too would play two at once.
+## Whether button belongs to a dialog (its OK and Cancel are its own internal children).
 func _answers_a_dialog(button: Node) -> bool:
 	var node: Node = button.get_parent()
 	while node != null and node != menu:
@@ -246,8 +215,7 @@ func _answers_a_dialog(button: Node) -> bool:
 	return false
 
 
-## A list's own window: the player's moves inside it come as its focused item changing, since its
-## keys never reach the menu (_input); picking an item and closing it sound too.
+## A list's own window: the player's moves inside it come as its focused item changing.
 func _listen_to_the_list(list: PopupMenu) -> void:
 	list.about_to_popup.connect(_on_list_opening)
 	list.id_focused.connect(_on_list_moved.unbind(1))
@@ -255,8 +223,7 @@ func _listen_to_the_list(list: PopupMenu) -> void:
 	list.popup_hide.connect(_on_list_closed)
 
 
-## A move of the selection right after the player's input is theirs: a click, or the thud of the
-## way back if that input was Back. A move the game makes itself is silent.
+## A move of the selection right after the player's input is theirs: a click.
 func _on_focus_changed(_control: Control) -> void:
 	if not _is_showing():
 		return
@@ -279,8 +246,7 @@ func _on_pressed(button: BaseButton) -> void:
 		_play_confirm()
 
 
-## Only a slider the player is on, and only right after their input: the options screen sets its
-## sliders itself as it opens, silently.
+## Only a slider the player is on, and only right after their input.
 func _on_slid(value: float, slider: Range) -> void:
 	var now: int = _now()
 	if not _is_showing() or not slider.has_focus() or now - _input_msec > INPUT_WINDOW_MS:
@@ -304,8 +270,7 @@ func _on_list_picked() -> void:
 		_play_confirm()
 
 
-## The list hides as an item is picked too, and that may come before the pick's signal, so the
-## answer waits for the end of the frame: a thud only if nothing was picked.
+## The list hides as an item is picked too, and that may come before the pick's signal.
 func _on_list_closed() -> void:
 	_answer_the_closed_list.call_deferred()
 
@@ -321,15 +286,13 @@ func _on_rebound(_action: StringName) -> void:
 		_play_confirm()
 
 
-## A key, a gamepad button or a push of a gamepad axis that the controls screen cannot take: the
-## refusal, while its button says why. It pulses as the way back does.
+## A key, a gamepad button or a push of a gamepad axis that the controls screen cannot take.
 func _on_input_refused() -> void:
 	if _is_showing():
 		_play_refuse()
 
 
-## The thud of the way back; the Esc that stopped the wait no longer counts as a way back for the
-## selection's next move.
+## The thud of the way back; the Esc that stopped the wait no longer counts as a way back for the.
 func _on_wait_cancelled() -> void:
 	_cancel_msec = -INPUT_WINDOW_MS - 1
 	if _is_showing():
@@ -379,8 +342,7 @@ func _new_player(stream: AudioStream, volume_db: float, polyphony: int) -> Audio
 	return player
 
 
-## A sound made in code, with its variants picked at random and never twice in a row, the move's
-## each a little off in pitch and loudness.
+## A sound made in code, with its variants picked at random and never twice in a row.
 func _made_stream(sound: StringName) -> AudioStream:
 	if _made.has(sound):
 		return _made[sound]

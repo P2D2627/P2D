@@ -1,28 +1,17 @@
 class_name GymStations
 extends Node
 
-## Where the man starts in the gym (ADR 0036). The gym restarts as any level does, as a new copy of
-## itself, so nothing from the death carries over; this only changes where the new man stands: at the
-## start of the station he died in, not of the whole gym. It is the gym's alone, not the game's
-## checkpoint. The station is kept in a static, which lasts past the reload, and only once the level
-## asks to start over: a gym left for the menu after a death starts at the first station next time.
-## It must come before the GameCamera in the gym's tree, so the camera starts on the man where he
-## was put.
-## The number keys 1 to 9, and 0 for the tenth, put the man at a station's start, as he is, with
-## his SP. Not while he is
-## held, as the grab goes on between him and the demon, nor once he is dead, and not a key the
-## controls give to an action, as a Custom profile can.
+## Where the man starts in the gym (ADR 0036).
 
 ## The station the 0 key takes the man to, from 0.
 const TENTH_STATION: int = 9
 
-## The gym's man.
 @export var player: Player
 ## The gym's root, whose restart keeps the station the man died in.
 @export var level: Level
-## The man's GrabEscape, so the number keys do nothing while he is held. Empty: they always work.
+## The man's GrabEscape, so the number keys do nothing while he is held.
 @export var grab_escape: GrabEscape
-## Each station's start, left to right. Each station runs from its start to the next one.
+## Each station's start, left to right.
 @export var starts: Array[Marker2D] = []
 
 ## The station the man died in, for the next copy of the gym; -1 when he has not died.
@@ -59,8 +48,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	player.reset_physics_interpolation()
 
 
-## The station a number key takes the man to, from 0, with 0 as the tenth, after 9 on the keyboard;
-## -1 for any other key.
+## The station a number key takes the man to, from 0, with 0 as the tenth, after 9 on the keyboard.
 static func station_of_key(keycode: Key) -> int:
 	if keycode >= KEY_1 and keycode <= KEY_9:
 		return keycode - KEY_1
@@ -78,10 +66,7 @@ func station_at(x: float) -> int:
 	return station
 
 
-## Whether the controls give the key to an action, whatever modifiers come with it: Shift is held
-## while the crucifix is up (ADR 0063), and a key the controls give to an action is still that
-## action's with Shift down. The debug overlay's phase keys do not count: the gym has one phase, so
-## the overlay lets them through to here.
+## Whether the controls give the key to an action, whatever modifiers come with it.
 func _is_an_action(key: InputEventKey) -> bool:
 	for action: StringName in InputMap.get_actions():
 		if not DebugOverlay.PHASE_ACTIONS.has(action) and key.is_action(action):

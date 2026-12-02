@@ -1,71 +1,35 @@
 class_name SoundEmitter
 extends Node2D
 
-## The sound of a thing in the world, such as a fire or a demon dog, heard by how far it is from the
-## ear: the man of the level it is in, so walking up to the thing makes it louder and walking away
-## makes it quieter wherever the camera is, held at a room's edge or still inside its window; with
-## no man, as in a scene of its own, the centre of the screen. Ear, if set, hears it instead.
-## A steady Loop, and One Shots on top of it at random moments, about one every Interval, so the
-## loop never sounds like one. It is as loud as at the thing within Near Distance of the ear, then
-## falls as Falloff says, to silence at Hearing Distance: the emitter sets its players' volume each
-## frame, and Godot's own falloff is off. Left and right stay Godot's, by where the thing shows on
-## the screen. The loop plays only within Hearing Distance and stops a little past it, so a level can
-## hold many and only the near ones play. A loop whose file ends in a tail, such as reverb, plays the
-## tail out under its next pass (Loop End).
-## Each one-shot comes from a little to one side of the thing, up to Pan Spread of the stereo field
-## (a balance from 50/50 to 40/60 at 0.1), as loud as the loop: the side only moves it in the
-## stereo. One Shot Played tells which side, so something seen, such as a fire's embers
-## (RisingEmbers), can come from there too. A thing that moves, such as a dog, carries the emitter
-## and its players with it. With Plays On Its Own off, as for a dog's voice, it plays a one-shot
-## only when told (play_one_shot), and with no Loop it sleeps between them, so a level's many dogs
-## cost nothing while they are quiet.
-## It counts in real time, as AmbienceBed does, because the audio keeps playing through the hitstop
-## of a death, and in its physics frame, so the pause holds it, and its players with it.
+## The sound of a thing in the world, such as a fire or a demon dog.
 
-## A one-shot started, heard from side of the thing: -1 at the left edge of Pan Spread, 1 at the
-## right one, 0 from the thing itself. at is where the thing was.
+## A one-shot started, heard from side of the thing: -1 at the left edge of Pan Spread.
 signal one_shot_played(at: Vector2, side: float)
 
-## The most real time one frame counts for, in s: on the frame the game's time scale changes, the
-## frame's delta still has the old scale (see AmbienceBed).
+## The most real time one frame counts for, in s: on the frame the game's time scale changes.
 const MAX_STEP: float = 0.1
 ## The shortest wait between two one-shots, in s, however far Deviation reaches.
 const MIN_GAP: float = 0.2
-## Physics frames a one-shot told to play is followed for before its player has to say it plays: a
-## 2D player starts its voice in its own physics step, after the emitter's.
+## Physics frames a one-shot told to play is followed for before its player has to say it plays.
 const START_FRAMES: int = 2
 ## A player's volume once the thing is out of hearing, in dB: silent.
 const SILENT_DB: float = -80.0
-## Godot's own falloff, off: an Attenuation of 0 makes its curve flat, and a Max Distance this far, in
-## px, is past anywhere its players play from, so only the emitter's volume makes them quieter.
+## Godot's own falloff, off: an Attenuation of 0 makes its curve flat, and a Max Distance this far.
 const GODOT_ATTENUATION: float = 0.0
 const GODOT_MAX_DISTANCE: float = 1000000.0
-## The falloff without one of its own, from Near Distance (0) to Hearing Distance (1): half as loud
-## (-6 dB) a fifth of the way, a quarter (-12 dB) a little short of halfway, a tenth (-20 dB) at
-## three quarters, and silent at the end, in straight lines between. As loudness falls with distance
-## in the open, about 6 dB each time it doubles, but silent at the end of hearing.
+## The falloff without one of its own, from Near Distance (0) to Hearing Distance (1).
 const DEFAULT_FALLOFF: PackedVector2Array = [Vector2(0.0, 1.0), Vector2(0.2, 0.5),
 		Vector2(0.45, 0.25), Vector2(0.75, 0.1), Vector2(1.0, 0.0)]
-## Godot's 2D pan: a sound one screen width to the side of the centre moves this share of the
-## stereo field per unit of panning strength (the player's times the project's), as in
-## AudioStreamPlayer2D's own code (measured on 19/11: a sound 400 px right of the centre, at
-## strength 1 and the project's 0.5, plays 1.232 times louder right than left, as it says).
+## Godot's 2D pan: a sound one screen width to the side of the centre moves this share of the.
 const PAN_PER_SCREEN: float = 0.5
 ## The project setting that scales every 2D player's panning, and Godot's own default for it.
 const PANNING_SETTING: String = "audio/general/2d_panning_strength"
 const DEFAULT_PANNING: float = 0.5
 
-## The steady sound. It loops here even if its import does not (a copy of it is set to loop, so the
-## file and its import stay as they are); with Loop End, each pass plays its tail out under the
-## next. It replaces Loop Player's stream.
 @export var loop: AudioStream
-## The sounds to play over the loop. An AudioStreamRandomizer with Playback Mode Random (Avoid
-## Repetitions) picks a different one each time and varies its pitch and its volume, with Random
-## Pitch and Random Volume Offset dB. It replaces One Shot Player's stream.
+## The sounds to play over the loop.
 @export var one_shots: AudioStream
-## Play the loop and the one-shots. Their bus is set in them; their volume, Max Distance and
-## Attenuation are the emitter's. A one-shot moves One Shot Player to its side, so a Max Polyphony
-## of 2 lets the last one's tail go on, from the new side.
+## Play the loop and the one-shots.
 @export var loop_player: AudioStreamPlayer2D
 @export var one_shot_player: AudioStreamPlayer2D
 ## Whether it sounds at all: off, it stops, as a fire put out or a dog gone.
@@ -76,15 +40,11 @@ const DEFAULT_PANNING: float = 0.5
 @export_group("Distance")
 ## Within this distance of the ear, in px of the world, it is as loud as at the thing.
 @export_range(0.0, 2000.0, 5.0, "suffix:px") var near_distance: float = 150.0
-## How far from the ear it is heard, in px of the world: silent there, and the loop stops a little
-## past it.
+## How far from the ear it is heard, in px of the world: silent there.
 @export_range(50.0, 5000.0, 10.0, "suffix:px") var hearing_distance: float = 1000.0
-## How loud it is, from 1 at Near Distance (x 0) to Hearing Distance (x 1), as a share of its volume
-## at the thing (y; 0.5 is 6 dB quieter, 0.1 is 20 dB quieter). Empty, or with fewer than two
-## points: Default Falloff.
+## How loud it is, from 1 at Near Distance (x 0) to Hearing Distance (x 1).
 @export var falloff: Curve
-## How far past Hearing Distance the loop goes on before it stops, in px, so walking along the edge
-## does not start and stop it every frame.
+## How far past Hearing Distance the loop goes on before it stops, in px.
 @export_range(0.0, 1000.0, 10.0, "suffix:px") var hearing_margin: float = 100.0
 
 @export_group("Volume")
@@ -93,16 +53,13 @@ const DEFAULT_PANNING: float = 0.5
 @export_range(-60.0, 12.0, 0.5, "suffix:dB") var one_shot_volume_db: float = 0.0
 
 @export_group("One Shots")
-## Whether it plays its one-shots by itself, about one every Interval, while it is heard. Off, as for
-## a dog's voice, it plays one only when told (play_one_shot); with no Loop either, it sleeps
-## between them, its physics frame off.
+## Whether it plays its one-shots by itself, about one every Interval, while it is heard.
 @export var plays_on_its_own: bool = true
 ## The mean wait from one one-shot to the next, in s, while it is heard.
 @export_range(0.5, 60.0, 0.1, "suffix:s") var interval: float = 4.0
 ## How far each wait strays from Interval, at most, either way, in s: picked at random between.
 @export_range(0.0, 30.0, 0.1, "suffix:s") var deviation: float = 1.5
-## How far to either side of the thing a one-shot comes from, as a share of the stereo field: 0.1
-## moves a balance of 50/50 up to 40/60.
+## How far to either side of the thing a one-shot comes from, as a share of the stereo field.
 @export_range(0.0, 0.5, 0.01) var pan_spread: float = 0.1
 
 @export_group("Loop")
@@ -110,10 +67,7 @@ const DEFAULT_PANNING: float = 0.5
 @export var random_start: bool = true
 ## Where the loop starts in its file, in s.
 @export_range(0.0, 600.0, 0.001, "suffix:s") var loop_start: float = 0.0
-## Where the loop ends in its file, in s, when what comes after it is a tail, such as the reverb of
-## its last moment: each pass plays on past Loop End, through its tail, while the next starts at
-## Loop Start over it, so the loop neither cuts the tail off nor goes quiet in it. 0: the whole file
-## loops, one pass straight after the other.
+## Where the loop ends in its file, in s, when what comes after it is a tail.
 @export_range(0.0, 600.0, 0.001, "suffix:s") var loop_end: float = 0.0
 
 ## Default Falloff as a curve, made once for every emitter.
@@ -153,8 +107,7 @@ func _ready() -> void:
 		set_physics_process(false)
 
 
-# In the physics step, as the players start the voices they are asked for in their own, after this
-# one: the mix then takes up a new pass of the loop and the newest one's next round together.
+# In the physics step, as the players start the voices they are asked for in their own.
 func _physics_process(delta: float) -> void:
 	if _sleeps_between():
 		_follow_one_shot()
@@ -178,9 +131,7 @@ func _physics_process(delta: float) -> void:
 			play_one_shot(randf_range(-1.0, 1.0))
 
 
-## Plays one one-shot now, from side of the thing (-1 at the left edge of Pan Spread, 1 at the right
-## one), as loud as the loop. Disabled, it plays none. Sleeping between one-shots, it wakes to keep
-## this one's volume to the ear while it plays.
+## Plays one one-shot now, from side of the thing (-1 at the left edge of Pan Spread.
 func play_one_shot(side: float) -> void:
 	if not enabled or one_shot_player == null or one_shots == null:
 		return
@@ -199,8 +150,7 @@ func is_hearing() -> bool:
 	return _hearing
 
 
-## Where it is heard from, in the world: Ear, the man of the level it is in, or else the centre of
-## the screen.
+## Where it is heard from, in the world: Ear, the man of the level it is in.
 func get_ear_position() -> Vector2:
 	if ear != null and is_instance_valid(ear):
 		return ear.global_position
@@ -209,8 +159,7 @@ func get_ear_position() -> Vector2:
 	return get_listener_position()
 
 
-## How loud it is at distance px from the ear, as a share of its volume at the thing: 1 within Near
-## Distance, then as Falloff says, 0 from Hearing Distance on.
+## How loud it is at distance px from the ear, as a share of its volume at the thing.
 func get_gain(distance: float) -> float:
 	if distance <= near_distance:
 		return 1.0
@@ -220,8 +169,7 @@ func get_gain(distance: float) -> float:
 	return clampf(_falloff().sample(way), 0.0, 1.0)
 
 
-## Where Godot's 2D audio listens from, in the world, which pans by it: the current
-## AudioListener2D, or else the centre of the screen.
+## Where Godot's 2D audio listens from, in the world, which pans by it.
 func get_listener_position() -> Vector2:
 	var viewport: Viewport = get_viewport()
 	var listener: AudioListener2D = viewport.get_audio_listener_2d()
@@ -267,8 +215,7 @@ func _sleeps_between() -> bool:
 	return loop == null and not plays_on_its_own
 
 
-## While a one-shot it was told to play goes on, keeps its volume to the ear as the thing and the ear
-## move; once it is over, sleeps again.
+## While a one-shot it was told to play goes on.
 func _follow_one_shot() -> void:
 	if _start_frames_left > 0:
 		_start_frames_left -= 1
@@ -278,8 +225,7 @@ func _follow_one_shot() -> void:
 	_set_volumes(global_position.distance_to(get_ear_position()))
 
 
-## Starts the loop's next pass once the newest reaches Loop End, from as far past Loop Start as the
-## newest is past Loop End, so the two stay in step; the newest plays on through its tail.
+## Starts the loop's next pass once the newest reaches Loop End.
 func _next_pass() -> void:
 	if not loop_player.playing:
 		loop_player.play(loop_start)
@@ -321,8 +267,7 @@ func _falloff() -> Curve:
 	return _default_falloff
 
 
-## The man of the level it is in: among the levels in the tree (which join their group as they
-## enter it, before their children are ready), the one that holds it.
+## The man of the level it is in: among the levels in the tree.
 func _find_man() -> Node2D:
 	for node: Node in get_tree().get_nodes_in_group(Level.GROUP):
 		var level: Level = node as Level
@@ -331,8 +276,7 @@ func _find_man() -> Node2D:
 	return null
 
 
-## How far to the side, in px of the world, a one-shot plays to move side of Pan Spread through the
-## stereo field: Godot pans by where a sound is on the screen, so it depends on the camera's zoom.
+## How far to the side, in px of the world.
 func _side_offset(side: float) -> float:
 	var viewport: Viewport = get_viewport()
 	var strength: float = one_shot_player.panning_strength * _project_panning * PAN_PER_SCREEN
@@ -347,8 +291,7 @@ func _canvas_transform(viewport: Viewport) -> Transform2D:
 	return viewport.get_global_canvas_transform() * viewport.get_canvas_transform()
 
 
-## The loop, set to loop: itself if it already does, a copy set to loop if it is an Ogg Vorbis, an
-## MP3 or a WAV file that does not, and itself otherwise, such as a randomizer.
+## The loop, set to loop: itself if it already does, a copy set to loop if it is an Ogg Vorbis.
 static func _looping(stream: AudioStream) -> AudioStream:
 	if stream is AudioStreamOggVorbis and not (stream as AudioStreamOggVorbis).loop:
 		var ogg := stream.duplicate() as AudioStreamOggVorbis
@@ -367,8 +310,7 @@ static func _looping(stream: AudioStream) -> AudioStream:
 	return stream
 
 
-## The loop, played once each pass, to its end: itself if it does not loop, and otherwise a copy
-## that does not, if it is an Ogg Vorbis, an MP3 or a WAV file.
+## The loop, played once each pass, to its end: itself if it does not loop.
 static func _played_once(stream: AudioStream) -> AudioStream:
 	if stream is AudioStreamOggVorbis and (stream as AudioStreamOggVorbis).loop:
 		var ogg := stream.duplicate() as AudioStreamOggVorbis

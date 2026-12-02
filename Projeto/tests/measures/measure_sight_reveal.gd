@@ -1,20 +1,8 @@
-# Prints what SightReveal costs on a frame (#253). First in the game's level 1, with the man where
-# it starts him and its demons on patrol: every reveal it holds, and how many still look, since
-# spikes once seen stop. Then the worst case, what stays hidden, where each look casts a ray to every
-# spot across the box and a demon asks its senses as well: the game's demons (demon.tscn, standing
-# still) and spikes (lethal_spikes.tscn, four tiles wide) behind a wall from the man, half and half,
-# 40 and then 200 of them; and then 40 demons in plain sight, which stop at the first spot they see.
-# Each cost is what the reveals add to the same room: it is measured with them on and with them
-# off, and the difference printed, on average and on the worst frame, for the physics scripts (the
-# rays) and the process scripts (the fades), each timed between two Stamps.
-# It checks nothing: the exit code is 1 only if the man never lands. The README quotes the result.
-# Run from the repository root:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/measures/measure_sight_reveal.gd
+# Prints what SightReveal costs on a frame (#253).
 extends "res://tests/support/player_test.gd"
 
 
-## Stamps the time of its own _physics_process, or of its own _process. With the lowest priority it
-## runs before every other node's, and with the highest after them all.
+## Stamps the time of its own _physics_process, or of its own _process.
 class Stamp extends Node:
 	var usec: int = 0
 	var _physics: bool
@@ -103,8 +91,7 @@ func _initialize() -> void:
 	quit(0)
 
 
-## The game's level 1, with the screen at the viewport's size, as in test_level1.gd: every reveal in
-## it, measured where the level starts the man, after the spikes he sees have settled.
+## The game's level 1, with the screen at the viewport's size, as in test_level1.gd.
 func _measure_level_1() -> void:
 	await process_frame
 	root.size = Vector2i(int(ProjectSettings.get_setting("display/window/size/viewport_width")),
@@ -159,8 +146,7 @@ func _cost_of(reveals: Array[SightReveal]) -> Cost:
 	return cost
 
 
-## The physics and process scripts' time between the Stamps, over MEASURED_FRAMES frames. Each read
-## runs as a frame's processing starts, when its physics has run and the frame before has run whole.
+## The physics and process scripts' time between the Stamps, over MEASURED_FRAMES frames.
 func _measure() -> Cost:
 	var cost: Cost = Cost.new()
 	await process_frame
@@ -181,8 +167,7 @@ func _set_reveals(reveals: Array[SightReveal], on: bool) -> void:
 		reveal.set_process(on)
 
 
-## The game's demon on the floor at x, standing still: its own physics is off, so only its reveal
-## and what draws it run.
+## The game's demon on the floor at x, standing still: its own physics is off.
 func _add_demon(x: float) -> Node2D:
 	var demon: Node2D = DEMON_SCENE.instantiate() as Node2D
 	demon.position = Vector2(x, 0.0)

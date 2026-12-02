@@ -1,8 +1,4 @@
-# Checks the gate unlocker's statue. Unused, it shows its unlit cell and stays so. Used, a flame burns
-# on it: the lit cells play in turn, Flame Frame Time each, and start over after the last, never back
-# to the unlit one.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_unlocker_statue.gd
+# Checks the gate unlocker's statue.
 extends SceneTree
 
 const GATE_SCENE: PackedScene = preload("res://scenes/objects/gates/gate.tscn")

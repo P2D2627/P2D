@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/objects/wind/wind_vent.gd" id="1_vent"]
+[ext_resource type="Script" path="res://scenes/objects/wind/wind_vent_look.gd" id="2_look"]
+
+[node name="WindVent" type="Node2D" node_paths=PackedStringArray("sound")]
+script = ExtResource("1_vent")
+sound = NodePath("Sound")
+
+[node name="Look" type="Node2D" parent="." node_paths=PackedStringArray("vent")]
+script = ExtResource("2_look")
+vent = NodePath("..")
+
+[node name="Sound" type="AudioStreamPlayer2D" parent="."]
+max_distance = 4000.0
+bus = &"SFX"

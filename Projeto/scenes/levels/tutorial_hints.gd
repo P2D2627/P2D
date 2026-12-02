@@ -1,28 +1,11 @@
 class_name TutorialHints
 extends Node2D
 
-## The tutorial's node: it hides each of its hints once the man is past it. A hint is a plain Node2D
-## child, with no script, holding at least one KeyPrompt and the Labels of its caption. Once the man
-## is Hide Margin to the right of it, it fades out and stays hidden, even if he walks back. Other
-## children, such as Velvet, who shows her own key, or the markers, are left alone. With every hint
-## hidden, it stops checking.
-## With a Band, the hints are not drawn in the world but in the band at the bottom of the screen, one
-## at a time: the leftmost hint whose first key the camera sees and that the man has not passed. Each
-## stays at least Min Show Time, even once he is past it, so a quick run does not flash it, and the
-## band empties when no hint is on screen. While Velvet talks the band hides, so it never sits under
-## her balloon, and so it does through the level's opening, a child too, from the fade to the end of
-## his lines. A crucifix's lesson, a child as well, that is still to play keeps its hint, the
-## crucifix's, out of the band until it waits for the crucifix; then the band shows that hint alone,
-## passed or not, and after the lesson, never again. Through the lesson it hides while he talks.
-## A caption Label with the meta toggle_text shows that text instead while the crucifix's Toggle
-## option is on, as the crucifix's says Press where it says Hold; a change in the pause counts at
-## once, in the band too.
+## The tutorial's node: it hides each of its hints once the man is past it.
 
-## The meta a caption Label may carry: the text it shows instead while the crucifix's Toggle option
-## is on, where its own says to hold.
+## The meta a caption Label may carry.
 const TOGGLE_TEXT_META: StringName = &"toggle_text"
-## Where the autoload Settings is in the tree, looked up there so this script compiles before the
-## autoloads exist.
+## Where the autoload Settings is in the tree.
 const SETTINGS_PATH: NodePath = ^"/root/Settings"
 const Opening = preload("res://scenes/levels/opening/level_opening.gd")
 const Lesson = preload("res://scenes/levels/crucifix_lesson/crucifix_lesson.gd")
@@ -48,12 +31,11 @@ var _band_hint: Node2D = null
 var _band_time: float = 0.0
 ## The hint the crucifix's lesson keeps in the band while it waits; null with none.
 var _pinned: Node2D = null
-## The hint a crucifix's lesson still to play keeps out of the band, though not passed; null with none.
+## The hint a crucifix's lesson still to play keeps out of the band, though not passed.
 var _kept_out: Node2D = null
 ## Each caption Label with a Toggle text, and the text it has in the scene, the Hold one.
 var _hold_texts: Dictionary[Label, String] = {}
-## The autoload Settings, with the crucifix's Toggle option; null without it, as in a scene run
-## alone.
+## The autoload Settings, with the crucifix's Toggle option; null without it.
 var _settings: GameSettings
 
 
@@ -113,8 +95,7 @@ func get_shown() -> Array[Node2D]:
 	return _shown.duplicate()
 
 
-## Puts in the band the leftmost hint on screen, once the one there has had Min Show Time. A hint the
-## lesson keeps there stays.
+## Puts in the band the leftmost hint on screen, once the one there has had Min Show Time.
 func _update_band(delta: float) -> void:
 	if _pinned != null:
 		return
@@ -130,8 +111,7 @@ func _update_band(delta: float) -> void:
 		band.show_hint(_actions_of(next), _caption_of(next))
 
 
-## The leftmost hint not passed whose first key is inside the camera's view, but the one a lesson keeps
-## out; null with none.
+## The leftmost hint not passed whose first key is inside the camera's view.
 func _first_on_screen() -> Node2D:
 	var view: Rect2 = get_canvas_transform().affine_inverse() * get_viewport_rect()
 	for hint: Node2D in _shown:
@@ -149,8 +129,7 @@ func _hide(hint: Node2D) -> void:
 	tween.tween_callback(hint.hide)
 
 
-## While the lesson waits, its hint alone; held while he talks. Once it waits no more, the band empties
-## and goes back to the hints on screen.
+## While the lesson waits, its hint alone; held while he talks.
 func _on_lesson_stage_changed(stage: Lesson.Stage, lesson: Lesson) -> void:
 	if stage == Lesson.Stage.WAITING:
 		_pinned = lesson.hint
@@ -169,16 +148,14 @@ func _on_lesson_stage_changed(stage: Lesson.Stage, lesson: Lesson) -> void:
 	band.set_held(stage == Lesson.Stage.BLOCKED or stage == Lesson.Stage.CLEARED)
 
 
-## Each caption with a Toggle text shows it while the crucifix's Toggle option is on, and its own
-## text otherwise.
+## Each caption with a Toggle text shows it while the crucifix's Toggle option is on.
 func _show_crucifix_mode() -> void:
 	var toggle: bool = _settings != null and _settings.is_crucifix_toggle_on()
 	for label: Label in _hold_texts:
 		label.text = String(label.get_meta(TOGGLE_TEXT_META)) if toggle else _hold_texts[label]
 
 
-## The crucifix's Toggle option changed, as in the pause: the captions change at once, and so does
-## the band's, which keeps the caption it was given.
+## The crucifix's Toggle option changed, as in the pause: the captions change at once.
 func _on_option_changed(section: String, key: String) -> void:
 	if section != GameSettings.SECTION_CONTROLS or key != "crucifix_toggle":
 		return

@@ -1,20 +1,7 @@
 class_name MenuSoundSynth
 extends RefCounted
 
-## The menus' sounds made in code, the reserve of MenuFeedback: it plays them only for a sound its
-## scene leaves empty, as the recorded ones (assets/audio/ui/) fill every sound today. Stone, embers
-## and iron, as the place the man wakes in. Each sound is built from layers that start together, and
-## each variant from its own seed, so the same seed always gives the same sound.
-## - Move, as the selection goes from one option to the next: a small stone's click, a bright
-##   crack of noise over a short wooden knock, 70 ms, with nothing below about 150 Hz, so it never
-##   muddies the music.
-## - Confirm, as an option is chosen: a heavy blow on iron and stone, 600 ms: the crack, a dull
-##   ringing of iron, a body that drops in pitch, a sub that drops from 75 to 45 Hz, and the breath
-##   of a flame after it, in a short room.
-## - Back, as a screen is left: the same stone, duller and falling, 220 ms, with no sub.
-## Each comes out at the same peak, so a scene that plays them sets how loud each is against the
-## others with its players' volumes; menu_feedback.tscn keeps those at 0 dB, as its recorded files
-## hold their own mix.
+## The menus' sounds made in code, the reserve of MenuFeedback.
 
 ## Samples per second: enough for the brightest layer (about 5 kHz) and half the work of 44.1 kHz.
 const MIX_RATE: int = 32000
@@ -78,8 +65,7 @@ static func _silence(length: float) -> PackedFloat32Array:
 	return buffer
 
 
-## Adds noise from start, in s, that rises over attack and dies away with decay as its time
-## constant, kept to the band from low to high, in Hz, at level.
+## Adds noise from start, in s, that rises over attack and dies away with decay as its time.
 static func _add_noise(buffer: PackedFloat32Array, rng: RandomNumberGenerator, start: float,
 		attack: float, decay: float, low: float, high: float, level: float) -> void:
 	var low_pass_a: float = _one_pole(high)
@@ -93,8 +79,7 @@ static func _add_noise(buffer: PackedFloat32Array, rng: RandomNumberGenerator, s
 		buffer[i] += (smooth - floor_value) * _envelope(t, attack, decay) * level
 
 
-## Adds a sine from start, in s, whose pitch falls from from_hz to to_hz with fall as its time
-## constant, shaped as _add_noise's, at level.
+## Adds a sine from start, in s, whose pitch falls from from_hz to to_hz with fall as its time.
 static func _add_tone(buffer: PackedFloat32Array, start: float, attack: float, decay: float,
 		from_hz: float, to_hz: float, fall: float, level: float) -> void:
 	var phase: float = 0.0

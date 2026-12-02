@@ -1,22 +1,13 @@
-# Checks the Jump Buffer in the player's Stats. A press of Jump just before landing is kept, so the
-# player jumps as it lands: from up to the last frame of Jump Buffer and not one frame earlier, with
-# Jump Buffer rounded to the nearest physics frame, and never from the air with Jump Buffer at 0.
-# The height still comes from how long Jump is held: a tap
-# let go before the landing gives the lowest jump, and holding Jump gives the full one. And one
-# press makes one jump, even under a low ceiling that lands the player again inside Jump Buffer.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_jump_buffer.gd
+# Checks the Jump Buffer in the player's Stats.
 extends "res://tests/support/player_test.gd"
 
 ## Only read, for the heights the cases expect; each player changes its own copy.
 const STATS: PlayerMovementStats = preload("res://scenes/characters/player/player_movement_stats.tres")
-## Jump Buffer for the cases, set in memory only: 0.07 s is 4.2 physics frames at 60 per second,
-## which rounds to 4.
+## Jump Buffer for the cases, set in memory only: 0.07 s is 4.2 physics frames at 60 per second.
 const BUFFER_TIME: float = 0.07
 const BUFFER_FRAMES: int = 4
 const NO_BUFFER_TIME: float = 0.0
-## 0.08 s is 4.8 physics frames, which rounds up to 5: a press 5 frames before the landing must
-## still jump.
+## 0.08 s is 4.8 physics frames, which rounds up to 5.
 const BUFFER_TIME_ROUNDING_UP: float = 0.08
 const BUFFER_FRAMES_ROUNDED_UP: int = 5
 ## The floor runs from x = -FLOOR_HALF_WIDTH to x = FLOOR_HALF_WIDTH, with its top at y = 0.
@@ -30,16 +21,14 @@ const LAST_AIR_FRAME: int = 1
 const HEIGHT_PRESS_FRAME: int = 2
 ## Frames still watched after the landing: more than the 21 a full jump takes to peak.
 const FRAMES_TO_WATCH: int = 45
-## How far a measured rise may miss its target, in px. A smaller rise is no jump at all.
+## How far a measured rise may miss its target, in px.
 const TOLERANCE: float = 1.0
 ## What _rise_after_landing returns when the player never lands.
 const NO_RUN: float = -1.0
-## The low-ceiling case stands here, away from the drops, and builds a ceiling CEILING_GAP px above
-## the player's head.
+## The low-ceiling case stands here, away from the drops.
 const CEILING_SPOT: Vector2 = Vector2(-600.0, -2.0)
 const CEILING_HALF_WIDTH: float = 100.0
-## Less than one frame of a jump's rise (22 px), so the player bumps the ceiling within the take-off
-## frame.
+## Less than one frame of a jump's rise (22 px).
 const CEILING_GAP: float = 10.0
 const ONE_TAKE_OFF: int = 1
 
@@ -65,9 +54,7 @@ func _initialize() -> void:
 	finish(results)
 
 
-## The control case, with Jump Buffer at 0, so that only the floor can give the jump. If it fails,
-## the press comes a frame early or the floor no longer gives a jump on its own.
-## _no_jump_buffer_means_no_jump_from_the_air checks that the press does not come a frame late.
+## The control case, with Jump Buffer at 0, so that only the floor can give the jump.
 func _press_on_the_first_frame_on_the_floor_jumps() -> bool:
 	return await _expect_jump(NO_BUFFER_TIME, FIRST_FLOOR_FRAME, true)
 
@@ -80,9 +67,7 @@ func _press_one_frame_before_jump_buffer_does_not_jump() -> bool:
 	return await _expect_jump(BUFFER_TIME, BUFFER_FRAMES + 1, false)
 
 
-## Rounding down would leave 4 frames here, and the press 5 frames before the landing would be
-## lost. Rounding up would give 5 frames for 0.07 s, which
-## _press_one_frame_before_jump_buffer_does_not_jump catches.
+## Rounding down would leave 4 frames here, and the press 5 frames before the landing would be lost.
 func _jump_buffer_rounds_to_the_nearest_frame() -> bool:
 	return await _expect_jump(BUFFER_TIME_ROUNDING_UP, BUFFER_FRAMES_ROUNDED_UP, true)
 
@@ -91,8 +76,7 @@ func _no_jump_buffer_means_no_jump_from_the_air() -> bool:
 	return await _expect_jump(NO_BUFFER_TIME, LAST_AIR_FRAME, false)
 
 
-## A kept tap rises like a tap from the floor: the take-off frame at full take-off speed, then the
-## cut gravity, as test_jump_height.gd checks.
+## A kept tap rises like a tap from the floor: the take-off frame at full take-off speed.
 func _tap_let_go_before_the_landing_gives_the_lowest_jump() -> bool:
 	var rise: float = await _rise_after_landing(BUFFER_TIME, HEIGHT_PRESS_FRAME, false)
 	if rise == NO_RUN:
@@ -114,10 +98,7 @@ func _jump_held_through_the_landing_gives_the_full_jump() -> bool:
 			% [_frame_text(HEIGHT_PRESS_FRAME), rise, STATS.jump_height])
 
 
-## Under a low ceiling the player bumps it at once and lands again inside Jump Buffer, so a jump
-## must use the kept press up, or that one press makes it take off again on the new landing. This
-## case counts take-offs, not jumps by speed, because the ceiling takes the jump's speed away within
-## the take-off frame. The player's origin is at its feet, so its head is a body height above it.
+## Under a low ceiling the player bumps it at once and lands again inside Jump Buffer.
 func _one_press_under_a_low_ceiling_takes_off_once() -> bool:
 	var player: Player = await spawn_on_floor(CEILING_SPOT)
 	if player == null:
@@ -154,8 +135,7 @@ func _expect_jump(buffer_time: float, press_frame: int, should_jump: bool) -> bo
 			% [buffer_time, _frame_text(press_frame), rise, "a jump" if should_jump else "no jump"])
 
 
-## Drops the player without jumping and returns the frame of the drop on which it is first on the
-## floor, or NEVER_REACHED. Like every drop, it starts inside a physics frame.
+## Drops the player without jumping and returns the frame of the drop on which it is first on the.
 func _frames_until_landing() -> int:
 	await physics_frame
 	var player: Player = spawn_player(DROP_POSITION)
@@ -169,9 +149,7 @@ func _frames_until_landing() -> int:
 	return frames
 
 
-## Drops the player with Jump Buffer at buffer_time and presses Jump so that it counts on
-## press_frame before the landing, letting go on the next frame unless hold is true. Returns how
-## high the player rose after landing, 0 if it did not jump, or NO_RUN if it never landed.
+## Drops the player with Jump Buffer at buffer_time and presses Jump so that it counts on.
 func _rise_after_landing(buffer_time: float, press_frame: int, hold: bool) -> float:
 	await physics_frame
 	var player: Player = spawn_player(DROP_POSITION)
@@ -199,8 +177,7 @@ func _rise_after_landing(buffer_time: float, press_frame: int, hold: bool) -> fl
 	return landing_y - top_y
 
 
-## The frame of a drop on which to press Jump so that it counts on frames_before_landing: frame j
-## before the landing comes _landing_frame + 1 - j frames into the drop.
+## The frame of a drop on which to press Jump so that it counts on frames_before_landing.
 func _press_frame_in_run(frames_before_landing: int) -> int:
 	return _landing_frame + 1 - frames_before_landing - PRESS_DELAY_FRAMES
 

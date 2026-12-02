@@ -1,8 +1,4 @@
-# Test of the one-way platforms: the One Way tile of the levels' TileSet. The tile collides only by
-# its top edge, on a layer in the player's mask, and nothing else of it collides. A jump from under
-# a platform goes through it and lands on top.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_one_way_platform.gd
+# Test of the one-way platforms: the One Way tile of the levels' TileSet.
 extends "res://tests/support/player_test.gd"
 
 const TILE_SET: TileSet = preload("res://scenes/others/tilesets/cave_placeholder_tiles.tres")
@@ -12,8 +8,7 @@ const ONE_WAY_ATLAS: Vector2i = Vector2i(0, 0)
 const ONE_WAY_ALTERNATIVE: int = 1
 const SOLID_PHYSICS_LAYER: int = 0
 const ONE_WAY_PHYSICS_LAYER: int = 1
-## The platform's row of cells and its columns: its top edge is the row's top, at y = -144, lower
-## than a full jump (240 px) and high enough for the player (96 px) to stand under it.
+## The platform's row of cells and its columns: its top edge is the row's top, at y = -144.
 const PLATFORM_ROW: int = -3
 const PLATFORM_COLUMNS: Array[int] = [-3, -2, -1, 0, 1, 2]
 const TILE_SIZE: float = 48.0

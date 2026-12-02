@@ -1,29 +1,9 @@
 class_name Level
 extends Node2D
 
-## The root of every level (ADR 0026). When its man dies, it waits Restart Delay, so the death shows,
-## and then the level starts over as a new copy of itself, so everything is as at the start: the
-## man, the demons and the camera. In the game, Main put it in its level slot and makes the swap,
-## on restart_requested; run on its own, with F6, it is the current scene and reloads itself, after
-## saying so with the same signal. The wait pauses with the level. The man keeps the crucifix only
-## while GameState says he holds it, and GameState hears when he loses it, since the level starts
-## over without what it knew; when the first upgrade costs it in GameState, the one in his hands
-## goes at once.
-## It also tells RunStats which phase the man is in, and where he died: the phase is First Phase, or
-## the highest Starts Phase among its save points already reached; the place is the camera zone the
-## level's GameCamera keeps to, the one he entered last and sees
-## (man_zone), or, outside every zone, a cell of Death Cell Size. Each frame it adds to the
-## time of that phase, and of the zone he is in, so a line can say how long he has been trying to
-## get past it; paused, the level does not run, so the pause does not count.
-## Over the last Close Time of the wait, the screen fades to dark, all dark for the last frame, so
-## the new copy takes its place on black, and the new copy fades in (#263); with Iris on in Iris
-## Stats, an iris closes on his body and opens on him instead. A fresh press of Jump once Skip After
-## is over cuts the wait to the fade, so a player who has seen the death goes on.
-## For the debug keys, jump_to_phase starts it over at the start of one of its phases, behind the
-## same fade.
+## The root of every level (ADR 0026).
 
-## A new copy of this level should take its place. Main listens, and so does what must outlive the
-## copy, as the gym's station. Not said when the level is left before the wait is over.
+## A new copy of this level should take its place.
 signal restart_requested
 ## GameState holds a jump to phase, so Main saves it: a restart in the run goes back to the save.
 signal jumped_to_phase(phase: int)
@@ -41,20 +21,15 @@ const MAN_BODY_PATH := ^"CollisionShape2D"
 ## A copy made within this many frames of the old one's restart is that restart, and opens the iris.
 const RESTART_FRAMES: int = 2
 
-## The process frame of the last restart: the new copy, made on the same frame or the next (by
-## Main, or as the reloaded current scene), opens the iris. Shared by every copy, as only one level
-## runs at a time.
+## The process frame of the last restart: the new copy, made on the same frame or the next.
 static var _restart_frame: int = -RESTART_FRAMES - 1
 
 @export var player: Player
 ## Seconds between the man's death and the restart, so the death shows, the iris's close included.
-## At 0 it starts over at once.
 @export_range(0.0, 5.0, 0.05, "suffix:s") var restart_delay: float = 0.7
-## Seconds after the death before a fresh press of Jump cuts the wait to the iris's close, so a
-## press in the panic of the touch does not skip the death. With Close Time added, the earliest a
-## skip restarts the level.
+## Seconds after the death before a fresh press of Jump cuts the wait to the iris's close.
 @export_range(0.0, 2.0, 0.05, "suffix:s") var skip_after: float = 0.15
-## How the iris closes and opens. Empty takes the game's.
+## How the iris closes and opens.
 @export var iris_stats: DeathIrisStats
 @export_group("Run stats")
 ## What RunStats files this level's deaths and times under; empty takes the scene's file name.
@@ -81,7 +56,7 @@ var _man_body: Node2D
 var _jump_to: int = 0
 ## The smallest radius the iris has had in this close; INF while it does not close.
 var _closing_radius: float = INF
-## How dark the screen was when this close began: 0, or more when it began as the new copy lightened.
+## How dark the screen was when this close began: 0.
 var _close_from: float = 0.0
 
 
@@ -121,12 +96,7 @@ func get_iris() -> DeathIris:
 	return _iris
 
 
-## For the debug keys: the level starts over at the start of phase, behind the fade, and gives true;
-## a phase it does not have, or a level that does not run (paused, or frozen by Main in a phase
-## change), does nothing and gives false. A level of one phase, as the gym, has nothing to jump to,
-## so the keys stay its own. A second press during the fade does not start it again; the restart
-## takes the last phase asked for. Only the save points' events change (_hold_the_jump): lines,
-## offers, upgrades, the crucifix and the moral record stay as they are.
+## For the debug keys: the level starts over at the start of phase, behind the fade.
 func jump_to_phase(phase: int) -> bool:
 	if not can_process() or _save_points_behind(phase, _get_save_points()) < 0:
 		return false
@@ -151,10 +121,7 @@ func get_run_id() -> StringName:
 	return StringName(name)
 
 
-## The zone the man is in, for his deaths, his time and the offers that wait for him: the camera
-## zone the level's GameCamera keeps to, the one he entered last, so it is the zone he sees. With no
-## camera, outside every zone, or while a cutscene directs the camera (it does not follow him then,
-## so its zone is the one from before), zone_at() of his feet.
+## The zone the man is in, for his deaths, his time and the offers that wait for him.
 func man_zone() -> StringName:
 	var camera: GameCamera = _get_camera()
 	if camera != null and not camera.is_directed():
@@ -200,12 +167,7 @@ func _get_camera_zones() -> Array[CameraZone]:
 	return _camera_zones
 
 
-## Puts the jump asked for in GameState, at the restart, so a save point he walked into during the
-## fade does not undo it. The save points count in the scene's order, which is the route's: every
-## one up to the one where the phase starts is marked and every later one forgotten, so the new copy
-## puts him at that save point, as Continue would; First Phase starts after the save points before
-## the next phase's, as the tutorial's. jumped_to_phase lets Main save it before the restart, which
-## in the run goes back to the save.
+## Puts the jump asked for in GameState, at the restart.
 func _hold_the_jump() -> void:
 	var phase: int = _jump_to
 	_jump_to = 0
@@ -230,9 +192,7 @@ func _get_save_points() -> Array[SavePoint]:
 	return save_points
 
 
-## How many of save_points, from the first, are behind the man at the start of phase; -1 when the
-## level has no such phase. A Starts Phase of 0 starts no phase, so phase 0 is never found; a level
-## with no phase after First Phase has none to jump to.
+## How many of save_points, from the first, are behind the man at the start of phase.
 func _save_points_behind(phase: int, save_points: Array[SavePoint]) -> int:
 	if phase < first_phase:
 		return -1
@@ -326,10 +286,7 @@ func _close_time() -> float:
 	return minf(iris_stats.close_time, restart_delay)
 
 
-## Darkening over the end of the wait, lightening in a new copy: the whole screen, or, as an iris,
-## closing around where he died and opening around him. Dying while it opens, it goes on opening
-## until the close begins. A step of the opening is one frame of the effects at most: a new copy's
-## first frames can be long (level 1 draws its first in about 0.4 s), and would skip it.
+## Darkening over the end of the wait, lightening in a new copy: the whole screen, or, as an iris.
 func _show_the_iris(delta: float) -> void:
 	var screen: Vector2 = get_viewport().get_visible_rect().size
 	var close: float = _close_time()
@@ -343,8 +300,7 @@ func _show_the_iris(delta: float) -> void:
 			_iris.cover(lerpf(_close_from, 1.0, _iris_plan.fading_out(into, close)), iris_stats)
 			return
 		var centre: Vector2 = get_canvas_transform() * _death_point
-		# The camera can still move after the death and take the full radius further out, while
-		# the close holds its first frames: it never opens again.
+		# The camera can still move after the death and take the full radius further out.
 		_closing_radius = minf(_closing_radius, _iris_plan.closing(into, close,
 				_iris_plan.full_radius(centre, screen)))
 		_iris.draw_at(centre, _closing_radius, _iris_plan.frame_of(into), iris_stats)

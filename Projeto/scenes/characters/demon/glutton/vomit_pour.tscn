@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scenes/characters/demon/glutton/vomit_pour.gd" id="1_script"]
 [ext_resource type="Script" path="res://scenes/characters/demon/glutton/vomit_pour_art.gd" id="2_art"]
 [ext_resource type="Texture2D" path="res://assets/sprites/demon_gluttony/glutton_pour_sheet.png" id="3_sheet"]
+[ext_resource type="Script" path="res://scenes/characters/components/reach_repellable.gd" id="4_repellable"]
 
 [node name="VomitPour" type="Area2D"]
 collision_layer = 16
@@ -17,10 +18,22 @@ editor_description = "The foot of the L, ahead of the mouth; the script makes it
 editor_description = "The fall of the L, down to the floor; the script makes its shape and lays it between the stream's tail and front."
 
 [node name="Landing" type="ShapeCast2D" parent="."]
-editor_description = "Looks down from the end of the foot, as wide as the stream, for what it lands on: the world, one-way platforms and the man's body. The script gives it its shape and its length."
+editor_description = "Looks down from the end of the foot, as wide as the stream, for what it lands on: the world, one-way platforms, the man's body. The script gives it its shape and its length."
 enabled = false
 target_position = Vector2(0, 1200)
 collision_mask = 259
+
+[node name="Repellable" type="Area2D" parent="." node_paths=PackedStringArray("target")]
+editor_description = "What the crucifix reaches: the whole fall the stream would make with no crucifix. Weight 8, more than the spit's 4, as it comes in more at once; a ReachRepellable, so the stream stops at the edge of the reach, as an umbrella."
+collision_layer = 1024
+collision_mask = 0
+monitoring = false
+script = ExtResource("4_repellable")
+target = NodePath("..")
+weight = 8.0
+
+[node name="RepellableShape" type="CollisionShape2D" parent="Repellable"]
+editor_description = "The script makes its shape and lays it along the open fall."
 
 [node name="Art" type="Node2D" parent="." node_paths=PackedStringArray("pour", "head", "body", "splash")]
 editor_description = "glutton_pour_sheet.png: 15 frames of 132 x 136, cut from the artist's GIF, drawn facing left at twice the size, so the script sets Scale to 0.5, mirrored going right. Each frame is drawn in three bands: Head at the mouth, Body stretched down the fall, Splash where it lands."

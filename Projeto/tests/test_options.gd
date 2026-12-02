@@ -1,53 +1,4 @@
-# Checks the options screen, through the main scene. With no save, the main menu shows Settings
-# (OptionsButton) between New Game (PlayButton) and Quit, and it opens the screen on the Audio tab,
-# selected, with Audio's page, and Enter goes onto the first volume, writing nothing. Left and right
-# on the tabs go round them, the D-pad too, each showing its page and only it, with the screen
-# standing still; down goes into the page and up from its first row back to the tab. A band marks
-# the selection, a tab, a row or a button, jumping to it at once, with two crosses of the screen's
-# own, one on each side of its row, or of the row of tabs, inside the screen, Cross Height tall, the
-# right one mirrored; the crosses, the screen's and the main menu's, read their picture from
-# its mipmaps, made on import, and every px of it, at every level, stays white. The selected
-# tab stands apart by its white text alone, and no white line shows: the band's line, with Band
-# Line Shown on, shows under a row or a button but not under a tab, and the tab's underline, with
-# Tab Underline Shown on, thickens with the focus. The main menu's crosses stay away, and they,
-# which always jump, still do with Reduce motion on. The mouse over a tab leaves the page alone;
-# a click selects the tab and keeps the focus on it, and Enter then goes into the page. The mouse
-# over any part of a row, or the gap to the next, selects it, with the band on it; off the rows,
-# or out of the window, the band goes, and the first key after only brings it back; a nudge of the
-# mouse leaves the band with the keys; a slider dragged keeps it, an action waiting for a key keeps
-# the focus, and each slider is as tall as its row. A click on a switch's name or word switches it,
-# once. The line under the pages says what the selected option does. The screen shows what Settings
-# holds. Each control changes Settings: the arrows move a volume, the display mode list tries a
-# mode, Enter turns V-Sync on and off, and the frame rate list picks a cap. Display offers the
-# three modes, the window sizes that fit the screen, disabled in full screen, and the display's
-# rate among the caps. A new mode or size asks whether to keep it, with Go back selected: Enter
-# there, Esc or B go back to the mode kept before, and Keep keeps it; with no key for 10 s it goes
-# back too, and each key starts the 10 s again; the focus then returns to the row. The Controls
-# tab opens on its options (#340): Crucifix, which says Hold or Toggle, Hold To Escape, Vibration
-# and Constant vibration, and down from the last goes on to the profile list; with them the screen
-# still fits the viewport.
-# Accessibility opens on Show Hidden, its only row, and the D-pad goes on from it to Reset. Enter,
-# the controller's A, the arrows and the mouse switch them. Under the pages, a bar of prompts: on
-# the left, R's key and Reset, which says RESET and the tab's name; on the right, Esc's key and
-# Back, which stays put. Reset, R or the controller's Y, from anywhere on the screen, asks first,
-# with CANCEL selected and no time limit, and offers the tab's RESET and RESET ALL, in that order
-# away from CANCEL: CANCEL, Esc and B change nothing, and the focus goes back where it was. The
-# tab's reset brings back the rows the tab shows and no others; one that changes the window's mode
-# asks next whether to keep it. RESET ALL brings back every default, the controls too, on the
-# screen and in Settings. Back,
-# and Esc and B from a tab or a page, close the screen onto the Options button,
-# and that Esc goes no further. In the pause, the same screen opens; Esc and B go back to the pause,
-# still paused, and Esc there resumes. A pause left from the options opens again on its own panel.
-# Esc with a list open closes only the list, and the next Esc the screen. The tabs keep their places
-# as the selected one changes. Each description fits its lines, and two lines of it leave the screen
-# where one does.
-# All the text takes its size from the UI theme (its own, or a variation the theme sizes), with none
-# set on a node. The autoload Settings saves to a test file (see
-# tests/support/menu_test.gd), so the player's file is never touched.
-# The cases give a button the focus straight away, unless the arrows are what they check: from the
-# Options button, the down arrow and Enter would press Quit.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_options.gd
+# Checks the options screen, through the main scene.
 extends "res://tests/support/menu_test.gd"
 
 ## Each tab, by its name, and its page, in the tabs' order.
@@ -60,8 +11,7 @@ const PAGES: Dictionary[String, NodePath] = {
 }
 ## The Controls tab's grid of options, over the profile and the bindings.
 const CONTROL_OPTIONS: NodePath = ^"%ControlsMenu/%ControlOptions"
-## How long the main menu's crosses and the layout get to settle after a move: 0.75 s. The band
-## itself jumps at once, so a band still moving after it would be a fault.
+## How long the main menu's crosses and the layout get to settle after a move: 0.75 s.
 const SETTLE_FRAMES: int = 45
 ## Frames a second, as the tests run (--fixed-fps 60): the question's 10 s are 600 frames.
 const FRAMES_A_SECOND: int = 60
@@ -144,10 +94,7 @@ func _the_main_menu_has_options_between_play_and_quit() -> bool:
 			"The main menu's buttons %s, Options selected one below Play %s" % [order, selected])
 
 
-## From Play, as the player does: the down arrow and Enter. Enter is only pressed on Options: on
-## any other button it could be Quit. The screen opens on the Audio tab, selected, with Audio's page,
-## and Enter there goes onto its first volume. Opening the screen changes nothing, so it writes no
-## file: the file is deleted first, and must still be missing.
+## From Play, as the player does: the down arrow and Enter.
 func _options_opens_on_the_audio_tab_and_enter_goes_to_the_first_volume() -> bool:
 	var main: Node = await _new_main_with_defaults()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SETTINGS_TEST_PATH))
@@ -171,11 +118,7 @@ func _options_opens_on_the_audio_tab_and_enter_goes_to_the_first_volume() -> boo
 			% [shown, panel_hidden, on_audio, sliders.size(), first_selected, nothing_written])
 
 
-## From the Audio tab: right four times and once more goes round to Audio, left from it to
-## Accessibility, and the D-pad's right on to Audio again. Each step shows the focused tab's page and
-## only it, with that tab alone in the selected look, and the line under the pages stays where it
-## was. Down goes into a page, onto its first row, and up from there comes back to the tab: on Audio,
-## and on Controls, whose page is the controls screen.
+## From the Audio tab: right four times and once more goes round to Audio.
 func _the_tabs_go_round_each_showing_its_page_with_the_screen_still() -> bool:
 	var main: Node = await _new_main_with_defaults()
 	await _open_options_in_the_main_menu(main)
@@ -211,13 +154,7 @@ func _the_tabs_go_round_each_showing_its_page_with_the_screen_still() -> bool:
 			+ "back to the tab %s") % [steps, expected, still, in_and_out])
 
 
-## The band appears in place, on the Audio tab, as the screen opens, and covers the selection and
-## no more: the Audio tab, not the next tab; the first volume's whole row, its title and value too,
-## after Down, not the next row; Reset after going down past the Audio grid's last row, a switch's
-## under the volumes; and Back, right of it. With Band Line Shown on (off by default, see
-## _crosses_mark_the_selection_and_no_white_line_shows), its line shows under each of them but the
-## tab. The main menu's crosses, which show on the main menu, never show on the screen, not even on
-## the buttons.
+## The band appears in place, on the Audio tab, as the screen opens.
 func _a_band_marks_the_selection_and_the_crosses_stay_away() -> bool:
 	var main: Node = await _new_main_with_defaults()
 	await _settle()
@@ -265,10 +202,7 @@ func _a_band_marks_the_selection_and_the_crosses_stay_away() -> bool:
 			% [covers, lines, crosses_on_the_menu, crosses_on_the_screen])
 
 
-## The mouse over a tab leaves the page and the selection alone: the pointer crosses the tabs on its
-## way to a page. Over Back it selects Back, so the mouse's moves do reach the screen; a click on a
-## tab then shows its page and keeps the focus on the tab, as the arrows do, and Enter goes on into
-## the page.
+## The mouse over a tab leaves the page and the selection alone.
 func _the_mouse_over_a_tab_leaves_the_page_alone_and_a_click_selects_it() -> bool:
 	var main: Node = await _new_main_with_defaults()
 	await _open_options_in_the_main_menu(main)
@@ -294,14 +228,7 @@ func _the_mouse_over_a_tab_leaves_the_page_alone_and_a_click_selects_it() -> boo
 			% [steps, expected])
 
 
-## A nudge of the mouse shorter than Pointer Wake leaves the band with the keys. The mouse over any
-## part of an option's row, its title, its control or its value, selects the option and puts the
-## band on its row, on every tab, and so does the middle of the widest gap between two rows, the
-## Controls tab's 20 px between its options and the profile; the control takes the focus without
-## its own focus look, as the band is the mark, and the line under the pages says what it does. A
-## tab with the focus holds the band only over itself, not over the next tab's edge. Off every row,
-## over the heading or out of the window, the band and the line go, and the focus stays on the last
-## row, for the keys to go on from.
+## A nudge of the mouse shorter than Pointer Wake leaves the band with the keys.
 func _the_mouse_anywhere_on_a_row_selects_it_and_off_the_rows_the_band_goes() -> bool:
 	var main: Node = await _new_main_with_defaults()
 	await _open_options_in_the_main_menu(main)
@@ -361,9 +288,7 @@ func _the_mouse_anywhere_on_a_row_selects_it_and_off_the_rows_the_band_goes() ->
 			+ "the gap %.0f px") % [rows, misses, steps, expected, gap])
 
 
-## Once the mouse has left the rows, the band shows nowhere, so no key acts on a row the player
-## cannot see: the first Enter, arrow or D-pad press only brings the band back onto the row the
-## focus is on, with the control's focus look, and the next one acts or moves on, as always.
+## Once the mouse has left the rows, the band shows nowhere.
 func _after_the_mouse_left_the_rows_a_first_key_only_shows_the_focus() -> bool:
 	var main: Node = await _new_main_with_defaults()
 	await _open_options_in_the_main_menu(main)
@@ -410,8 +335,7 @@ func _after_the_mouse_left_the_rows_a_first_key_only_shows_the_focus() -> bool:
 			% [steps, expected])
 
 
-## While an action of the Controls tab waits for a key, the mouse moves the focus nowhere: the
-## pointer over another row leaves the focus on the action's button.
+## While an action of the Controls tab waits for a key, the mouse moves the focus nowhere.
 func _while_an_action_waits_for_a_key_the_mouse_moves_no_focus() -> bool:
 	var main: Node = await _new_main_with_defaults()
 	settings.set_input_profile(InputProfiles.CUSTOM)
@@ -437,8 +361,7 @@ func _while_an_action_waits_for_a_key_the_mouse_moves_no_focus() -> bool:
 			+ "profile %s") % [waiting, kept])
 
 
-## A slider dragged with the mouse keeps the band on its row while the button is down, wherever the
-## pointer goes; let go off the rows, the band goes.
+## A slider dragged with the mouse keeps the band on its row while the button is down.
 func _a_slider_dragged_off_its_row_keeps_the_band() -> bool:
 	var main: Node = await _new_main_with_defaults()
 	await _open_options_in_the_main_menu(main)
@@ -462,8 +385,7 @@ func _a_slider_dragged_off_its_row_keeps_the_band() -> bool:
 			"A volume dragged up to the heading, then let go there: %s (%s)" % [steps, expected])
 
 
-## Each slider is as tall as its row, so a click anywhere up the row, not only on its thin track,
-## takes it.
+## Each slider is as tall as its row, so a click anywhere up the row, not only on its thin track.
 func _each_slider_is_as_tall_as_its_row() -> bool:
 	var main: Node = await _new_main_with_defaults()
 	await _open_options_in_the_main_menu(main)
@@ -487,11 +409,7 @@ func _each_slider_is_as_tall_as_its_row() -> bool:
 			"Sliders shorter than their rows, of %d: %s" % [sliders, short])
 
 
-## A click on a switch's name or on its word (‹ On ›) switches it, as a click on the switch does:
-## once each, and pressed as by a click, so it sounds as a switch (MenuFeedback listens to pressed).
-## A click that goes down on the name and comes up off it, or the other way round, or comes up on
-## the next switch's name, switches neither; nor does one between two rows. A switch the scene
-## makes, V-Sync's, switches by its name too, as the switches the screen adds.
+## A click on a switch's name or on its word (‹ On ›) switches it.
 func _a_click_on_a_switch_s_name_or_word_switches_it_once() -> bool:
 	var main: Node = await _new_main_with_defaults()
 	await _open_options_in_the_main_menu(main)
@@ -560,8 +478,7 @@ func _on_or_off(switch: CheckButton) -> String:
 	return "On" if switch.button_pressed else "Off"
 
 
-## The line under the pages says what the selected option does, changes with the selection, and
-## says nothing on a tab.
+## The line under the pages says what the selected option does, changes with the selection.
 func _the_line_says_what_the_selected_option_does() -> bool:
 	var main: Node = await _new_main_with_defaults()
 	await _open_options_in_the_main_menu(main)
@@ -587,9 +504,7 @@ func _the_line_says_what_the_selected_option_does() -> bool:
 			% [said, expected])
 
 
-## With values away from the defaults, the controls change as the screen opens, and they must not
-## hand those values back to Settings as changes: the file, deleted after the values were set, must
-## still be missing.
+## With values away from the defaults, the controls change as the screen opens.
 func _the_screen_shows_what_settings_holds() -> bool:
 	var main: Node = await _new_main_with_defaults()
 	settings.set_volume(&"Music", 0.3)
@@ -613,9 +528,7 @@ func _the_screen_shows_what_settings_holds() -> bool:
 			% [slider_right, shown, expected, nothing_written])
 
 
-## Each control gets the focus, as the arrows would give it, and then the keys a player presses, on
-## its tab's page. The lists open on Enter, and the down arrow and Enter pick the next item; the
-## mode, kept from its question, is saved.
+## Each control gets the focus, as the arrows would give it, and then the keys a player presses.
 func _each_control_changes_settings() -> bool:
 	var main: Node = await _new_main_with_defaults()
 	await _open_options_in_the_main_menu(main)
@@ -644,10 +557,7 @@ func _each_control_changes_settings() -> bool:
 			% [volume_changed, mode_changed, vsync_changed, cap_changed])
 
 
-## The mode list holds Fullscreen, Borderless and Windowed, in that order, on the mode Settings holds.
-## The size list holds the sizes Settings offers for this screen, as "1600 × 900", and is disabled in
-## full screen and enabled in a window. The cap list's second item is the display's rate, with its
-## frames a second.
+## The mode list holds Fullscreen, Borderless and Windowed, in that order.
 func _display_offers_the_three_modes_the_sizes_that_fit_and_the_display_rate() -> bool:
 	var main: Node = await _new_main_with_defaults()
 	await _open_options_in_the_main_menu(main)
@@ -678,9 +588,7 @@ func _display_offers_the_three_modes_the_sizes_that_fit_and_the_display_rate() -
 			rate_text, rate_second])
 
 
-## Windowed picked from the list shows at once, and the question asks with Go back selected and
-## the seconds left; the file does not hold the mode. Enter on Go back brings back the mode kept
-## before, shuts the question, puts the focus back on the mode's row and shows the mode there.
+## Windowed picked from the list shows at once.
 func _a_new_mode_asks_to_keep_it_with_go_back_selected() -> bool:
 	var main: Node = await _new_main_with_defaults()
 	await _open_options_in_the_main_menu(main)
@@ -712,9 +620,7 @@ func _a_new_mode_asks_to_keep_it_with_go_back_selected() -> bool:
 	return report(steps == expected, "A new mode: %s (%s)" % [steps, expected])
 
 
-## Esc on the question goes back, and the controller's B too. Keep, reached with one press of the
-## arrow towards it, keeps the mode: Settings holds it, the file has it, and the focus is back on
-## the mode's row.
+## Esc on the question goes back, and the controller's B too.
 func _esc_and_b_go_back_and_keep_keeps() -> bool:
 	var main: Node = await _new_main_with_defaults()
 	await _open_options_in_the_main_menu(main)
@@ -745,9 +651,7 @@ func _esc_and_b_go_back_and_keep_keeps() -> bool:
 	return report(steps == expected, "On the question: %s (%s)" % [steps, expected])
 
 
-## In a window, a size picked from the size list asks too, and Go back brings back the size kept
-## before. The list may hold one size only on this screen, so the pick is handed to the list as the
-## player's pick is.
+## In a window, a size picked from the size list asks too.
 func _a_new_window_size_asks_to_keep_it_too() -> bool:
 	var main: Node = await _new_main_with_defaults()
 	settings.preview_window_mode(GameSettings.WINDOW_WINDOWED)
@@ -779,9 +683,7 @@ func _a_new_window_size_asks_to_keep_it_too() -> bool:
 			% [picked, asked, went_back])
 
 
-## With no key, the question waits 10 s and goes back: a second before, it still asks; after them,
-## the mode kept before is back. A key pressed meanwhile starts the 10 s again: 9 s after it, it
-## still asks.
+## With no key, the question waits 10 s and goes back: a second before, it still asks; after them.
 func _with_no_key_the_question_goes_back_after_10_s_and_a_key_restarts_them() -> bool:
 	var main: Node = await _new_main_with_defaults()
 	await _open_options_in_the_main_menu(main)
@@ -804,10 +706,7 @@ func _with_no_key_the_question_goes_back_after_10_s_and_a_key_restarts_them() ->
 	return report(steps == expected, "The question's time: %s (%s)" % [steps, expected])
 
 
-## Crucifix's row is the first of the Controls tab's options (#340), and its switch says Hold, as
-## Settings holds it. With the focus on it, Enter switches it to Toggle, the right arrow back to Hold
-## and a click of the mouse to Toggle again; each time the row says what Settings holds. Controls'
-## Reset, under the page, said yes to, brings Hold back.
+## Crucifix's row is the first of the Controls tab's options (#340), and its switch says Hold.
 func _the_crucifix_row_switches_between_hold_and_toggle() -> bool:
 	var main: Node = await _new_main_with_defaults()
 	var options: Control = await _open_controls_in_the_main_menu(main)
@@ -841,10 +740,7 @@ func _the_crucifix_row_switches_between_hold_and_toggle() -> bool:
 			% [OptionsMenu.CRUCIFIX_TITLE, found, first_row, steps, expected])
 
 
-## Hold To Escape's switch is in the Controls tab (#340), in the row under Crucifix's, and shows the
-## option off, as Settings holds it. With the focus on it, Enter turns the option on, the
-## controller's A off again and a click of the mouse on again; each time the switch shows what
-## Settings holds. Controls' Reset, under the page, with the option on, turns both off.
+## Hold To Escape's switch is in the Controls tab (#340), in the row under Crucifix's.
 func _hold_to_escape_switches_with_keys_controller_and_mouse() -> bool:
 	var main: Node = await _new_main_with_defaults()
 	var options: Control = await _open_controls_in_the_main_menu(main)
@@ -876,9 +772,7 @@ func _hold_to_escape_switches_with_keys_controller_and_mouse() -> bool:
 			% [OptionsMenu.HOLD_TO_ESCAPE_TITLE, found, second_row, steps, expected])
 
 
-## Without the mouse, down the Controls tab's options (#340): Enter on the tab selects Crucifix's
-## switch, the down arrow Hold To Escape's, the controller's D-pad down the vibration's slider, and
-## the down arrow from Constant Vibration's switch, the last of them, goes on to the profile list.
+## Without the mouse, down the Controls tab's options (#340).
 func _the_down_arrow_and_the_d_pad_go_down_the_controls_options_into_the_profile() -> bool:
 	var main: Node = await _new_main_with_defaults()
 	var options: Control = await _open_controls_in_the_main_menu(main)
@@ -909,8 +803,7 @@ func _the_down_arrow_and_the_d_pad_go_down_the_controls_options_into_the_profile
 			+ "vibration: %s") % [found, steps])
 
 
-## The screen fits the viewport with its tallest page, Controls since it took the controls' options
-## (#340): from the heading to the prompts, it is inside the viewport's 1920 × 1080 px.
+## The screen fits the viewport with its tallest page.
 func _the_screen_fits_the_viewport_with_its_tallest_page() -> bool:
 	var size_before: Vector2i = root.size
 	var main: Node = await _new_main_with_defaults()
@@ -929,10 +822,7 @@ func _the_screen_fits_the_viewport_with_its_tallest_page() -> bool:
 			% [rect.position, rect.end, viewport_size, fits])
 
 
-## Show Hidden's switch is the accessibility grid's last row, after its title, and shows the option
-## off, as Settings holds it. With the focus on it, Enter turns the option on, the controller's A
-## off again and a click of the mouse on again; each time the switch shows what Settings holds.
-## Reset, under the page, said yes to, with the option on, turns both off.
+## Show Hidden's switch is the accessibility grid's last row, after its title.
 func _show_hidden_switches_with_keys_controller_and_mouse() -> bool:
 	var main: Node = await _new_main_with_defaults()
 	var options: Control = await _open_accessibility_in_the_main_menu(main)
@@ -961,9 +851,7 @@ func _show_hidden_switches_with_keys_controller_and_mouse() -> bool:
 			found, last_row, steps, expected])
 
 
-## Without the mouse: Enter on the Accessibility tab selects Show Hidden's switch, its page's only
-## row since the controls' options went to Controls (#340), and the controller's D-pad down goes on
-## to Reset, under the page.
+## Without the mouse: Enter on the Accessibility tab selects Show Hidden's switch.
 func _the_accessibility_tab_opens_on_show_hidden_and_the_d_pad_goes_on_to_reset() -> bool:
 	var main: Node = await _new_main_with_defaults()
 	var options: Control = await _open_accessibility_in_the_main_menu(main)
@@ -981,9 +869,7 @@ func _the_accessibility_tab_opens_on_show_hidden_and_the_d_pad_goes_on_to_reset(
 			+ "D-pad down from it selects Reset %s") % [only_row, selected, went_on])
 
 
-## Under the pages, a bar of prompts: Reset on the left, after R's key, says RESET and the tab's name
-## on each tab; Back on the right, after Esc's key, stays put as the tabs change. RESET ALL is not in
-## the bar: the reset's question offers it.
+## Under the pages, a bar of prompts: Reset on the left, after R's key.
 func _the_prompt_bar_has_reset_naming_the_tab_left_and_back_right() -> bool:
 	var main: Node = await _new_main_with_defaults()
 	await _open_options_in_the_main_menu(main)
@@ -1017,9 +903,7 @@ func _the_prompt_bar_has_reset_naming_the_tab_left_and_back_right() -> bool:
 			+ "texts %s (%s); Back stays put %s") % [sides, keys, texts, expected, still])
 
 
-## Reset asks first, with CANCEL selected, so a press too many never resets: the question shows,
-## and Music, at 30%, is still at 30%. Enter there (on CANCEL), Esc and B each shut it, leave Music
-## as it was and put the focus back on Reset. The question has no time limit: 11 s on, it still asks.
+## Reset asks first, with CANCEL selected, so a press too many never resets: the question shows.
 func _a_reset_asks_first_with_cancel_selected_and_cancel_changes_nothing() -> bool:
 	var main: Node = await _new_main_with_defaults()
 	settings.set_volume(&"Music", 0.3)
@@ -1056,10 +940,7 @@ func _a_reset_asks_first_with_cancel_selected_and_cancel_changes_nothing() -> bo
 	return report(steps == expected, "Reset's question: %s (%s)" % [steps, expected])
 
 
-## R, or the controller's Y, asks to reset the tab from anywhere on the screen, as Reset does: from
-## the first volume's row, the question offers RESET AUDIO, R again while it asks changes nothing,
-## and Esc puts the focus back on the row;
-## from the Display tab, Y has it offer RESET DISPLAY, and B puts the focus back on the tab.
+## R, or the controller's Y, asks to reset the tab from anywhere on the screen, as Reset does.
 func _r_or_y_asks_to_reset_from_anywhere_and_the_focus_comes_back() -> bool:
 	var main: Node = await _new_main_with_defaults()
 	await _open_options_in_the_main_menu(main)
@@ -1091,8 +972,7 @@ func _r_or_y_asks_to_reset_from_anywhere_and_the_focus_comes_back() -> bool:
 	return report(steps == expected, "R and Y: %s (%s)" % [steps, expected])
 
 
-## The reset's question leaves room for the crosses beside each answer: with the longest tab's name,
-## Accessibility's, the two crosses beside each answer, selected in turn, cover no other answer.
+## The reset's question leaves room for the crosses beside each answer.
 func _the_question_s_crosses_never_cover_another_answer() -> bool:
 	var main: Node = await _new_main_with_defaults()
 	var options: Control = await _open_accessibility_in_the_main_menu(main)
@@ -1126,11 +1006,7 @@ func _the_question_s_crosses_never_cover_another_answer() -> bool:
 			"The question's answers, each selected: %s (%s)" % [clear, expected])
 
 
-## Each tab's Reset, said yes to, brings back the rows the tab shows and no others, and the focus
-## stays on Reset. Every row starts away from its default; then, tab by tab, the rows back at their
-## defaults are those of the tabs reset so far, row by row. Controls' Reset brings back its options
-## with the profile, the gamepad's buttons and the custom bindings; Accessibility's, only Show hidden
-## dangers.
+## Each tab's Reset, said yes to, brings back the rows the tab shows and no others.
 func _each_tab_s_reset_brings_back_only_the_rows_it_shows() -> bool:
 	var main: Node = await _new_main_with_defaults()
 	_move_every_row_off_its_default()
@@ -1159,10 +1035,7 @@ func _each_tab_s_reset_brings_back_only_the_rows_it_shows() -> bool:
 			+ "defaults]: %s (%s)" % [steps, expected])
 
 
-## A reset that changes the window's mode asks next whether to keep it, as a mode picked from the
-## list does: with Windowed kept, Display's Reset shows the default mode, with the question and Go
-## back selected; Go back brings Windowed back, and the focus is on Reset. Reset again and Keep keep
-## the default mode, saved, with the focus on Reset.
+## A reset that changes the window's mode asks next whether to keep it.
 func _a_reset_that_changes_the_window_asks_to_keep_it() -> bool:
 	var main: Node = await _new_main_with_defaults()
 	settings.preview_window_mode(GameSettings.WINDOW_WINDOWED)
@@ -1199,9 +1072,7 @@ func _a_reset_that_changes_the_window_asks_to_keep_it() -> bool:
 	return report(steps == expected, "A reset that changes the mode: %s (%s)" % [steps, expected])
 
 
-## A reset that changes only what the screen does not show, the window's size in full screen, asks
-## nothing and keeps the default size at once: with 1280 × 720 kept in full screen, Display's Reset
-## leaves no question, nothing being tried, the file without the size and the focus on Reset.
+## A reset that changes only what the screen does not show, the window's size in full screen.
 func _a_reset_the_screen_does_not_show_asks_nothing() -> bool:
 	var main: Node = await _new_main_with_defaults()
 	settings.preview_window_size(Vector2i(1280, 720))
@@ -1225,10 +1096,7 @@ func _a_reset_the_screen_does_not_show_asks_nothing() -> bool:
 			"A reset of the size in full screen: asked first %s; %s (%s)" % [asked, outcome, expected])
 
 
-## RESET ALL, in the question Reset asks, said yes to, brings back every default, the controls too,
-## in Settings and on the screen: the profile, the gamepad's buttons and the custom bindings. The
-## question offers, away from CANCEL, the tab's RESET and then RESET ALL. The mode it changes is
-## asked about next, and Keep keeps it; the focus is then back on Reset.
+## RESET ALL, in the question Reset asks, said yes to, brings back every default, the controls too.
 func _reset_all_brings_back_every_default_the_controls_too() -> bool:
 	var main: Node = await _new_main_with_defaults()
 	_move_every_row_off_its_default()
@@ -1266,8 +1134,7 @@ func _reset_all_brings_back_every_default_the_controls_too() -> bool:
 			% [asked, keep_asked, in_settings, on_screen, focus_back])
 
 
-## Back is pressed with the focus on it; Esc and B on the tab the screen opens on, and on a page,
-## on Display's first row. The counter gets Esc only if nothing in the main scene handled it.
+## Back is pressed with the focus on it; Esc and B on the tab the screen opens on, and on a page.
 func _back_esc_and_b_close_the_screen_onto_options() -> bool:
 	var back_counter: BackCounter = BackCounter.new()
 	root.add_child(back_counter)
@@ -1299,8 +1166,7 @@ func _back_esc_and_b_close_the_screen_onto_options() -> bool:
 			% [", ".join(outcomes), stopped])
 
 
-## Options is the button below Resume, and the up arrow goes back to Resume. Esc and B on the
-## screen go back to the pause, which stays; then Esc on the pause resumes.
+## Options is the button below Resume, and the up arrow goes back to Resume.
 func _in_the_pause_esc_and_b_go_back_to_the_pause() -> bool:
 	var main: Node = await _new_main_with_defaults()
 	await tap(KEY_ENTER)
@@ -1364,8 +1230,7 @@ func _the_options_text_takes_its_size_from_the_ui_theme() -> bool:
 			% [expected, texts.size(), other_sizes])
 
 
-## On Display's page, Enter on the frame rate list opens it; Esc closes the list, with the screen
-## still open and the list still selected; the next Esc closes the screen.
+## On Display's page, Enter on the frame rate list opens it; Esc closes the list.
 func _esc_with_a_list_open_closes_the_list_and_then_the_screen() -> bool:
 	var main: Node = await _new_main_with_defaults()
 	await _open_options_in_the_main_menu(main)
@@ -1389,9 +1254,7 @@ func _esc_with_a_list_open_closes_the_list_and_then_the_screen() -> bool:
 	return report(steps == expected, "Esc with the frame rate list open: %s (%s)" % [steps, expected])
 
 
-## Each tab's place and size, as each tab in turn is selected with the arrows, stay what they were
-## with Audio selected: the selected look changes the colour and adds a line under it, never the
-## width.
+## Each tab's place and size, as each tab in turn is selected with the arrows.
 func _the_tabs_keep_their_places_as_the_selection_moves() -> bool:
 	var main: Node = await _new_main_with_defaults()
 	await _open_options_in_the_main_menu(main)
@@ -1410,8 +1273,7 @@ func _the_tabs_keep_their_places_as_the_selection_moves() -> bool:
 	return report(found and moved.is_empty(), "The tabs moved as the selection did: %s" % [moved])
 
 
-## Each description, on the line under the pages, takes no more lines than the screen keeps room for;
-## and a description that wraps onto all those lines leaves Reset where it is with none.
+## Each description, on the line under the pages.
 func _each_description_fits_and_two_lines_leave_the_screen_still() -> bool:
 	var main: Node = await _new_main_with_defaults()
 	await _open_options_in_the_main_menu(main)
@@ -1446,8 +1308,7 @@ func _each_description_fits_and_two_lines_leave_the_screen_still() -> bool:
 			% [too_long, reset_moved])
 
 
-## Every description the screen keeps for its rows, the switches' included, which the case above
-## does not list, takes no more lines than the screen keeps room for.
+## Every description the screen keeps for its rows, the switches' included.
 func _every_description_the_screen_holds_fits() -> bool:
 	var main: Node = await _new_main_with_defaults()
 	await _open_options_in_the_main_menu(main)
@@ -1467,8 +1328,7 @@ func _every_description_the_screen_holds_fits() -> bool:
 			"Of the %d descriptions the screen holds, longer than the room: %s" % [held.size(), too_long])
 
 
-## Reduce motion's description names each thing the option stills: the camera, in the cutscenes and
-## in conversations, and the smoke behind the answer pointed at on the wheel.
+## Reduce motion's description names each thing the option stills: the camera.
 func _reduce_motion_s_description_names_what_it_stills() -> bool:
 	var text: String = OptionsMenu.REDUCE_MOTION_DESCRIPTION
 	var names: bool = text.contains("camera") and text.contains("smoke behind the answers")
@@ -1476,8 +1336,7 @@ func _reduce_motion_s_description_names_what_it_stills() -> bool:
 			% text)
 
 
-## One paragraph that wraps onto lines lines of label, at its width, as a long description does: words
-## are added until one more would start another line. At most MAX_WORDS words.
+## One paragraph that wraps onto lines lines of label, at its width, as a long description does.
 func _wrapped_text(label: Label, lines: int) -> String:
 	const MAX_WORDS: int = 1000
 	var text: String = "word"
@@ -1497,8 +1356,7 @@ func _tab_rects(tabs: Node) -> Array[Rect2]:
 	return rects
 
 
-## A main scene, with Settings back to the defaults, in the test file. The screen reads Settings when
-## it opens, so the reset can come after the scene is made.
+## A main scene, with Settings back to the defaults, in the test file.
 func _new_main_with_defaults() -> Node:
 	var main: Node = await new_main()
 	if settings != null:
@@ -1514,8 +1372,7 @@ func _options_in_the_main_menu(main: Node) -> Control:
 	return main_menu_node(main, ^"%OptionsMenu") as Control
 
 
-## Opens the options from the main menu and, as the player does, goes into Accessibility's page with
-## Enter on its tab; hands back the options screen.
+## Opens the options from the main menu and, as the player does.
 func _open_accessibility_in_the_main_menu(main: Node) -> Control:
 	await _open_options_in_the_main_menu(main)
 	var options: Control = _options_in_the_main_menu(main)
@@ -1523,8 +1380,7 @@ func _open_accessibility_in_the_main_menu(main: Node) -> Control:
 	return options
 
 
-## Opens the options from the main menu and goes into Controls' page with Enter on its tab, as the
-## player does; hands back the options screen.
+## Opens the options from the main menu and goes into Controls' page with Enter on its tab.
 func _open_controls_in_the_main_menu(main: Node) -> Control:
 	await _open_options_in_the_main_menu(main)
 	var options: Control = _options_in_the_main_menu(main)
@@ -1538,8 +1394,7 @@ func _description(options: Node) -> String:
 	return line.text if line != null else "(no description line)"
 
 
-## The name of the focused tab, as "Display", if its page shows and no other does, and it alone has
-## the selected look; otherwise what is off.
+## The name of the focused tab, as "Display", if its page shows and no other does.
 func _tab_and_page_shown(options: Node) -> String:
 	var focused: Control = root.gui_get_focus_owner()
 	var focused_tab: String = "(none)"
@@ -1647,14 +1502,12 @@ func _accessibility_switch_titled(options: Control, title: String) -> CheckButto
 	return null
 
 
-## Whether the switch shows the option on, and whether Settings holds it on. Untyped, as the case's
-## expected steps are.
+## Whether the switch shows the option on, and whether Settings holds it on.
 func _hold_to_escape_shown_and_held(switch: CheckButton) -> Array:
 	return [switch.button_pressed, settings.is_hold_to_escape_on()]
 
 
-## The word the crucifix's row shows, and whether Settings holds the toggle on. Untyped, as the
-## case's expected steps are.
+## The word the crucifix's row shows, and whether Settings holds the toggle on.
 func _crucifix_shown_and_held(switch: CheckButton) -> Array:
 	return [_word_after(switch), settings.is_crucifix_toggle_on()]
 
@@ -1715,8 +1568,7 @@ func _shown_and_kept(band: OptionsMenu, control: Control, kept: bool) -> String:
 	return "shown, kept" if kept else "shown, but acted"
 
 
-## A click of the left mouse button in the middle of control, handed to the screen where the control
-## is drawn, as a real click lands.
+## A click of the left mouse button in the middle of control.
 func _click_on(control: Control) -> void:
 	await _click_at(control.get_global_rect().get_center())
 
@@ -1781,8 +1633,7 @@ func _reset_dialog(options: Control) -> ConfirmationDialog:
 			if options != null else null
 
 
-## As the player does: Enter on the reset button at path, then the arrow to RESET and Enter, which
-## says yes to the question. Hands back whether the question showed with CANCEL selected.
+## As the player does: Enter on the reset button at path, then the arrow to RESET and Enter.
 func _reset_through_the_question(options: Control, path: NodePath) -> bool:
 	await press_on(options, path, KEY_ENTER)
 	var dialog: ConfirmationDialog = _reset_dialog(options)
@@ -1797,9 +1648,7 @@ func _reset_through_the_question(options: Control, path: NodePath) -> bool:
 	return on_cancel
 
 
-## As the player does: Enter on Reset, then the arrow twice, past the tab's RESET, to RESET ALL and
-## Enter. Hands back whether the question showed with CANCEL selected, its three answers in order
-## away from it (CANCEL, the tab's RESET, RESET ALL) and RESET ALL selected before Enter.
+## As the player does: Enter on Reset, then the arrow twice, past the tab's RESET.
 func _reset_all_through_the_question(options: Control) -> bool:
 	await press_on(options, ^"%ResetButton", KEY_ENTER)
 	var dialog: ConfirmationDialog = _reset_dialog(options)
@@ -1830,8 +1679,7 @@ func _dialog_button(dialog: ConfirmationDialog, text: String) -> Button:
 	return null
 
 
-## What the reset's question offers and whether CANCEL is selected, as "RESET AUDIO, CANCEL
-## selected"; "(no question)" while it does not show.
+## What the reset's question offers and whether CANCEL is selected, as "RESET AUDIO.
 func _asked_about(dialog: ConfirmationDialog) -> String:
 	if not dialog.visible:
 		return "(no question)"
@@ -1845,10 +1693,7 @@ func _band_line_shows(options: OptionsMenu) -> bool:
 	return shadow != null and shadow.get_shader_parameter(&"line_shown") == true
 
 
-## Moves a row of each tab off its default, the window aside: Music at 30%, V-Sync off, a 120 FPS
-## cap, the screen shake at 40%, the custom profile with Jump on J and the Xbox buttons, the
-## vibration at 50%, Constant vibration off, Hold to escape on, the crucifix on Toggle and Show
-## hidden dangers on.
+## Moves a row of each tab off its default, the window aside: Music at 30%, V-Sync off.
 func _move_every_row_off_its_default() -> void:
 	settings.set_crucifix_toggle(true)
 	settings.set_volume(&"Music", 0.3)
@@ -1864,9 +1709,7 @@ func _move_every_row_off_its_default() -> void:
 	settings.set_show_hidden(true)
 
 
-## The rows _move_every_row_off_its_default moves that Settings holds at their defaults, in the
-## tabs' order. The custom bindings count as a row of Controls, at their default when the file
-## holds none: it holds them only when they differ from the default profile's.
+## The rows _move_every_row_off_its_default moves that Settings holds at their defaults.
 func _rows_at_default() -> Array[String]:
 	var file: ConfigFile = ConfigFile.new()
 	var bindings_held: bool = (file.load(SETTINGS_TEST_PATH) == OK
@@ -1920,9 +1763,7 @@ func _tabs_at_default() -> Array[String]:
 	return at_default
 
 
-## Effects holds its seven rows in order; Audio ends with Mono and Sound in background, and Display
-## with Pause when unfocused. Left on Flashes takes it to 90%, and Enter on each new switch turns
-## its option over in Settings and in the row's word.
+## Effects holds its seven rows in order; Audio ends with Mono and Sound in background.
 func _the_new_rows_sit_in_their_tabs_and_each_changes_settings() -> bool:
 	var main: Node = await _new_main_with_defaults()
 	await _open_options_in_the_main_menu(main)
@@ -1963,9 +1804,7 @@ func _the_new_rows_sit_in_their_tabs_and_each_changes_settings() -> bool:
 			% [titles, expected_titles, flashes_lowered, switched, expected_switched])
 
 
-## With every new option off its default, each tab's Reset brings back those it shows: Effects the
-## flashes and its five switches, Audio mono and the sound in the background, Display the pause when
-## unfocused, and none of another tab's.
+## With every new option off its default, each tab's Reset brings back those it shows.
 func _each_tab_s_reset_brings_back_its_new_options() -> bool:
 	var main: Node = await _new_main_with_defaults()
 	settings.set_flashes(0.3)
@@ -1996,10 +1835,7 @@ func _each_tab_s_reset_brings_back_its_new_options() -> bool:
 			+ "defaults]: %s (expected %s)") % [steps, expected])
 
 
-## With Tab Underline Shown on (off by default, see
-## _crosses_mark_the_selection_and_no_white_line_shows), the selected tab keeps its underline while
-## the focus is in its page; with the focus on it, the underline thickens, in the same colour, so
-## the focus on a tab shows apart from the selection.
+## With Tab Underline Shown on (off by default.
 func _a_tab_with_the_focus_thickens_its_underline() -> bool:
 	var main: Node = await _new_main_with_defaults()
 	await _open_options_in_the_main_menu(main)
@@ -2019,13 +1855,7 @@ func _a_tab_with_the_focus_thickens_its_underline() -> bool:
 			selected.border_width_bottom if selected != null else -1])
 
 
-## With keys or a controller, two crosses of the screen's own mark the selection, one on each side
-## of its row, outside it, level with its middle: on a tab, on each side of the row of tabs, as the
-## white tab is the selected one and so the one with the focus; on a row of a page, Reset or Back,
-## on each side of it. They jump with the band, at once, and on every row of every page they stay
-## inside the screen. No white line shows: neither the band's line nor the tab's underline
-## (Band Line Shown and Tab Underline Shown, off). With the mouse, they mark the row under
-## the pointer, and off the rows they go with the band.
+## With keys or a controller, two crosses of the screen's own mark the selection.
 func _crosses_mark_the_selection_and_no_white_line_shows() -> bool:
 	var main: Node = await _new_main_with_defaults()
 	await _open_options_in_the_main_menu(main)
@@ -2078,9 +1908,7 @@ func _crosses_mark_the_selection_and_no_white_line_shows() -> bool:
 			% [steps, expected, rows, misplaced])
 
 
-## The menus draw their crosses many times smaller than the picture, so each cross on screen, the
-## options screen's own pair and the main menu's, reads it from its mipmaps, filtering between
-## them, and the picture's import makes them.
+## The menus draw their crosses many times smaller than the picture, so each cross on screen.
 func _the_crosses_read_their_picture_from_its_mipmaps() -> bool:
 	var main: Node = await _new_main_with_defaults()
 	await _open_options_in_the_main_menu(main)
@@ -2107,10 +1935,7 @@ func _the_crosses_read_their_picture_from_its_mipmaps() -> bool:
 			% [crosses, own, unfiltered, error_string(loaded), made])
 
 
-## The cross is white, its shape in its alpha alone, and stays white in every mipmap the menus read
-## it from: a px of a mipmap is the mean of the px under it, so the clear px around the stroke, were
-## they black, would grey it, and the filter, which mixes each px with its neighbours, would grey
-## its edge. Every px, at every level, shown or clear, is white, as imported.
+## The cross is white, its shape in its alpha alone.
 func _the_cross_stays_white_in_every_mipmap() -> bool:
 	var image: Image = MenuCrosses.CROSS.get_image()
 	if image == null or image.get_format() != Image.FORMAT_RGBA8:
@@ -2134,9 +1959,7 @@ func _the_cross_stays_white_in_every_mipmap() -> bool:
 			% [levels, grey] + " the darkest channel %d of 255" % darkest)
 
 
-## With no underline, the selected tab stands apart from the others by its text alone: white
-## against their grey at 3:1 or more, by the WCAG's relative luminance. The mouse over another tab
-## lightens it, but it stays well apart from the selected tab's white, at 1.5:1 or more.
+## With no underline, the selected tab stands apart from the others by its text alone.
 func _the_selected_tab_stands_apart_by_its_text() -> bool:
 	var main: Node = await _new_main_with_defaults()
 	await _open_options_in_the_main_menu(main)
@@ -2152,10 +1975,7 @@ func _the_selected_tab_stands_apart_by_its_text() -> bool:
 			+ "another tab under the mouse %s") % [selected, unselected, ratio, hovered])
 
 
-## "<what>: crosses" if the screen's two crosses show, the first left of row and the second right
-## of it, each Cross Gap off it, both level with its middle, Cross Height tall and inside the
-## screen, and only the right one mirrored; otherwise where they are. A px either way counts as on
-## the mark.
+## "<what>: crosses" if the screen's two crosses show.
 func _crosses_flank(band: OptionsMenu, row: Rect2, what: String) -> String:
 	var crosses: Array[Rect2] = band.cross_rects()
 	var mirrored: Array[bool] = []
@@ -2193,9 +2013,7 @@ func _band_row(band: OptionsMenu) -> Rect2:
 	return band.highlight_rect().grow_individual(-margin.x, -margin.y, -margin.x, -margin.y)
 
 
-## Whether tab draws a line under itself in any of its five looks: as it is, under the mouse,
-## pressed, pressed under the mouse or with the focus. Listed here, not taken from the screen's own
-## list, so a look the screen leaves out is still checked.
+## Whether tab draws a line under itself in any of its five looks: as it is, under the mouse.
 func _underline_shows(tab: Button) -> bool:
 	for style: StringName in [&"normal", &"hover", &"pressed", &"hover_pressed", &"focus"]:
 		var box: StyleBoxFlat = tab.get_theme_stylebox(style) as StyleBoxFlat
@@ -2217,11 +2035,7 @@ func _luminance(color: Color) -> float:
 	return 0.2126 * linear.r + 0.7152 * linear.g + 0.0722 * linear.b
 
 
-## The band jumps to a new selection at once: on the frames of a quick Down, it gets to the first
-## volume's row, where it stays once settled, with Reduce motion off, the default. With Reduce
-## motion on, the main menu's crosses get to Settings on the frames of a quick Down too; they jump to
-## a new option either way (menu_crosses.gd), so that half only guards it. The option goes back to
-## its default before the screen opens.
+## The band jumps to a new selection at once: on the frames of a quick Down.
 func _the_band_jumps_and_with_reduce_motion_so_do_the_crosses() -> bool:
 	var main: Node = await _new_main_with_defaults()
 	settings.set_reduce_motion(true)
@@ -2359,8 +2173,7 @@ func _pick_next_in_list(options: Control, path: NodePath) -> void:
 		await wait_frames(2)
 
 
-## "<how> went back" if the question is shut, the mode kept before is back and the focus is on the
-## mode's row; otherwise what is off.
+## "<how> went back" if the question is shut.
 func _went_back_or_not(dialog: ConfirmationDialog, options: Control, how: String) -> String:
 	var row: Control = options.get_node_or_null(^"%WindowModeOption") as Control
 	if (not dialog.visible and settings.get_window_mode() == GameSettings.DEFAULT_WINDOW_MODE

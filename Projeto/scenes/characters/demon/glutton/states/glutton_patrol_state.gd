@@ -1,14 +1,9 @@
 class_name GluttonPatrolState
 extends GluttonState
 
-## PATROL: the glutton walks at Patrol Speed, facing the way it walks, to the end of Patrol Width
-## around where the level put it, and there pauses, standing in IDLE, and turns back; the end of its
-## floor and a wall of the world turn it back sooner. It never jumps: in the air it only falls. Its
-## wait to vomit runs down meanwhile, and at its end it warns of the vomit (WARNING) if it sees the
-## man.
+## PATROL: the glutton walks at Patrol Speed, facing the way it walks.
 
-## 1 for right and -1 for left: the way it walks its patrol next. At first, the way it faces where
-## the level put it.
+## 1 for right and -1 for left: the way it walks its patrol next.
 var _direction: float = 1.0
 
 

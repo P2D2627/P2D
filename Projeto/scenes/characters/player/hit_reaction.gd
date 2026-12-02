@@ -1,22 +1,14 @@
 class_name HitReaction
 extends Node
 
-## What a demon's hit does to the man (ADR 0021), heard from his Hurtbox. With SP above Low
-## Threshold, the hit takes its damage, throws him back and leaves him invulnerable for a moment,
-## though not to the hits that pierce it, as a level-1 pack's (ADR 0055). With SP low, or when the
-## hit would take his SP to 0, it takes nothing and says so with grab_hit instead: a demon never
-## kills with a hit, it grabs, save a hit that Kills, the biggest dog's (#284), which kills him at
-## once, whatever his SP. While the man is held, every other hit grabs, whatever his SP, so none
-## takes SP or throws him then. With the debug cheats (#273), a hit in god mode does all of this but
-## take SP (Player.lose_sp()), and in noclip no hit does anything.
+## What a demon's hit does to the man (ADR 0021), heard from his Hurtbox.
 
 ## A hit that grabs instead of hurting, from the Hitbox that landed it.
 signal grab_hit(hitbox: Hitbox)
 
 @export var player: Player
 @export var hurtbox: Hurtbox
-## Seconds after a hit in which no other hit lands, so two demons together take SP once, unless
-## their hits pierce it, as the attacks of a level-1 pack do (ADR 0055).
+## Seconds after a hit in which no other hit lands, so two demons together take SP once.
 @export_range(0.0, 3.0, 0.05, "suffix:s") var invulnerable_time: float = 1.0
 
 ## True from hold() until release().
@@ -44,8 +36,7 @@ func _on_hurtbox_hit_received(hitbox: Hitbox) -> void:
 	hurtbox.start_invulnerability(invulnerable_time, true)
 
 
-## A demon holds the man: until release(), every hit grabs, also once the regeneration takes his SP
-## above Low Threshold. The grab calls it.
+## A demon holds the man: until release(), every hit grabs.
 func hold() -> void:
 	_held = true
 
@@ -55,9 +46,7 @@ func release() -> void:
 	_held = false
 
 
-## The way the hit throws the man: the Hitbox's Knockback Side when it sets one (ADR 0056);
-## otherwise away from it, 1 when it is on his left, or right on him, so the hit throws him right,
-## and -1 when it is on his right.
+## The way the hit throws the man: the Hitbox's Knockback Side when it sets one (ADR 0056).
 func _throw_side(hitbox: Hitbox) -> float:
 	if hitbox.knockback_side != 0.0:
 		return signf(hitbox.knockback_side)

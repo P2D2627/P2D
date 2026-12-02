@@ -1,7 +1,4 @@
-# A .dialogue file compiled from its text as it is now, into the resource the Dialogue Manager's
-# importer would save (addons/dialogue_manager/import_plugin.gd), so a test reads the lines as
-# written even before the editor imports them again. A script uses it with
-# const CompiledDialogue = preload("res://tests/support/compiled_dialogue.gd")
+# A .dialogue file compiled from its text as it is now.
 extends RefCounted
 
 

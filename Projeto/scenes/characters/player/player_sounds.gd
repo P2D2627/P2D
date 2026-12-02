@@ -1,22 +1,16 @@
 class_name PlayerSounds
 extends Node2D
 
-## The sounds the player makes. It only reads the player, as the debug overlay does, so the player's
-## script never touches the audio. Its physics frame runs after the player's, because it is a child
-## of it, so it reads the state and the velocity the player's last move_and_slide() left. It is a
-## Node2D so that its 2D sound players follow the player: under a plain Node they stay at the world
-## origin and go silent past their Max Distance. The steps are not here: Footsteps plays them.
+## The sounds the player makes.
 
 ## A jump, off the floor or off a wall, was heard.
 signal jump_played
 ## A landing was heard: hard after a fall of hard_land_height or more, soft after a shorter one.
-## get_last_landing_share() says how hard, from 0 to 1.
 signal land_played(hard: bool)
 
 ## The player whose sounds these are.
 @export var player: Player
-## How far every sound's pitch can move from the normal, either way, each time it plays: 0.05 is 5%
-## up or down. Without it, the same sound over and over sounds mechanical.
+## How far every sound's pitch can move from the normal, either way, each time it plays.
 @export_range(0.0, 0.5, 0.005) var pitch_variation: float = 0.05
 ## Plays over and over while the player slides down a wall.
 @export var wall_slide: AudioStreamPlayer2D
@@ -24,36 +18,27 @@ signal land_played(hard: bool)
 @export_group("Jump and landing")
 ## Plays the jump, off the floor and off a wall, with the stream set in it.
 @export var jump: AudioStreamPlayer2D
-## How far into its file the jump starts. The file rises for 60 ms to its loudest (its first 10 ms
-## are 23 dB below it), so from 0 the loud part comes after he has left the floor. 0 plays it whole.
+## How far into its file the jump starts.
 @export_range(0.0, 0.2, 0.005, "suffix:s") var jump_start: float = 0.03
-## Plays the landings. Its own stream is replaced by the soft or a hard landing each time.
 @export var land: AudioStreamPlayer2D
 ## The landing after a short fall, such as a normal jump.
 @export var soft_land_sound: AudioStream
-## The landings after a long fall. Each picks one at random.
+## The landings after a long fall.
 @export var hard_land_sounds: Array[AudioStream] = []
-## How far the player must fall, from the highest point in the air or from the wall it left, for a
-## hard landing. The fall height, not the speed: the fall reaches Max Fall Speed after about 125 px,
-## so a normal jump (240 px) already lands at full speed.
+## How far the player must fall, from the highest point in the air or from the wall it left.
 @export_range(0.0, 3000.0, 10.0, "suffix:px") var hard_land_height: float = 480.0
-## Falls shorter than this land without a sound, such as the first frames of a level. Coming down
-## off a wall always lands with a sound, however short the last drop.
+## Falls shorter than this land without a sound, such as the first frames of a level.
 @export_range(0.0, 200.0, 1.0, "suffix:px") var min_land_height: float = 16.0
 
 @export_group("Low SP")
 ## The man's Soul Points: the warning plays while they are low.
 @export var soul_points: SoulPoints
-## Plays over and over while the SP is at or below Low Threshold. A plain AudioStreamPlayer, not a
-## 2D one: the sound is the man's own, and its file is already mixed in stereo. Its volume is set
-## on it; a fade-out puts it back for the next time.
+## Plays over and over while the SP is at or below Low Threshold.
 @export var low_sp: AudioStreamPlayer
-## Seconds the warning takes to fade out when the SP goes back above Low Threshold. 0 stops it at
-## once. When the SP runs out it always stops at once.
+## Seconds the warning takes to fade out when the SP goes back above Low Threshold.
 @export_range(0.0, 3.0, 0.05, "suffix:s") var low_sp_fade_out: float = 0.5
 
-## The highest y of the current fall: the player's y on the floor or on a wall, and the smallest y
-## reached in the air since (y grows downwards).
+## The highest y of the current fall: the player's y on the floor or on a wall.
 var _fall_top_y: float = 0.0
 ## True while the current fall came off a wall: the player was on one and has not touched the floor.
 var _fall_from_wall: bool = false
@@ -75,13 +60,11 @@ func _ready() -> void:
 	assert(soul_points != null, "PlayerSounds: assign the SoulPoints to Soul Points.")
 	assert(low_sp != null, "PlayerSounds: assign an AudioStreamPlayer to Low SP.")
 	_low_sp_volume_db = low_sp.volume_db
-	# Like the wall slide, the file is not imported as a loop: it starts again each time it ends
-	# while the SP is still low. Its last 3.3 s are silence, the pause between heartbeats.
+	# Like the wall slide, the file is not imported as a loop.
 	low_sp.finished.connect(_on_low_sp_finished)
 	soul_points.low_changed.connect(_on_low_changed)
 	soul_points.depleted.connect(_stop_low_sp)
-	# The file is not imported as a loop, so the sound starts again each time it ends while the
-	# slide goes on.
+	# The file is not imported as a loop.
 	wall_slide.finished.connect(_on_wall_slide_finished)
 	# Both signals also give how late and how buffered the jump was, which the sound does not need.
 	player.jumped.connect(_on_jumped.unbind(2))
@@ -95,9 +78,7 @@ func _physics_process(_delta: float) -> void:
 	_update_wall_slide()
 
 
-## On the floor or on a wall the fall starts again from where the player is, so sliding down a wall
-## and landing is a short fall; in the air it keeps the highest point. Grabbed, he is on the floor
-## or in the air by where his feet are.
+## On the floor or on a wall the fall starts again from where the player is.
 func _update_fall_top() -> void:
 	var y: float = player.global_position.y
 	var state: Player.State = player.get_state()
@@ -128,14 +109,12 @@ func _play(sound: AudioStreamPlayer2D, from_position: float = 0.0) -> void:
 	sound.play(from_position)
 
 
-## How hard the last landing heard was: 1 for a hard one, and for a soft one its fall's share of the
-## way from min_land_height, 0, to hard_land_height, in a straight line. A landing off a wall shorter
-## than min_land_height counts as 0. 0 before the first landing heard.
+## How hard the last landing heard was: 1 for a hard one.
 func get_last_landing_share() -> float:
 	return _last_landing_share
 
 
-## On a wall and going down it. Going up along a wall after a jump is not a slide.
+## On a wall and going down it.
 func _is_sliding_down_a_wall() -> bool:
 	return player.get_state() == Player.State.ON_WALL and player.velocity.y > 0.0
 
@@ -150,8 +129,7 @@ func is_low_sp_playing() -> bool:
 	return low_sp.playing and _low_sp_fade == null
 
 
-## Low: the warning starts from the beginning, also over a fade-out under way. Back above: it fades
-## out. When the SP runs out, depleted stops it instead, so the fade is not heard over the death.
+## Low: the warning starts from the beginning, also over a fade-out under way.
 func _on_low_changed(is_low: bool) -> void:
 	if is_low:
 		if soul_points.is_depleted():
@@ -186,8 +164,7 @@ func _on_jumped() -> void:
 	jump_played.emit()
 
 
-## The player emits landed at the start of its frame, before this node's frame, so _fall_top_y still
-## holds the top of the fall that just ended.
+## The player emits landed at the start of its frame, before this node's frame.
 func _on_landed() -> void:
 	var fall_height: float = player.global_position.y - _fall_top_y
 	var from_wall: bool = _fall_from_wall
@@ -202,8 +179,7 @@ func _on_landed() -> void:
 	if hard:
 		sound = hard_land_sounds.pick_random() as AudioStream
 	else:
-		# A short jump lands while its sound still plays; the landing cuts it off so they do not
-		# overlap.
+		# A short jump lands while its sound still plays.
 		jump.stop()
 	land.stream = sound
 	_play(land)

@@ -1,14 +1,4 @@
-# Checks the three save slots, on their own, without the main scene. Slot 1 is the save the game
-# always had and slots 2 and 3 sit beside it, with their run's numbers beside each. A write keeps
-# the phase and when it was made. A save from before the slots (version 1) still reads, as slot 1,
-# with no phase, and one of level 1 without its light opens level 1 with it; the next write makes it
-# a version 2 save. A slot was last played at the latest of its save and its run's numbers, or, for
-# files from before the slots, when they last changed on disk. Each slot reads on its own: one that
-# is damaged, or of a later version, shows as damaged and hides none of the others. Continue takes
-# the slot played last, the lower one on a tie, and never a damaged one; a new game takes the first
-# empty slot. A few warnings are printed on purpose, for the damaged files.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_save_slots.gd
+# Checks the three save slots, on their own, without the main scene.
 extends "res://tests/support/player_test.gd"
 
 const SAVE_PATH: String = "user://test_save_slots.cfg"
@@ -131,8 +121,7 @@ func _a_write_keeps_the_phase_and_when() -> bool:
 			% [wrote, kept, SaveFile.FILE_VERSION, version])
 
 
-## The save the game had before the slots, of level 1 without its light, opens level 1 with it, as
-## slot 1; another scene stays as it was, and a version 2 save is never moved.
+## The save the game had before the slots, of level 1 without its light, opens level 1 with it.
 func _a_save_from_before_the_slots_reads_as_slot_1() -> bool:
 	_delete_slots()
 	_write_version_1(1, LEVEL_1_DARK_PATH, _run(2, 30.0, 0.0))
@@ -172,9 +161,7 @@ func _last_played_is_the_latest_of_the_save_and_its_run() -> bool:
 	var changed: float = maxf(FileAccess.get_modified_time(file.path),
 			FileAccess.get_modified_time(file.get_run_path()))
 	var old_on_disk: bool = changed > 0.0 and is_equal_approx(file.last_played(), changed)
-	# One file of each version, so each one's time is told apart from the other's: a save with its
-	# time beside numbers from before the slots, and a save from before the slots beside numbers
-	# with a time, in the future so it is the later one.
+	# One file of each version, so each one's time is told apart from the other's.
 	_delete_slots()
 	_file_at(1, 100.0).write(PHASE_2_PATH, {}, 1)
 	var old_numbers: ConfigFile = ConfigFile.new()

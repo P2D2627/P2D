@@ -1,11 +1,4 @@
-# Checks the player's sounds; the steps are Footsteps', in test_footsteps.gd. The wall slide sound
-# plays while sliding down a wall and stops on landing. The sounds come from where the player is, so
-# they are heard anywhere in a level and not only near its origin. A jump, off the floor or off a
-# wall, plays the jump sound. Landing after a normal jump or a wall slide is soft and cuts the jump
-# sound off, after a long fall hard, with both hard sounds in use, and landing from a few px (as at
-# the start of a level) makes no sound. Jumps and landings keep their pitch inside the variation.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_player_sounds.gd
+# Checks the player's sounds; the steps are Footsteps', in test_footsteps.gd.
 extends "res://tests/support/player_test.gd"
 
 ## The wall's face is at x = WALL_FACE, on the player's left; the floor runs right from it.
@@ -23,7 +16,7 @@ const FAR_FROM_THE_ORIGIN: Vector2 = Vector2(10000.0, -2.0)
 const POSITION_TOLERANCE: float = 1.0
 ## A fall from this high above the floor lands hard with the default Hard Land Height.
 const LONG_FALL_HEIGHT: float = 1500.0
-## Long falls in a row, to hear both hard landings. The seed makes the random picks repeatable.
+## Long falls in a row, to hear both hard landings.
 const LONG_FALLS: int = 8
 const RANDOM_SEED: int = 2026
 ## Physics frames after touching the floor until the player has emitted landed.
@@ -50,8 +43,7 @@ func _initialize() -> void:
 	finish(results)
 
 
-## Pushing into the wall from the air: the sound plays once the player slides down, and stops on
-## the floor.
+## Pushing into the wall from the air: the sound plays once the player slides down.
 func _wall_slide_sound_plays_while_sliding_down_only() -> bool:
 	var player: Player = spawn_player(SLIDE_START)
 	var sounds: PlayerSounds = _sounds(player)
@@ -73,8 +65,7 @@ func _wall_slide_sound_plays_while_sliding_down_only() -> bool:
 			% [played_while_sliding, landed and stopped_on_the_floor])
 
 
-## The bug: under a plain Node, the 2D sound players stayed at the world origin, and 2000 px away
-## from it (their Max Distance) they went silent. Far from the origin, all of them sit on the player.
+## The bug: under a plain Node, the 2D sound players stayed at the world origin.
 func _sounds_come_from_where_the_player_is() -> bool:
 	var player: Player = await spawn_on_floor(FAR_FROM_THE_ORIGIN)
 	if player == null:
@@ -105,9 +96,7 @@ func _jump_plays_the_jump_sound() -> bool:
 			"Jump off the floor: %d jump sound(s), expected 1, pitch in range %s" % [jumps[0], in_range])
 
 
-## The bug: the jump's file is quiet for its first 30 ms and loudest at 60 ms, so its loud part came
-## after he had left the floor. It plays from Jump Start. jump_played comes right after the play, so
-## the sound player still gives back the start it was told.
+## The bug: the jump's file is quiet for its first 30 ms and loudest at 60 ms.
 func _jump_plays_from_jump_start() -> bool:
 	var player: Player = await spawn_on_floor(RUN_START)
 	if player == null:

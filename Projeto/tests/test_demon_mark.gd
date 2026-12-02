@@ -1,11 +1,4 @@
-# Test of the mark over a demon's head (ADR 0040). The demon scene has it, hidden at the start and
-# wired to the demon's state_changed. Alerted, the demon shows Alert Text, which pops up and shrinks
-# to its own size, and keeps it Alert Linger Time into the chase. Searching, the demon of the scene
-# shows no mark, since Shows Search is off there (ADR 0064); turned on, it shows Search Text.
-# Any other state hides it at once, a chase with no alert shows none, and a pause stops the linger.
-# The demon's own physics is off, so only the test changes its state, by emitting state_changed.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_demon_mark.gd
+# Test of the mark over a demon's head (ADR 0040).
 extends "res://tests/support/player_test.gd"
 
 const DEMON_SCENE: PackedScene = preload("res://scenes/characters/demon/demon.tscn")
@@ -13,8 +6,7 @@ const DEMON_SCENE: PackedScene = preload("res://scenes/characters/demon/demon.ts
 const LEEWAY_FRAMES: int = 2
 ## Physics steps a second for the case at a higher rate.
 const HIGH_TICKS: int = 120
-## How far in front of the demon the man stands, in px: in its sight, and far enough that it is
-## still chasing, not yet warning of an attack, once the linger is over.
+## How far in front of the demon the man stands, in px: in its sight.
 const MAN_GAP: float = 900.0
 ## Half the width of the floor of the live cases, in px.
 const LIVE_FLOOR_HALF: float = 1500.0
@@ -96,8 +88,7 @@ func _the_scene_s_demon_shows_no_mark_searching() -> bool:
 			% [off_in_the_scene, shown])
 
 
-## Searching with Shows Search turned on, the demon shows Search Text for as long as it searches, and
-## none once it returns.
+## Searching with Shows Search turned on, the demon shows Search Text for as long as it searches.
 func _the_search_mark_stays_until_another_state() -> bool:
 	var demon: Demon = await _make_demon()
 	var mark: DemonMark = _mark_of(demon)
@@ -113,8 +104,7 @@ func _the_search_mark_stays_until_another_state() -> bool:
 			% [text, stayed, gone])
 
 
-## The crucifix in the alert, which throws the demon off and then repels it, hides the mark at once,
-## and so does an attack while it lingers; a chase with no alert before it shows none.
+## The crucifix in the alert, which throws the demon off and then repels it.
 func _other_states_hide_it_at_once() -> bool:
 	var demon: Demon = await _make_demon()
 	var mark: DemonMark = _mark_of(demon)
@@ -136,8 +126,7 @@ func _other_states_hide_it_at_once() -> bool:
 			% [repelled_hides, warning_hides, chase_shows_none])
 
 
-## Paused while the mark lingers, it stays past Alert Linger Time; unpaused, it goes once the rest
-## of it is over.
+## Paused while the mark lingers, it stays past Alert Linger Time; unpaused.
 func _a_pause_stops_the_linger() -> bool:
 	var demon: Demon = await _make_demon()
 	var mark: DemonMark = _mark_of(demon)
@@ -155,8 +144,7 @@ func _a_pause_stops_the_linger() -> bool:
 			% [stays_paused, goes_after])
 
 
-## At HIGH_TICKS physics steps a second, the linger still lasts Alert Linger Time: twice as many
-## steps as at 60.
+## At HIGH_TICKS physics steps a second, the linger still lasts Alert Linger Time.
 func _the_linger_counts_seconds_at_120_hz() -> bool:
 	var ticks_before: int = Engine.physics_ticks_per_second
 	Engine.physics_ticks_per_second = HIGH_TICKS
@@ -175,8 +163,7 @@ func _the_linger_counts_seconds_at_120_hz() -> bool:
 			% [HIGH_TICKS, linger_steps, stayed, gone])
 
 
-## A demon freed while its mark lingers takes the mark's tween with it: the test goes on with no
-## error, and the next demon's mark shows as usual.
+## A demon freed while its mark lingers takes the mark's tween with it.
 func _a_demon_freed_mid_linger_leaves_no_error() -> bool:
 	var demon: Demon = await _make_demon()
 	var mark: DemonMark = _mark_of(demon)
@@ -194,9 +181,7 @@ func _a_demon_freed_mid_linger_leaves_no_error() -> bool:
 			% next_shows)
 
 
-## A demon on a floor, with the man standing MAN_GAP in front of it, in its sight, notices him by
-## itself: its mark shows Alert Text as it goes into ALERT, and stays its Alert Time and then Alert
-## Linger Time into the chase.
+## A demon on a floor, with the man standing MAN_GAP in front of it, in its sight.
 func _a_demon_that_notices_the_man_shows_the_alert_mark() -> bool:
 	var scene: Array[Node] = await _make_live_scene(-1.0)
 	var demon: Demon = scene[0] as Demon
@@ -236,8 +221,7 @@ func _a_demon_with_no_alert_shows_no_mark() -> bool:
 			% [chased, not ever_shown])
 
 
-## The demon, the man and the floor: the man stands MAN_GAP in front of where the demon lands, and
-## the demon gets its own copy of its stats, with Alert Time alert_time, or its own if negative.
+## The demon, the man and the floor: the man stands MAN_GAP in front of where the demon lands.
 func _make_live_scene(alert_time: float) -> Array[Node]:
 	var floor_body: StaticBody2D = make_platform(-LIVE_FLOOR_HALF, LIVE_FLOOR_HALF)
 	var man: Player = await spawn_on_floor(Vector2(MAN_GAP, -1.0))

@@ -1,18 +1,9 @@
 class_name InputProfiles
 extends RefCounted
 
-## The keyboard and mouse controls the player can choose from: the default one, which is the Input
-## Map in project.godot, the arrows one, made here, and a custom one the player remaps, which starts
-## as a copy of the default. Only the keyboard and the mouse change between profiles; the gamepad
-## stays as project.godot has it. The settings file keeps a profile by its id and a binding as
-## readable text, "key:<key name>" or "mouse:<button name>", such as "key:Q" or "mouse:left", never
-## as a number or a whole InputEvent. Settings keeps which profile is on and the custom one's
-## bindings, and puts them in the Input Map; this file only knows the profiles and how to read and
-## write a binding.
+## The keyboard and mouse controls the player can choose from: the default one.
 
-## The default profile, which needs no mouse (ADR 0063). Before, it was "keyboard_and_mouse"; a
-## settings file with that id still gets this profile, because an id that is not one gives the
-## default.
+## The default profile, which needs no mouse (ADR 0063).
 const WASD: StringName = &"wasd"
 const ARROWS_AND_QWEASD: StringName = &"arrows_and_qweasd"
 const CUSTOM: StringName = &"custom"
@@ -23,8 +14,7 @@ const PROFILES: Dictionary[StringName, String] = {
 	ARROWS_AND_QWEASD: "Arrows",
 	CUSTOM: "Custom",
 }
-## The actions the profiles set, in the order the controls screen shows them, with the name it
-## shows. Pause, the debug overlay and the menus' own actions stay as project.godot has them.
+## The actions the profiles set, in the order the controls screen shows them.
 const ACTIONS: Dictionary[StringName, String] = {
 	&"move_left": "Move left",
 	&"move_right": "Move right",
@@ -34,14 +24,10 @@ const ACTIONS: Dictionary[StringName, String] = {
 	&"crucifix": "Crucifix",
 	&"interact": "Interact",
 }
-## Keys that can never be remapped to an action: Esc pauses and goes back in the menus, F1 and F2
-## turn the debug cheats on and off (god mode and noclip), F3 shows the debug overlay, F4 is its
-## debug damage, F7, F8 and F9 accept or refuse an offer and start the run state over, and F10 switches
-## the camera. The Windows key (Meta) opens the Start menu as it is let go, taking the focus.
+## Keys that can never be remapped to an action: Esc pauses and goes back in the menus.
 const RESERVED_KEYS: Array[Key] = [KEY_ESCAPE, KEY_F1, KEY_F2, KEY_F3, KEY_F4, KEY_F7, KEY_F8,
 		KEY_F9, KEY_F10, KEY_META]
-## The mouse buttons that can be remapped to an action, with the name a binding keeps; the controls
-## screen shows "<Name> mouse button". The wheel's steps are not buttons a player holds.
+## The mouse buttons that can be remapped to an action, with the name a binding keeps.
 const MOUSE_BUTTONS: Dictionary[MouseButton, String] = {
 	MOUSE_BUTTON_LEFT: "left",
 	MOUSE_BUTTON_RIGHT: "right",
@@ -54,9 +40,7 @@ const _KEY_PREFIX: String = "key:"
 const _MOUSE_PREFIX: String = "mouse:"
 
 
-## The bindings of a profile, by action. The arrows one is made here; any other id gives the
-## default one, read from project.godot. The custom profile has no bindings of its own here:
-## Settings keeps them, and starts them as a copy of the default.
+## The bindings of a profile, by action.
 static func preset(profile: StringName) -> Dictionary[StringName, PackedStringArray]:
 	if profile == ARROWS_AND_QWEASD:
 		# W, E, A, S and D are left free for the upgrades.
@@ -80,8 +64,7 @@ static func mouse(button: MouseButton) -> String:
 	return _MOUSE_PREFIX + MOUSE_BUTTONS.get(button, "")
 
 
-## The binding an event would make: a key by where it is on the keyboard, or a mouse button. Empty
-## for anything else, and for a reserved key or a mouse button not on offer.
+## The binding an event would make: a key by where it is on the keyboard, or a mouse button.
 static func binding_from_event(event: InputEvent) -> String:
 	var key_event: InputEventKey = event as InputEventKey
 	if key_event != null:
@@ -96,8 +79,7 @@ static func binding_from_event(event: InputEvent) -> String:
 	return ""
 
 
-## The key of key_event by where it is on the keyboard, as bindings keep it, or by its code when the
-## event has no place, as a key made in code may not.
+## The key of key_event by where it is on the keyboard, as bindings keep it.
 static func keycode_of(key_event: InputEventKey) -> Key:
 	if key_event.physical_keycode != KEY_NONE:
 		return key_event.physical_keycode
@@ -128,9 +110,7 @@ static func is_valid(binding: String) -> bool:
 	return event_from_binding(binding) != null
 
 
-## What the controls screen shows for a binding: the key as printed on this keyboard, or the mouse
-## button's name. Without a window (the tests), the keyboard cannot be asked, and a key shows as on
-## a US keyboard.
+## What the controls screen shows for a binding: the key as printed on this keyboard.
 static func binding_title(binding: String) -> String:
 	var event: InputEvent = event_from_binding(binding)
 	var key_event: InputEventKey = event as InputEventKey
@@ -145,15 +125,12 @@ static func binding_title(binding: String) -> String:
 	return "?"
 
 
-## True for the events a profile sets, which it takes out of the Input Map before putting its own
-## in: keys and mouse buttons. The gamepad's are left alone.
+## True for the events a profile sets.
 static func is_profile_event(event: InputEvent) -> bool:
 	return event is InputEventKey or event is InputEventMouseButton
 
 
-## The default profile: the keys and mouse buttons each action has in project.godot, as the project
-## saved them, whatever the Input Map holds now. This is the only place the default comes from, so
-## a key added in Project Settings > Input Map is a key of the default profile.
+## The default profile: the keys and mouse buttons each action has in project.godot.
 static func _project_bindings() -> Dictionary[StringName, PackedStringArray]:
 	var bindings: Dictionary[StringName, PackedStringArray] = {}
 	for action: StringName in ACTIONS:

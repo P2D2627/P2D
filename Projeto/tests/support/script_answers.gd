@@ -1,8 +1,4 @@
-# The menu texts of every answer in the levels' lines, read from the .dialogue files as compiled, so a
-# test that runs over them follows the script as it changes, and the answers built from them as the
-# wheel gets them. A text with {{ }} in it would come here unfilled; none has one today. A script uses
-# it with
-# const ScriptAnswers = preload("res://tests/support/script_answers.gd")
+# The menu texts of every answer in the levels' lines, read from the .dialogue files as compiled.
 extends RefCounted
 
 ## The levels' lines, in level order.

@@ -1,18 +1,13 @@
-# What a link of the answer wheel shows, for the tests that measure the links: the image as the node
-# draws it, flipped and stretched, and the box it takes in its parent's pixels. A link is a TextureRect,
-# its texture stretched whole over its box, or a NinePatchRect, whose patch margins keep the texture's
-# pixels and whose middle stretches. A script uses it with
-# const LinkArt = preload("res://tests/support/link_art.gd")
+# What a link of the answer wheel shows, for the tests that measure the links.
 extends RefCounted
 
 
-## link's box in its parent's pixels, as it shows: with its scale, and where a negative scale flips it.
+## link's box in its parent's pixels, as it shows: with its scale.
 static func box_of(link: Control) -> Rect2:
 	return link.get_transform() * Rect2(Vector2.ZERO, link.size)
 
 
-## The image link shows over box_of(link), stretched evenly over it: what it draws, flipped as it draws
-## it.
+## The image link shows over box_of(link), stretched evenly over it: what it draws.
 static func shown_image(link: Control) -> Image:
 	if not link is NinePatchRect:
 		return art_image(link)
@@ -42,8 +37,7 @@ static func _source(link: Control) -> Image:
 	return image
 
 
-## patch's image laid out over its size, one pixel per pixel of its own: the patch margins as they are,
-## the middle stretched, with the nearest pixel, as Stretch does.
+## patch's image laid out over its size, one pixel per pixel of its own.
 static func _laid_out(patch: NinePatchRect) -> Image:
 	var source: Image = _source(patch)
 	var size: Vector2i = Vector2i(patch.size.round())
@@ -58,8 +52,7 @@ static func _laid_out(patch: NinePatchRect) -> Image:
 	return image
 
 
-## For each of length pixels along an axis, the source pixel it shows: the first margin and the last as
-## they are, the middle stretched over what is left.
+## For each of length pixels along an axis, the source pixel it shows.
 static func _axis(source: int, length: int, first: int, last: int) -> PackedInt32Array:
 	var pixels: PackedInt32Array = []
 	var middle: int = source - first - last

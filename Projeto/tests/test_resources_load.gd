@@ -1,22 +1,4 @@
-# Loads every scene, resource, script, shader and imported asset under res:// (outside addons/, android/ and
-# .godot/) and checks four things. Each file loads. Each script compiles: a script with an error still loads, so
-# this is what catches a preload of a path that no longer exists. Each dependency of a scene or resource exists,
-# and the UID it names belongs to that same path. No scene or resource points into the import cache
-# (res://.godot/): git does not keep that folder, each machine builds it again on import, and a path into it breaks
-# when its source file moves. The engine does not list such a path among the dependencies when it sits in a
-# sub-resource's load_path, so the test looks for it in the text. To fix one, pick the texture or file again in the
-# editor, from its place under res://.
-# Run it after the editor has imported the project: with an old import cache it reports UID problems that are not
-# real.
-# With "-- --trace" at the end of the command, it also prints a CHECK line on stderr before each file, the stream
-# the engine's errors use, so each engine error comes after the CHECK line of the file being loaded at the time
-# (for a broken dependency, the first file that loads it); one UID line per file that has a UID; and the first few
-# raw dependency strings, as DEPENDENCY_SAMPLE lines.
-# Limits: an error the engine prints while a scene or resource loads does not fail the test by itself, it only
-# shows in the output; abstract scripts are not checked for compiling; and on Windows a path with the wrong letter
-# case still loads, so letter case is only checked where a dependency also names a UID.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_resources_load.gd
+# Loads every scene, resource, script, shader and imported asset under res:// (outside addons/.
 extends "res://tests/support/base_test.gd"
 
 const SKIPPED: PackedStringArray = ["res://addons", "res://android", "res://.godot"]
@@ -119,8 +101,7 @@ func _cache_line(path: String) -> int:
 	return 0
 
 
-## A script with an error still loads; can_instantiate() is what turns false. Abstract scripts cannot be
-## instantiated either, so they count as compiling.
+## A script with an error still loads; can_instantiate() is what turns false.
 func _compiles(script: Script) -> bool:
 	return script.can_instantiate() or script.is_abstract()
 
@@ -131,7 +112,7 @@ func _problem(text: String) -> String:
 	return text
 
 
-## PASS, or FAIL with how many problems there are; the problems themselves are the PROBLEM lines above.
+## PASS, or FAIL with how many problems there are.
 func _verdict(problems: PackedStringArray, passed: String, failed: String) -> bool:
 	if problems.is_empty():
 		print("PASS: %s" % passed)
