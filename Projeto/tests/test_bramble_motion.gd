@@ -1,11 +1,4 @@
-# Checks how the brambles of lethal spikes move (#263): each one tilts from its base, which stays
-# put; at rest each sways a little, on its own, held for a frame of the effects; the man stirs only
-# the ones he comes at within a tile, and the stir fades in about a third of a second; on his death
-# on spikes the ones near him thrash after Thrash Delay (at once in the game; a copy with a delay
-# checks nothing moves before it) and lean towards him, and the far ones do not; a death by something else moves nothing; and the part that kills never
-# moves.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_bramble_motion.gd
+# Checks how the brambles of lethal spikes move (#263): each one tilts from its base.
 extends "res://tests/support/player_test.gd"
 
 const SPIKES_SCENE: PackedScene = preload("res://scenes/objects/traps/lethal_spikes.tscn")
@@ -15,7 +8,7 @@ const FLOOR_LEFT: float = -2000.0
 const FLOOR_RIGHT: float = 2000.0
 ## Where the man starts, left of the strip, on the floor.
 const START := Vector2(-500.0, -2.0)
-## Wide enough that the far end is well beyond the thrash's reach from where he dies, at the left end.
+## Wide enough that the far end is well beyond the thrash's reach from where he dies.
 const WIDTH_TILES: int = 9
 const RUN_FRAMES: int = 120
 ## Frames waited after his death: past the thrash and into the lean.
@@ -134,8 +127,7 @@ func _the_stir_rises_at_once_and_fades_in_a_third_of_a_second(motion: LethalSpik
 			% [risen, after_a_tenth, stir])
 
 
-## A clock summed from 60 fps deltas, as the strips keep it, lands a hair under a frame's start now
-## and then: each drawing is still held for the same number of frames, never one fewer or more.
+## A clock summed from 60 fps deltas, as the strips keep it.
 func _a_clock_summed_at_60_fps_changes_drawing_evenly(motion: LethalSpikes.BrambleMotion, stats: LethalSpikes.BrambleMotionStats) -> bool:
 	var per_drawing: int = roundi(60.0 / stats.frame_rate)
 	var clock: float = 0.0

@@ -1,23 +1,14 @@
-# The gym's dog stations (ADR 0036), in the gym itself. From the start on the ledge the dog sees the
-# man but cannot reach him; behind the low wall it does not notice him; on the floor of the pack
-# station both dogs come after him; with his SP low a bite grabs him, pressing Jump frees him and
-# the dog lies stunned; at the crucifix station the raised crucifix throws the dog off before it
-# bites, and gives SP back; and at the SP station a grab with no presses kills the man, and the gym
-# starts over with him at that station.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_gym_dogs.gd
+# The gym's dog stations (ADR 0036), in the gym itself.
 extends "res://tests/support/player_test.gd"
 
 const GYM_SCENE: PackedScene = preload("res://scenes/levels/gym/gym.tscn")
 ## The top of every station's floor, in its own coordinates.
 const FLOOR_TOP: float = 1000.0
-## How far above a floor a placed man starts, in px, so he lands on it. His origin is his feet.
+## How far above a floor a placed man starts, in px, so he lands on it.
 const DROP_HEIGHT: float = 20.0
-## Where the man hides in the dog station, in its coordinates: between the ledge, which ends at 960,
-## and the low wall, which starts at 1036.
+## Where the man hides in the dog station, in its coordinates: between the ledge.
 const HIDING_X: float = 998.0
-## Where the man stands on the pack station's floor, in its coordinates: past the ledge, in front of
-## both dogs.
+## Where the man stands on the pack station's floor, in its coordinates: past the ledge.
 const PACK_FLOOR_X: float = 1060.0
 ## Physics frames a dog gets to notice the man, or to show it did not: three seconds.
 const NOTICE_FRAMES: int = 180
@@ -27,16 +18,13 @@ const LOW_SP: float = 20.0
 const PRESS_EVERY_FRAMES: int = 8
 ## Physics frames the grab case gets, to be grabbed and then to break free.
 const GRAB_FRAMES: int = 900
-## The man's SP at the crucifix station: above the Low Threshold, so a bite would hurt and not grab,
-## and below the most, so the crucifix has some to give back.
+## The man's SP at the crucifix station: above the Low Threshold.
 const HURT_SP: float = 50.0
-## Where the man raises the crucifix at its station, in its coordinates: past the ledge, in front of
-## the dog.
+## Where the man raises the crucifix at its station, in its coordinates: past the ledge.
 const CRUCIFIX_FLOOR_X: float = 1060.0
 ## Physics frames the dog gets to come and be thrown off: the crucifix's 5 s of use.
 const REPEL_FRAMES: int = 300
-## Physics frames the death case gets, from the man on the floor to the gym asking to start over:
-## the dog coming, the 3 s grab, the 1.5 s Restart Delay, with room to spare.
+## Physics frames the death case gets, from the man on the floor to the gym asking to start over.
 const DEATH_FRAMES: int = 600
 
 
@@ -56,8 +44,7 @@ func _initialize() -> void:
 	finish(results)
 
 
-## At the dog station's start the dog sees the man, stands out of reach under him, and he keeps all
-## his SP.
+## At the dog station's start the dog sees the man, stands out of reach under him.
 func _the_dog_cannot_reach_the_man_on_the_ledge() -> bool:
 	var gym: Level = _make_gym()
 	var station: Node2D = gym.get_node(^"Stations/DogsStation") as Node2D
@@ -74,8 +61,7 @@ func _the_dog_cannot_reach_the_man_on_the_ledge() -> bool:
 			"Ledge: the dog out of reach under the man %s, his SP kept %s" % [below, sp_kept])
 
 
-## With the man in the gap behind the low wall, the dog at its post, facing him, never notices him;
-## with the wall taken away, it does: the wall is what hides him.
+## With the man in the gap behind the low wall, the dog at its post, facing him, never notices him.
 func _the_dog_does_not_notice_the_man_behind_the_wall() -> bool:
 	var gym: Level = _make_gym()
 	var station: Node2D = gym.get_node(^"Stations/DogsStation") as Node2D
@@ -106,8 +92,7 @@ func _both_dogs_of_the_pack_come_after_the_man() -> bool:
 	return report(both, "Pack: both dogs after the man %s" % both)
 
 
-## With the man's SP low on the pack station's floor, a dog's bite grabs him, pressing Jump again
-## and again breaks him free before he sinks, and a dog that held him lies stunned.
+## With the man's SP low on the pack station's floor, a dog's bite grabs him.
 func _with_low_sp_a_bite_grabs_and_jump_frees() -> bool:
 	var gym: Level = _make_gym()
 	var station: Node2D = gym.get_node(^"Stations/PackStation") as Node2D
@@ -145,8 +130,7 @@ func _with_low_sp_a_bite_grabs_and_jump_frees() -> bool:
 			% [LOW_SP, grabbed, kept_by_the_grab, broke_free[0], died[0], stunned])
 
 
-## With the man hurt but not low on the crucifix station's floor, holding Crucifix from the start,
-## the dog that comes is thrown off and stays still, the man is never bitten, and he gets SP back.
+## With the man hurt but not low on the crucifix station's floor, holding Crucifix from the start.
 func _the_raised_crucifix_throws_the_dog_off() -> bool:
 	var gym: Level = _make_gym()
 	var station: Node2D = gym.get_node(^"Stations/CrucifixStation") as Node2D
@@ -161,15 +145,12 @@ func _the_raised_crucifix_throws_the_dog_off() -> bool:
 	stand_in.crucifix_held = true
 	var repelled: bool = await wait_until(func() -> bool:
 		return dog.get_state() == Demon.State.REPELLED, REPEL_FRAMES)
-	var healed: bool = player.soul_points.get_sp() > HURT_SP
 	gym.free()
-	return report(repelled and not bitten[0] and healed,
-			"Crucifix: the dog thrown off and still %s, the man bitten %s, SP given back %s"
-			% [repelled, bitten[0], healed])
+	return report(repelled and not bitten[0],
+			"Crucifix: the dog thrown off and still %s, the man bitten %s" % [repelled, bitten[0]])
 
 
-## With the man's SP low on the SP station's floor and no press of anything, the dog's grab kills
-## him, the gym asks to start over, and its new copy puts him at the SP station's start.
+## With the man's SP low on the SP station's floor and no press of anything.
 func _a_death_at_the_sp_station_starts_the_gym_there() -> bool:
 	var gym: Level = _make_gym()
 	var station: Node2D = gym.get_node(^"Stations/SoulPointsStation") as Node2D

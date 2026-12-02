@@ -2,26 +2,18 @@
 class_name CollapsingPlatform
 extends Node2D
 
-## A platform that looks and acts like the levels' one-way platform, the same tile on the same layer,
-## until the man lands on it: it blinks for Collapse Time and then is gone, and he falls through. Jumping
-## up through it does nothing, since only standing on it counts. With Come Back Time above 0 it comes
-## back after that long, so a fall never leaves him with no way up. Its origin is the top left corner of
-## its first tile, so it sits on the tile grid when its position is on the grid. Its Art child
-## (CollapsingPlatformArt) draws it as a thin slab that cracks over Collapse Time and breaks apart as it
-## goes.
+## A platform that looks and acts like the levels' one-way platform.
 
 ## The man landed on it: it starts to blink.
 signal collapsing
 ## It is gone: nothing stands on it now.
 signal collapsed
-## It is back.
 signal came_back
 
 enum Phase { STILL, BLINKING, GONE }
 
 const TILE: float = 48.0
-## The one-way platform of the levels' TileSet: an alternative of the rock tile, on its own physics
-## layer.
+## The one-way platform of the levels' TileSet: an alternative of the rock tile.
 const ONE_WAY_SOURCE: int = 0
 const ONE_WAY_ATLAS: Vector2i = Vector2i.ZERO
 const ONE_WAY_ALTERNATIVE: int = 1
@@ -35,7 +27,7 @@ const ONE_WAY_ALTERNATIVE: int = 1
 @export_range(0.05, 5.0, 0.05, "suffix:s") var collapse_time: float = 0.6
 ## Seconds each blink lasts, on or off.
 @export_range(0.02, 0.5, 0.01, "suffix:s") var blink_interval: float = 0.08
-## Seconds it stays gone before it comes back. At 0, it stays gone until the level starts over.
+## Seconds it stays gone before it comes back.
 @export_range(0.0, 60.0, 0.5, "suffix:s") var come_back_time: float = 3.0
 
 var _phase: Phase = Phase.STILL
@@ -67,8 +59,7 @@ func get_phase() -> Phase:
 	return _phase
 
 
-## Starts to blink when the man stands on it. The sensor only reaches just above the tile, and the man
-## rising through it is not on a floor, so jumping up through it counts for nothing.
+## Starts to blink when the man stands on it.
 func _physics_still() -> void:
 	for body: Node2D in _sensor.get_overlapping_bodies():
 		var player: CharacterBody2D = body as CharacterBody2D

@@ -1,16 +1,4 @@
-# Test of the background layers (BackgroundLayer, scenes/levels/background/background_layer.gd) and of the level
-# background template. A FIT picture covers the whole screen with the camera at each corner of its
-# limits and at their centre, on the game's 16:9 screen and on a 21:9 one, the widest the game is
-# made for, and grows only as much as that needs. FIT waits for a camera that arrives after the
-# layer, and covers the screen again when the camera's limits grow. A REPEAT picture smaller than
-# the screen grows to
-# cover it, sits with its top-left corner on the layer's origin and repeats every picture size. A
-# layer's ramp goes to every piece without a material of its own, also to one added later, and
-# leaves alone a piece with its own material; removing the ramp takes it back. The template has the
-# four layers, Far, Middle, Near and Front, back to front, the farther the slower, with Front drawn
-# over the play plane.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_background_layer.gd
+# Test of the background layers (BackgroundLayer.
 extends "res://tests/support/base_test.gd"
 
 const TEMPLATE_SCENE: PackedScene = preload("res://scenes/levels/background/level_background.tscn")
@@ -35,8 +23,7 @@ const TEMPLATE_LAYERS: PackedStringArray = ["Far", "Middle", "Near", "Front"]
 
 
 func _initialize() -> void:
-	# Without a window the root is 64 × 64 px. A size set before the first frame is undone when the
-	# window starts, and a new size takes effect on the next frame.
+	# Without a window the root is 64 × 64 px.
 	await process_frame
 	var results: Array[bool] = []
 	for screen: Vector2i in SCREENS:
@@ -64,8 +51,7 @@ func _fit_covers_the_screen_everywhere(screen: Vector2i) -> bool:
 		camera.reset_physics_interpolation()
 		await _settle()
 		covers_everywhere = covers_everywhere and _on_screen(picture).encloses(screen_rect)
-	# The picture needs the screen plus how far the layer slides: the limits less the screen, times
-	# the Scroll Scale. It grows on the axis that needs most.
+	# The picture needs the screen plus how far the layer slides: the limits less the screen.
 	var needed: Vector2 = Vector2(screen) + (LIMITS.size - Vector2(screen)) * FAR_SCROLL
 	var expected: float = maxf(needed.x / PICTURE_SIZE.x, needed.y / PICTURE_SIZE.y)
 	var grows_as_needed: bool = absf(picture.scale.x - expected) < SAME
@@ -208,8 +194,7 @@ func _set_screen(screen: Vector2i) -> void:
 
 func _make_camera() -> Camera2D:
 	var camera: Camera2D = Camera2D.new()
-	# In the physics step, as the game's camera: with physics interpolation, Godot moves it there
-	# anyway, with a warning.
+	# In the physics step, as the game's camera: with physics interpolation.
 	camera.process_callback = Camera2D.CAMERA2D_PROCESS_PHYSICS
 	camera.limit_left = int(LIMITS.position.x)
 	camera.limit_top = int(LIMITS.position.y)

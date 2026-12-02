@@ -1,9 +1,7 @@
 class_name GluttonIdleState
 extends GluttonState
 
-## IDLE: the glutton stands, for a pause drawn between Patrol Pause Min and Max, and then walks its
-## patrol again (PATROL); with no Patrol Width it stands on. Its wait to vomit runs down meanwhile,
-## and at its end it warns of the vomit (WARNING) if it sees the man.
+## IDLE: the glutton stands, for a pause drawn between Patrol Pause Min and Max.
 
 ## Physics frames left of the pause.
 var _frames_left: int = 0

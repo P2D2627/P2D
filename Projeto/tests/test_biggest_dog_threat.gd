@@ -1,14 +1,4 @@
-# Checks what makes level 1's biggest dog the chase's last threat (#284). Its bite kills the man at
-# once, whatever his SP, while a regular dog's only takes SP; it kills him also while another demon
-# holds him, and never in god mode. The crucifix does not reach it: its Repellable is on no layer,
-# while a regular dog's is. With the man on a ledge, another floor within its jump, it warns and then
-# leaps at him through the air, and he dies if he stays; the leap keeps the aim it took as it started
-# to warn, so a man who moved off meanwhile is missed, and alive when it lands: put far off, put a few
-# steps along the ledge, or running off it from a standstill as the warning starts. A warning of a
-# leap at a man no leap gets to ends with no attack. Its attack is asked for once a physics frame:
-# asked again in the same frame, nothing is drawn again.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_biggest_dog_threat.gd
+# Checks what makes level 1's biggest dog the chase's last threat (#284).
 extends "res://tests/support/player_test.gd"
 
 const DOG_SCENE: PackedScene = preload("res://scenes/characters/demon/demon.tscn")
@@ -18,8 +8,7 @@ const FLOOR_RIGHT: float = 3000.0
 ## Where the dog stands, facing left, and how far beyond its face the man stands on its floor.
 const DOG_X: float = 600.0
 const MAN_BEYOND_FACE: float = 200.0
-## The ledge the man waits on, ahead of the dog: its ends and its top, four tiles up, within the
-## biggest dog's jump and above the man's reach of its back.
+## The ledge the man waits on, ahead of the dog: its ends and its top, four tiles up.
 const LEDGE_LEFT: float = 150.0
 const LEDGE_RIGHT: float = 342.0
 const LEDGE_TOP: float = -192.0
@@ -27,8 +16,7 @@ const LEDGE_TOP: float = -192.0
 const ATTACK_FRAMES: int = 420
 ## Where the man is put once the dog warns, far behind it on the floor, out of its leap.
 const MOVED_OFF_TO: Vector2 = Vector2(-1200.0, -2.0)
-## A ledge longer to the left, and how far along it the man steps once the dog warns: a few of his
-## steps, past what its body and bite cover where it lands, yet a leap aimed again would reach him.
+## A ledge longer to the left, and how far along it the man steps once the dog warns.
 const LONG_LEDGE_LEFT: float = -250.0
 const STEP_ALONG: float = 220.0
 ## A ledge above the dog's jump, where no leap gets to the man.

@@ -1,22 +1,4 @@
-# Checks the camera cutscene, CameraCutscene with CameraShot children, in a small world and in level 1. Walking
-# into its Trigger Zone starts it: the camera stops following the man, who stands still, can't raise the
-# crucifix (a press of it is not refused) and takes no hits. The camera gets to each shot's framing (the View
-# whole, as close as the screen allows) in its Travel Time, says arrived once, pulls back half way between two
-# shots too far apart for one screen, and ends where it started, given back to the man, who moves again on the
-# next frame. With an Event it marks it once and
-# never plays again, also as another cutscene with the same Event. Skip Action does nothing before Skip Delay;
-# after it, it ends the cutscene at once, the shots not reached still say arrived, and the press does not make
-# the man jump. A shot with Keep Zoom is reached with no zoom at all; with Motion Blur the screen streaks while
-# the camera moves, no more than Max Blur, and not while it holds or after, nor with the Motion blur option off;
-# and what the move is about to show wakes before the camera comes. With the Reduce motion option
-# on, it cuts to the shot and back, with no streak, and holds the shot as long. An unlocker with a cutscene opens its gates when the camera gets to the first
-# shot, and at once when the cutscene was seen. In level 1, phase 1 has no cutscene; phase 2's, a quick look of
-# about 3 s, starts when Asmodeus's offer ends, not on walking in nor after another talk, shows gate B open, then
-# shut by the end, with no zoom and a streak, and hands the camera back. With the level started over in phase 2,
-# it plays again after the first death there, Replay Delay after the start, and not with no death nor after the
-# second; unlocker B's look at gate B opening, about 3 s with no zoom, plays at every use, in every new copy.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_camera_cutscene.gd
+# Checks the camera cutscene, CameraCutscene with CameraShot children.
 extends "res://tests/support/player_test.gd"
 
 const CAMERA_SCENE: PackedScene = preload("res://scenes/others/camera/game_camera.tscn")
@@ -32,7 +14,7 @@ const VIEW_B: Rect2 = Rect2(30000.0, -1400.0, 3200.0, 1800.0)
 const TRAVEL: float = 1.0
 const HOLD: float = 0.5
 const RETURN: float = 1.0
-## How far the arrival may be from Travel Time, in frames, and the camera from where it should be, in px.
+## How far the arrival may be from Travel Time, in frames, and the camera from where it should be.
 const FRAME_TOLERANCE: int = 2
 const PLACE_TOLERANCE: float = 0.5
 const EVENT: StringName = &"test_cutscene_seen"
@@ -45,8 +27,7 @@ const PRESSES: int = 3
 const PRESS_FRAMES: int = 4
 ## Where the man respawns in level 1's phase 2: inside ZoneP2StartRoom.
 const PHASE_2_START: Vector2 = Vector2(16872.0, 11856.0)
-## How long level 1's quick looks at gate B last in all, phase 2's and unlocker B's, in s, and how far from it
-## they may be.
+## How long level 1's quick looks at gate B last in all, phase 2's and unlocker B's, in s.
 const PHASE_2_TOTAL: float = 3.0
 const TOTAL_TOLERANCE: float = 0.05
 ## The streak for the small world's look with no zoom.
@@ -68,7 +49,7 @@ class FarThing:
 
 
 func _initialize() -> void:
-	# Without a window the root is 64 x 64 px and the Expand aspect makes it 1920 x 1920: set the screen first.
+	# Without a window the root is 64 x 64 px and the Expand aspect makes it 1920 x 1920.
 	await process_frame
 	root.size = Vector2i(int(ProjectSettings.get_setting("display/window/size/viewport_width")),
 			int(ProjectSettings.get_setting("display/window/size/viewport_height")))
@@ -155,7 +136,7 @@ func _walking_in_plays_it_and_the_camera_comes_back(player: Player, stand_in: St
 			pulled_back, finished, back, free_again, arrivals[2], marks[0]])
 
 
-## The man is still in the trigger zone: the cutscene does not start again, nor does another with the same Event.
+## The man is still in the trigger zone: the cutscene does not start again.
 func _with_its_event_seen_it_never_plays_again(player: Player) -> bool:
 	var first: CameraCutscene = root.get_node(^"Cutscene") as CameraCutscene
 	player.global_position = TRIGGER.get_center()
@@ -229,7 +210,7 @@ func _a_press_while_it_plays_is_not_refused(player: Player, stand_in: StandInInp
 			% [down, PRESSES, in_it, finished, free])
 
 
-## One shot at A with Keep Zoom and Motion Blur, and something by A, far off the screen, asleep before it starts.
+## One shot at A with Keep Zoom and Motion Blur, and something by A, far off the screen.
 func _keep_zoom_streaks_the_move_and_wakes_the_way(player: Player) -> bool:
 	var tracker: ActivityTracker = _camera.get_node(^"%ActivityTracker") as ActivityTracker
 	var blur: MotionBlur = _camera.get_node(^"%MotionBlur") as MotionBlur
@@ -275,8 +256,7 @@ func _keep_zoom_streaks_the_move_and_wakes_the_way(player: Player) -> bool:
 			% [slept, woke_early, zoom_off[0], centred, widest[0], MAX_BLUR, widest[1], cleared])
 
 
-## With the Motion blur option of the autoload Settings off, a streak the camera is asked for never shows;
-## on again, the same streak shows. The option goes back to its default, and the streak to none.
+## With the Motion blur option of the autoload Settings off.
 func _with_the_motion_blur_option_off_the_camera_never_streaks() -> bool:
 	var settings: GameSettings = root.get_node_or_null(^"Settings") as GameSettings
 	if settings == null:
@@ -296,10 +276,7 @@ func _with_the_motion_blur_option_off_the_camera_never_streaks() -> bool:
 			% [streak, off, on])
 
 
-## With the Reduce motion option of the autoload Settings on, the cutscene cuts: the camera shows
-## the shot within Frame Tolerance frames of starting, holds it its Hold Time, and is back on the
-## man on the next frame, with no streak at any time, even with Motion Blur set. The option goes
-## back to its default.
+## With the Reduce motion option of the autoload Settings on, the cutscene cuts.
 func _with_reduce_motion_it_cuts_to_the_shot_and_back(player: Player) -> bool:
 	var settings: GameSettings = root.get_node_or_null(^"Settings") as GameSettings
 	if settings == null:
@@ -428,10 +405,7 @@ func _level_1_has_its_cutscenes_and_phase_2_locks_gate_b() -> bool:
 			finished, seconds, zoom_off[0], widest[0], shut, released])
 
 
-## Level 1 started over in phase 2, as after a death there, with her offer answered and phase 2's cutscene seen:
-## with no death in phase 2 the cutscene does not play again; after the first death it does, Replay Delay after
-## the start, marks its Replay Event and shows gate B open, then shut; after the second, it does not. Unlocker
-## B's look at gate B plays in each of the three copies, as every use after a death.
+## Level 1 started over in phase 2, as after a death there.
 func _level_1_replays_phase_2_once_and_pans_to_gate_b_every_time() -> bool:
 	var progress: GameProgress = root.get_node(^"GameState") as GameProgress
 	var stats: GameRunStats = root.get_node(^"RunStats") as GameRunStats
@@ -496,8 +470,7 @@ func _level_1_replays_phase_2_once_and_pans_to_gate_b_every_time() -> bool:
 			after_second, pans])
 
 
-## Unlocker B used in level: its cutscene plays, with no zoom, gate B is open by its end, and the camera is
-## handed back.
+## Unlocker B used in level: its cutscene plays, with no zoom, gate B is open by its end.
 func _unlocker_b_pans(level: Node2D) -> bool:
 	var opening: CameraCutscene = level.get_node(^"Cutscenes/GateBOpening") as CameraCutscene
 	var unlocker: GateUnlocker = level.get_node(^"GateUnlockers/UnlockerB") as GateUnlocker
@@ -514,7 +487,7 @@ func _unlocker_b_pans(level: Node2D) -> bool:
 	return playing and finished and zoom_off[0] < 0.001 and gate.is_unlocked() and not camera.is_directed()
 
 
-## Whether cutscene is one shot with Keep Zoom and no pull back, lasting total seconds in all, with a streak.
+## Whether cutscene is one shot with Keep Zoom and no pull back, lasting total seconds in all.
 func _is_quick_look(cutscene: CameraCutscene, total: float) -> bool:
 	var shots: Array[Node] = cutscene.get_children()
 	if shots.size() != 1:
@@ -588,8 +561,7 @@ func _zoom_for(view: Rect2) -> float:
 	return _camera.zoom_to_show(view)
 
 
-## Jump pressed for the cutscene, which reads the Input Map, and for the man, who reads the stand-in, on the
-## same frame, then let go.
+## Jump pressed for the cutscene, which reads the Input Map, and for the man.
 func _press_jump(stand_in: StandInInput) -> void:
 	Input.action_press(&"jump")
 	stand_in.press_jump()

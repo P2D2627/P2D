@@ -1,16 +1,7 @@
 class_name DemonDebugView
 extends Node2D
 
-## Draws over the room what each of its demons is doing, for trying them out and tuning them while
-## playing: above it, the name of its state and the seconds it has been in it, and an arrow the way
-## it faces; its post, on its own floor, and its patrol, along the floor it stands on for now; while
-## it is after the man or looks for him, where it last saw him; while it sees him, a line to him;
-## and its way back (ADR 0042), an arrow for each step, from where it landed to where it left the
-## floor before, numbered in the order it undoes them, 1 first. It shows and hides with the debug
-## overlay, F3. Outside debug builds it frees itself, so a
-## release export never shows it. Only the test room has it: a level's demons show only what their
-## art shows. The room sets its process mode to Always, so it keeps drawing while the game is
-## paused; its seconds stop with the game.
+## Draws over the room what each of its demons is doing.
 
 ## How high above its feet the text sits, and the arrow below it, in px: over the 96 px body.
 const TEXT_HEIGHT: float = 140.0
@@ -18,8 +9,7 @@ const ARROW_HEIGHT: float = 116.0
 const ARROW_LENGTH: float = 20.0
 const FONT_SIZE: int = 26
 const OUTLINE_SIZE: int = 6
-## How high the demon's eyes and the man's middle are above their feet, in px: half their bodies,
-## where demon.tscn and player.tscn put the sight ray and the body box.
+## How high the demon's eyes and the man's middle are above their feet, in px: half their bodies.
 const EYE_HEIGHT: float = 48.0
 ## The post's mark, the patrol's line and the cross where it last saw the man, in px.
 const POST_MARK_HEIGHT: float = 32.0
@@ -35,15 +25,14 @@ const WAY_COLOR: Color = Color(0.6, 1.0, 0.4)
 ## How far above the step's arrow its number sits, in px.
 const WAY_MARK_HEIGHT: float = 8.0
 
-## The overlay it shows and hides with. Without one, it shows from the start and stays.
+## The overlay it shows and hides with.
 @export var overlay: DebugOverlay
 ## The demons it shows, set in the room.
 @export var demons: Array[Demon] = []
 ## The man the line of sight goes to.
 @export var player: Node2D
 
-## Physics frames each demon of demons has been in the state it is in, not counting a pause, as the
-## states count their times.
+## Physics frames each demon of demons has been in the state it is in, not counting a pause.
 var _frames_in_state: PackedInt32Array = []
 var _state_names: PackedStringArray = []
 @onready var _font: Font = ThemeDB.fallback_font
@@ -66,8 +55,7 @@ func _ready() -> void:
 		_set_shown(true)
 
 
-## Draws again on every frame while it shows, with new strings each time, which only debug builds pay
-## for. While hidden, _process does not run, so it draws nothing.
+## Draws again on every frame while it shows, with new strings each time.
 func _process(_delta: float) -> void:
 	queue_redraw()
 
@@ -85,8 +73,7 @@ func get_text(index: int) -> String:
 	return "%s %.1f s" % [_state_names[demons[index].get_state()], seconds]
 
 
-## The number over step of the way back of the demon at index in demons: 1 on the step it undoes
-## first, the last it took.
+## The number over step of the way back of the demon at index in demons.
 func get_step_mark(index: int, step: int) -> String:
 	return str(demons[index].get_way_back().size() - step)
 
@@ -131,8 +118,7 @@ func _draw_demon(index: int) -> void:
 	draw_string(_font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, TEXT_COLOR)
 
 
-## Each step of the way back of the demon at index: an arrow from where it landed to where it left
-## the floor before, the way it goes back, with its number over the arrow's middle.
+## Each step of the way back of the demon at index.
 func _draw_way_back(index: int) -> void:
 	var way: DemonPath = demons[index].get_way_back()
 	for step: int in way.size():

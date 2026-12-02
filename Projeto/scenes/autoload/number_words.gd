@@ -1,12 +1,7 @@
 class_name NumberWords
 extends RefCounted
 
-## A whole number in English words, as the lines say it (#284): the demons count the run's falls
-## and minutes, and a number in digits at the start of a line reads as a counter, not a voice.
-## Zero to nineteen have their own words; the tens join their unit with a hyphen ("twenty-one");
-## the hundreds read "a hundred" and "three hundred", with "and" before what is left ("a hundred
-## and five"). Past 999 and below 0 it keeps the digits: no run gets there, and a wrong word would
-## be worse than a number.
+## A whole number in English words, as the lines say it (#284).
 
 const ONES: PackedStringArray = ["zero", "one", "two", "three", "four", "five", "six", "seven",
 		"eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen",

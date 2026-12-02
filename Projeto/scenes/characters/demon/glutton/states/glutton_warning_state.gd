@@ -1,8 +1,7 @@
 class_name GluttonWarningState
 extends GluttonState
 
-## WARNING: for Warning Time the glutton stands, turned to the man, showing what is coming, and then
-## vomits whichever was drawn: the spit (SPIT) or the pour (POUR). The crucifix cuts it short.
+## WARNING: for Warning Time the glutton stands, turned to the man, showing what is coming.
 
 ## Physics frames left of the warning.
 var _frames_left: int = 0

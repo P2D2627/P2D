@@ -1,12 +1,4 @@
-# Test of the camera lookouts. In a lookout's rectangles the camera pulls back until the screen fills
-# the View, and the screen never shows past the View, whatever its shape. Out of the rectangles but
-# still in the air and in the View, the lookout holds; out of the View it lets go. With the physics,
-# a player that runs off a lookout's ledge keeps the lookout through the fall and loses it on
-# landing. A View bigger than Min Lookout Zoom allows is followed inside it, still never passed.
-# Walking into a lookout whose View lies to the side, the screen goes all the way into the View.
-# The headless window is 64 × 64, so the test first gives it the game's screen size.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_camera_lookout.gd
+# Test of the camera lookouts.
 extends "res://tests/support/player_test.gd"
 
 const CAMERA_SCENE: PackedScene = preload("res://scenes/others/camera/game_camera.tscn")
@@ -26,13 +18,10 @@ const TRIGGER: Rect2 = Rect2(-200.0, -200.0, 400.0, 200.0)
 const PLATFORM_WIDTH: float = 192.0
 const RIDE_DISTANCE: float = 1200.0
 const RIDE_SPEED: float = 300.0
-## How soon a lookout must be mostly shown, in s, and what mostly is. 2 s, so the move into the View
-## reads as a pull back rather than a jump.
+## How soon a lookout must be mostly shown, in s, and what mostly is.
 const QUICK_TIME: float = 2.0
 const MOSTLY_DONE: float = 0.95
-## The side View case, as Lust phase 3's LookoutRamp: a View that starts 1000 px to the right of the
-## trigger, as tall as the screen at zoom 1.5, and the player's step into the trigger, short of a
-## placing.
+## The side View case, as Lust phase 3's LookoutRamp.
 const SIDE_VIEW: Rect2 = Rect2(1200.0, -700.0, 2125.0, 720.0)
 const STEP_IN: float = 100.0
 ## The fall case: a ledge ending at x 0 with its top at y 0, the floor FALL_HEIGHT below it.
@@ -72,8 +61,7 @@ func _in_the_trigger_the_screen_fills_the_view() -> bool:
 			% [zoom_level, SCREEN_SHAPED_ZOOM, screen, SCREEN_SHAPED_VIEW])
 
 
-## The player walks across the trigger of a wide View: the screen keeps the View's height and never
-## passes its sides.
+## The player walks across the trigger of a wide View.
 func _a_view_wider_than_the_screen_is_never_passed() -> bool:
 	var player: Player = _spawn_still_player(Vector2(-1400.0, -10.0))
 	var lookout: CameraLookout = _make_lookout(Rect2(WIDE_VIEW.position.x, -200.0, WIDE_VIEW.size.x, 200.0),
@@ -140,7 +128,7 @@ func _running_off_the_ledge_the_lookout_holds_until_landing() -> bool:
 			% [at_start, fell, held_in_the_fall, after_landing])
 
 
-## On the floor, the lookout goes once the body is wholly out of the trigger, though still in the View.
+## On the floor, the lookout goes once the body is wholly out of the trigger.
 func _walking_back_out_of_the_trigger_lets_go() -> bool:
 	var ledge: StaticBody2D = make_platform(LEDGE_LEFT, 0.0, 0.0)
 	var lookout: CameraLookout = _make_lookout(Rect2(-300.0, -200.0, 300.0, 200.0),
@@ -163,8 +151,7 @@ func _walking_back_out_of_the_trigger_lets_go() -> bool:
 			% [at_start, let_go, x])
 
 
-## A platform carries the player out of the trigger: the lookout holds while it moves, though the
-## player is on its floor, and goes once it stops.
+## A platform carries the player out of the trigger: the lookout holds while it moves.
 func _riding_a_moving_platform_out_of_the_trigger_holds() -> bool:
 	var shape: RectangleShape2D = RectangleShape2D.new()
 	shape.size = Vector2(PLATFORM_WIDTH, 24.0)
@@ -216,8 +203,7 @@ func _a_huge_view_stops_at_min_lookout_zoom_and_is_never_passed() -> bool:
 			% [zoom_level, expected, worst])
 
 
-## Into a lookout, zoom and position are 95 % done within QUICK_TIME; leaving it, the zoom eases back
-## with Zoom Sharpness, slower, so it is not.
+## Into a lookout, zoom and position are 95 % done within QUICK_TIME; leaving it.
 func _into_a_lookout_the_camera_is_quick_and_out_of_it_as_before() -> bool:
 	var outside: Vector2 = Vector2(4000.0, -10.0)
 	var player: Player = _spawn_still_player(outside)
@@ -241,9 +227,6 @@ func _into_a_lookout_the_camera_is_quick_and_out_of_it_as_before() -> bool:
 
 
 ## A lookout with these trigger rectangle and View, at the origin.
-## The player walks into the trigger of a lookout whose View lies to the side, without the player in
-## it: the screen goes all the way into the View, though that leaves the player off the screen,
-## instead of stopping where the player would reach the screen's edge.
 func _walking_into_a_lookout_with_its_view_aside_the_screen_reaches_the_view() -> bool:
 	var player: Player = _spawn_still_player(Vector2(TRIGGER.position.x - STEP_IN / 2.0, -10.0))
 	var lookout: CameraLookout = _make_lookout(TRIGGER, SIDE_VIEW)

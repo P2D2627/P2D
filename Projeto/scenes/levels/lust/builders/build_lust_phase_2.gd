@@ -1,10 +1,4 @@
-# Builds Lust phase 2's scene from its text map, lust_phase_2.txt (decision F of docs/nivel1_desenho.md):
-# rock and platform tiles, the man at P, a dog at d and a big dog at D, spikes at ^, collapsing platforms at
-# =, gates at A and B and their unlockers at a and b, the way out at F, a camera zone for each zone line, the
-# camera and the debug views. It overwrites the scene, so the text stays the map's only source: change the
-# text and build again. From the repository root, with the editor closed:
-# godot --headless --path Projeto --script res://scenes/levels/lust/builders/build_lust_phase_2.gd
-# The exit code is 0 when the scene was saved.
+# Builds Lust phase 2's scene from its text map, lust_phase_2.txt.
 extends SceneTree
 
 const MAP_PATH: String = "res://scenes/levels/lust/builders/lust_phase_2.txt"
@@ -25,8 +19,7 @@ const UNLOCKER_SCENE: PackedScene = preload("res://scenes/objects/gates/gate_unl
 const SPIKES_SCENE: PackedScene = preload("res://scenes/objects/traps/lethal_spikes.tscn")
 const COLLAPSING_SCENE: PackedScene = preload("res://scenes/objects/platforms/collapsing_platform.tscn")
 
-## Scenes put in the map keep their edit state, as in the editor, so the saved map holds only what
-## differs from them, and none of their own signal connections twice.
+## Scenes put in the map keep their edit state, as in the editor.
 const EDIT_STATE: PackedScene.GenEditState = PackedScene.GEN_EDIT_STATE_INSTANCE
 const TILE: float = 48.0
 const ROCK: String = "#"
@@ -67,8 +60,7 @@ var _width: int = 0
 var _height: int = 0
 ## The "key: value" lines before the grid, in their order, as [key, value] pairs.
 var _entries: Array[PackedStringArray] = []
-## The camera's own file, with the zone and lookout lines, apart from the map so that a map made again
-## elsewhere keeps them. Empty: the map's own zone lines.
+## The camera's own file, with the zone and lookout lines.
 var _camera_path: String = ""
 var _camera_entries: Array[PackedStringArray] = []
 
@@ -112,7 +104,7 @@ func _load_map() -> bool:
 	return _load_camera()
 
 
-## The camera file's "key: value" lines. With one, the map's own zone lines are left out, with a warning.
+## The camera file's "key: value" lines.
 func _load_camera() -> bool:
 	if _camera_path.is_empty():
 		return true
@@ -325,8 +317,7 @@ func _exit(cell: Vector2i) -> Area2D:
 	return exit
 
 
-## A camera zone from a line "name first_column first_row last_column last_row key=value ...". The keys
-## are the zone's own properties.
+## A camera zone from a line "name first_column first_row last_column last_row key=value ...".
 func _zone(value: String) -> Area2D:
 	var words: PackedStringArray = value.split(" ", false)
 	var first: Vector2i = Vector2i(words[1].to_int(), words[2].to_int())
@@ -353,8 +344,7 @@ func _zone(value: String) -> Area2D:
 	return zone
 
 
-## A camera lookout from a line "name first_column first_row last_column last_row view=first_column,first_row,
-## last_column,last_row": the trigger, where the player stands, and the View the camera pulls back to show.
+## A camera lookout from a line "name first_column first_row last_column last_row.
 func _lookout(value: String) -> Area2D:
 	var words: PackedStringArray = value.split(" ", false)
 	var lookout: Area2D = Area2D.new()
@@ -390,7 +380,7 @@ func _cell_box(first_column: int, first_row: int, last_column: int, last_row: in
 	return Rect2i(first_column, first_row, last_column - first_column + 1, last_row - first_row + 1)
 
 
-## Where something standing on the tile under cell has its feet: its origin, as for the man and the dogs.
+## Where something standing on the tile under cell has its feet: its origin.
 func _feet(cell: Vector2i) -> Vector2:
 	return Vector2((cell.x + 0.5) * TILE, (cell.y + 1) * TILE)
 
@@ -449,8 +439,7 @@ func _values_of(key: String) -> PackedStringArray:
 	return values
 
 
-## Makes root own node and what it holds, so the scene keeps them, but not the inside of another scene put
-## in it: that scene keeps its own.
+## Makes root own node and what it holds, so the scene keeps them.
 func _own(node: Node, root: Node) -> void:
 	node.owner = root
 	if not node.scene_file_path.is_empty():

@@ -1,8 +1,7 @@
 class_name GrantUpgradeEffect
 extends OfferEffect
 
-## Gives the man an upgrade, such as Lust's charm. GameState keeps it, and the first upgrade of the
-## game costs him the crucifix, whichever it is.
+## Gives the man an upgrade, such as Lust's charm.
 
 ## The upgrade's id, as GameState.has_upgrade() asks for it.
 @export var upgrade: StringName = &""

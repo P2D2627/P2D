@@ -1,24 +1,9 @@
-# Checks the controls profiles in Settings and the Input Map. The default profile is the Input Map in
-# project.godot, read from the project settings, so the two never differ. Arrows and QWEASD moves
-# with the arrows only, jumps with Space, raises the crucifix with Q, interacts with Ctrl and leaves
-# W, E, A, S and D free. Every profile keeps the gamepad's buttons. The custom profile starts as a
-# copy of the default one; remapping an action leaves it that one binding, and a binding another
-# action had swaps over, so no action is left without one. Reserved keys (Esc, the debug keys, the
-# Windows key), bindings not on offer, and remapping outside the custom profile change nothing. The file keeps the profile
-# by its id and each binding as readable text, and both read back the same; a profile or bindings
-# in the file that are not on offer give the defaults. Every key and mouse button on offer reads
-# back from its name as itself. Reset brings the custom profile back to the default one, and the
-# options' own Reset leaves the controls alone. The tests use a settings node of their own, with a
-# file of their own, and never touch the player's file. Setting a binding that is not on offer
-# prints an ERROR, which is expected.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_input_profiles.gd
+# Checks the controls profiles in Settings and the Input Map.
 extends "res://tests/support/player_test.gd"
 
 const SETTINGS_SCRIPT: GDScript = preload("res://scenes/autoload/settings.gd")
 const TEST_PATH: String = "user://test_input_profiles.cfg"
-## Keys whose names are checked to read back as the same key: letters, arrows, modifiers, function
-## keys, the keypad and punctuation.
+## Keys whose names are checked to read back as the same key: letters, arrows, modifiers.
 const KEYS_TO_READ_BACK: Array[Key] = [
 	KEY_A, KEY_Q, KEY_LEFT, KEY_UP, KEY_SPACE, KEY_CTRL, KEY_SHIFT, KEY_ALT, KEY_TAB, KEY_ENTER,
 	KEY_F5, KEY_KP_ENTER, KEY_KP_5, KEY_SEMICOLON, KEY_BRACKETLEFT, KEY_1,
@@ -44,8 +29,7 @@ func _initialize() -> void:
 	finish(results)
 
 
-## The Input Map's keys and mouse buttons, with the default profile on, are those project.godot
-## saved for each action, read from the project settings here, not written out again.
+## The Input Map's keys and mouse buttons, with the default profile on.
 func _the_default_profile_is_project_godots_input_map() -> bool:
 	_delete_test_file()
 	var settings: GameSettings = await _new_settings()
@@ -122,8 +106,7 @@ func _custom_starts_as_the_default_and_remaps_one_action() -> bool:
 			% [starts_as_default, wrong])
 
 
-## Jump to E, which Interact had alone: Interact takes Space, Jump's old key. Move left to D, which
-## Move right shared with the right arrow: Move right keeps the right arrow only.
+## Jump to E, which Interact had alone: Interact takes Space, Jump's old key.
 func _a_binding_another_action_had_swaps_over() -> bool:
 	_delete_test_file()
 	var settings: GameSettings = await _new_settings()
@@ -161,8 +144,7 @@ func _reserved_keys_and_remaps_outside_custom_change_nothing() -> bool:
 			% [outside_custom, not_on_offer, esc_as_binding])
 
 
-## The file holds the profile's id and the bindings as text, such as "key:J" and "mouse:right", and
-## a new settings node reads them back the same.
+## The file holds the profile's id and the bindings as text, such as "key:J" and "mouse:right".
 func _the_file_keeps_ids_and_readable_bindings_that_read_back() -> bool:
 	_delete_test_file()
 	var settings: GameSettings = await _new_settings()
@@ -215,9 +197,7 @@ func _wrong_values_in_the_file_give_the_defaults() -> bool:
 	return report(all_right, "Wrong values in the file: %s" % ", ".join(outcomes))
 
 
-## A file saved before ADR 0063, with the old id of the default profile and, as every saved file has,
-## the custom profile's bindings, then a copy of the old default (the crucifix on the left mouse
-## button, Interact on R), gives the WASD profile, with the crucifix on Shift and Interact on E.
+## A file saved before ADR 0063, with the old id of the default profile and.
 func _a_file_with_the_old_default_id_gives_wasd_with_shift() -> bool:
 	_delete_test_file()
 	var file: ConfigFile = ConfigFile.new()
@@ -238,8 +218,7 @@ func _a_file_with_the_old_default_id_gives_wasd_with_shift() -> bool:
 			% [profile, crucifix, interact])
 
 
-## Each key in KEYS_TO_READ_BACK and each mouse button on offer makes a binding whose name reads back
-## as itself, both ways: from an event to a binding and from the binding to an event.
+## Each key in KEYS_TO_READ_BACK and each mouse button on offer makes a binding whose name reads.
 func _every_key_and_mouse_button_reads_back_from_its_name() -> bool:
 	var wrong: PackedStringArray = []
 	for key: Key in KEYS_TO_READ_BACK:
@@ -262,10 +241,7 @@ func _every_key_and_mouse_button_reads_back_from_its_name() -> bool:
 			% [KEYS_TO_READ_BACK.size(), InputProfiles.MOUSE_BUTTONS.size(), wrong])
 
 
-## Only the resets that cover the controls touch the custom profile, as the Input Map shows: a reset
-## of some options only, three of the controls' (the vibrations and Hold to escape) and
-## Accessibility's, leaves the custom profile and J on Jump; reset_custom_bindings() brings Space
-## back, the profile still custom; the full reset brings back the default profile, with Space.
+## Only the resets that cover the controls touch the custom profile, as the Input Map shows.
 func _resets_bring_custom_back_only_when_they_cover_the_controls() -> bool:
 	_delete_test_file()
 	var settings: GameSettings = await _new_settings()
@@ -295,8 +271,7 @@ func _resets_bring_custom_back_only_when_they_cover_the_controls() -> bool:
 			% [custom_left, left, custom_back, still_custom, default_profile, all_back])
 
 
-## For each action, its keys and mouse buttons in the Input Map against those expected, a key as a
-## Key and a mouse button as a MouseButton; the actions that differ, with what the Input Map has.
+## For each action, its keys and mouse buttons in the Input Map against those expected.
 func _differences(expected: Dictionary) -> PackedStringArray:
 	var wrong: PackedStringArray = []
 	for action: StringName in expected:
@@ -345,8 +320,7 @@ func _new_settings() -> GameSettings:
 	return settings
 
 
-## Puts the default profile back in the Input Map, with a settings node that keeps to memory, so
-## the next case, and the autoload, start from it.
+## Puts the default profile back in the Input Map, with a settings node that keeps to memory.
 func _back_to_the_default_controls() -> void:
 	var settings: GameSettings = SETTINGS_SCRIPT.new() as GameSettings
 	settings.path = ""

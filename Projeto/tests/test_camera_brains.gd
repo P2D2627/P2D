@@ -1,52 +1,35 @@
-# Checks that the GameCamera frames the player another way through a CameraBrain child and comes back to its
-# own. With a brain in use, each physics step the camera goes where the brain says, at its zoom, and the brain
-# starts from where the screen was. Back to its own way, the camera glides to the man no faster than Zone Change
-# Speed and ends where it framed him before; what it knew of him from before the brain starts afresh: from the
-# middle of the idle zoom, no jump of the zoom and no idle zoom until he stands still again; after a turn, the
-# lead from nothing and the glide towards him; after he ran far, his body kept on the screen, as a man who moved
-# and was not placed. A cutscene stops the brain while it directs the camera, and on release the brain ends and
-# begins again from where the cutscene left the screen. A brain freed while in use sends the camera back to its
-# own way and leaves the cycle, which goes own way, each brain in order, own way; an unknown name changes
-# nothing, with brains or none.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_camera_brains.gd
+# Checks that the GameCamera frames the player another way through a CameraBrain child and comes.
 extends "res://tests/support/player_test.gd"
 
 const CAMERA_SCENE: PackedScene = preload("res://scenes/others/camera/game_camera.tscn")
 const START: Vector2 = Vector2(0.0, -2.0)
-## How far across the stand-in brain puts the screen from where the camera framed the man, and at what zoom.
+## How far across the stand-in brain puts the screen from where the camera framed the man.
 const AWAY: Vector2 = Vector2(3000.0, 0.0)
 const AWAY_ZOOM: float = 0.8
 ## Where a cutscene leaves the screen, from where the camera framed the man.
 const CUTSCENE_OFFSET: Vector2 = Vector2(-500.0, 0.0)
-## How far the camera may be from where it should be, in px, and how much faster than Zone Change Speed a step
-## may go, in px per step, for rounding.
+## How far the camera may be from where it should be, in px.
 const PLACE_TOLERANCE: float = 0.5
 const SPEED_TOLERANCE: float = 1.0
 const ZOOM_TOLERANCE: float = 0.001
-## Frames for the camera to settle on the man before each case: past Idle Delay, with the idle zoom near its
-## end. Frames with a brain, and frames to glide back.
+## Frames for the camera to settle on the man before each case: past Idle Delay.
 const SETTLE_FRAMES: int = 360
 const BRAIN_FRAMES: int = 10
 const GLIDE_FRAMES: int = 360
 ## The camera scene's own zoom, with no zone and the man not standing still.
 const BASE_ZOOM: float = 1.0
-## The most the zoom may change in the first step back, from rest: a spring that starts still moves it about
-## 0.0001; one left with the speed it had before the brain, or set at once, moves it far more.
+## The most the zoom may change in the first step back, from rest.
 const FIRST_ZOOM_STEP: float = 0.001
-## How long after the way back the zoom must stay at the base, with the man standing still: under Idle Delay.
+## How long after the way back the zoom must stay at the base, with the man standing still.
 const NO_IDLE_FRAMES: int = 72
-## How long the man runs right before he turns, and how far the lead must have swung back before the brain
-## takes over, as a share of where it was: mid-swing, with the lead and its speed far from rest.
+## How long the man runs right before he turns.
 const RUN_FRAMES: int = 60
 const SWING_SHARE: float = 0.7
-## Where the brain puts the screen in the turn case, from where the camera was: left of the man, who ran left,
-## so the glide back goes right, against the speed the camera had.
+## Where the brain puts the screen in the turn case, from where the camera was: left of the man.
 const TURN_OFFSET: Vector2 = Vector2(-600.0, 0.0)
-## The most the lead may be after the first step back, in px: from nothing, a spring moves it under 1 px.
+## The most the lead may be after the first step back, in px: from nothing.
 const FIRST_LEAD: float = 3.0
-## How far inside the screen's right edge the brain leaves the man's middle, in px, and below what speed he
-## counts as stopped, in px/s.
+## How far inside the screen's right edge the brain leaves the man's middle, in px.
 const EDGE_INSET: float = 10.0
 const STILL_SPEED: float = 1.0
 
@@ -87,7 +70,7 @@ class StandInBrain:
 
 
 func _initialize() -> void:
-	# Without a window the root is 64 x 64 px and the Expand aspect makes it 1920 x 1920: set the screen first.
+	# Without a window the root is 64 x 64 px and the Expand aspect makes it 1920 x 1920.
 	await process_frame
 	root.size = Vector2i(int(ProjectSettings.get_setting("display/window/size/viewport_width")),
 			int(ProjectSettings.get_setting("display/window/size/viewport_height")))
@@ -146,7 +129,7 @@ func _check_a_brain_moves_the_camera(brain: StandInBrain) -> bool:
 			brain.steps - steps_before, _camera.get_framing_name()])
 
 
-## Back to its own way, no step is faster than Zone Change Speed, and the camera ends where it framed the man.
+## Back to its own way, no step is faster than Zone Change Speed.
 func _check_the_way_back_glides(brain: StandInBrain) -> bool:
 	var own: Vector2 = brain.target - AWAY
 	_camera.use_brain(null)
@@ -165,8 +148,7 @@ func _check_the_way_back_glides(brain: StandInBrain) -> bool:
 			% [brain.ended, fastest, most, _camera.global_position, own])
 
 
-## While a cutscene directs the camera the brain does not step; on release it ends and begins again from where
-## the cutscene left the screen, so each begin but the last has its end.
+## While a cutscene directs the camera the brain does not step.
 func _check_a_cutscene_pauses_the_brain(brain: StandInBrain) -> bool:
 	var own: Vector2 = _camera.global_position
 	brain.target = own + AWAY
@@ -193,12 +175,9 @@ func _check_a_cutscene_pauses_the_brain(brain: StandInBrain) -> bool:
 			% [directed_steps, paired, brain.began_at, left_at, _camera.global_position])
 
 
-## The man stands still until the idle zoom is under way (moving, and Idle Delay past), and the brain takes over
-## then. Back to the camera's own way, with him still standing: the zoom starts from rest, as no jump and no
-## speed left from before the brain, and heads for the base zoom, as the time he stood still starts afresh.
+## The man stands still until the idle zoom is under way (moving, and Idle Delay past).
 func _check_the_way_back_from_the_idle_zoom(brain: StandInBrain, stand_in: StandInInput) -> bool:
-	# Settled first, with the idle zoom in; a short run takes it back out, and once he has stood still for Idle
-	# Delay it turns and comes in again: the zoom falls, then rises.
+	# Settled first, with the idle zoom in; a short run takes it back out.
 	await wait_frames(SETTLE_FRAMES)
 	stand_in.run_direction = 1.0
 	await wait_frames(RUN_FRAMES / 2)
@@ -233,9 +212,7 @@ func _check_the_way_back_from_the_idle_zoom(brain: StandInBrain, stand_in: Stand
 			% [zoom_before, rising, first_step, FIRST_ZOOM_STEP, NO_IDLE_FRAMES, highest, BASE_ZOOM])
 
 
-## The man runs right, turns, and the brain takes over while the lead swings back, with the camera following him
-## left; the brain puts the screen further left, and he stops. Back to the camera's own way, the lead starts
-## from nothing and the first step goes right, towards him, not on with the speed the camera had.
+## The man runs right, turns, and the brain takes over while the lead swings back.
 func _check_the_way_back_after_a_turn(brain: StandInBrain, stand_in: StandInInput) -> bool:
 	stand_in.run_direction = 1.0
 	await wait_frames(RUN_FRAMES)
@@ -264,9 +241,7 @@ func _check_the_way_back_after_a_turn(brain: StandInBrain, stand_in: StandInInpu
 			% [lead_right, swinging, first_step, lead, FIRST_LEAD])
 
 
-## The man runs further than a placing while the brain frames him, and the brain then leaves his middle just
-## inside the right edge of the screen, his body across it. Back to the camera's own way he counts as moved, not
-## placed, so on the first step the camera keeps his whole body on the screen, as for any man who moves.
+## The man runs further than a placing while the brain frames him.
 func _check_the_way_back_after_moving_far(brain: StandInBrain, stand_in: StandInInput, player: Player) -> bool:
 	brain.target = _camera.global_position
 	brain.target_zoom = BASE_ZOOM
@@ -291,7 +266,7 @@ func _check_the_way_back_after_moving_far(brain: StandInBrain, stand_in: StandIn
 			% [moved, GameCamera.PLACED_DISTANCE, body_right, screen_right])
 
 
-## A brain freed while in use sends the camera back to its own way, and the cycle goes on without it.
+## A brain freed while in use sends the camera back to its own way.
 func _check_a_freed_brain_sends_the_camera_back(brain: StandInBrain) -> bool:
 	brain.target = _camera.global_position
 	_camera.use_brain(brain)
@@ -329,7 +304,7 @@ func _check_cycling(first: StandInBrain, second: StandInBrain) -> bool:
 			"Cycling goes %s (expected %s); an unknown name leaves %s" % [names, expected, after_unknown])
 
 
-## A camera with no brains, the scene's own taken out, stays on its own way when cycled or given an unknown name.
+## A camera with no brains, the scene's own taken out.
 func _check_no_brains(player: Player) -> bool:
 	var plain: GameCamera = CAMERA_SCENE.instantiate() as GameCamera
 	for child: Node in plain.get_children():

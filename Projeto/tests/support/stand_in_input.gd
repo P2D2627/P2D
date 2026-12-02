@@ -1,6 +1,4 @@
-# A PlayerInput a test drives by hand: it never reads the keyboard, the mouse or the gamepad, only
-# what the test sets. The tests reach it through player_test.gd, as StandInInput, and put it on a
-# player with put_a_stand_in().
+# A PlayerInput a test drives by hand: it never reads the keyboard, the mouse or the gamepad.
 extends PlayerInput
 
 ## What a press frame holds before the first press.
@@ -8,8 +6,7 @@ const NO_PRESS: int = -1
 
 var run_direction: float = 0.0
 var hold_jump: bool = false
-## Whether Crucifix is held. Setting it from false to true is a press: Crucifix counts as just
-## pressed for the whole of that physics frame, as on the keyboard.
+## Whether Crucifix is held.
 var crucifix_held: bool = false:
 	set(value):
 		if value and not crucifix_held:
@@ -22,8 +19,7 @@ var _jump_press_frame: int = NO_PRESS
 var _crucifix_press_frame: int = NO_PRESS
 
 
-## Jump counts as just pressed for the whole of the current physics frame, as on the keyboard,
-## however many times the player asks in it.
+## Jump counts as just pressed for the whole of the current physics frame, as on the keyboard.
 func press_jump() -> void:
 	_jump_press_frame = Engine.get_physics_frames()
 

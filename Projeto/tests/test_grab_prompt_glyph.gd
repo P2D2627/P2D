@@ -1,10 +1,4 @@
-# Checks the key in the grab's prompt (#284): the prompt names no action in its words and shows the
-# key instead, a PromptGlyph for Jump beside its text, so it follows the device used last as the
-# tutorial's band does. The key shows while the man is held and goes when he dies, leaving only the
-# death's words, and comes back with the next grab. The grab itself is test_grab_escape's; here
-# GrabEscape's signals are given by hand.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_grab_prompt_glyph.gd
+# Checks the key in the grab's prompt (#284).
 extends "res://tests/support/player_test.gd"
 
 ## The action names a prompt must not spell out: the key says it.

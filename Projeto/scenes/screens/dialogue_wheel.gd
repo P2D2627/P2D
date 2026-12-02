@@ -1,35 +1,15 @@
 class_name DialogueWheel
 extends Control
 
-## The answers to a line, on up to four platforms under the dialogue box, in the order the lines give
-## them: 1 top left, 2 top right, 3 bottom left, 4 bottom right. With three, the third, alone in the
-## bottom row, sits in its middle, under its link. With more than four, the first three
-## and the last show, so a way out the lines put last is always on the wheel; the ones between come
-## in as the ones before are asked and hidden (ADR 0079). Each text sits centred above its platform, in
-## both rows, as the art was drawn, all at one size (ADR 0078). Each place has its own
-## link, a branch of the ornament under the box that points towards it; the top ones stop short of
-## their platforms, moved out to make room for the texts. The third's comes in two drawings: with
-## four answers, a branch drawn to join the fourth's; with three, a straight stem down to the middle.
-## Everything is drawn white with a black outline, to read on any background.
-## The player holds the left stick, or the movement keys, towards one and confirms with Next Action,
-## as the X on a PS5 pad; the mouse does nothing here. Left alone, the stick back in the middle,
-## nothing is pointed at and Next Action does nothing, so a stray press never answers. Pointing:
-## left or right alone picks the top row, down and a side the bottom one, and, with three answers,
-## down alone or with either side the third, the only one below. The answer pointed at grows, about its centre, and its
-## platform and link show inverted, the link drawn over the other links, and a soft dark shadow, with
-## no edge, shows behind its text. Its text keeps the white with a black outline of the others: inverted, black text
-## read worse against the level behind. The whole wheel hangs behind the dialogue box. The wheel never
-## suggests an answer. It only shows and says which was chosen; the balloon goes on from there.
+## The answers to a line, on up to four platforms under the dialogue box.
 
 ## He confirmed the answer response.
 signal response_selected(response: DialogueResponse)
-## He pointed at another answer, by its index; the stick back in the middle, pointing at nothing,
-## says nothing. The balloon answers it with the menus' click and pulse (#284).
+## He pointed at another answer, by its index; the stick back in the middle, pointing at nothing.
 signal pointed(index: int)
 
 ## How many answers the wheel has room for; with more, the last takes the last place.
 const SLOTS: int = 4
-## Answers per row.
 const COLUMNS: int = 2
 ## How far apart, in the mist's noise, one place's plate reads from the next.
 const MIST_SEED_STEP: Vector2 = Vector2(37.1, 19.7)
@@ -45,16 +25,12 @@ const SETTINGS_PATH: NodePath = ^"/root/Settings"
 @export var aim_down: StringName = &"move_down"
 ## How far the stick goes before it points, from 0 (resting) to 1 (all the way).
 @export_range(0.1, 0.9, 0.05) var aim_deadzone: float = 0.5
-## How much of the stick's push must go along an axis for that axis to count, as a part of its
-## length: under this, pushing left with a little down is still just left.
+## How much of the stick's push must go along an axis for that axis to count.
 @export_range(0.1, 0.7, 0.01) var aim_axis_share: float = 0.38
-## How much further back the stick must come before the answer pointed at lets go, as a part of its
-## length: past the deadzone's edge or the line between two answers. Without it, a stick resting on
-## a line flips the answer each frame, and the highlight, the click and the pulse with it (#284).
+## How much further back the stick must come before the answer pointed at lets go.
 @export_range(0.0, 0.3, 0.01) var aim_release_margin: float = 0.12
 @export_group("Text")
-## The answers' text size, one for all on show: the largest at which every one fits its box in Max
-## Text Lines lines.
+## The answers' text size, one for all on show.
 @export_range(12, 48, 1, "suffix:px") var max_font_size: int = 26
 ## The smallest it may shrink to; below this, the text is cut with an ellipsis.
 @export_range(12, 48, 1, "suffix:px") var min_font_size: int = 18
@@ -66,10 +42,7 @@ const SETTINGS_PATH: NodePath = ^"/root/Settings"
 @export_range(1.0, 1.3, 0.01) var pointed_scale: float = 1.1
 ## Seconds an answer takes to grow when pointed at, or to shrink back.
 @export_range(0.0, 0.3, 0.01, "suffix:s") var grow_time: float = 0.08
-## What shows behind the text of the answer pointed at, hugging its lines: a sign besides the growing,
-## which also lifts the text off the level behind. A dark mist with no edge, drawn by this shader
-## (soft_shadow.gdshader): Plate Darkness all over the plate, thinning out as smoke up to Plate Feather
-## past it. With none, the plate is a plain box, Plate Darkness all over.
+## What shows behind the text of the answer pointed at, hugging its lines.
 @export var plate_shader: Shader
 ## Room the plate leaves around the text's lines, in pixels.
 @export var plate_padding: Vector2 = Vector2(18.0, 6.0)
@@ -77,33 +50,25 @@ const SETTINGS_PATH: NodePath = ^"/root/Settings"
 @export_range(0.0, 1.0, 0.05) var plate_darkness: float = 0.7
 ## The furthest the mist reaches past the plate, in pixels: it has no edge, only this fade.
 @export_range(0.0, 100.0, 1.0, "suffix:px") var plate_feather: float = 56.0
-## How round the plate's dark core is at its corners, in pixels: at most as round as still holds the
-## corners of the text's lines (with the padding now, 38.7 px). A one-line plate has half circles for ends.
+## How round the plate's dark core is at its corners, in pixels.
 @export_range(0.0, 64.0, 1.0, "suffix:px") var plate_corner: float = 64.0
 ## The width of the mist's puffs, in pixels.
 @export_range(4.0, 200.0, 1.0, "suffix:px") var plate_grain: float = 70.0
-## How uneven the mist's outline is, from 0, an even fade all round, to 1: how far it swells out where
-## the mist is thick and how much it wavers.
+## How uneven the mist's outline is, from 0, an even fade all round, to 1.
 @export_range(0.0, 1.0, 0.05) var plate_ragged: float = 1.0
-## How fast the mist's puffs drift, curling as they rise up and to the left: at about 1.4 pixels per
-## second of play for each unit (11.2 at 8; the shader's RISE). 0 holds them still, as the player's
-## Reduce motion option on or Background motion option off do.
+## How fast the mist's puffs drift, curling as they rise up and to the left.
 @export_range(0.0, 60.0, 1.0) var plate_drift: float = 8.0
 @export_group("Parts")
 ## The four places, in answer order; each holds a Platform and a Text.
 @export var slots: Array[Control] = []
-## The link pointing towards each place when all four show, in the same order; the third's and the
-## fourth's are drawn to join each other.
+## The link pointing towards each place when all four show, in the same order.
 @export var links: Array[CanvasItem] = []
-## The third place's link when it is the last: a straight stem down from the ornament. The third then
-## sits centred under it, in the middle of the bottom row. A nine-patch scaled as the other links' art,
-## so only its straight part stretches and its tip keeps the art's shape; a negative scale flips it.
+## The third place's link when it is the last: a straight stem down from the ornament.
 @export var link_3_alone: Control
 ## What every drawing of the wheel is drawn with; each gets its own copy, to light on its own.
 @export var art_material: ShaderMaterial
 
-## The answers on show, as the dialogue line gives them, less the ones not allowed, as the questions
-## already asked.
+## The answers on show, as the dialogue line gives them, less the ones not allowed.
 var responses: Array = []:
 	set(value):
 		responses = value.filter(func(response: DialogueResponse) -> bool: return response.is_allowed)
@@ -112,8 +77,7 @@ var responses: Array = []:
 ## The index of the answer pointed at, or -1 while nothing is.
 var selected: int = -1
 
-## The answers on the places, in their order: all of responses, or, with more than the places, the
-## first ones and the last.
+## The answers on the places, in their order: all of responses, or, with more than the places.
 var _shown: Array = []
 var _count: int = 0
 ## The grow or shrink each place is going through, if any, and the size it goes to.
@@ -123,12 +87,11 @@ var _grow_targets: Dictionary[Control, float] = {}
 var _plates: Array[Control] = []
 ## Each plate's mist, in the places' order; null with no Plate Shader.
 var _mists: Array[ShaderMaterial] = []
-## The seconds of play a plate has shown, the mist's own clock: it stops with the game, where the
-## shader's TIME would run through the pause.
+## The seconds of play a plate has shown, the mist's own clock: it stops with the game.
 var _mist_time: float = 0.0
 ## Where each place sits in the scene, in the places' order: its own place, as with four answers.
 var _own_places: Array[Vector2] = []
-## The autoload Settings, with the player's motion options; null without it, as in a scene run alone.
+## The autoload Settings, with the player's motion options; null without it.
 var _settings: GameSettings
 
 
@@ -154,8 +117,7 @@ func _process(delta: float) -> void:
 	if selected >= 0 and _mists[selected] != null:
 		if not _holds_mist_still():
 			_mist_time += delta
-		# Told even while the clock holds: an answer pointed at again takes the clock's phase, hidden
-		# until then, and so runs on from there once the clock runs again, with no jump.
+		# Told even while the clock holds: an answer pointed at again takes the clock's phase.
 		_mists[selected].set_shader_parameter(&"phase", _mist_time)
 
 
@@ -167,9 +129,7 @@ func _input(event: InputEvent) -> void:
 		response_selected.emit(_shown[selected])
 
 
-## Points where aim goes, a direction like the stick's, as it is now: in the middle, or towards no
-## answer, nothing is pointed at. The answer pointed at holds while aim is still within its Aim
-## Release Margin.
+## Points where aim goes, a direction like the stick's, as it is now: in the middle.
 func point(aim: Vector2) -> void:
 	var index: int = answer_towards(aim)
 	if index != selected and selected >= 0 and _still_towards(aim, selected):
@@ -181,8 +141,7 @@ func point(aim: Vector2) -> void:
 			pointed.emit(index)
 
 
-## The answer aim points at, or -1. Up alone, or towards an empty place, points at none. With three
-## answers, the lower half points at the third, which sits alone in the middle of the bottom row.
+## The answer aim points at, or -1.
 func answer_towards(aim: Vector2) -> int:
 	if aim.length() < aim_deadzone:
 		return -1
@@ -204,9 +163,7 @@ func confirm() -> void:
 		response_selected.emit(_shown[selected])
 
 
-## The rect all the places and their texts take on the screen, shown or not, each at its own place and
-## at rest, never grown by pointing: what stays clear of the answers does not depend on how many there
-## are, nor on which is pointed at.
+## The rect all the places and their texts take on the screen, shown or not.
 func get_slots_rect() -> Rect2:
 	var rect: Rect2 = Rect2()
 	for index: int in slots.size():
@@ -218,8 +175,7 @@ func get_slots_rect() -> Rect2:
 	return get_global_transform() * rect
 
 
-## Whether aim still points at index with the margin in its favour: answer_towards' rules, with the
-## deadzone and each line moved back by Aim Release Margin.
+## Whether aim still points at index with the margin in its favour: answer_towards' rules.
 func _still_towards(aim: Vector2, index: int) -> bool:
 	var length: float = aim.length()
 	if length < aim_deadzone - aim_release_margin:
@@ -264,8 +220,7 @@ func _build() -> void:
 	_refresh()
 
 
-## Puts the third place centred under its link when it is the last, in the middle of the bottom row,
-## and back at its own place when the fourth shows beside it.
+## Puts the third place centred under its link when it is the last.
 func _place_the_third() -> void:
 	if slots.size() <= COLUMNS or _own_places.size() <= COLUMNS:
 		return
@@ -277,10 +232,7 @@ func _place_the_third() -> void:
 		third.position = _own_places[COLUMNS]
 
 
-## Writes every label, in the places' order, at one size: the largest at which each fits its box, in
-## width and height, in Max Text Lines lines, down to Min Font Size. One size, so no answer looks less
-## than the others; the box's height, so the wheel ends where its boxes do and the talk's shot can
-## count on it. Then fits each plate to its label's lines.
+## Writes every label, in the places' order, at one size: the largest at which each fits its box.
 func _fit_texts(labels: Array[Label]) -> void:
 	var font_size: int = max_font_size
 	for label: Label in labels:
@@ -299,8 +251,7 @@ func _lines_at(label: Label, font_size: int) -> int:
 			font_size, -1, _breaks_of(label)).y / font.get_height(font_size))
 
 
-## Where label breaks its lines, as its Autowrap Mode and Autowrap Trim Flags have it, so the wheel
-## measures the lines the label draws: smart wrapping also breaks inside a word wider than the box.
+## Where label breaks its lines, as its Autowrap Mode and Autowrap Trim Flags have it.
 static func _breaks_of(label: Label) -> int:
 	var breaks: int = TextServer.BREAK_MANDATORY | label.autowrap_trim_flags
 	match label.autowrap_mode:
@@ -313,8 +264,7 @@ static func _breaks_of(label: Label) -> int:
 	return breaks
 
 
-## A hidden plate on slot, behind its platform and its text. The plate holds the text's lines and
-## draws nothing itself; its Shadow, Plate Feather bigger on every side, draws it.
+## A hidden plate on slot, behind its platform and its text.
 func _add_plate(slot: Control) -> Control:
 	var plate: Control = Control.new()
 	plate.name = "Plate"
@@ -338,8 +288,7 @@ func _add_plate(slot: Control) -> Control:
 	return plate
 
 
-## The room label's text takes in its box at font_size, in up to Max Text Lines lines: its widest
-## line, and its lines' height with the label's line spacing between them.
+## The room label's text takes in its box at font_size, in up to Max Text Lines lines.
 func _text_block(label: Label, font_size: int) -> Vector2:
 	var font: Font = label.get_theme_font(&"font")
 	var block: Vector2 = font.get_multiline_string_size(label.text, HORIZONTAL_ALIGNMENT_CENTER, label.size.x,
@@ -348,10 +297,7 @@ func _text_block(label: Label, font_size: int) -> Vector2:
 	return Vector2(block.x, block.y + maxi(lines - 1, 0) * label.get_theme_constant(&"line_spacing"))
 
 
-## Puts plate behind label's lines at font_size, Plate Padding around them, where the label's
-## alignment puts them, and its shadow Plate Feather past it on every side, with the plate settings as
-## they are now, so a value tuned in Remote moves the rect and the fade together. With no shader, the
-## shadow is a plain box over the plate alone, never the ColorRect's own white.
+## Puts plate behind label's lines at font_size, Plate Padding around them.
 func _fit_plate(plate: Control, label: Label, font_size: int) -> void:
 	var lines: Vector2 = _text_block(label, font_size)
 	var top: float = label.position.y
@@ -375,9 +321,7 @@ func _fit_plate(plate: Control, label: Label, font_size: int) -> void:
 		material.set_shader_parameter(&"drift", plate_drift)
 
 
-## The roundest the plate's corners can be and still hold the corners of the text's lines, which sit
-## Plate Padding in from them: a corner of this radius passes through them (x + y + √(2xy)), so the
-## mist under the text is never less than Plate Darkness.
+## The roundest the plate's corners can be and still hold the corners of the text's lines.
 func _roundest_corner() -> float:
 	return plate_padding.x + plate_padding.y + sqrt(2.0 * plate_padding.x * plate_padding.y)
 
@@ -405,8 +349,7 @@ func _light(part: CanvasItem, lit: bool) -> void:
 	(part.material as ShaderMaterial).set_shader_parameter(&"lit", lit)
 
 
-## Draws link over the other links, so a stem two links share shows lit. It moves among the wheel's
-## children rather than up in z, which would put it over the box the wheel hangs behind.
+## Draws link over the other links, so a stem two links share shows lit.
 func _bring_forward(link: CanvasItem) -> void:
 	var last: int = link_3_alone.get_index()
 	for other: CanvasItem in links:
@@ -428,8 +371,7 @@ func _refresh() -> void:
 		_grow(slots[i], pointed_scale if on else 1.0)
 
 
-## Takes slot to factor times its size, over Grow Time, or at once when told to or when not in the
-## tree. A slot already growing towards factor goes on as it was.
+## Takes slot to factor times its size, over Grow Time.
 func _grow(slot: Control, factor: float, at_once: bool = false) -> void:
 	var running: Tween = _growths.get(slot)
 	if running != null and running.is_valid():
@@ -447,7 +389,6 @@ func _grow(slot: Control, factor: float, at_once: bool = false) -> void:
 		_growths[slot] = tween
 
 
-## True if the player asked for less motion, with Reduce motion on or Background motion off: the mist then
-## holds as it is, still as dark under the text. Read at each use, so a change in the pause counts at once.
+## True if the player asked for less motion, with Reduce motion on or Background motion off.
 func _holds_mist_still() -> bool:
 	return _settings != null and (_settings.is_reduce_motion_on() or not _settings.is_background_motion_on())

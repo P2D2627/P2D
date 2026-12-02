@@ -1,14 +1,4 @@
-# Checks the man's death in brambles (#263): walking into a floor hedge, he dies, the game freezes
-# for the hitstop while his drawing flashes, then lets it go; after it he buckles and slumps the way
-# he faces, held to the frame of the effects, with his feet where they were and no sinking, since
-# they were on the floor already, and a sink from elsewhere gives way to the pose; falling into one,
-# he settles down to the floor it grows from; the freeze ends on time with the game paused, and if he
-# leaves the tree while frozen; on a wall hedge he stays where it caught him, in the air, and leans
-# into it by Wall Tilt, without sinking; a death by something else neither freezes nor poses him;
-# the Flashes option dims his white, and at 0 he does not flash, frozen just the same; and the
-# brambles are drawn in front of him.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_bramble_death.gd
+# Checks the man's death in brambles (#263): walking into a floor hedge, he dies.
 extends "res://tests/support/player_test.gd"
 
 const SPIKES_SCENE: PackedScene = preload("res://scenes/objects/traps/lethal_spikes.tscn")
@@ -224,8 +214,7 @@ func _a_death_by_something_else_neither_freezes_nor_poses() -> bool:
 			"A death by a dog: frozen %s, posed %s, flash %.1f" % [frozen, posed, flash])
 
 
-## During the freeze, time runs slowly but never stops: a stopped clock gives every _process and
-## _physics_process a delta of 0, and some divide by it, as the camera's follow speed and the dogs'.
+## During the freeze, time runs slowly but never stops.
 func _the_freeze_slows_time_but_never_stops_it() -> bool:
 	var player: Player = await spawn_on_floor(ELSEWHERE)
 	if player == null:
@@ -247,9 +236,7 @@ func _the_freeze_slows_time_but_never_stops_it() -> bool:
 			% [scale, smallest_physics, smallest_process])
 
 
-## The Flashes option of the autoload Settings dims his white: at Dimmed Flashes he flashes that
-## much of it, and at 0 not at all, the game frozen for the hitstop either way. The option goes back
-## to its default.
+## The Flashes option of the autoload Settings dims his white.
 func _the_flashes_option_dims_his_white_and_zero_leaves_none() -> bool:
 	var settings: GameSettings = root.get_node_or_null(^"Settings") as GameSettings
 	if settings == null:
@@ -275,8 +262,7 @@ func _the_flashes_option_dims_his_white_and_zero_leaves_none() -> bool:
 			% [DIMMED_FLASHES * 100.0, frozen, flashes[0], flashes[1]])
 
 
-## A man something else killed, who then falls into brambles, is not caught by them: no second
-## freeze, no flash, no pull, as when a dog's grab runs out over a hedge.
+## A man something else killed, who then falls into brambles, is not caught by them.
 func _a_man_already_dead_is_not_caught_by_brambles() -> bool:
 	var player: Player = spawn_player(OVER_THE_FLOOR_STRIP)
 	var death: Node = player.get_node(^"BrambleDeath")
@@ -300,8 +286,7 @@ func _a_man_already_dead_is_not_caught_by_brambles() -> bool:
 			% [fell_in, caught, scale, flash, cause])
 
 
-## Out of the tree, as when a level with no wait starts over in the frame he dies, catch() does
-## nothing: no freeze with no timer left to end it.
+## Out of the tree, as when a level with no wait starts over in the frame he dies.
 func _a_catch_out_of_the_tree_does_nothing() -> bool:
 	var player: Player = await spawn_on_floor(ELSEWHERE)
 	if player == null:
@@ -317,8 +302,7 @@ func _a_catch_out_of_the_tree_does_nothing() -> bool:
 			"Out of the tree: caught %s, time scale %.2f" % [caught, scale])
 
 
-## Turns Cut Apart and Pulled In off for Player's death, on a copy of his stats, so the game's are
-## not touched: he buckles and slumps, the pose these cases check. Hands the copy back.
+## Turns Cut Apart and Pulled In off for Player's death, on a copy of his stats.
 func _posed(player: Player) -> BrambleDeathPose.BrambleDeathStats:
 	var death: Node = player.get_node(^"BrambleDeath")
 	var copy: BrambleDeathPose.BrambleDeathStats = death.stats.duplicate()

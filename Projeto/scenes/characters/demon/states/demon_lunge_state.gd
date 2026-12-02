@@ -1,15 +1,11 @@
 class_name DemonLungeState
 extends DemonState
 
-## LUNGE: from take-off until the attack's Recover Time after landing. In the air, the lunge keeps
-## its speed across, pulled down by the lunge's own gravity, since a quick, low arc needs more than
-## the world's, and its hit can land on the man (ADR 0021). On the floor, the demon stays put for the
-## attack's Recover Time, and then backs off or chases.
+## LUNGE: from take-off until the attack's Recover Time after landing.
 
 ## Physics frames the demon has stood on the floor since it landed.
 var _frames: int = 0
-## True for a leap at a man on another floor (Demon.leap, #284): its arc is the demon's jump, so the
-## world's jump gravity pulls it down rather than the lunge's. Off again on every lunge.
+## True for a leap at a man on another floor (Demon.leap, #284): its arc is the demon's jump.
 var leaping: bool = false
 
 

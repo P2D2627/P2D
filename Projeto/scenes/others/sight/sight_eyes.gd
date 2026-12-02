@@ -1,11 +1,7 @@
 class_name SightEyes
 extends Marker2D
 
-## Where the man looks from, for what only shows while he sees it (#253): a spot on his head. There
-## is one man, so the eyes in the tree are kept where every SightReveal finds them, with no group to
-## search on each look. With two in the tree, the last to come in counts. He sees no further than
-## the screen, grown by Screen Margin: found once a physics frame here, so each reveal off it skips
-## its rays, which in level 1 cost over 2 ms a frame when all of them looked.
+## Where the man looks from, for what only shows while he sees it (#253): a spot on his head.
 
 ## The eyes in the tree; null when there are none, as in a scene played on its own.
 static var current: SightEyes = null
@@ -15,7 +11,7 @@ static var current: SightEyes = null
 
 ## What the screen shows, in the world, grown by Screen Margin, as of the last physics frame.
 var _screen: Rect2 = Rect2()
-## Whether there is a camera, and so a screen; with none, as in the tests, all the world is in sight.
+## Whether there is a camera, and so a screen; with none, as in the tests.
 var _has_screen: bool = false
 
 

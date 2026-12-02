@@ -1,10 +1,4 @@
-# Checks that the camera keeps the player's whole body on the screen. Next to an edge of the level the
-# camera stops at the edge, and the lead must not push the screen past the player: by the left wall
-# with the lead to the right, by the right wall with the lead to the left, and in a long fall just
-# under the top of the level. In play, a run of random input through the test room never takes the
-# body off the screen.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_camera_keeps_player_on_screen.gd
+# Checks that the camera keeps the player's whole body on the screen.
 extends "res://tests/support/player_test.gd"
 
 const TEST_ROOM_SCENE: PackedScene = preload("res://scenes/levels/test_room/test_room.tscn")
@@ -25,8 +19,7 @@ const RANDOM_RUN_FRAMES: int = 1800
 const LONGEST_HOLD_FRAMES: int = 40
 ## The seed of the random play, fixed so that every run of the test plays the same.
 const RANDOM_SEED: int = 20261012
-## Where every other random run starts: over the third step, near the room's right wall, so the play
-## gets near both walls.
+## Where every other random run starts: over the third step, near the room's right wall.
 const RIGHT_SIDE_START: Vector2 = Vector2(5040.0, 300.0)
 ## How likely the random play is to hold Jump, and to press it, on each change of input.
 const HOLD_JUMP_CHANCE: float = 0.6
@@ -34,9 +27,7 @@ const PRESS_JUMP_CHANCE: float = 0.5
 
 
 func _initialize() -> void:
-	# Without a window the root is 64 × 64 px, and the Expand aspect makes that a 1920 × 1920 screen.
-	# A size set before the first frame is undone when the window starts, and a new size takes
-	# effect on the next frame.
+	# Without a window the root is 64 × 64 px.
 	await process_frame
 	root.size = Vector2i(int(ProjectSettings.get_setting("display/window/size/viewport_width")),
 			int(ProjectSettings.get_setting("display/window/size/viewport_height")))
@@ -49,9 +40,7 @@ func _initialize() -> void:
 	finish(results)
 
 
-## The player goes Turn Threshold to the right of a spot near the left wall, so the lead turns to the
-## right, and comes back short of Turn Threshold, so it stays there. The screen stops at the wall,
-## and the lead must not push it past the player.
+## The player goes Turn Threshold to the right of a spot near the left wall.
 func _by_the_left_wall_a_lead_to_the_right_keeps_the_player_on_screen() -> bool:
 	var start: Vector2 = Vector2(LEVEL.position.x + NEAR_THE_EDGE, 0.0)
 	var player: Player = _spawn_still_player(start)
@@ -77,9 +66,7 @@ func _by_the_right_wall_a_lead_to_the_left_keeps_the_player_on_screen() -> bool:
 	return await _report_on_screen(player, camera, "By the right wall, lead to the left")
 
 
-## The player lands just under the top of the level and then falls Look Down Threshold below that
-## floor, so the camera looks down. The screen stops at the top, and the look down must not push it
-## below the player.
+## The player lands just under the top of the level and then falls Look Down Threshold below that.
 func _a_long_fall_under_the_top_keeps_the_player_on_screen() -> bool:
 	var floor_spot: Vector2 = Vector2(LEVEL.get_center().x, LEVEL.position.y + NEAR_THE_EDGE)
 	var player: Player = _spawn_still_player(floor_spot)
@@ -91,10 +78,7 @@ func _a_long_fall_under_the_top_keeps_the_player_on_screen() -> bool:
 	return await _report_on_screen(player, camera, "Falling just under the top of the level")
 
 
-## Random input through the test room, the same on every run of the test: the body never leaves the
-## screen, on any frame. Half the runs start by the right wall, and the play must get the body within
-## Look Ahead Distance of both walls, where a lead in the wrong place would hide it; otherwise the
-## case proves nothing about the walls, and fails.
+## Random input through the test room, the same on every run of the test.
 func _random_play_never_takes_the_player_off_the_screen() -> bool:
 	var random: RandomNumberGenerator = RandomNumberGenerator.new()
 	random.seed = RANDOM_SEED
@@ -180,8 +164,7 @@ func _spawn_still_player(at: Vector2) -> Player:
 	return player
 
 
-## A camera following player inside LEVEL, with its own copy of Stats and an instant follow. Its
-## physics step is off, so the case calls it by hand.
+## A camera following player inside LEVEL, with its own copy of Stats and an instant follow.
 func _spawn_camera_by_hand(player: Player) -> GameCamera:
 	var camera: GameCamera = CAMERA_SCENE.instantiate() as GameCamera
 	camera.player = player

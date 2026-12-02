@@ -1,50 +1,35 @@
 class_name LightningFlash
 extends Node2D
 
-## The light of a ThunderLayer's lightning on the level's backdrop: on each flash the layer tells
-## of (lightning_struck), the sky behind the rock lights up in the level's pink, from the side the
-## strike is on, as bright as the strike's flash is at each moment. A first, simple look, meant to
-## be replaced: the light is a shader (Look) drawn over the screen, last in the level's Backdrop,
-## so it lights what the backdrop holds and not the rock, the man or what follows them. Another
-## shader with the same uniforms (see lightning_flash.gdshader) changes the look; another node that
-## listens to lightning_struck replaces it all, with nothing to change in the sound.
-## Between flashes nothing is drawn and nothing runs. It runs in its frame, so the pause holds it.
-## The Flashes option of the autoload Settings scales the light, and at 0 no flash is drawn.
+## The light of a ThunderLayer's lightning on the level's backdrop.
 
 ## A level's backdrop, by its path from the level, as the lighting prototype and WindEmbers find it.
 const BACKDROP_PATH: NodePath = ^"Backdrop"
-## Where the autoload Settings is in the tree. Looked up there instead of named in the code, as the
-## options screen does, so this script compiles before the autoloads exist.
+## Where the autoload Settings is in the tree.
 const SETTINGS_PATH: NodePath = ^"/root/Settings"
 const DEFAULT_SHADER: Shader = preload("res://scenes/others/ambience/lightning_flash.gdshader")
 
 ## The thunder layer whose lightning this draws.
 @export var thunder_layer: ThunderLayer
 ## The backdrop the light is drawn in; empty, that of the level it is in (its node Backdrop).
-## Without one, it is drawn here, in front of what came before it.
 @export var backdrop: Node2D
-## The look of the light: a ShaderMaterial whose shader takes the uniforms of
-## lightning_flash.gdshader. Empty, that shader.
+## The look of the light: a ShaderMaterial whose shader takes the uniforms of.
 @export var look: ShaderMaterial
 
 @export_group("Light")
 ## The colour of the light: the level's pink.
 @export var colour: Color = Color(1.0, 0.45, 0.82)
-## How bright the light is at a flash's brightest (a strike's Strength of 1), as a multiple of what
-## the backdrop shows: 1 doubles it where the light is strongest.
+## How bright the light is at a flash's brightest (a strike's Strength of 1).
 @export_range(0.0, 10.0, 0.05) var brightness: float = 1.5
-## How far from the centre of the screen the light comes from, to the strike's side, as a share of
-## the screen's width: 0.3 is a fifth of the way in from the edge.
+## How far from the centre of the screen the light comes from, to the strike's side.
 @export_range(0.0, 1.0, 0.01) var side_offset: float = 0.3
-## How high the light comes from, as a share of the screen's height from the top: 0 is the top
-## edge, below 0 above the screen.
+## How high the light comes from, as a share of the screen's height from the top.
 @export_range(-1.0, 1.0, 0.01) var height: float = 0.0
 ## How far the light reaches, as a share of the screen's width: there it is a tenth as bright.
 @export_range(0.05, 3.0, 0.01) var reach: float = 0.7
 ## The share of the light that reaches the whole screen evenly, wherever it comes from.
 @export_range(0.0, 1.0, 0.01) var spill: float = 0.2
-## How much light is added flat, as a share of what lights the backdrop's own colours, so the
-## darkest of it glows a little too.
+## How much light is added flat, as a share of what lights the backdrop's own colours.
 @export_range(0.0, 1.0, 0.01) var haze: float = 0.12
 
 ## What the light is drawn on: a rect over the screen, in the world's coordinates.
@@ -93,8 +78,7 @@ func _process(delta: float) -> void:
 	_draw_light()
 
 
-## Lights the backdrop with strike's flash, from side: -1 the left of the screen, 1 the right. A
-## flash still lit gives way to it. With the Flashes option at 0, nothing lights.
+## Lights the backdrop with strike's flash, from side: -1 the left of the screen, 1 the right.
 func flash(strike: ThunderStrike, side: int) -> void:
 	if strike == null:
 		return
@@ -115,8 +99,7 @@ func is_flashing() -> bool:
 	return _strike != null
 
 
-## How bright the light is now: the strike's flash times Brightness and the Flashes option; 0
-## between flashes.
+## How bright the light is now: the strike's flash times Brightness and the Flashes option.
 func get_intensity() -> float:
 	return _intensity
 

@@ -1,11 +1,4 @@
-# Checks the playtests' log of the deaths, which RunStats writes as CSV. A new file starts with its
-# header; each death adds a line with the time, the level, the phase, the zone, what killed him
-# (as spikes; unknown when nothing said), the spot (the strip of spikes, as Spikes2, or else the
-# cause), where he died, the deaths at that spot so far, and whether it brought a shortcut offer,
-# which the line of the death that did says. An empty path writes nothing. The test writes to a log
-# of its own and deletes it.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_deaths_log.gd
+# Checks the playtests' log of the deaths, which RunStats writes as CSV.
 extends "res://tests/support/player_test.gd"
 
 const LOG_PATH: String = "user://test_deaths_log.csv"

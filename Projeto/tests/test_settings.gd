@@ -1,48 +1,11 @@
-# Checks the player's options. The project has the five audio buses with a volume option, each
-# sending to Master, then Alerts, which sends to SFX and so follows its option, the others under
-# them, and the options as the autoload Settings. The buses of a single sound or source, there to
-# mix it on its own, leave the mix as it is: at 0 dB, with no effects, and after every bus whose
-# compressor listens to a bus they send to, so the compressor still hears them. With no file, every option is its default, and applied. A
-# change applies at once: the bus volume and the frame rate cap. A volume option scales the bus's
-# mix, its volume in the bus layout: 100% leaves the bus there and 50% puts it 6 dB under, also for
-# a second settings node after the autoload has set the buses. The window's mode and size and
-# V-Sync do nothing without a window (from the first frame on, the engine reports the headless
-# window as minimized and ignores a new mode), so only their values are checked, and the rest is
-# checked by hand with F5. Each change is saved, with the file's version, and a new settings node
-# reads the same values back. The file (version 2, ADR 0082) holds only the options that differ
-# from their default. A version 1 file moves to version 2 as it is read, full screen on becoming
-# borderless; a file from a newer version is read in what this version knows, and keeps the rest.
-# A window mode or size being tried is never saved: it is kept, or reverted to the one kept before.
-# The window's size is the biggest on offer, up to the chosen one, that with its frame (title bar
-# and borders) is smaller than the screen's usable area, and the list of sizes holds only those. The
-# frame rate cap is kept by id, the display's rate by its name, and the display's rate is the
-# screen's refresh rate, or 60 when the screen does not say. A broken file gives the defaults.
-# Values of the wrong type, out of range or not a number (nan) are put right, and a frame rate cap
-# the options do not offer turns into no cap. The
-# accessibility switches Show Hidden and Hold To Escape, turned on, are saved and read back on, and
-# a value of the wrong type in the file gives their default, off. Reset brings
-# back the defaults, the controls too, and saves them. A reset of some options, as a tab of the
-# options asks for, leaves the rest, and only tries the window's mode and size. Fewer particles
-# halves an emitter and leaves it at least one. Mono puts one effect on the Master bus that mixes
-# both channels into one, a second settings node finds it there instead of adding another, and off
-# takes it away. Without the sound in the background, losing the window's focus mutes the Master
-# bus and getting it back brings the sound back. In the tests, a settings node on the player's file, the autoload
-# among them, keeps its options in memory: it neither reads nor writes that file. The tests use a
-# settings node of their own, with a file of their own, and never touch the player's file.
-# option_changed says which option changed, once for each change of value, from a setter or a reset;
-# reading the file says only the options it held wrongly and put right.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_settings.gd
+# Checks the player's options.
 extends "res://tests/support/player_test.gd"
 
 const SETTINGS_SCRIPT: GDScript = preload("res://scenes/autoload/settings.gd")
 const TEST_PATH: String = "user://test_settings.cfg"
 ## How far a bus volume read back from the AudioServer may be from the one set: it goes through dB.
 const VOLUME_TOLERANCE: float = 0.0001
-## The buses after the ones with a volume option, each with the bus it sends to and whose option it
-## follows: Alerts holds the sounds that turn the ambience down, and follows SFX; Beds holds the
-## ambience's beds and Gusts its passing gusts, which turn the beds down, and both follow Ambience;
-## Thunder gathers the three thunder layers' buses and follows Ambience too.
+## The buses after the ones with a volume option.
 const SUB_BUSES: Dictionary[StringName, StringName] = {&"Alerts": &"SFX", &"Beds": &"Ambience",
 		&"Gusts": &"Ambience", &"Thunder": &"Ambience", &"ThunderBacklayer": &"Thunder",
 		&"ThunderBackground": &"Thunder", &"ThunderMain": &"Thunder",
@@ -52,8 +15,7 @@ const SUB_BUSES: Dictionary[StringName, StringName] = {&"Alerts": &"SFX", &"Beds
 		&"DemonAlert": &"Alerts", &"CrucifixCue": &"Alerts", &"CrucifixHold": &"Alerts",
 		&"PlayerLowSP": &"Alerts", &"Bed1": &"Beds", &"Bed2": &"Beds", &"LowRumble": &"Ambience",
 		&"Fire": &"Ambience"}
-## The buses of a single sound or source (the groups Player and Demon among them): only for
-## mixing, so each must leave the mix as it is.
+## The buses of a single sound or source (the groups Player and Demon among them): only for mixing.
 const MIX_ONLY_BUSES: Array[StringName] = [&"Player", &"Demon", &"PlayerJump", &"PlayerLand",
 		&"PlayerWallSlide", &"PlayerFootsteps", &"DemonLatch", &"DemonJump", &"DemonAttack",
 		&"DemonCrucifixHit", &"DemonAlert", &"CrucifixCue", &"CrucifixHold", &"PlayerLowSP",
@@ -65,8 +27,7 @@ const HALF_VOLUME: float = 0.5
 const DB_TOLERANCE: float = 0.01
 ## A window size on offer that is not the default one, for the changes the tests try.
 const TRIED_SIZE: Vector2i = Vector2i(1600, 900)
-## The frame Windows 11 draws round a window at 96 dpi, measured on 30/11 with
-## tests/_probe_window.gd: 16 px across and 39 px up and down, the title bar with the borders.
+## The frame Windows 11 draws round a window at 96 dpi.
 const MEASURED_FRAME: Vector2i = Vector2i(16, 39)
 
 
@@ -123,8 +84,7 @@ func _the_project_has_the_buses_and_the_settings_autoload() -> bool:
 			+ "the Settings autoload in the tree %s" % is_settings)
 
 
-## Godot mixes the buses from the last to the first, so a compressor's sidechain hears a bus sent
-## into the bus it listens to only when the sending bus comes after the compressor's bus.
+## Godot mixes the buses from the last to the first.
 func _the_mix_only_buses_leave_the_mix_as_it_is() -> bool:
 	var layout: AudioBusLayout = load(BUS_LAYOUT_PATH) as AudioBusLayout
 	var off: Array[String] = []
@@ -184,9 +144,7 @@ func _a_change_applies_at_once() -> bool:
 			% [music, cap_right, kept])
 
 
-## The bus layout holds the mix, what the editor's Audio panel sets: an option at 1 leaves each bus at
-## its volume there, and 0.5 puts it 6 dB under. The autoload has already set the buses, so a second
-## settings node that took the buses' volumes for the mix would put them under it twice.
+## The bus layout holds the mix, what the editor's Audio panel sets.
 func _a_volume_option_scales_the_bus_layouts_mix() -> bool:
 	_delete_test_file()
 	var settings: GameSettings = await _new_settings()
@@ -207,8 +165,7 @@ func _a_volume_option_scales_the_bus_layouts_mix() -> bool:
 			% [", ".join(mixes), ", ".join(off)])
 
 
-## One change at a time, each from no file: every setter saves the whole file, so a setter that did
-## not save would be hidden by the next one's save.
+## One change at a time, each from no file: every setter saves the whole file.
 func _each_change_is_saved_and_read_back() -> bool:
 	var outcomes: PackedStringArray = []
 	var all_read_back: bool = true
@@ -255,9 +212,7 @@ func _each_change_is_saved_and_read_back() -> bool:
 			% [version, ", ".join(outcomes)])
 
 
-## Music at 0.5, V-Sync off, the screen shake at 0.25 and the custom profile with Jump on J are
-## chosen; Master is set to 0.7 and back to its default, so it is not a choice any more. The file
-## holds its version and those choices, and nothing else.
+## Music at 0.5, V-Sync off, the screen shake at 0.25 and the custom profile with Jump on J are.
 func _only_the_choices_are_saved() -> bool:
 	_delete_test_file()
 	var settings: GameSettings = await _new_settings()
@@ -284,9 +239,7 @@ func _only_the_choices_are_saved() -> bool:
 			% [GameSettings.FILE_VERSION, held, expected])
 
 
-## A file as version 1 saved it, every option in it, moves to version 2 as it is read: full screen
-## on becomes borderless, what version 1 showed, and off leaves the new default; the options read
-## back as they were, and the file on disk holds only the choices, each in its tab's section.
+## A file as version 1 saved it, every option in it, moves to version 2 as it is read.
 func _a_version_1_file_moves_to_version_2() -> bool:
 	var outcomes: PackedStringArray = []
 	var all_right: bool = true
@@ -332,8 +285,7 @@ func _a_version_1_file_moves_to_version_2() -> bool:
 	return report(all_right, "A version 1 file moves to version 2: %s" % "; ".join(outcomes))
 
 
-## A file from a later version than this one is read in the options this version knows; a change
-## saves those, and leaves the version and what this version does not know as they were.
+## A file from a later version than this one is read in the options this version knows.
 func _a_newer_file_is_read_in_what_this_version_knows() -> bool:
 	var newer: int = GameSettings.FILE_VERSION + 1
 	var file: ConfigFile = ConfigFile.new()
@@ -360,9 +312,7 @@ func _a_newer_file_is_read_in_what_this_version_knows() -> bool:
 			% [newer, known, held, expected])
 
 
-## A window mode or size being tried shows in the settings, but the file never has it: not when
-## another option is saved meanwhile, not after a revert, which brings back the kept ones, and not
-## when the settings node goes with a mode still being tried. Kept, it is saved.
+## A window mode or size being tried shows in the settings, but the file never has it.
 func _a_window_mode_or_size_being_tried_is_never_saved() -> bool:
 	_delete_test_file()
 	var settings: GameSettings = await _new_settings()
@@ -396,10 +346,7 @@ func _a_window_mode_or_size_being_tried_is_never_saved() -> bool:
 			% [tried, unsaved_while_tried, reverted, kept, read_back])
 
 
-## The room is the screen's usable area: 2560×1392 is a 1440p screen less a 48 px taskbar, and
-## 1920×1080 one whose taskbar hides. A size as big as the room never comes back. The window's frame
-## counts: on a 2048×1152 screen, 1920×1080 fits the room alone but not with its 39 px title bar.
-## The list of sizes holds those that fit, or the smallest when none does.
+## The room is the screen's usable area: 2560×1392 is a 1440p screen less a 48 px taskbar.
 func _the_window_size_fits_below_the_screen() -> bool:
 	var no_frame: Vector2i = Vector2i.ZERO
 	var cases: Array[Array] = [
@@ -435,9 +382,7 @@ func _the_window_size_fits_below_the_screen() -> bool:
 			% [cases.size(), lists.size(), "; ".join(wrong)])
 
 
-## The display's rate is kept by its name, so the cap follows the screen the game is on; the other
-## caps by id. Applied, each gives the engine its frames a second: none 0, a number itself, and the
-## display's rate the screen's refresh rate rounded, or 60 when the screen does not say (-1).
+## The display's rate is kept by its name, so the cap follows the screen the game is on.
 func _the_frame_rate_cap_is_kept_by_id_and_the_display_rate_by_name() -> bool:
 	_delete_test_file()
 	var settings: GameSettings = await _new_settings()
@@ -473,8 +418,7 @@ func _the_frame_rate_cap_is_kept_by_id_and_the_display_rate_by_name() -> bool:
 			% [by_name, held, applied, fixed, offered, cases.size(), "; ".join(wrong)])
 
 
-## The file starts well and breaks halfway, so a reader that kept what it read before the break
-## would take Master at 0.3.
+## The file starts well and breaks halfway.
 func _a_broken_file_gives_the_defaults() -> bool:
 	_write_test_file("[audio]\nMaster=0.3\nthis is = = not [ a setting\n")
 	var settings: GameSettings = await _new_settings()
@@ -522,8 +466,7 @@ func _wrong_values_in_the_file_are_put_right() -> bool:
 			% [got, cap_by_code, nan_by_code, window_by_code])
 
 
-## Show Hidden (#253) and Hold To Escape (#246), the accessibility switches: off by default, so on is
-## what must survive a save, and a wrong type in the file must not turn one on.
+## Show Hidden (#253) and Hold To Escape (#246), the accessibility switches: off by default.
 func _the_switches_are_saved_read_back_and_put_right() -> bool:
 	_delete_test_file()
 	var settings: GameSettings = await _new_settings()
@@ -547,9 +490,7 @@ func _the_switches_are_saved_read_back_and_put_right() -> bool:
 			% [read_back, put_right])
 
 
-## The crucifix's toggle (#340): off by default, since holding is the crucifix as designed. On is
-## what must survive a save, a wrong type in the file must not turn it on, and a reset of the
-## Controls tab's options turns it back off.
+## The crucifix's toggle (#340): off by default, since holding is the crucifix as designed.
 func _the_crucifix_toggle_is_off_saved_read_back_and_put_right() -> bool:
 	_delete_test_file()
 	var settings: GameSettings = await _new_settings()
@@ -574,8 +515,7 @@ func _the_crucifix_toggle_is_off_saved_read_back_and_put_right() -> bool:
 			% [by_default, read_back, after_reset, put_right])
 
 
-## option_changed says which option changed, by section and key, once for each change of value:
-## from a setter and from a reset, and not for a value set again as it was.
+## option_changed says which option changed, by section and key, once for each change of value.
 func _a_change_of_value_says_which_option_once() -> bool:
 	_delete_test_file()
 	var settings: GameSettings = await _new_settings()
@@ -597,8 +537,7 @@ func _a_change_of_value_says_which_option_once() -> bool:
 			+ " gave %s (expected [%s] each)") % [from_setter, from_reset, bars])
 
 
-## Reading the file says, by option_changed, only the options it held wrongly and put right: a
-## switch of the wrong type ("yes") and a volume out of 0 to 1. One it holds well says nothing.
+## Reading the file says, by option_changed, only the options it held wrongly and put right.
 func _reading_the_file_says_only_what_it_put_right() -> bool:
 	_delete_test_file()
 	var settings: GameSettings = await _new_settings()
@@ -622,9 +561,7 @@ func _reading_the_file_says_only_what_it_put_right() -> bool:
 			+ " heard %s (expected %s)") % [heard, expected])
 
 
-## The flashes, the five effects switches, mono, the sound in the background and the pause when the
-## window loses the focus start at their defaults; each, moved off it, is read back by a new
-## settings node.
+## The flashes, the five effects switches, mono.
 func _the_effects_audio_and_focus_options_start_at_defaults_and_are_read_back() -> bool:
 	_delete_test_file()
 	var settings: GameSettings = await _new_settings()
@@ -659,8 +596,7 @@ func _effects_audio_and_focus_options(settings: GameSettings) -> Array:
 			settings.is_background_sound_on(), settings.is_pause_on_focus_loss_on()]
 
 
-## Off, Fewer particles leaves each emitter all its particles; on, it gives each half of them,
-## rounded, and never fewer than one. An emitter of none stays at none.
+## Off, Fewer particles leaves each emitter all its particles; on, it gives each half of them.
 func _fewer_particles_halves_an_emitter_and_leaves_it_at_least_one() -> bool:
 	_delete_test_file()
 	var settings: GameSettings = await _new_settings()
@@ -680,9 +616,7 @@ func _fewer_particles_halves_an_emitter_and_leaves_it_at_least_one() -> bool:
 			% [fulls, off, on, expected_on])
 
 
-## Off, the Master bus has no mono effect. On, it has one, a stereo enhance with no pan pullout,
-## which mixes both channels into one, enabled; a new settings node that reads mono back finds it
-## there and adds no other; off again, it is gone.
+## Off, the Master bus has no mono effect.
 func _mono_mixes_the_master_bus_into_one_channel_and_off_takes_it_away() -> bool:
 	_delete_test_file()
 	var settings: GameSettings = await _new_settings()
@@ -706,9 +640,7 @@ func _mono_mixes_the_master_bus_into_one_channel_and_off_takes_it_away() -> bool
 			% [off.size(), on.size(), pullout, enabled, read_back == on, off_again.size()])
 
 
-## With the sound in the background on, losing the focus leaves the Master bus playing. Off, losing
-## it mutes the bus and getting it back unmutes it; and turned on while the focus is lost, the bus
-## plays at once.
+## With the sound in the background on, losing the focus leaves the Master bus playing.
 func _without_the_sound_in_the_background_losing_the_focus_mutes_the_game() -> bool:
 	_delete_test_file()
 	var settings: GameSettings = await _new_settings()
@@ -758,8 +690,7 @@ func _effect_index(effect: AudioEffect) -> int:
 	return -1
 
 
-## Gamepad buttons starts on Automatic, PlayStation is read back by a new settings node, and an id
-## that is not one, in the file or handed to the setter, gives or keeps a valid one.
+## Gamepad buttons starts on Automatic, PlayStation is read back by a new settings node.
 func _the_gamepad_buttons_are_saved_read_back_and_put_right() -> bool:
 	_delete_test_file()
 	var settings: GameSettings = await _new_settings()
@@ -806,8 +737,7 @@ func _reset_brings_back_the_defaults_and_saves_them() -> bool:
 			"Reset: every option its default %s, applied %s, saved %s" % [values, applied, saved])
 
 
-## Reset brings back the controls too: the profile, the gamepad's buttons and the custom bindings,
-## in Settings and in the Input Map, where Jump loses J; the file then holds its version alone.
+## Reset brings back the controls too: the profile, the gamepad's buttons and the custom bindings.
 func _reset_brings_back_the_controls_too() -> bool:
 	_delete_test_file()
 	var settings: GameSettings = await _new_settings()
@@ -830,11 +760,7 @@ func _reset_brings_back_the_controls_too() -> bool:
 			% [profile, pad, j_gone, custom, held])
 
 
-## A reset of some options, as a tab of the options menu asks for: those go back to their defaults,
-## applied and saved, and the rest is left as it was. The window's mode and size among them are only
-## tried: the file still holds the ones kept, revert_window brings those back, and keep_window keeps
-## the defaults. With the bindings, the custom profile's go back to the default profile's, and the
-## profile stays the custom one.
+## A reset of some options, as a tab of the options menu asks for: those go back to their defaults.
 func _a_reset_of_some_options_leaves_the_rest_and_only_tries_the_window() -> bool:
 	_delete_test_file()
 	var settings: GameSettings = await _new_settings()
@@ -880,9 +806,7 @@ func _a_reset_of_some_options_leaves_the_rest_and_only_tries_the_window() -> boo
 			% [back, rest_left, tried, reverted, kept, bindings])
 
 
-## The autoload, and a new settings node left on the player's file, keep to memory in the tests:
-## both have no path, start from the defaults, and a change to either leaves the player's file as
-## it was, by its text and the time it was last written.
+## The autoload, and a new settings node left on the player's file, keep to memory in the tests.
 func _in_the_tests_the_players_file_is_neither_read_nor_written() -> bool:
 	var before: Array = player_file_state()
 	var autoload: GameSettings = root.get_node_or_null(^"Settings") as GameSettings
@@ -923,8 +847,7 @@ func _has_the_defaults(settings: GameSettings) -> bool:
 			and settings.get_fps_cap() == GameSettings.DEFAULT_FPS_CAP)
 
 
-## Whether the audio and the engine show what the options say. The window and V-Sync are left out:
-## they do nothing without a window.
+## Whether the audio and the engine show what the options say.
 func _is_applied(settings: GameSettings) -> bool:
 	for bus: StringName in GameSettings.BUSES:
 		var volume: float = AudioServer.get_bus_volume_linear(AudioServer.get_bus_index(bus))
@@ -941,10 +864,7 @@ func _layout_db(bus: StringName) -> float:
 	return stored if stored is float else 0.0
 
 
-## A file as version 1 saved it, with every option: Music, the screen shake and the vibration at
-## 0.5, 0.5 and 0.3, constant vibration off, Hold to escape on, the custom profile with Jump on J,
-## the PlayStation buttons, full screen and the frame rate cap (a number, 0 for none) as given, and
-## the rest at its default.
+## A file as version 1 saved it, with every option: Music.
 func _write_version_1_file(fullscreen: bool, fps_cap: int) -> void:
 	var file: ConfigFile = ConfigFile.new()
 	file.set_value("meta", "version", 1)
@@ -980,8 +900,7 @@ func _file_contents() -> Dictionary:
 	return contents
 
 
-## Whether both hold the same keys with values of the same type and equal, in any order: "custom"
-## and &"custom" differ, so the file must keep ids as plain text.
+## Whether both hold the same keys with values of the same type and equal, in any order.
 func _same_contents(held: Dictionary, expected: Dictionary) -> bool:
 	if held.size() != expected.size():
 		return false

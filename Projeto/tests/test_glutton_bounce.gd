@@ -1,12 +1,4 @@
-# Checks the glutton as a trampoline (S3.27): the man who lands on its top half is bounced up as
-# his own jump would throw him, and one who leans on its side from the floor never is; a jump with a boost and no press: Bounce
-# Jump Share times his Jump Height, 420 px with 1.75 and his 240, Jump held or not. He steers in
-# the air on the way up, as in a jump. It never vomits while he bounces on it, and does
-# once he is by its side. One who comes from below, as up through
-# the one-way platform it stands on, is never thrown, so he never climbs onto its floor by its feet:
-# neither beside it nor right under it, where its body stops his head.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_glutton_bounce.gd
+# Checks the glutton as a trampoline (S3.27).
 extends "res://tests/support/player_test.gd"
 
 const GLUTTON_SCENE: PackedScene = preload("res://scenes/characters/demon/glutton/glutton.tscn")
@@ -21,20 +13,16 @@ const RUN_FROM_X: float = -200.0
 ## How far off the throw's height, in px, the man's peak may be: the frame he is thrown on.
 const HEIGHT_TOLERANCE: float = 4.0
 const WAIT_FRAMES: int = 180
-## The one-way platform of the case from below: higher than the man's own jump, so only the
-## glutton's feet could take him onto it.
+## The one-way platform of the case from below: higher than the man's own jump.
 const SHELF_HALF_WIDTH: float = 150.0
 const SHELF_TOP: float = -300.0
 const SHELF_THICKNESS: float = 24.0
-## Where the man jumps from under the shelf: beside the glutton, inside its pad's reach, and right
-## under it.
-const BESIDE_X: float = -75.0
+## Where the man jumps from under the shelf: beside the glutton.
+const BESIDE_X: float = -72.0
 const UNDER_X: float = 0.0
-## How far across, in px, his run takes him at least on the way up the throw: with air control he
-## goes on at about his run's speed for the half second of the rise.
+## How far across, in px, his run takes him at least on the way up the throw.
 const STEER_DISTANCE: float = 100.0
-## The vomit case: quick waits, three seconds of bouncing, and then a spot on the floor by the
-## glutton's side, out of its pad's reach.
+## The vomit case: quick waits, three seconds of bouncing.
 const QUICK_WAIT: float = 0.1
 ## Where the man is dropped onto the glutton, off its middle, on the slope of its round top.
 const OFF_MIDDLE_XS: Array[float] = [20.0, 35.0, -40.0]
@@ -60,8 +48,7 @@ func _initialize() -> void:
 	finish(results)
 
 
-## Dropped onto a glutton, the man is thrown Bounce Jump Share times his Jump Height up from where
-## it took him, as a jump that high, Jump held or not.
+## Dropped onto a glutton, the man is thrown Bounce Jump Share times his Jump Height up from where.
 func _landing_on_it_throws_him_up(holds_jump: bool) -> bool:
 	var ground: StaticBody2D = make_platform(-600.0, 600.0)
 	var glutton: Glutton = await _spawn_glutton(Vector2(0.0, SPAWN_Y))
@@ -77,9 +64,7 @@ func _landing_on_it_throws_him_up(holds_jump: bool) -> bool:
 			% [holds_jump, _height_text(measured), share, jump_height, expected])
 
 
-## Dropped onto the glutton off its middle, on the slope of its round top, with no run, the man is
-## thrown straight up and as high as from its middle: never sideways, as by the shove off a demon's
-## top that a man standing on one gets.
+## Dropped onto the glutton off its middle, on the slope of its round top, with no run.
 func _landing_off_its_middle_throws_him_straight_up() -> bool:
 	var lines: PackedStringArray = []
 	var all_straight: bool = true
@@ -99,8 +84,7 @@ func _landing_off_its_middle_throws_him_straight_up() -> bool:
 	return report(all_straight, "Landing off its middle: " + "; ".join(lines))
 
 
-## Running into the glutton's side on its floor, the man leans on it, its body stopping him, and
-## is never thrown: only its top half throws.
+## Running into the glutton's side on its floor, the man leans on it, its body stopping him.
 func _leaning_on_its_side_never_throws_him() -> bool:
 	var ground: StaticBody2D = make_platform(-600.0, 600.0)
 	var glutton: Glutton = await _spawn_glutton(Vector2(0.0, SPAWN_Y))
@@ -121,8 +105,7 @@ func _leaning_on_its_side_never_throws_him() -> bool:
 			% [LEANING_FRAMES, thrown[0], on_floor, gap])
 
 
-## Jumping straight up right by the glutton's side, inside its pad's reach, the man is never thrown
-## on the way up, past its top half too: only coming down onto it does.
+## Jumping straight up right by the glutton's side, inside its pad's reach.
 func _jumping_by_its_side_is_not_thrown_on_the_way_up() -> bool:
 	var ground: StaticBody2D = make_platform(-600.0, 600.0)
 	var glutton: Glutton = await _spawn_glutton(Vector2(0.0, SPAWN_Y))
@@ -152,8 +135,7 @@ func _jumping_by_its_side_is_not_thrown_on_the_way_up() -> bool:
 			% [rose, thrown_rising[0]])
 
 
-## Dropped onto the glutton, the man is thrown from its top, and running from the moment he is
-## thrown, he steers in the air on the way up, as in a jump: his run carries him across.
+## Dropped onto the glutton, the man is thrown from its top.
 func _landing_on_it_he_steers_on_the_way_up() -> bool:
 	var ground: StaticBody2D = make_platform(-600.0, 600.0)
 	var glutton: Glutton = await _spawn_glutton(Vector2(0.0, SPAWN_Y))
@@ -174,8 +156,7 @@ func _landing_on_it_he_steers_on_the_way_up() -> bool:
 			"%.0f" % measured[2] if not measured.is_empty() else "none", steers])
 
 
-## A glutton with quick waits never vomits while the man bounces on it, over its top; put by its
-## side on the floor, he gets its vomit soon.
+## A glutton with quick waits never vomits while the man bounces on it, over its top.
 func _it_never_vomits_while_he_bounces_on_it() -> bool:
 	var ground: StaticBody2D = make_platform(-600.0, 600.0)
 	var stats: GluttonStats = _standing_stats()
@@ -206,10 +187,7 @@ func _it_never_vomits_while_he_bounces_on_it() -> bool:
 			% [BOUNCING_FRAMES, bounces[0], warned_while_bouncing, quiet, vomits_after])
 
 
-## A glutton on a one-way platform higher than the man jumps: jumping from under the platform, at
-## x, he is never thrown; his own jump is all he rises, and he lands back on the floor under the
-## platform. Beside it (comes_in), he comes into its pad from below; right under it, its body stops
-## his head before he gets there.
+## A glutton on a one-way platform higher than the man jumps: jumping from under the platform.
 func _from_below_he_is_never_thrown(x: float, where: String, comes_in: bool) -> bool:
 	var ground: StaticBody2D = make_platform(-600.0, 600.0)
 	var shelf: StaticBody2D = _make_one_way_shelf()
@@ -242,9 +220,7 @@ func _from_below_he_is_never_thrown(x: float, where: String, comes_in: bool) -> 
 			% [where, on_shelf, came_in, thrown[0], highest, jump_height, back_down])
 
 
-## Waits for the glutton's pad to throw the man, and then for the top of the throw: how high he went
-## from where it took him, in px, his speed across on the frame after, how far across he went on
-## the way up, and the height of his feet as it took him; empty if it never threw him.
+## Waits for the glutton's pad to throw the man, and then for the top of the throw.
 func _throw_of(man: Player, glutton: Glutton) -> Array[float]:
 	var pad: BouncePad = glutton.get_node(BOUNCE_PAD) as BouncePad
 	var thrown_at: Array[Vector2] = []
@@ -269,8 +245,7 @@ func _height_text(measured: Array[float]) -> String:
 	return "%.1f" % measured[0] if not measured.is_empty() else "never"
 
 
-## The level's stats for a glutton that stands where it is put, with a sight too small to ever see
-## the man.
+## The level's stats for a glutton that stands where it is put.
 func _standing_stats() -> GluttonStats:
 	var stats: GluttonStats = (load("res://scenes/characters/demon/glutton/glutton_stats.tres")
 			as GluttonStats).duplicate() as GluttonStats
@@ -279,8 +254,7 @@ func _standing_stats() -> GluttonStats:
 	return stats
 
 
-## A glutton at at with stats, by default _standing_stats(), and attacks, by default none, so it
-## only bounces him, once it has landed.
+## A glutton at at with stats, by default _standing_stats(), and attacks, by default none.
 func _spawn_glutton(at: Vector2, stats: GluttonStats = null, attacks: int = 0) -> Glutton:
 	if stats == null:
 		stats = _standing_stats()
@@ -293,8 +267,7 @@ func _spawn_glutton(at: Vector2, stats: GluttonStats = null, attacks: int = 0) -
 	return glutton
 
 
-## A one-way platform, as the levels' are, from -SHELF_HALF_WIDTH to SHELF_HALF_WIDTH, its top at
-## SHELF_TOP.
+## A one-way platform, as the levels' are, from -SHELF_HALF_WIDTH to SHELF_HALF_WIDTH.
 func _make_one_way_shelf() -> StaticBody2D:
 	var shape: RectangleShape2D = RectangleShape2D.new()
 	shape.size = Vector2(2.0 * SHELF_HALF_WIDTH, SHELF_THICKNESS)

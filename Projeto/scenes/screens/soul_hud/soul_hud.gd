@@ -1,15 +1,7 @@
 class_name SoulHud
 extends CanvasLayer
 
-## The soul bar in the top left corner: the man's soul (his SP, the life of the game) in the bar, the
-## aura in its frame always moving, and the power he has under it, between the arrows that will one
-## day choose between powers. For now the power is the crucifix: gold while it can go up, blue with
-## the seconds left in red while it cools down, and darkened while something keeps it down, with a
-## pulse at each press it refuses then. Once it
-## is lost, after the first upgrade, a
-## placeholder holds its place until the upgrades have their own art. It only shows: it reads the
-## SoulPoints and the Crucifix and changes neither. A talk hides it while the balloon is open; a
-## level's opening keeps it hidden from the black to the man's last line, and it fades in after.
+## The soul bar in the top left corner: the man's soul (his SP, the life of the game) in the bar.
 
 ## The art's own size, in px: every piece of it is drawn on a canvas of this size, in place.
 const ART_SIZE: Vector2 = Vector2(1024.0, 512.0)
@@ -17,7 +9,7 @@ const ART_SIZE: Vector2 = Vector2(1024.0, 512.0)
 const ART_USED: Rect2 = Rect2(38.0, 60.0, 867.0, 395.0)
 
 @export var player: Player
-## The crucifix it shows. Without one, or once it is lost, the placeholder shows instead.
+## The crucifix it shows.
 @export var crucifix: Crucifix
 
 @export_group("Layout")
@@ -51,16 +43,13 @@ const ART_USED: Rect2 = Rect2(38.0, 60.0, 867.0, 395.0)
 @export var aura_frames: Array[Texture2D] = []
 @export var cross_ready: Texture2D
 @export var cross_spent: Texture2D
-## The cross's tint while something keeps the crucifix down, as the lesson does until it is taught,
-## or a talk: darker, so the same shape reads as out of reach, with no new colour to learn.
+## The cross's tint while something keeps the crucifix down, as the lesson does until it is taught.
 @export var blocked_tint: Color = Color(0.4, 0.4, 0.4)
-## How much the dark cross grows, about its centre, when Crucifix is pressed while kept down, with the
-## refused sound: the press was heard, and the crucifix cannot go up yet.
+## How much the dark cross grows, about its centre, when Crucifix is pressed while kept down.
 @export_range(1.0, 1.5, 0.01) var refuse_pulse_scale: float = 1.15
 ## Seconds the pulse takes, out and back.
 @export_range(0.05, 1.0, 0.01, "suffix:s") var refuse_pulse_time: float = 0.18
-## Seconds the bar takes to fade in when the last thing hiding it lets it show, as a level's opening
-## when the man is free: about as long as the talk bars take to slide out, so the two read as one.
+## Seconds the bar takes to fade in when the last thing hiding it lets it show.
 @export_range(0.0, 2.0, 0.05, "suffix:s") var fade_in_time: float = 0.5
 
 var _aura_time: float = 0.0
@@ -107,7 +96,7 @@ func _process(delta: float) -> void:
 	_update_power()
 
 
-## The share of the bar filled, from 0 to 1. For the tests.
+## The share of the bar filled, from 0 to 1.
 func get_fill_ratio() -> float:
 	return _fill.size.x / _back.size.x
 
@@ -117,7 +106,7 @@ func is_cross_ready() -> bool:
 	return _cross.visible and _cross.texture == cross_ready and not _kept_down
 
 
-## The cooldown's text, empty unless the crucifix is cooling down. For the tests.
+## The cooldown's text, empty unless the crucifix is cooling down.
 func get_cooldown_text() -> String:
 	return _cooldown.text if _cooldown.visible else ""
 
@@ -131,8 +120,7 @@ func get_opacity() -> float:
 	return _art.modulate.a if visible else 0.0
 
 
-## Keeps the bar hidden until release_hidden(source), even while a talk would show it. It may come
-## before the bar is ready, as a level's opening asks for it in its own _ready.
+## Keeps the bar hidden until release_hidden(source), even while a talk would show it.
 func hold_hidden(source: StringName) -> void:
 	_hidden_by[source] = true
 	if is_node_ready():
@@ -176,9 +164,7 @@ func _step_aura(delta: float) -> void:
 	_aura.texture = aura_frames[_aura_index]
 
 
-## The power's slot: the crucifix while there is one, gold or blue with its seconds, and darkened while
-## something keeps it down; else the placeholder. The colour says the charge and the darkness the block,
-## so a block during the cooldown darkens the blue cross and leaves its seconds as they are.
+## The power's slot: the crucifix while there is one, gold or blue with its seconds.
 func _update_power() -> void:
 	var has_crucifix: bool = is_instance_valid(crucifix) and not crucifix.is_queued_for_deletion()
 	_placeholder.visible = not has_crucifix
@@ -197,9 +183,7 @@ func _update_power() -> void:
 		_cooldown.text = str(seconds)
 
 
-## A press of Crucifix the crucifix refused: while something keeps it down, the dark cross pulses, out
-## and back about its centre, with the refused sound the crucifix plays. In the cooldown the seconds
-## already say why.
+## A press of Crucifix the crucifix refused: while something keeps it down, the dark cross pulses.
 func _on_refused() -> void:
 	if not is_instance_valid(crucifix) or not crucifix.is_blocked():
 		return

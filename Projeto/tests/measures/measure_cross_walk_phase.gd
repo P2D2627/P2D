@@ -1,15 +1,3 @@
-# Measure (#346). Prints how the crucifix walk lines up with the walk, so the man can switch between
-# them in step when the crucifix goes up or down. Both sheets are the 384 cells of
-# make_player_cells.gd, at the same scale. Their legs are drawn too differently to match pixel by
-# pixel (tried: the best pairs differed by 15 to 43 in 100, and no line fitted clearly better than
-# the one half a loop away), so it compares the gait: each frame's stride, the width of the drawing
-# over the STRIDE_BAND rows up from its lowest drawn row. The stride is widest when a foot lands and
-# narrowest when the legs pass, twice a loop. Each sheet's strides are scaled from 0 to 1, and the
-# switch is fitted as a line: cross_walk frame c strides like walk frame c * 12 / 9 + offset. A stride
-# does not say which leg is in front, so the line half a loop later fits as well: the legs need an eye.
-# It checks nothing: the exit code is 1 only if a sheet is missing or has another size.
-# Run from the repository root:
-# godot --headless --path Projeto --script res://tests/measures/measure_cross_walk_phase.gd
 extends SceneTree
 
 const Cells := preload("res://tests/tools/make_player_cells.gd")
@@ -58,8 +46,7 @@ func _initialize() -> void:
 	quit(0)
 
 
-## Each cell's stride, in px: from the first to the last drawn column over the STRIDE_BAND rows up
-## from its lowest drawn row.
+## Each cell's stride, in px: from the first to the last drawn column over the STRIDE_BAND rows up.
 static func _strides(sheet: Image, frames: int) -> PackedInt32Array:
 	var feet: PackedInt32Array = Cells.feet_rows(sheet, frames)
 	var data := sheet.get_data()
@@ -102,7 +89,7 @@ static func _best_offset(cross_shape: PackedFloat32Array, walk_shape: PackedFloa
 	return best_offset
 
 
-## Mean distance between each cross_walk frame's scaled stride and the walk's where the line puts it.
+## Mean distance between each cross_walk frame's scaled stride and the walk's where the line puts.
 static func _error(cross_shape: PackedFloat32Array, walk_shape: PackedFloat32Array,
 		offset: float) -> float:
 	var total := 0.0

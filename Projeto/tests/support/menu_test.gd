@@ -1,16 +1,4 @@
-# Shared setup for the menu tests: the main scene, keys, gamepad buttons and mouse buttons pressed
-# and let go as the player does (also both in the same frame, as a quick tap arrives on a slow
-# frame), the nodes of the main menu and the pause, the focus, the level slot and its player, the
-# text sizes against the UI theme, and a counter of the Back presses and releases that reach the
-# rest of the game. It keeps the tests away from the player's settings and from quitting:
-# the autoload Settings saves to a test file, and Quit, instead of closing the game, counts as a
-# failure. finish adds two checks: Quit was never pressed, and the player's settings file is as it
-# was, by its text and the time it was last written. A test that ends before finish fails: the
-# game's own quit, run in a test instead of the one the test puts, would end it with exit code 0
-# and its checks unrun. A new game plays the level's opening, which holds the man: a test that
-# starts one and means to play goes through it first, as the player does, with
-# play_through_the_opening. A test extends this file instead of SceneTree, with
-# extends "res://tests/support/menu_test.gd"
+# Shared setup for the menu tests: the main scene, keys.
 extends "res://tests/support/player_test.gd"
 
 const Opening = preload("res://scenes/levels/opening/level_opening.gd")
@@ -20,23 +8,19 @@ const UI_THEME_PATH: String = "res://themes/ui_theme.tres"
 const SETTINGS_TEST_PATH: String = "user://test_menus.cfg"
 ## Process frames after a key or button goes down, and again after it comes up.
 const TAP_FRAMES: int = 2
-## Real time, in ms, for the audio server's mix thread to let go of the sounds of the main scenes
-## taken out, as the menus' music and the sounds a removed menu was still playing, before the test
-## quits; the frames after it let the engine do the freeing. Without it, Godot reports them as
-## leaked, or as resources still in use, at exit.
+## Real time, in ms, for the audio server's mix thread to let go of the sounds of the main scenes.
 const AUDIO_SETTLE_MS: int = 100
 const AUDIO_SETTLE_FRAMES: int = 2
-## The most taps of Jump an opening's lines take: two a line, one to end the typing and one to go on.
+## The most taps of Jump an opening's lines take: two a line.
 const OPENING_TAPS: int = 20
 ## Frames past the fade the opening's balloon may take to show its first line.
 const OPENING_FADE_MARGIN: int = 30
 
 ## The autoload Settings, once a main scene has been made; null before.
 var settings: GameSettings
-## Times Quit was pressed. A test never means to: in the game, Quit would end it with exit code 0.
+## Times Quit was pressed.
 var _quit_presses: int = 0
-## The player's settings file when the first main scene was made, as player_file_state() gives
-## it.
+## The player's settings file when the first main scene was made, as player_file_state() gives it.
 var _player_file_before: Array = []
 ## True once finish has given the verdict.
 var _finished: bool = false
@@ -48,15 +32,14 @@ func _initialize() -> void:
 	quit(1)
 
 
-## Runs as the test ends, however it ends. Without a verdict from finish, the exit code becomes 1.
+## Runs as the test ends, however it ends.
 func _finalize() -> void:
 	if not _finished:
 		printerr("FAIL: the test ended before finish gave its verdict, as when the game quits itself.")
 		quit(1)
 
 
-## Before the verdict: Quit was never pressed, and the player's settings file is as it was. The test
-## file goes away, and the audio server is given the time to free the sounds of the main scenes.
+## Before the verdict: Quit was never pressed, and the player's settings file is as it was.
 func finish(results: Array[bool]) -> void:
 	OS.delay_msec(AUDIO_SETTLE_MS)
 	for _frame: int in AUDIO_SETTLE_FRAMES:
@@ -74,8 +57,7 @@ func finish(results: Array[bool]) -> void:
 	super(results)
 
 
-## The main scene, loaded once the autoloads are in the tree, where its menus look Settings up. The
-## first time, the player's settings file is noted down, and Settings is pointed at the test file.
+## The main scene, loaded once the autoloads are in the tree, where its menus look Settings up.
 func main_scene() -> PackedScene:
 	if settings == null:
 		if root.get_node_or_null(^"Settings") == null:
@@ -87,8 +69,7 @@ func main_scene() -> PackedScene:
 	return load(MAIN_SCENE_PATH) as PackedScene
 
 
-## A main scene in the tree, after its first frame, with Quit only counting. With levels, its list is
-## replaced before it starts.
+## A main scene in the tree, after its first frame, with Quit only counting.
 func new_main(levels: Variant = null) -> Node:
 	var main: Node = (await main_scene()).instantiate()
 	if levels != null:
@@ -99,9 +80,7 @@ func new_main(levels: Variant = null) -> Node:
 	return main
 
 
-## A main scene with a level started from the menu: Play, then the level's button. The level is the
-## test room, given as the only one, so the menus' tests do not hang on what the main scene's menu
-## offers.
+## A main scene with a level started from the menu: Play, then the level's button.
 func new_main_in_a_level() -> Node:
 	var room: LevelEntry = LevelEntry.new()
 	room.title = "Test room"
@@ -131,9 +110,7 @@ func levels_in(main: Node) -> int:
 	return slot.get_child_count() if slot != null else 0
 
 
-## Goes through the opening of the level in the main scene as the player does, if it plays: waits for
-## the fade, then taps Jump through the man's lines until he is free. True once it is over, or if
-## none plays.
+## Goes through the opening of the level in the main scene as the player does, if it plays.
 func play_through_the_opening(main: Node) -> bool:
 	var opening: Opening = opening_in(level_in(main))
 	if opening == null or not opening.is_playing():
@@ -159,8 +136,7 @@ func opening_in(level: Node) -> Opening:
 	return null
 
 
-## Presses a key and lets it go, as the keyboard does: the event reaches the Input Map actions and
-## the selected button.
+## Presses a key and lets it go, as the keyboard does.
 func tap(key: Key) -> void:
 	await press_key(key, true)
 	await press_key(key, false)
@@ -207,8 +183,7 @@ func tap_joypad_in_one_frame(button: JoyButton) -> void:
 	await _wait_tap_frames()
 
 
-## A gamepad axis, the left stick's down by default, pushed all the way and let go, with the several
-## events a real push sends on its way, past the half and back.
+## A gamepad axis, the left stick's down by default, pushed all the way and let go.
 func push_axis(axis: JoyAxis = JOY_AXIS_LEFT_Y) -> void:
 	for value: float in [0.3, 0.6, 1.0, 0.6, 0.0]:
 		await move_axis(axis, value)
@@ -242,9 +217,7 @@ func texts_in(node: Node) -> Array[Control]:
 	return texts
 
 
-## Of the controls, those whose text is not the UI theme's size for it, or has a size set on the
-## control itself, each as its name and size. The theme's size is font_size, or, for a control with
-## a type variation the theme sizes (as the menus' biggest first option), that variation's size.
+## Of the controls, those whose text is not the UI theme's size for it.
 func off_size(controls: Array[Control], font_size: int) -> Array[String]:
 	var others: Array[String] = []
 	var theme: Theme = load(UI_THEME_PATH) as Theme if ResourceLoader.exists(UI_THEME_PATH) else null
@@ -259,8 +232,7 @@ func off_size(controls: Array[Control], font_size: int) -> Array[String]:
 	return others
 
 
-## Main quits the game on the main menu's quit_requested; in the tests the signal only counts. The
-## menu is reached by its unique name, not by its class, so this file compiles before the menus do.
+## Main quits the game on the main menu's quit_requested; in the tests the signal only counts.
 func _count_quit_instead(main: Node) -> void:
 	var menu: Node = main.get_node_or_null(^"%MainMenu")
 	if menu == null or not menu.has_signal(&"quit_requested"):
@@ -290,8 +262,7 @@ func has_focus(control: Node) -> bool:
 	return control != null and root.gui_get_focus_owner() == control
 
 
-## Gives the control at path, under owner_node, the focus, and taps the key on it. With no such
-## control it taps nothing, so the key never lands on another button, which could be Quit.
+## Gives the control at path, under owner_node, the focus, and taps the key on it.
 func press_on(owner_node: Node, path: NodePath, key: Key) -> void:
 	var control: Control = owner_node.get_node_or_null(path) as Control if owner_node else null
 	if control == null:
@@ -300,8 +271,7 @@ func press_on(owner_node: Node, path: NodePath, key: Key) -> void:
 	await tap(key)
 
 
-## The player of the level in the main scene, once it stands on the floor; null if there is none or
-## it never lands.
+## The player of the level in the main scene, once it stands on the floor.
 func player_on_the_floor(main: Node) -> Player:
 	var level: Node = level_in(main)
 	var player: Player = level.get_node_or_null(^"Player") as Player if level != null else null
@@ -367,10 +337,7 @@ func _wait_tap_frames() -> void:
 		await process_frame
 
 
-## Counts the presses and the releases of Back (ui_cancel: Esc, or B on the gamepad) that reach it
-## unhandled. Put in the tree before the main scene, it gets them only if nothing in the main scene
-## handled them: unhandled input goes up the tree from the bottom. It runs while the game is paused
-## too: a pausable counter would stop getting input the moment an Esc paused the game.
+## Counts the presses and the releases of Back (ui_cancel: Esc.
 class BackCounter extends Node:
 	var presses: int = 0
 	var releases: int = 0

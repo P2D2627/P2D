@@ -1,22 +1,4 @@
-# Checks the close shot of Asmodeus's first meeting with the man. TalkShot alone: figures taller than the room
-# at the shot's zoom have their heads on the room's top, under the answers' wheel, and their feet past its
-# bottom, where the bottom bar cuts their legs; figures that fit still stand on the room's bottom. Then, in a
-# small world with the camera's TalkFraming: Asmodeus's talk from a Close Cue, her first meeting, shows both
-# whole between the bars, at the closest zoom up to her Close Zoom at which they fit there, and her answers
-# wait for the camera to lean to the man, so they never show on the figures. The wait is one Lean Time at
-# most, whether they come due mid-move or while the first shot holds; with Reduce Motion, here or
-# the player's option, they do not wait, and answers still waiting as the camera stops framing the
-# talk show then. A move that starts mid-move, to the man as the answers come due or back to him
-# as the talk ends, starts at the camera's speed: the figures' speed on the screen never jumps
-# from one frame to the next, and the camera goes on the way it went only as far as its own
-# braking curve takes it, from a first lean or from one twice as fast, side to side.
-# With the camera's right limit where a lean to her ends, a room's wall, a turn late
-# in that lean, by the talk ending or by the answers, keeps that speed's change within the same bound
-# and the camera never passes the limit, not even with the brake undone and the speed carried all of
-# the way back. A talk from any other cue keeps the shot that fits both whole
-# under the wheel, under Close Zoom, and shows its answers as they come due.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_talk_close_shot.gd
+# Checks the close shot of Asmodeus's first meeting with the man.
 extends "res://tests/support/player_test.gd"
 
 const CAMERA_SCENE: PackedScene = preload("res://scenes/others/camera/game_camera.tscn")
@@ -37,18 +19,9 @@ const FIRST_CUE: String = "asmodeus_offer"
 const OTHER_CUE: String = "asmodeus_deaths"
 ## Physics frames past a move's time before the shot is read.
 const SLACK_FRAMES: int = 6
-## The most the figures' speed on the screen may change from one frame to the next as a move starts
-## mid-move, as a share of the top speed of a lean from the middle (π/2 × the lean's px / Lean Time): a
-## threshold between a dead stop, all of it in one frame, and a turn from that speed, about a fifth of
-## it (braking it over a Lean Time takes 4 / (Lean Time × 60) of it a frame, and the new move's start
-## π × its distance / (the lean × Lean Time × 60), 0.11 from mid-lean to the man's side). It holds for a
-## first lean, from the middle; a lean from side to side goes twice as fast, and a lean
-## turned halfway takes it of that lean's own top speed.
+## The most the figures' speed on the screen may change from one frame to the next as a move.
 const MOST_SPEED_CHANGE: float = 0.25
-## How far a move started mid-move may go on the way the camera was going, as a share of a lean in px
-## of the level: braking the top speed of a lean from the middle (π/2 × the lean / Lean Time) to rest
-## over a Lean Time takes it at most 4/27 of Lean Time × that speed further, where the Hermite carry
-## peaks. A first lean's bound; a lean from side to side goes twice as fast and twice as far.
+## How far a move started mid-move may go on the way the camera was going.
 const BRAKING_REACH: float = 2.0 * PI / 27.0
 ## Frames tracked before a move starts mid-move, so the speed it had counts.
 const TRACKED_BEFORE: int = 3
@@ -56,17 +29,14 @@ const TRACKED_BEFORE: int = 3
 const SIDE_TO_SIDE_SPAN: float = 2.0
 ## Camera2D's own limit_right with no limit set.
 const NO_LIMIT: int = 10000000
-## How far into a lean to her a late turn is asked, where the view came hardest on a limit at that
-## lean's end with nothing braking for it, swept from 0.5 to 0.95: the talk ending a first lean, the talk
-## ending a lean from side to side, and the answers due, the only turn to the man that reached it. That
-## last one still brings the view onto the limit, so it checks the brake and the hold on the limit together.
+## How far into a lean to her a late turn is asked.
 const LATE_ENDING_FIRST: float = 0.8
 const LATE_ENDING_SIDE_TO_SIDE: float = 0.75
 const LATE_ANSWERS: float = 0.95
 
 var _camera: GameCamera
 var _framing: TalkFraming
-## The figures' corners in the level, and where each showed on the screen at each tracked physics frame.
+## The figures' corners in the level.
 var _corners: PackedVector2Array = PackedVector2Array()
 var _seen: Array[PackedVector2Array] = []
 ## Where a lean to her ends, as the view's right edge in px of the level; NAN until read.
@@ -74,7 +44,7 @@ var _her_lean_end: float = NAN
 
 
 func _initialize() -> void:
-	# Without a window the root is 64 x 64 px and the Expand aspect makes it 1920 x 1920: set the screen first.
+	# Without a window the root is 64 x 64 px and the Expand aspect makes it 1920 x 1920.
 	await process_frame
 	root.size = Vector2i(SCREEN)
 	await process_frame
@@ -139,9 +109,7 @@ func _too_tall_for_the_room_the_heads_go_on_its_top() -> bool:
 			short_feet, Vector2(ROOM.get_center().x, ROOM.end.y)])
 
 
-## Her first meeting against the bars: the closest shot, up to her Close Zoom, that shows both whole
-## between the bars, their heads at least Head Gap under the top one and their feet Feet Gap over the
-## bottom one; still closer than the shot that keeps them under the wheel, as her other talks have.
+## Her first meeting against the bars: the closest shot, up to her Close Zoom.
 func _her_first_meeting_shows_both_whole_between_the_bars(player: Player) -> bool:
 	var asmodeus: Asmodeus = _add_asmodeus(player, player.global_position.x + ASMODEUS_AT)
 	asmodeus.talk(FIRST_CUE)
@@ -165,9 +133,7 @@ func _her_first_meeting_shows_both_whole_between_the_bars(player: Player) -> boo
 			figures.position.y, top, figures.end.y, bottom])
 
 
-## Her first meeting, at her first answers, once the camera has leaned to her as she talks: the answers
-## wait for the camera to lean to the man, at most one lean, and on no frame from there to the lean's end
-## does a figure touch an answer on show; in a close shot the heads rise beside the wheel's bottom row.
+## Her first meeting, at her first answers, once the camera has leaned to her as she talks.
 func _her_answers_wait_for_room_and_never_cover_them(player: Player) -> bool:
 	var asmodeus: Asmodeus = _add_asmodeus(player, player.global_position.x + ASMODEUS_AT)
 	asmodeus.talk(FIRST_CUE)
@@ -203,12 +169,7 @@ func _her_answers_wait_for_room_and_never_cover_them(player: Player) -> bool:
 			+ " on show: %s") % [due_at, shown_at, wait, _frames(_framing.lean_time), touches])
 
 
-## Answers that come due after seconds of her talk wait at most one Lean Time. While the camera moves,
-## with moving, it turns to the man from where it is, without first ending the move it was on; while the
-## first shot holds, it turns at once, without waiting out Hold Time. Leaning to her, with away_from_her,
-## it goes on towards her only as far as braking the lean's speed takes it (Braking Reach), never on to
-## the end of the lean as a turn after it would; on its way in it may go further, since the shot that
-## leans to the man is still further on.
+## Answers that come due after seconds of her talk wait at most one Lean Time.
 func _answers_due_wait_one_lean_at_most(player: Player, seconds: float, moment: String, moving: bool,
 		away_from_her: bool) -> bool:
 	var asmodeus: Asmodeus = _add_asmodeus(player, player.global_position.x + ASMODEUS_AT)
@@ -248,10 +209,7 @@ func _answers_due_wait_one_lean_at_most(player: Player, seconds: float, moment: 
 			_frames(_framing.lean_time), swing, " (at most %.1f)" % reach if away_from_her else ""])
 
 
-## After seconds of her talk, with the camera mid-move, a new move starts: to the man as her answers
-## come due, or, with ends, back to him as the talk ends. From a few frames before it to its end, the
-## speed of the figures' corners on the screen, the camera's pan and zoom as the eye sees them, never
-## changes from one frame to the next by more than Most Speed Change of a lean's top speed.
+## After seconds of her talk, with the camera mid-move, a new move starts.
 func _a_move_started_mid_move_keeps_the_speed(player: Player, seconds: float, moment: String,
 		ends: bool) -> bool:
 	var asmodeus: Asmodeus = _add_asmodeus(player, player.global_position.x + ASMODEUS_AT)
@@ -287,20 +245,7 @@ func _a_move_started_mid_move_keeps_the_speed(player: Player, seconds: float, mo
 			+ " %.2f)") % [moment, mid_move, change, MOST_SPEED_CHANGE * top])
 
 
-## Halfway through a lean to her, where it goes fastest, the worst case for both bounds:
-## from the middle or, with side_to_side, from the man's side after his line. A new move
-## turns the camera: to the man as her answers come due or, with ends, home to him as the
-## talk ends. The bounds are a first lean's, scaled to the lean turned and to the new move:
-## a lean from side to side goes twice as far in the same Lean Time, so twice as fast, and
-## the way back carries the speed over Return Time. From a few frames before the turn to
-## the new move's end, the figures' speed on the screen changes from one frame to the next
-## by at most Most Speed Change of the turned lean's top speed. The camera goes on towards
-## her, past where it was at the turn, at most the peak of the carry at that top speed over
-## the new move's time (Braking Reach of that lean, by the new move's time over Lean Time),
-## in px of the level: a guard against a speed or a time gone wrong, not a bound on comfort.
-## Held to a first lean's 1.80 px a frame, braking a lean from side to side takes at least
-## about 25 px of the level at 60 frames a second, past a first lean's Braking Reach: so the
-## bounds scale.
+## Halfway through a lean to her, where it goes fastest, the worst case for both bounds.
 func _a_lean_turned_mid_way(player: Player, side_to_side: bool, ends: bool, moment: String) -> bool:
 	var asmodeus: Asmodeus = _add_asmodeus(player, player.global_position.x + ASMODEUS_AT)
 	asmodeus.talk(FIRST_CUE)
@@ -311,8 +256,7 @@ func _a_lean_turned_mid_way(player: Player, side_to_side: bool, ends: bool, mome
 	var to_him: bool = true
 	await wait_frames(_frames(_framing.enter_time))
 	if side_to_side:
-		# Her first line leans the camera to her; his line to him, where it holds Min Side Time; her
-		# next line leans it back, from his side to hers.
+		# Her first line leans the camera to her; his line to him, where it holds Min Side Time.
 		await wait_frames(to_a_lean)
 		balloon.next(balloon.dialogue_line.next_id)
 		to_him = await wait_until(_leaning_to.bind(-towards_her), to_a_lean)
@@ -320,8 +264,7 @@ func _a_lean_turned_mid_way(player: Player, side_to_side: bool, ends: bool, mome
 		balloon.next(balloon.dialogue_line.next_id)
 	var leaning: bool = await wait_until(_leaning_to.bind(towards_her), to_a_lean) and to_him
 	var half: int = roundi(_framing.lean_time / 2.0 * Engine.physics_ticks_per_second)
-	# Less the frame the turn takes: the answers turn the camera on the next one, the talk's
-	# end on it.
+	# Less the frame the turn takes: the answers turn the camera on the next one.
 	await wait_frames(maxi(0, half - TRACKED_BEFORE - 1))
 	_track(TalkFraming.drawn_rect(player.get_node(^"Sprite") as Node2D).merge(
 			TalkFraming.drawn_rect(asmodeus.get_figure())))
@@ -369,14 +312,7 @@ func _leaning_to(side: float) -> bool:
 	return bool(_framing.get(&"_moving")) and float(_framing.get(&"_lean_side")) == side
 
 
-## A lean to her turned late, by turn_at of it, with the camera's right limit where that lean ends, as
-## a room's wall on her side would be: the new move carries the speed the camera had toward the limit,
-## and the view must slow to rest inside it, not stop dead on it. From the middle or, with side_to_side,
-## from the man's side; turned to the man as her answers come due or, with ends, home to him as the talk
-## ends, where home is held against the limit. From a few frames before the turn to the new move's end,
-## the figures' speed on the screen, read from the view, changes from one frame to the next by at most
-## Most Speed Change of the turned lean's top speed, as with no limit, and the camera never goes past the
-## limit, where Camera2D would show it still.
+## A lean to her turned late, by turn_at of it, with the camera's right limit where that lean ends.
 func _a_late_turn_at_her_limit(player: Player, side_to_side: bool, ends: bool, turn_at: float,
 		moment: String) -> bool:
 	var inside: bool = await _wall_where_her_lean_ends(player)
@@ -401,8 +337,7 @@ func _a_late_turn_at_her_limit(player: Player, side_to_side: bool, ends: bool, t
 	else:
 		await _skip_to_the_answers_typed(balloon)
 		turned = balloon.are_answers_due()
-	# Frames drawn with the view at the limit, and the most the camera's own right edge went past it,
-	# in px of the screen: what the view could not show.
+	# Frames drawn with the view at the limit.
 	var at_limit: int = 0
 	var past: float = 0.0
 	for _frame: int in _frames(move_time):
@@ -430,11 +365,7 @@ func _a_late_turn_at_her_limit(player: Player, side_to_side: bool, ends: bool, t
 			leaning, turned, speed, change, MOST_SPEED_CHANGE * top, past, at_limit])
 
 
-## The hold under the brake: a carry worked out on a move's first step can still meet a limit it did not
-## foresee, as when the man walks on during the way back and home moves. Forced to carry all of the way
-## back's time, the speed of a first lean to her, turned by the talk ending at Late Ending First of it,
-## takes the camera into her limit where that lean ends: the view rests on the limit for some frames,
-## and the camera never goes past it.
+## The hold under the brake: a carry worked out on a move's first step can still meet a limit it.
 func _a_carry_past_her_limit_is_held_inside_it(player: Player) -> bool:
 	var inside: bool = await _wall_where_her_lean_ends(player)
 	var asmodeus: Asmodeus = _add_asmodeus(player, player.global_position.x + ASMODEUS_AT)
@@ -467,9 +398,7 @@ func _a_carry_past_her_limit_is_held_inside_it(player: Player) -> bool:
 			leaning, returning, braked, _framing.return_time, at_limit, past])
 
 
-## Puts the camera's right limit on the px where a lean to her ends, as a room's wall on her side would
-## be, the others left at Godot's 10 million px, and waits for the camera to be inside it.
-## Whether it got there.
+## Puts the camera's right limit on the px where a lean to her ends.
 func _wall_where_her_lean_ends(player: Player) -> bool:
 	var edge: float = await _where_her_lean_ends(player)
 	_camera.limit_right = floori(edge)
@@ -483,7 +412,7 @@ func _open_the_wall() -> void:
 	await wait_frames(_frames(_framing.return_time))
 
 
-## How far the camera's own right edge is past its right limit, in px of the screen: 0 or less inside it.
+## How far the camera's own right edge is past its right limit, in px of the screen.
 func _past_the_right_limit() -> float:
 	var right_edge: float = _camera.global_position.x + SCREEN.x / (2.0 * _camera.zoom.x)
 	return (right_edge - _camera.limit_right) * _camera.zoom.x
@@ -494,8 +423,7 @@ func _inside_the_right_limit() -> bool:
 	return _past_the_right_limit() <= TOLERANCE
 
 
-## Starts her first meeting's talk in balloon and waits for the camera to start a lean to her, the
-## first from the middle or, with side_to_side, one from the man's side after his line. Whether it did.
+## Starts her first meeting's talk in balloon and waits for the camera to start a lean to her.
 func _lean_to_her(balloon: DialogueBalloon, towards_her: float, side_to_side: bool) -> bool:
 	var to_a_lean: int = _frames(_framing.hold_time + _framing.lean_time)
 	# Leaning counts only past his lean, where there is one.
@@ -510,8 +438,7 @@ func _lean_to_her(balloon: DialogueBalloon, towards_her: float, side_to_side: bo
 	return await wait_until(_leaning_to.bind(towards_her), to_a_lean) and to_him
 
 
-## Where a lean to her ends, as the view's right edge in px of the level: read once, with no limit,
-## at the end of a whole first lean.
+## Where a lean to her ends, as the view's right edge in px of the level: read once, with no limit.
 func _where_her_lean_ends(player: Player) -> float:
 	if not is_nan(_her_lean_end):
 		return _her_lean_end
@@ -525,8 +452,7 @@ func _where_her_lean_ends(player: Player) -> float:
 	return _her_lean_end
 
 
-## With Reduce Motion the camera stays with the man and leans to no one, so in her first meeting, a
-## close shot's cue, the answers show on the frame they come due, as in any talk.
+## With Reduce Motion the camera stays with the man and leans to no one, so in her first meeting.
 func _with_reduce_motion_her_answers_show_at_once(player: Player) -> bool:
 	_framing.reduce_motion = true
 	var asmodeus: Asmodeus = _add_asmodeus(player, player.global_position.x + ASMODEUS_AT)
@@ -538,9 +464,7 @@ func _with_reduce_motion_her_answers_show_at_once(player: Player) -> bool:
 			+ " (0; -1 is never)") % frames)
 
 
-## The player's Reduce motion option (autoload Settings), with Reduce Motion here off, does the
-## same: in her first meeting the answers show on the frame they come due. The option goes back to
-## its default.
+## The player's Reduce motion option (autoload Settings), with Reduce Motion here off.
 func _with_the_reduce_motion_option_her_answers_show_at_once(player: Player) -> bool:
 	var settings: GameSettings = root.get_node_or_null(^"Settings") as GameSettings
 	if settings == null:
@@ -555,8 +479,7 @@ func _with_the_reduce_motion_option_her_answers_show_at_once(player: Player) -> 
 			+ " after they came due (0; -1 is never)") % frames)
 
 
-## Answers still waiting for room when the camera stops framing the talk show then, and the balloon holds
-## no more back: nothing would lean for them any more.
+## Answers still waiting for room when the camera stops framing the talk show then.
 func _answers_waiting_as_the_talk_ends_show(player: Player) -> bool:
 	var asmodeus: Asmodeus = _add_asmodeus(player, player.global_position.x + ASMODEUS_AT)
 	asmodeus.talk(FIRST_CUE)
@@ -592,8 +515,7 @@ func _her_other_talks_fit_both_whole(player: Player) -> bool:
 			+ " y %.1f (%.1f)") % [OTHER_CUE, listed, zoom, close_zoom, figures.position.y, top, figures.end.y, bottom])
 
 
-## Another cue, in the shot under the wheel: the answers show on the frame they come due, with no room to
-## wait for.
+## Another cue, in the shot under the wheel: the answers show on the frame they come due.
 func _her_other_talks_show_the_answers_at_once(player: Player) -> bool:
 	var asmodeus: Asmodeus = _add_asmodeus(player, player.global_position.x + ASMODEUS_AT)
 	asmodeus.talk(OTHER_CUE)
@@ -614,8 +536,7 @@ func _skip_to_the_answers_typed(balloon: DialogueBalloon) -> void:
 	label.skip_typing()
 
 
-## Skips to balloon's next answers and counts the physics frames from their coming due to the wheel
-## showing them: 0 is the same frame, -1 never within two leans.
+## Skips to balloon's next answers and counts the physics frames from their coming due to the.
 func _frames_from_due_to_shown(balloon: DialogueBalloon) -> int:
 	var wheel: DialogueWheel = balloon.get_node(^"%Wheel") as DialogueWheel
 	await _skip_to_the_answers_typed(balloon)
@@ -639,9 +560,7 @@ func _track(figures: Rect2) -> void:
 	physics_frame.connect(_record)
 
 
-## Where each tracked corner showed on the screen at the last frame drawn: through the root's canvas
-## transform, which Camera2D sets from its position and zoom inside its limits, so the view's centre
-## and zoom from one same frame. Read as a physics frame starts, it is the last frame's camera.
+## Where each tracked corner showed on the screen at the last frame drawn.
 func _record() -> void:
 	var seen: PackedVector2Array = PackedVector2Array()
 	var drawn: Transform2D = root.get_canvas_transform()
@@ -655,7 +574,7 @@ func _drawn_right_edge() -> float:
 	return (root.get_canvas_transform().affine_inverse() * Vector2(SCREEN.x, 0.0)).x
 
 
-## The largest change, from one tracked frame to the next, of a corner's speed on the screen, in px a frame.
+## The largest change, from one tracked frame to the next, of a corner's speed on the screen.
 func _largest_speed_change() -> float:
 	var largest: float = 0.0
 	for frame: int in range(2, _seen.size()):

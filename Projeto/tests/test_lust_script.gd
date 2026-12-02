@@ -1,15 +1,4 @@
-# Checks level 1's lines against its script of 2026-12-01. The answers are what the man means, in
-# parentheses, and his words come under them, said by the name he was given. Velvet's questions are
-# four, and the way out is always the last answer, which the wheel always shows (ADR 0079); with all
-# four asked, he asks for the way out himself. Nobody names Asmodeus before he asks who "she" is,
-# which he does after any answer to Velvet's argument. The offers are a plain refuse or accept, and
-# neither records a tone: the tone is recorded in talk, in Velvet's argument, in the talk about the
-# souls before the first offer and in the gift's question. The gift only hints at its price; once he
-# takes it, he finds the crucifix gone. The hint that nobody dies twice comes with the first offer
-# after his deaths only. The cues of the scenes cut on 2026-11-29 are gone, and the opening and the
-# crucifix's lesson have their own; the lines cut on 2026-12-01 are gone too.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_lust_script.gd
+# Checks level 1's lines against its script of 2026-12-01.
 extends "res://tests/support/player_test.gd"
 
 const LUST: DialogueResource = preload("res://dialogue/lust.dialogue")
@@ -91,8 +80,7 @@ func _what_happened_ends_on_the_taxes() -> bool:
 			% [said])
 
 
-## Velvet speaks of "her" only, in her first talk and in every answer to his questions; after any
-## answer to her argument he asks who she is, and her next line names Asmodeus.
+## Velvet speaks of "her" only, in her first talk and in every answer to his questions.
 func _nobody_names_her_until_he_asks_who_she_is() -> bool:
 	var passed: bool = true
 	var seen: Array[String] = []
@@ -138,9 +126,7 @@ func _the_offers_are_refuse_or_accept_without_a_tone() -> bool:
 	return report(passed, "each offer is refuse or accept, with no tone: %s" % [seen])
 
 
-## Before his answer, she only hints that the gift has a price, and never names the crucifix. Once
-## he takes it with the crucifix, it is gone: he asks for it, and she tells him what it cost. With no
-## crucifix, or the gift refused, neither.
+## Before his answer, she only hints that the gift has a price, and never names the crucifix.
 func _the_gift_names_the_crucifix_only_once_taken() -> bool:
 	var names_it: RegEx = RegEx.create_from_string("(?i)\\bcross\\b|crucifix")
 	var passed: bool = true
@@ -227,9 +213,7 @@ func _the_cut_lines_are_gone() -> bool:
 			"of %d texts, none says a cut line; still said: %s" % [texts.size(), still])
 
 
-## Every line of cue, as the balloon shows them, answering each choice with the next of picks, an
-## index among the answers allowed, and stopping at the first choice past them. Each choice's allowed
-## texts go to choices.
+## Every line of cue, as the balloon shows them, answering each choice with the next of picks.
 func _walk(cue: String, picks: Array[int], states: Array, choices: Array = []) -> Array[DialogueLine]:
 	var lines: Array[DialogueLine] = []
 	var line: DialogueLine = await LUST.get_next_dialogue_line(cue, states)
@@ -256,8 +240,7 @@ func _said(lines: Array[DialogueLine]) -> Array[String]:
 	return said
 
 
-## What the lines read, all stand-ins: the questions asked, how many offers his deaths brought and
-## whether he has the crucifix.
+## What the lines read, all stand-ins: the questions asked.
 func _states(asked: Array[String] = [], death_offers: int = 1, crucifix: bool = true) -> Array:
 	var locals: Dictionary = {}
 	for flag: String in asked:

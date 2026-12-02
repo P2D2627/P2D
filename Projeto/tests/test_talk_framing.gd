@@ -1,24 +1,4 @@
-# Checks the talk as a scene. TalkShot alone: the zoom fits the figures between the answers' wheel and the
-# bottom bar, no closer than Max Zoom and no further than Min Zoom; the centre puts their feet on the room's
-# bottom, leaning no further than keeps them in the room; the moves ease in and out, and zoom evenly in scale;
-# a speed carried toward a wall dies out inside it, sooner only as near the wall asks.
-# The drawn rects of the man, Velvet and Asmodeus are as tall as their scenes say. Then TalkFraming, in the
-# camera, in a small world: Velvet's first talk brings the bars in to Bar Share of the screen, takes the camera
-# to both of them at Max Zoom, with their heads under the wheel and their feet over the bar, and closes the
-# man's hurtbox; the shot holds still for Hold Time, then the camera leans Lean Share of the screen to her side
-# while she speaks, and to his once the answers show; when the balloon goes the camera is given back, the bars
-# slide out and the hurtbox opens. The wheel ends at y 696.8 of a 1080 px screen (its stage is drawn at 0.8),
-# and with Max Zoom raised Asmodeus's shot stops where that room fits her 150 px. Every answer of the levels'
-# lines, pointed at in a bottom place and grown, ends at most Head Gap under the wheel's rect, so the figures'
-# heads never go behind the answer pointed at. With Reduce Motion the camera
-# is never taken, the bars fade in at full height and the hurtbox still closes; with Show Bars off no bar shows,
-# the camera still frames them and the hurtbox closes. The player's Reduce motion and Cinematic bars options
-# do the same as Reduce Motion on and Show Bars off. A talk while a cutscene has the camera leaves the camera
-# and the hurtbox to it; a cutscene that starts as a talk ends comes back to where the camera was on the man
-# before the talk, not to the talk's shot; a cutscene that starts during a talk keeps the hurtbox closed after
-# the talk ends; and a hurtbox already closed by something else stays closed after a talk.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_talk_framing.gd
+# Checks the talk as a scene.
 extends "res://tests/support/player_test.gd"
 
 const ScriptAnswers = preload("res://tests/support/script_answers.gd")
@@ -27,26 +7,24 @@ const CAMERA_SCENE: PackedScene = preload("res://scenes/others/camera/game_camer
 const VELVET_SCENE: PackedScene = preload("res://scenes/characters/demon/tutorial_demon.tscn")
 const ASMODEUS_SCENE: PackedScene = preload("res://scenes/characters/demon/asmodeus.tscn")
 const SCREEN: Vector2 = Vector2(1920.0, 1080.0)
-## The room under a wheel that ends at y 767, 8 px of head gap, and a 72 px bar with 16 px of feet gap.
+## The room under a wheel that ends at y 767, 8 px of head gap.
 const ROOM: Rect2 = Rect2(96.0, 775.0, 1728.0, 217.0)
-## Two figures side by side, as the man and Velvet: 300 px across and 104 px tall, feet 4 px under y 0.
+## Two figures side by side, as the man and Velvet: 300 px across and 104 px tall.
 const PAIR: Rect2 = Rect2(-150.0, -100.0, 300.0, 104.0)
 const TOLERANCE: float = 0.01
 ## How far, in px of the screen, a figure may come past the room's edges, for the camera's rounding.
 const SCREEN_TOLERANCE: float = 1.5
-## The heights the scenes give: the man's 384 px cell at 0.268229, Velvet's 202 px cell and Asmodeus's 300 px
-## art at 0.5.
+## The heights the scenes give: the man's 384 px cell at 0.268229.
 const MAN_HEIGHT: float = 384.0 * 0.268229
 const VELVET_HEIGHT: float = 101.0
 const ASMODEUS_HEIGHT: float = 150.0
-## Where the talkers stand from the man, in px: inside Velvet's Talk Area, and Asmodeus's Appear Offset.
+## Where the talkers stand from the man, in px: inside Velvet's Talk Area.
 const VELVET_AT: float = 200.0
 const ASMODEUS_AT: float = 300.0
 const ASMODEUS_CUE: String = "velvet_again"
 ## A Max Zoom the room never allows the figures, so the wheel is what stops the camera.
 const RAISED_MAX_ZOOM: float = 4.0
-## The wheel's bottom on a 1080 px screen: its bottom platforms end at y 871 of the balloon's stage, drawn
-## at 0.8 from the top, and how far from it the measure may be, in px.
+## The wheel's bottom on a 1080 px screen.
 const ANSWERS_BOTTOM: float = 871.0 * 0.8
 const ANSWERS_TOLERANCE: float = 1.0
 ## How far the lean may be from Lean Share of the screen, in px of the level.
@@ -62,8 +40,7 @@ const LOOK_RETURN: float = 0.5
 const SLACK_FRAMES: int = 6
 ## How far the man walks on half way back from a talk, in px.
 const MAN_STEP: float = 120.0
-## A speed carried toward a wall, in px a second, over a move as long as Return Time, read at 60 steps a
-## second, with the wall this many px ahead: unbraked, the carry would go 4/27 × 150 × 1.2 = 26.7 px.
+## A speed carried toward a wall, in px a second, over a move as long as Return Time.
 const CARRY_SPEED: float = 150.0
 const CARRY_MOVE_TIME: float = 1.2
 const CARRY_STEP: float = 1.0 / 60.0
@@ -78,7 +55,7 @@ var _framing: TalkFraming
 
 
 func _initialize() -> void:
-	# Without a window the root is 64 x 64 px and the Expand aspect makes it 1920 x 1920: set the screen first.
+	# Without a window the root is 64 x 64 px and the Expand aspect makes it 1920 x 1920.
 	await process_frame
 	root.size = Vector2i(SCREEN)
 	await process_frame
@@ -156,11 +133,7 @@ func _the_moves_ease_in_and_out_and_zoom_evenly() -> bool:
 			% [quarter, ends, past, middle_zoom])
 
 
-## A speed carried toward a wall carries all of a move's time with the wall far, going away from it, or
-## with a wall the move's eased way is already past at its first step, as with limits narrower than the
-## screen, where Camera2D holds the view whatever the carry; near it, the longest time whose carry fits at
-## every step in the room a move eased all the way to the wall leaves there: shorter than the move, and a
-## carry a little longer passes the wall.
+## A speed carried toward a wall carries all of a move's time with the wall far.
 func _a_carry_toward_a_wall_dies_out_inside_it() -> bool:
 	var far: PackedFloat32Array = PackedFloat32Array()
 	var near: PackedFloat32Array = PackedFloat32Array()
@@ -240,7 +213,7 @@ func _velvet_s_talk_is_a_scene_and_ends_as_one(player: Player) -> bool:
 	await wait_frames(_frames(_framing.bars_out_time))
 	var ended: bool = (not _camera.is_directed() and not _framing.is_framing() and hurtbox.takes_hits()
 			and _framing.get_bar_height() < TOLERANCE)
-	# Half way back, the zoom is between the talk's and the one before; at Return Time, it is that one.
+	# Half way back, the zoom is between the talk's and the one before; at Return Time.
 	var back_frames: int = ceili(_framing.return_time * Engine.physics_ticks_per_second)
 	await wait_frames(back_frames - _frames(_framing.bars_out_time))
 	var back: bool = (not home.is_empty() and (home[0] as Vector2).distance_to(_camera.global_position) < 1.0
@@ -255,12 +228,7 @@ func _velvet_s_talk_is_a_scene_and_ends_as_one(player: Player) -> bool:
 			_framing.return_time, home])
 
 
-## Every answer of the three levels' lines, in both bottom places, pointed at and grown at the size it gets
-## alone (every place holds it), the largest it ever gets: its platform and its plate end no further below
-## the answers' rect than Head Gap, where the room for the figures starts. With every text above its
-## platform, what passes the bottom is the platform growing, half its height times Pointed Scale less
-## one (2.6 px); the lines guard against a text that goes back under. With three answers, the third
-## sits where it does with four. The answers grow at once here.
+## Every answer of the three levels' lines, in both bottom places.
 func _no_answer_pointed_at_goes_past_the_head_gap() -> bool:
 	var balloon: DialogueBalloon = BALLOON_SCENE.instantiate()
 	root.add_child(balloon)
@@ -363,8 +331,7 @@ func _without_bars_the_camera_still_frames(player: Player) -> bool:
 			% [tallest_bar[0], directed, closed])
 
 
-## The Reduce motion option of the autoload Settings, with Reduce Motion here off: the camera is never taken
-## and the bars come in at full height, fading. The option goes back to its default.
+## The Reduce motion option of the autoload Settings, with Reduce Motion here off.
 func _the_reduce_motion_option_leaves_the_camera_and_fades_the_bars(player: Player) -> bool:
 	var settings: GameSettings = root.get_node_or_null(^"Settings") as GameSettings
 	if settings == null:
@@ -391,8 +358,7 @@ func _the_reduce_motion_option_leaves_the_camera_and_fades_the_bars(player: Play
 			% [ever_taken[0], mid_height, full, mid_alpha])
 
 
-## The Cinematic bars option of the autoload Settings off, with Show Bars here on: no bar shows, and the
-## camera still frames them. The option goes back to its default.
+## The Cinematic bars option of the autoload Settings off, with Show Bars here on: no bar shows.
 func _the_cinematic_bars_option_off_shows_no_bars(player: Player) -> bool:
 	var settings: GameSettings = root.get_node_or_null(^"Settings") as GameSettings
 	if settings == null:
@@ -427,8 +393,7 @@ func _a_cutscene_keeps_the_camera_and_the_hurtbox(player: Player) -> bool:
 			% [during, after])
 
 
-## As phase 2's look at gate B after Asmodeus's offer: the cutscene starts on the physics frame after the
-## talk ends, from the talk's shot, and comes back to where the camera was on the man before the talk.
+## As phase 2's look at gate B after Asmodeus's offer.
 func _a_cutscene_after_a_talk_comes_back_to_the_man(player: Player) -> bool:
 	await wait_frames(120)
 	var asmodeus: Asmodeus = _add_asmodeus(player, player.global_position.x + ASMODEUS_AT)
@@ -455,8 +420,7 @@ func _a_cutscene_after_a_talk_comes_back_to_the_man(player: Player) -> bool:
 			end_pose[1] if not end_pose.is_empty() else "-", home, home_zoom])
 
 
-## With Reduce Motion the camera stays free, so a cutscene can start during the talk: the talk ending
-## before it does not open the hurtbox under it; the cutscene's end does.
+## With Reduce Motion the camera stays free, so a cutscene can start during the talk.
 func _a_cutscene_during_a_talk_keeps_the_hurtbox_closed(player: Player) -> bool:
 	var hurtbox: Hurtbox = player.get_node(^"Hurtbox") as Hurtbox
 	_framing.reduce_motion = true
@@ -480,7 +444,7 @@ func _a_cutscene_during_a_talk_keeps_the_hurtbox_closed(player: Player) -> bool:
 			% [played, closed_after_talk, open_after_cutscene])
 
 
-## As while a demon holds the man: a hurtbox closed by something else before the talk stays closed after it.
+## As while a demon holds the man: a hurtbox closed by something else before the talk stays closed.
 func _a_hurtbox_closed_before_the_talk_stays_closed(player: Player) -> bool:
 	var hurtbox: Hurtbox = player.get_node(^"Hurtbox") as Hurtbox
 	hurtbox.set_closed(true)
@@ -493,8 +457,7 @@ func _a_hurtbox_closed_before_the_talk_stays_closed(player: Player) -> bool:
 	return report(still_closed, "A hurtbox closed before the talk is still closed after it %s" % still_closed)
 
 
-## Half way back to the man, a cutscene takes the camera: the way back stops there, and the cutscene
-## ends on the camera's pose from before the talk, not on the talk's shot nor where it was taken.
+## Half way back to the man, a cutscene takes the camera: the way back stops there.
 func _a_cutscene_during_the_return_takes_the_camera_from_there(player: Player) -> bool:
 	await wait_frames(120)
 	var asmodeus: Asmodeus = _add_asmodeus(player, player.global_position.x + ASMODEUS_AT)
@@ -524,8 +487,7 @@ func _a_cutscene_during_the_return_takes_the_camera_from_there(player: Player) -
 			end_pose[1] if not end_pose.is_empty() else "-", home, home_zoom])
 
 
-## Half way back to the man, he walks on and another talk starts: when it ends, the camera comes back to
-## its pose from before the first talk, moved as far as he moved since, so it is given back with no slide.
+## Half way back to the man, he walks on and another talk starts: when it ends.
 func _a_talk_during_the_return_comes_back_to_where_the_man_went(player: Player) -> bool:
 	await wait_frames(120)
 	var asmodeus: Asmodeus = _add_asmodeus(player, player.global_position.x + ASMODEUS_AT)
@@ -608,8 +570,7 @@ func _balloon_of(talker: Node) -> DialogueBalloon:
 	return null
 
 
-## Whether every figure shows between the wheel's bottom, with Head Gap, and the bottom bar, with Feet Gap,
-## and inside the screen across.
+## Whether every figure shows between the wheel's bottom, with Head Gap, and the bottom bar.
 func _in_the_room(balloon: DialogueBalloon, figures: Array[Node2D]) -> bool:
 	var top: float = balloon.get_answers_rect().end.y + _framing.head_gap
 	var bottom: float = SCREEN.y * (1.0 - _framing.bar_share) - _framing.feet_gap

@@ -1,20 +1,4 @@
-# Checks the sound emitter, the sound of a thing in the world such as a fire. Outside a level it
-# hears from the centre of the screen; its loop plays only while the ear is within Hearing
-# Distance, goes on a little past it, up to Hearing Margin, and stops beyond, with Godot's own
-# falloff off. It loops even when its file's import does not, without changing the file, and two
-# emitters start it at different points; the fire's loop plays its reverb tail out under the next
-# pass, as loud through Loop End, measured in Godot's mix. The one-shots come one at a time, each
-# wait within Deviation of Interval and about Interval on average. Each one-shot moves the stereo
-# by Pan Spread to its side, from anywhere on the screen, and is as loud as from the thing, even
-# while the ear moves: by Godot's own sums, at level 1's zoom, and measured in Godot's mix, left
-# against right. Its loudness follows Default Falloff, or a Falloff of its own, from an Ear of its
-# own. Disabled, it stops; told only (Plays On Its Own off), it plays no one-shot by itself and,
-# with no loop, sleeps between them; the pause holds its one-shots. The fire's sound has the fire's files, on
-# its own bus, Fire, into Ambience, with the times asked for; in the lighting prototype, every fire has its sound,
-# whose embers leave from its flame and hide with it, and the fires hear from the man: with the
-# camera still, they are much quieter halfway between two than beside one.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_sound_emitter.gd
+# Checks the sound emitter, the sound of a thing in the world such as a fire.
 extends "res://tests/support/base_test.gd"
 
 const EMITTER_PATH: String = "res://scenes/others/ambience/sound_emitter.tscn"
@@ -26,14 +10,12 @@ const LIGHTING_LEVEL_PATH: String = "res://scenes/levels/prototypes/lighting/lig
 const AMBIENCE_BUS: StringName = &"Ambience"
 const FIRE_BUS: StringName = &"Fire"
 const BusRoute = preload("res://tests/support/bus_route.gd")
-## The fire's times, as asked: a crackle about every 4 s, with some deviation, up to 10% of the
-## stereo field to either side, its pitch a little varied.
+## The fire's times, as asked: a crackle about every 4 s, with some deviation.
 const FIRE_INTERVAL: float = 4.0
 const FIRE_DEVIATION: Vector2 = Vector2(0.5, 2.0)
 const FIRE_PAN_SPREAD: float = 0.1
 const FIRE_MAX_PITCH: float = 1.1
-## The game's viewport, which the headless window is set to; a camera far from the origin, zoomed
-## in as level 1's camera zones are.
+## The game's viewport, which the headless window is set to; a camera far from the origin.
 const SCREEN_SIZE: Vector2i = Vector2i(1920, 1080)
 const CAMERA_AT: Vector2 = Vector2(5000.0, -3000.0)
 const ZOOM: float = 1.3
@@ -49,15 +31,12 @@ const TEST_INTERVAL: float = 1.0
 const TEST_DEVIATION: float = 0.4
 const ONE_SHOTS_TO_HEAR: int = 30
 const FRAMES_FOR_ALL: int = int(ONE_SHOTS_TO_HEAR * (TEST_INTERVAL + TEST_DEVIATION) / FRAME_TIME) + 60
-## How far the mean wait over the one-shots may stray from Interval (about 2.8 standard deviations
-## of the mean of 29 waits spread evenly over 0.8 s), and the smallest spread of the waits.
+## How far the mean wait over the one-shots may stray from Interval.
 const MEAN_TOLERANCE: float = 0.12
 const MIN_WAIT_SPREAD: float = 0.4
 ## Rounding room for the waits.
 const LIMIT_TOLERANCE: float = 0.001
-## Where things are put, from the centre of the screen, to check the sums: in the middle, to the
-## right and below, and to the left and above, near the edge of the screen (738 px from the
-## centre at zoom 1.3). From each, a one-shot keeps the side asked for.
+## Where things are put, from the centre of the screen, to check the sums: in the middle.
 const PLACES: Array[Vector2] = [Vector2.ZERO, Vector2(500.0, 100.0), Vector2(-600.0, -200.0)]
 ## How far the camera moves while a one-shot plays, in px: its volume follows.
 const CAMERA_MOVE: Vector2 = Vector2(300.0, -150.0)
@@ -68,19 +47,17 @@ const PAN_TOLERANCE: float = 0.002
 const LOUDNESS_TOLERANCE: float = 0.01
 ## A thing near the right edge of hearing, from the ear: a one-shot to its right plays further out.
 const NEAR_THE_EDGE: Vector2 = Vector2(1100.0, 0.0)
-## Where an ear of the emitter's own is, from the centre of the screen: far off it, so the screen
-## does not count; and the share of its volume a flat Falloff of its own gives.
+## Where an ear of the emitter's own is, from the centre of the screen: far off it.
 const EAR_AWAY: Vector2 = Vector2(-4000.0, 2500.0)
 const OWN_FALLOFF: float = 0.3
-## The tone the measured case plays: sample rate, pitch, amplitude, and length, in s, longer than
-## the measure.
+## The tone the measured case plays: sample rate, pitch, amplitude, and length, in s.
 const TONE_RATE: int = 44100
 const TONE_HZ: float = 441.0
 const TONE_AMPLITUDE: float = 0.3
 const TONE_LENGTH: float = 3.0
 ## Where the thing is, from the centre of the screen, in the measured case.
 const MEASURED_AT: Vector2 = Vector2(300.0, 0.0)
-## Real seconds the mix settles for, and is measured over. The capture keeps more than that.
+## Real seconds the mix settles for, and is measured over.
 const SETTLE_TIME: float = 0.1
 const MEASURE_TIME: float = 0.3
 const CAPTURE_LENGTH: float = 2.0
@@ -94,17 +71,12 @@ const LEVEL_FRAMES: int = 10
 ## The fire's file: its dry sound ends here, in s, and a reverb tail dies to silence after it.
 const FIRE_DRY_END: float = 10.735
 const FIRE_END_TOLERANCE: float = 0.05
-## Where in the fire's file a pass is started, a little before its Loop End, in s, and the real
-## seconds its loudness is measured over, in windows: through Loop End and well into where the tail
-## alone would have died, and how far below the loudest window the quietest may fall, in dB (the
-## loop's own swing, window to window, is under 4 dB; the tail alone falls 20 dB in 1.5 s).
+## Where in the fire's file a pass is started, a little before its Loop End, in s.
 const FIRE_TEST_FROM: float = 10.0
 const FIRE_WINDOW: float = 0.25
 const FIRE_WINDOWS: int = 10
 const FIRE_STEADY_DB: float = 6.0
-## Two fires of the prototype side by side on one floor, this far apart at least and at most, in px;
-## where the man stands beside the first, from its base, and how much quieter, in dB, all the fires
-## together must be halfway to the second than beside the first, wherever the camera is.
+## Two fires of the prototype side by side on one floor, this far apart at least and at most.
 const FIRE_PAIR_GAP: Vector2 = Vector2(900.0, 1600.0)
 const BESIDE_FIRE: Vector2 = Vector2(60.0, -40.0)
 const WALKING_AWAY_DB: float = 9.0
@@ -125,8 +97,7 @@ func _initialize() -> void:
 		_report(false, "%s loads as a scene" % EMITTER_PATH)
 		_finish([false])
 		return
-	# Without a window, the root takes the game's viewport only after a frame (see the commands'
-	# notes).
+	# Without a window, the root takes the game's viewport only after a frame.
 	await process_frame
 	root.size = SCREEN_SIZE
 	await process_frame
@@ -212,9 +183,7 @@ func _the_loop_loops_without_changing_its_file() -> bool:
 			+ "loop loops too (%s); two emitters start %.2f s apart" % [wav_loops, apart])
 
 
-## The fire's file ends in a reverb tail after its loop: started a little before Loop End, the loop
-## goes on as loud through it and past it, measured in Godot's mix, instead of dying into the tail
-## and going quiet until the file starts over; the tail plays out under the next pass.
+## The fire's file ends in a reverb tail after its loop: started a little before Loop End.
 func _the_fire_loop_goes_on_over_its_tail() -> bool:
 	var fire: SoundEmitter = (load(FIRE_SOUND_PATH) as PackedScene).instantiate() as SoundEmitter
 	var loop_start: float = float(fire.get(&"loop_start")) if fire.get(&"loop_start") != null else 0.0
@@ -284,8 +253,7 @@ func _one_shots_come_about_every_interval() -> bool:
 			+ "(%.2f s apart), and they come from both sides (%s)" % [spread, both_sides])
 
 
-## For each place and each side: Godot's own sums (AudioStreamPlayer2D::_update_panning) give the
-## one-shot the thing's pan moved by side times Pan Spread, and the thing's loudness.
+## For each place and each side: Godot's own sums.
 func _one_shots_move_the_stereo_by_pan_spread_as_loud() -> bool:
 	var centre: Vector2 = _camera.get_screen_center_position()
 	var emitter: SoundEmitter = _new_emitter(_tone(true), _tone(false), centre)
@@ -314,8 +282,7 @@ func _one_shots_move_the_stereo_by_pan_spread_as_loud() -> bool:
 			% "; ".join(problems))
 
 
-## A one-shot from the right while the ear (outside a level, the centre of the screen) moves towards
-## the thing: the thing gets louder, and the one-shot follows, as loud as from the thing.
+## A one-shot from the right while the ear (outside a level.
 func _the_volume_follows_the_ear() -> bool:
 	var centre: Vector2 = _camera.get_screen_center_position()
 	var emitter: SoundEmitter = _new_emitter(_tone(true), _tone(false), centre + FOLLOWED_AT)
@@ -341,9 +308,7 @@ func _the_volume_follows_the_ear() -> bool:
 			+ "(%.4f, then %.4f)" % [before, after])
 
 
-## The same in Godot's mix: the loop, from the thing, and a one-shot from its right on buses of
-## their own, each captured; the share of right in left and right moves by Pan Spread, and the two
-## are as loud.
+## The same in Godot's mix: the loop, from the thing.
 func _measured_in_the_mix() -> bool:
 	var loop_capture: AudioEffectCapture = _capture_bus(&"TestLoop")
 	var shot_capture: AudioEffectCapture = _capture_bus(&"TestShot")
@@ -380,10 +345,7 @@ func _measured_in_the_mix() -> bool:
 			% [moved, rights[0]] + "and is %.3f as loud as the loop" % as_loud)
 
 
-## With an ear of its own, far from the centre of the screen: as loud as at the thing within Near
-## Distance, at each point of Default Falloff as loud as it says, and as a Falloff of its own says
-## when it has one; near the edge of hearing, a one-shot on its far side keeps that side and is as
-## loud as from the thing.
+## With an ear of its own, far from the centre of the screen.
 func _the_falloff_follows_its_curve() -> bool:
 	var ear := Node2D.new()
 	ear.position = _camera.get_screen_center_position() + EAR_AWAY
@@ -451,10 +413,7 @@ func _disabled_it_stops() -> bool:
 			% [silent, back])
 
 
-## With Plays On Its Own off, as for a dog's voice, a heard emitter with a loop plays the loop and
-## no one-shot by itself. With no loop either, it sleeps, its physics frame off; told to play a
-## one-shot, it wakes, keeps the one-shot's volume to the ear as the thing moves away, and sleeps
-## again once the one-shot is over. Disabled, it plays none when told.
+## With Plays On Its Own off, as for a dog's voice.
 func _told_only_it_plays_and_sleeps_between() -> bool:
 	var centre: Vector2 = _camera.get_screen_center_position()
 	var looping: SoundEmitter = _new_emitter(_tone(true), _tone(false), centre)
@@ -572,9 +531,7 @@ func _every_prototype_fire_has_its_sound() -> bool:
 			+ "hide with it (problems: %s)" % ", ".join(problems))
 
 
-## In the lighting prototype, with the camera held still: the man beside a fire, then halfway to the
-## next one on the same floor. What Godot plays of all the fires' loops together, by its own sums,
-## is Walking Away dB quieter halfway than beside the fire.
+## In the lighting prototype, with the camera held still: the man beside a fire.
 func _walking_away_from_a_fire_makes_it_quieter() -> bool:
 	var scene: PackedScene = load(LIGHTING_LEVEL_PATH) as PackedScene
 	var holder: Node2D = scene.instantiate() as Node2D
@@ -643,8 +600,7 @@ func _fire_pair(emitters: Array[SoundEmitter], man: Node2D) -> Array[SoundEmitte
 	return best
 
 
-## What Godot plays of the emitters' loops together, in dB: each playing loop player's attenuation
-## over its distance from the centre of the screen and its volume, summed as powers.
+## What Godot plays of the emitters' loops together, in dB.
 func _fires_heard_db(emitters: Array[SoundEmitter]) -> float:
 	var power: float = 0.0
 	var viewport: Viewport = root.get_viewport()
@@ -673,8 +629,7 @@ func _new_emitter(loop: AudioStream, one_shots: AudioStream,
 	return emitter
 
 
-## Waits up to frames process frames, and keeps the frame and the side of each one-shot, until
-## enough have played (0: all the frames).
+## Waits up to frames process frames, and keeps the frame and the side of each one-shot.
 func _listen(emitter: SoundEmitter, frames: int, enough: int = 0) -> void:
 	_frame = 0
 	_heard_frames.clear()
@@ -691,15 +646,13 @@ func _listen(emitter: SoundEmitter, frames: int, enough: int = 0) -> void:
 	emitter.one_shot_played.disconnect(keep)
 
 
-## How loud a one-shot of emitter should be, by its own sums: its volume, lowered by the falloff
-## over the thing's distance from the ear.
+## How loud a one-shot of emitter should be, by its own sums: its volume.
 func _from_the_thing(emitter: SoundEmitter) -> float:
 	return (emitter.get_gain(emitter.global_position.distance_to(emitter.get_ear_position()))
 			* db_to_linear(emitter.one_shot_volume_db))
 
 
-## Godot's pan for a 2D player at a point of the world: the share of the right speaker, 0.5 at the
-## centre of the screen.
+## Godot's pan for a 2D player at a point of the world: the share of the right speaker.
 func _pan(at: Vector2, player: AudioStreamPlayer2D) -> float:
 	var canvas: Transform2D = root.get_global_canvas_transform() * root.get_canvas_transform()
 	var screen: Vector2 = root.get_visible_rect().size
@@ -709,8 +662,7 @@ func _pan(at: Vector2, player: AudioStreamPlayer2D) -> float:
 	return clampf(0.5 + clampf(relative / screen.x, -1.0, 1.0) * strength, 0.0, 1.0)
 
 
-## Godot's loudness for a 2D player at a point of the world, at volume_db: its attenuation over
-## the distance from the centre of the screen.
+## Godot's loudness for a 2D player at a point of the world, at volume_db.
 func _loudness(at: Vector2, player: AudioStreamPlayer2D, volume_db: float) -> float:
 	var distance: float = at.distance_to(_camera.get_screen_center_position())
 	return pow(maxf(1.0 - distance / player.max_distance, 0.0), player.attenuation) * db_to_linear(volume_db)

@@ -1,19 +1,12 @@
 class_name PauseMenu
 extends CanvasLayer
 
-## The pause screen, over the game seen through the MenuBackdrop (the character in the light, on a
-## black that lets the game show), with the crosses on the selected option: Resume, the biggest,
-## Settings (OptionsButton) and Main Menu, and the options
-## screen, the same one as in the main menu, both placed as the main menu's (on the right third,
-## centred from top to bottom). Its scene starts it hidden and runs it while the game
-## is paused (process mode Always). It only says which button was pressed, through its signals; Main
-## pauses and resumes the game and decides what each button does.
+## The pause screen, over the game seen through the MenuBackdrop (the character in the light.
 
 signal resume_requested
 signal main_menu_requested
 
-## Whether Back went down while the pause showed. Only then does letting it go close the pause: the
-## release of a key pressed before the pause opened, like the Esc that opened it, does nothing.
+## Whether Back went down while the pause showed.
 var _back_went_down_here: bool = false
 
 @onready var _panel: Control = %Panel
@@ -31,10 +24,7 @@ func _ready() -> void:
 	_options_menu.closed.connect(_on_options_closed)
 
 
-## Back (B on the gamepad) closes the pause when it is let go, as the buttons do. Closed on the
-## press, the game would come back on the frame B went down, and B is also Interact. Esc is Back
-## too, but it is also Pause, and Main resumes on its press first. While the options screen shows,
-## it takes Back's press itself, so that Back only goes back to the pause.
+## Back (B on the gamepad) closes the pause when it is let go, as the buttons do.
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible or not event.is_action(&"ui_cancel"):
 		return
@@ -46,8 +36,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-## Shows the pause screen on its own panel with Resume selected, also when it was left from the
-## options.
+## Shows the pause screen on its own panel with Resume selected.
 func open() -> void:
 	_back_went_down_here = false
 	_options_menu.hide()

@@ -1,15 +1,4 @@
-# Checks that the man and a demon never stay one on top of the other (ADR 0047). A demon that drops
-# onto the man's head comes off it sideways, never up, as the man comes off a demon's (ADR 0022). In
-# a hole one body wide, where the shove of the one on top is stopped on both sides, the two stop
-# being stacked within a few frames either way round, and the man can jump after. In a corner, the
-# one on top comes off on the open side. A demon holding the man in a grab keeps holding him while
-# another drops onto his head and comes off it. The man dropped onto a demon that walks after him
-# comes off it and can run and jump. With the two bodies overlapping in the hole, no bite and no grab
-# lands on the man. A demon on the man's head as he leaves keeps its way back, and one that
-# sees less than its height still comes off his head (ADR 0049). The demons are demon.tscn with stats
-# made here, so their bodies are the game's.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_stacked_bodies.gd
+# Checks that the man and a demon never stay one on top of the other (ADR 0047).
 extends "res://tests/support/player_test.gd"
 
 const DEMON_SCENE: PackedScene = preload("res://scenes/characters/demon/demon.tscn")
@@ -22,17 +11,14 @@ const FLOOR_RIGHT: float = 2000.0
 const MOST_FRAMES_STACKED: int = 20
 ## How many frames a case watches the two bodies for: three seconds.
 const WATCH_FRAMES: int = 180
-## How far to one side of the lower body's middle the upper one is dropped, and from how high above
-## its top, in px.
+## How far to one side of the lower body's middle the upper one is dropped.
 const DROP_OFF_CENTRE: float = 8.0
 const DROP_HEIGHT: float = 24.0
-## How far apart the feet of the upper body and the top of the lower one may be, in px, and still be
-## resting on it.
+## How far apart the feet of the upper body and the top of the lower one may be, in px.
 const STACK_TOLERANCE: float = 2.0
-## How far the upper body may rise off the lower one's top and still count as shoved sideways, in px.
+## How far the upper body may rise off the lower one's top and still count as shoved sideways.
 const RISE_TOLERANCE: float = 1.0
-## The hole of the hole cases: a body's width and a little more, so a body falls in, and one and a
-## half bodies deep, so the one on top has its feet in it and the hole's sides stop its shove.
+## The hole of the hole cases: a body's width and a little more, so a body falls in.
 const HOLE_SLACK: float = 4.0
 const HOLE_DEPTH_IN_BODIES: float = 1.5
 ## How far from the middle of the corner case's lower body the wall's face is, past its side, in px.
@@ -49,8 +35,7 @@ const BITE_WARNING_TIME: float = 0.2
 const BITE_RECOVER_TIME: float = 0.3
 ## How far from the man the demon that grabs him is put, in px: within the bite's range.
 const BITE_X: float = 60.0
-## SP damage taken before the grab case, to leave the man at 20 of 100, under Low Threshold, so a hit
-## grabs him.
+## SP damage taken before the grab case, to leave the man at 20 of 100, under Low Threshold.
 const DAMAGE_TO_LOW: float = 80.0
 ## Frames the walking case's man runs, after he is off the demon, to show the run works.
 const RUN_FRAMES: int = 10
@@ -59,9 +44,7 @@ const PACK_SIZE: int = 3
 const PACK_SPACING: float = 24.0
 ## Frames after a press of Jump in which the man must jump.
 const JUMP_FRAMES: int = PRESS_DELAY_FRAMES + 2
-## The ledge of the case where the man leaves, away from where the demon falls, and the demon put
-## above its middle. Two bodies high, so it is not at the height of the man's head, a floor the
-## demon stood on, which its way back would take as a floor it came back to.
+## The ledge of the case where the man leaves, away from where the demon falls.
 const LEDGE_LEFT: float = 400.0
 const LEDGE_RIGHT: float = 800.0
 const LEDGE_HEIGHT_IN_BODIES: float = 2.0
@@ -89,9 +72,7 @@ func _initialize() -> void:
 	finish(results)
 
 
-## On open floor, a demon dropped onto the man's head, a little to either side of his middle, comes
-## off it to the side it lands on, which its chase in the air may change: on it for
-## MOST_FRAMES_STACKED at most, never up, and it lands on the floor clear of him on that side.
+## On open floor, a demon dropped onto the man's head, a little to either side of his middle.
 func _a_demon_dropped_on_the_man_s_head_comes_off_sideways() -> bool:
 	var passed: bool = true
 	for side: float in [1.0, -1.0]:
@@ -128,8 +109,7 @@ func _a_demon_dropped_on_the_man_s_head_comes_off_sideways() -> bool:
 	return passed
 
 
-## The man stands in a hole one body wide; a demon dropped into it lands on him with its feet in the
-## hole, so its sides touch the hole's. It is on him for MOST_FRAMES_STACKED at most.
+## The man stands in a hole one body wide.
 func _a_demon_dropped_onto_the_man_in_a_hole_stops_being_on_him() -> bool:
 	var hole: Array[Node] = _make_hole()
 	var depth: float = _hole_depth()
@@ -144,9 +124,7 @@ func _a_demon_dropped_onto_the_man_in_a_hole_stops_being_on_him() -> bool:
 			% [ever_on_him, longest, MOST_FRAMES_STACKED])
 
 
-## A demon stands in a hole one body wide; the man dropped into it lands on it with his feet in the
-## hole, so his shove is stopped on both sides. He is on it for MOST_FRAMES_STACKED at most, and
-## after that a press of Jump jumps.
+## A demon stands in a hole one body wide.
 func _the_man_dropped_onto_a_demon_in_a_hole_stops_being_on_it_and_jumps() -> bool:
 	var hole: Array[Node] = _make_hole()
 	var depth: float = _hole_depth()
@@ -165,9 +143,7 @@ func _the_man_dropped_onto_a_demon_in_a_hole_stops_being_on_it_and_jumps() -> bo
 			% [ever_on_it, longest, MOST_FRAMES_STACKED, jumped])
 
 
-## The lower body stands against a wall, and the upper one is dropped onto it a little off its middle
-## towards the wall, so its shove first goes into the wall. It is on it for MOST_FRAMES_STACKED at
-## most and ends up on the open side. Both ways round, with the wall on either side.
+## The lower body stands against a wall.
 func _in_a_corner_the_one_on_top_comes_off_on_the_open_side() -> bool:
 	var passed: bool = true
 	for man_on_top: bool in [true, false]:
@@ -209,9 +185,7 @@ func _in_a_corner_the_one_on_top_comes_off_on_the_open_side() -> bool:
 	return passed
 
 
-## The man, at low SP, is bitten and so grabbed by a demon beside him. Another demon, with no attacks,
-## dropped onto his head on the other side of his middle comes off it within MOST_FRAMES_STACKED,
-## and the first one still holds him.
+## The man, at low SP, is bitten and so grabbed by a demon beside him.
 func _a_demon_comes_off_the_head_of_the_man_another_one_holds() -> bool:
 	var passed: bool = true
 	for side: float in [1.0, -1.0]:
@@ -235,9 +209,7 @@ func _a_demon_comes_off_the_head_of_the_man_another_one_holds() -> bool:
 	return passed
 
 
-## The man is dropped onto a demon a little to either side of its middle, and the demon walks after
-## him as his shove carries him along its top. He is on it for MOST_FRAMES_STACKED at most; then
-## running moves him that way and a press of Jump jumps.
+## The man is dropped onto a demon a little to either side of its middle.
 func _the_man_dropped_onto_a_walking_demon_comes_off_and_runs_and_jumps() -> bool:
 	var passed: bool = true
 	for side: float in [1.0, -1.0]:
@@ -264,10 +236,7 @@ func _the_man_dropped_onto_a_walking_demon_comes_off_and_runs_and_jumps() -> boo
 	return passed
 
 
-## PACK_SIZE demons after the man stand in a row, Pack Spacing apart, which is less than his width,
-## and he is dropped a little to either side of the middle one's middle. His shove carries him from
-## one top to the next as they walk after him. He is on their tops for MOST_FRAMES_STACKED at most
-## in all; then running moves him that way and a press of Jump jumps.
+## PACK_SIZE demons after the man stand in a row, Pack Spacing apart, which is less than his width.
 func _the_man_dropped_onto_a_pack_comes_off_it_and_runs_and_jumps() -> bool:
 	var passed: bool = true
 	for side: float in [1.0, -1.0]:
@@ -311,9 +280,7 @@ func _the_man_dropped_onto_a_pack_comes_off_it_and_runs_and_jumps() -> bool:
 	return passed
 
 
-## The man stands in a hole one body wide and a demon with a bite, after him, drops in on him. While
-## their bodies overlap side to side, whether stacked or one inside the other, no hit lands on his
-## Hurtbox. The demon must be after him at some point, or the case shows nothing.
+## The man stands in a hole one body wide and a demon with a bite, after him, drops in on him.
 func _with_the_bodies_overlapping_in_a_hole_no_hit_lands() -> bool:
 	var hole: Array[Node] = _make_hole()
 	var depth: float = _hole_depth()
@@ -338,11 +305,7 @@ func _with_the_bodies_overlapping_in_a_hole_no_hit_lands() -> bool:
 			% [after_him, hits_while_overlapping[0]])
 
 
-## A demon dropped onto the man's head is on it when the man leaves its sight area on that very
-## frame, as a respawn or the gym's station keys take him away; here he is taken out of the scene, so
-## the demon cannot follow him back into it. It falls to the floor, and once put above a ledge, it
-## lands there and its way back gains that step: its shove off him ended as he left, so it stands on
-## its floors again (ADR 0049).
+## A demon dropped onto the man's head is on it when the man leaves its sight area on that very.
 func _a_demon_on_the_man_s_head_as_he_is_taken_away_keeps_its_way_back() -> bool:
 	var ledge_top: float = -LEDGE_HEIGHT_IN_BODIES * _body_height()
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
@@ -372,9 +335,7 @@ func _a_demon_on_the_man_s_head_as_he_is_taken_away_keeps_its_way_back() -> bool
 			fell_to_the_floor, -ledge_top, on_the_ledge, steps_before, steps])
 
 
-## A demon whose Sight Distance is under its height, so its sight area never holds the man under its
-## feet, still comes off his head when dropped onto it: on it for MOST_FRAMES_STACKED at most, and
-## on the floor after (ADR 0049).
+## A demon whose Sight Distance is under its height.
 func _a_demon_that_sees_less_than_its_height_comes_off_the_man_s_head() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var man: Player = await spawn_on_floor(Vector2(0.0, SPAWN_Y))
@@ -392,8 +353,7 @@ func _a_demon_that_sees_less_than_its_height_comes_off_the_man_s_head() -> bool:
 			MOST_FRAMES_STACKED, on_floor])
 
 
-## Watches upper and lower for WATCH_FRAMES and hands back the longest run of frames upper rests on
-## lower; _was_ever_stacked says whether it ever did.
+## Watches upper and lower for WATCH_FRAMES and hands back the longest run of frames upper rests.
 func _longest_stacked_run(upper: CharacterBody2D, lower: CharacterBody2D) -> int:
 	_was_ever_stacked = false
 	var longest: int = 0
@@ -409,8 +369,7 @@ func _longest_stacked_run(upper: CharacterBody2D, lower: CharacterBody2D) -> int
 	return longest
 
 
-## True while upper stands on lower: on a floor, overlapping it side to side, with its feet on
-## lower's top.
+## True while upper stands on lower: on a floor, overlapping it side to side.
 func _is_stacked(upper: CharacterBody2D, lower: CharacterBody2D) -> bool:
 	return upper.is_on_floor() and _overlap_side_to_side(upper, lower) \
 			and absf(upper.position.y - (lower.position.y - _height(lower))) <= STACK_TOLERANCE
@@ -435,8 +394,7 @@ func _jumps_on_a_press(man: Player, stand_in: StandInInput) -> bool:
 	return false
 
 
-## A floor with a hole one body wide around x = 0, _hole_depth() deep, its sides solid down to its
-## bottom, already in the scene.
+## A floor with a hole one body wide around x = 0, _hole_depth() deep.
 func _make_hole() -> Array[Node]:
 	var half: float = (_body_width() + HOLE_SLACK) / 2.0
 	var depth: float = _hole_depth()
@@ -474,8 +432,7 @@ func _make_stats(bite: bool = false) -> DemonStats:
 	return stats
 
 
-## The demon's body box, read from demon.tscn; the man's in player.tscn is the same size, so the
-## hole fits either.
+## The demon's body box, read from demon.tscn; the man's in player.tscn is the same size.
 func _body_box() -> Vector2:
 	var demon: Demon = DEMON_SCENE.instantiate() as Demon
 	var size: Vector2 = ((demon.get_node(^"CollisionShape2D") as CollisionShape2D).shape

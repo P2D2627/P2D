@@ -1,23 +1,15 @@
 class_name EmberLook
 extends RefCounted
 
-## The look of the glowing embers that fly in the game: the gusts' (WindEmbers), and the main menu's
-## (MenuEmbers) once it can share it. A core coloured by its heat, which cools towards deep red and
-## goes out, drawn as a streak as long as it moves while a film camera's shutter is open, with a
-## faint halo, flickering as it tumbles. They give light, so they are drawn added and unshaded. The
-## textures and the material are made once and shared by every node that draws embers. The fires'
-## embers (RisingEmbers) are drawn flat instead, as the flame is, with only the halo as their bloom
-## (draw_glow), and take Blackbody Ramp when no colours of their own are set.
+## The look of the glowing embers that fly in the game: the gusts' (WindEmbers).
 
 ## A halo's size, as a multiple of its core.
 const HALO_SIZE: float = 4.0
 ## The dots' texture size, in px.
 const DOT_SIZE: int = 64
-## How far out from its heart a core stays solid before it fades, as a share of its radius: the
-## main menu's spark.
+## How far out from its heart a core stays solid before it fades, as a share of its radius.
 const CORE_SOLID_SHARE: float = 0.35
-## The flicker's second wave runs at these shares of the first's phase and pace: not whole numbers,
-## so the two never fall into step.
+## The flicker's second wave runs at these shares of the first's phase and pace: not whole numbers.
 const SECOND_WAVE_PHASE: float = 1.7
 const SECOND_WAVE_PACE: float = 0.63
 ## The heats over which the flicker deepens, from a cooled red (x) to a hot ember (y).
@@ -28,8 +20,7 @@ static var _halo: GradientTexture2D
 static var _material: CanvasItemMaterial
 
 
-## What a node that draws embers takes as its material: added, so they give light, and unshaded,
-## so the level's lights neither light nor shade them.
+## What a node that draws embers takes as its material: added, so they give light, and unshaded.
 static func light_material() -> CanvasItemMaterial:
 	if _material == null:
 		_material = CanvasItemMaterial.new()
@@ -38,9 +29,7 @@ static func light_material() -> CanvasItemMaterial:
 	return _material
 
 
-## Draws one ember on canvas, at a point of the canvas: its core, size core across, coloured by
-## colour's rgb, as bright as light (an alpha), stretched along velocity into a streak as long as it
-## moves in shutter seconds, and its halo, halo_share as bright as the core.
+## Draws one ember on canvas, at a point of the canvas: its core, size core across.
 static func draw(canvas: CanvasItem, at: Vector2, velocity: Vector2, core: float, colour: Color,
 		light: float, halo_share: float, shutter: float) -> void:
 	_make_dots()
@@ -50,17 +39,14 @@ static func draw(canvas: CanvasItem, at: Vector2, velocity: Vector2, core: float
 	canvas.draw_set_transform(at)
 	canvas.draw_texture_rect(_halo, Rect2(Vector2(-halo, -halo) * 0.5, Vector2(halo, halo)), false,
 			Color(tint, light * halo_share))
-	# A streak spreads the same light along its length, so each of its pixels is dimmer: by the
-	# square root of how much longer it is, as the main menu's, or the fastest vanish.
+	# A streak spreads the same light along its length, so each of its pixels is dimmer.
 	canvas.draw_set_transform(at, velocity.angle())
 	canvas.draw_texture_rect(_core, Rect2(Vector2(-streak, -core) * 0.5, Vector2(streak, core)), false,
 			Color(tint, light * sqrt(core / streak)))
 	canvas.draw_set_transform(Vector2.ZERO)
 
 
-## The tumble's flicker, as a share of the brightness: two waves at an ember's own phase and pace
-## (seconds of its flicker times its rate, in turns), depth deep, weaker as it cools to a saturated
-## red, down to cooled of depth, as the main menu's.
+## The tumble's flicker, as a share of the brightness: two waves at an ember's own phase and pace.
 static func flicker(phase: float, pace: float, heat: float, depth: float, cooled: float) -> float:
 	var turns: float = pace * TAU
 	var wave: float = ((0.5 + 0.5 * sin(phase + turns))
@@ -69,8 +55,7 @@ static func flicker(phase: float, pace: float, heat: float, depth: float, cooled
 	return 1.0 - deep + deep * wave
 
 
-## A wood ember's light by heat, the main menu's: the colours of a black body from about 1000 K to
-## a core the camera saturates, with the brightness squeezed into what a screen can show.
+## A wood ember's light by heat, the main menu's.
 static func blackbody_ramp() -> Gradient:
 	var ramp := Gradient.new()
 	ramp.offsets = PackedFloat32Array([0.0, 0.1, 0.25, 0.45, 0.65, 0.85, 1.0])
@@ -80,9 +65,7 @@ static func blackbody_ramp() -> Gradient:
 	return ramp
 
 
-## Draws a soft round glow on canvas, at a point of the canvas, diameter across, coloured by colour's
-## rgb, as bright as light (an alpha): the halo of the embers, alone, such as the bloom round the
-## fires' flat embers (RisingEmbers). The canvas takes Light Material.
+## Draws a soft round glow on canvas, at a point of the canvas, diameter across.
 static func draw_glow(canvas: CanvasItem, at: Vector2, diameter: float, colour: Color,
 		light: float) -> void:
 	_make_dots()

@@ -1,16 +1,7 @@
 class_name MenuEmbers
 extends Control
 
-## Embers from the fire below the bottom left of the menu, as a wood fire throws them. They leave it
-## fast, at an angle round the upright, and slow down as they rise in its plume, whose air rises
-## slower higher up and only near the fire; curls of turbulence that all of them share (curl noise)
-## turn them, and those that leave the plume sink. They come steadily and in bursts, as wood
-## cracks. Each cools from a saturated core through orange to deep red and goes out (Heat Ramp),
-## flickering as it tumbles and flaring now and then; a spark is drawn as a short streak, as long as
-## it moves while a film camera's shutter is open, with a faint halo. Look sets what a layer is:
-## sparks, discs out of focus near the lens, or grey ash that tumbles and sinks, lit by the fire. The
-## sizes follow a power law (many tiny, few big) and the lives lean short. A fixed pool drawn in one
-## pass, so nothing is made while they fly; the air is full from the first frame.
+## Embers from the fire below the bottom left of the menu, as a wood fire throws them.
 
 enum Look { SPARK, BOKEH, ASH }
 
@@ -27,8 +18,7 @@ const HALO_SIZE: float = 4.0
 const MARGIN: float = 60.0
 ## The longest step the air takes, in s: a slow frame does not fling them.
 const MAX_STEP: float = 0.1
-## The turbulence's noise: two octaves, each 2.5 times finer and 0.4 as strong, so the big curls
-## carry small eddies.
+## The turbulence's noise: two octaves, each 2.5 times finer and 0.4 as strong.
 const CURL_OCTAVES: int = 2
 const CURL_LACUNARITY: float = 2.5
 const CURL_GAIN: float = 0.4
@@ -40,8 +30,7 @@ const MAX_FIRE_LEVEL: float = 1.5
 const LAUNCH_DEPTH: float = 20.0
 ## How thin a flake of ash gets as it turns edge on, as a share of its width.
 const ASH_EDGE_ON: float = 0.25
-## The flicker's second wave runs at these shares of the first's phase and pace: not whole numbers,
-## so the two never fall into step.
+## The flicker's second wave runs at these shares of the first's phase and pace: not whole numbers.
 const SECOND_WAVE_PHASE: float = 1.7
 const SECOND_WAVE_PACE: float = 0.63
 ## The heats over which the flicker deepens, from a cooled red (x) to a hot ember (y).
@@ -50,8 +39,7 @@ const FLICKER_HEAT: Vector2 = Vector2(0.1, 0.4)
 const BURST_WAIT_LIMITS: Vector2 = Vector2(0.5, 2.0)
 ## The dots' texture size, in px.
 const DOT_SIZE: int = 64
-## How far out from its heart each look's dot stays solid before it fades, as a share of its radius;
-## a spark's halo fades from its heart.
+## How far out from its heart each look's dot stays solid before it fades.
 const SOLID_SHARE: Dictionary[Look, float] = {Look.SPARK: 0.35, Look.BOKEH: 0.8, Look.ASH: 0.6}
 
 @export var look: Look = Look.SPARK
@@ -63,8 +51,7 @@ const SOLID_SHARE: Dictionary[Look, float] = {Look.SPARK: 0.35, Look.BOKEH: 0.8,
 @export var core_size: Vector2 = Vector2(1.2, 3.0)
 ## Where across the bottom edge the fire is, as a share of the width (Ash: how far right it drifts).
 @export_range(0.0, 1.0, 0.01) var fire_at: float = 0.15
-## How wide the fire's mouth is, where they leave it, as a share of Plume Width (one standard
-## deviation).
+## How wide the fire's mouth is, where they leave it, as a share of Plume Width.
 @export_range(0.0, 2.0, 0.05) var fire_width: float = 0.6
 
 @export_group("Air")
@@ -88,8 +75,7 @@ const SOLID_SHARE: Dictionary[Look, float] = {Look.SPARK: 0.35, Look.BOKEH: 0.8,
 @export_range(0.0, 400.0, 1.0) var sink: float = 60.0
 ## How far off the upright they leave the fire, in degrees (one standard deviation).
 @export_range(0.0, 90.0, 1.0) var spread: float = 33.0
-## How fast they leave the fire, as a share of Plume Speed, from the slowest (x) to the fastest (y):
-## faster than the air, which then slows them, so they streak as they leave and drift higher up.
+## How fast they leave the fire, as a share of Plume Speed, from the slowest (x) to the fastest.
 @export var launch: Vector2 = Vector2(1.0, 2.2)
 
 @export_group("Bursts")
@@ -103,8 +89,7 @@ const SOLID_SHARE: Dictionary[Look, float] = {Look.SPARK: 0.35, Look.BOKEH: 0.8,
 @export_range(0.0, 60.0, 1.0, "suffix:px") var burst_scatter: float = 8.0
 
 @export_group("Glow")
-## Colour (rgb) and brightness (alpha) by heat, from out (0) to the hottest (1); made in code if
-## empty. Ash ignores it.
+## Colour (rgb) and brightness (alpha) by heat, from out (0) to the hottest (1).
 @export var heat_ramp: Gradient
 ## How hot each leaves the fire, from the coolest (x) to the hottest (y); bursts leave the hottest.
 @export var start_heat: Vector2 = Vector2(0.55, 1.0)
@@ -114,8 +99,7 @@ const SOLID_SHARE: Dictionary[Look, float] = {Look.SPARK: 0.35, Look.BOKEH: 0.8,
 @export_range(0.0, 2.0, 0.01) var brightness: float = 1.0
 ## How deep the flicker is, as a share of the brightness.
 @export_range(0.0, 1.0, 0.01) var flicker_depth: float = 0.4
-## How deep a cooled red one's flicker stays, as a share of Flicker Depth: flashes count saturated
-## red apart, so it flickers less.
+## How deep a cooled red one's flicker stays, as a share of Flicker Depth.
 @export_range(0.0, 1.0, 0.01) var cooled_flicker: float = 0.3
 ## How fast each flickers, from the slowest (x) to the fastest (y), in Hz.
 @export var flicker_rate: Vector2 = Vector2(5.0, 12.0)
@@ -135,8 +119,7 @@ const SOLID_SHARE: Dictionary[Look, float] = {Look.SPARK: 0.35, Look.BOKEH: 0.8,
 @export_group("Ash")
 ## How far round the fire ash appears across, as a multiple of Plume Width (one standard deviation).
 @export_range(0.0, 10.0, 0.1) var ash_spread: float = 3.0
-## Where up and down ash appears, from the highest (x) to the lowest (y), as shares of the height
-## from the top.
+## Where up and down ash appears, from the highest (x) to the lowest (y).
 @export var ash_height: Vector2 = Vector2(0.3, 1.0)
 ## How fast ash drifts as it appears, at most, each way, in px per s.
 @export_range(0.0, 100.0, 1.0, "suffix:px/s") var ash_drift: float = 10.0
@@ -199,7 +182,6 @@ func _ready() -> void:
 
 
 ## The air is run for a while before the first frame, once the layout has given the pool its size.
-## Nothing runs while the menu is hidden: the pause's stays in the tree through the whole game.
 func _process(delta: float) -> void:
 	if not is_visible_in_tree():
 		return
@@ -243,16 +225,14 @@ func _draw() -> void:
 		draw_set_transform(at)
 		draw_texture_rect(_halo, Rect2(Vector2(-halo, -halo) * 0.5, Vector2(halo, halo)), false,
 				Color(tint, light * halo_share))
-		# A streak spreads the same light along its length, so each of its pixels is dimmer: by the
-		# square root of how much longer it is, not by all of it, or the fastest vanish on a screen.
+		# A streak spreads the same light along its length, so each of its pixels is dimmer.
 		draw_set_transform(at, velocity.angle())
 		draw_texture_rect(_core, Rect2(Vector2(-streak, -core) * 0.5, Vector2(streak, core)), false,
 				Color(tint, light * sqrt(core / streak)))
 	draw_set_transform(Vector2.ZERO)
 
 
-## One step of the air: new embers leave the fire, steadily and in bursts, and each flying one
-## follows the plume and the curls, sinks a little, cools and may flare.
+## One step of the air: new embers leave the fire, steadily and in bursts.
 func _step(delta: float) -> void:
 	_time += delta
 	_emit_owed += count / _mean_life() * delta
@@ -291,8 +271,7 @@ func _step(delta: float) -> void:
 			_flares_until[index] = _time + _rng.randf_range(flare_time.x, flare_time.y)
 
 
-## Ember index leaves the fire at x (Ash: appears in the air round the fire), speed_gain times as
-## fast as a steady one; a burst's leave the hottest. Nothing when the pool is full (index -1).
+## Ember index leaves the fire at x (Ash: appears in the air round the fire).
 func _launch(index: int, x: float, speed_gain: float, hottest: bool) -> void:
 	if index < 0:
 		return
@@ -323,8 +302,7 @@ func _launch(index: int, x: float, speed_gain: float, hottest: bool) -> void:
 	_velocities[index] = Vector2(sin(angle), -cos(angle)) * speed
 
 
-## A flake of ash: grey, lit by the fire, tumbling (it narrows as it turns edge on), faded in and
-## out over its life.
+## A flake of ash: grey, lit by the fire, tumbling (it narrows as it turns edge on).
 func _draw_ash(index: int, at: Vector2, core: float, appeared: float, glow: float) -> void:
 	var share: float = _ages[index] / _lives[index]
 	var tumble: float = maxf(ASH_EDGE_ON, absf(cos(_phases[index] + _time * TAU * _rates[index])))
@@ -340,8 +318,7 @@ func _heat(index: int) -> float:
 	return _heats[index] * exp(-_ages[index] / (_coolings[index] * _lives[index]))
 
 
-## The tumble's flicker, as a share of the brightness: two waves at the ember's own pace and phase,
-## never in step with the others. Weaker as it cools to a saturated red, which flashes count apart.
+## The tumble's flicker, as a share of the brightness: two waves at the ember's own pace and phase.
 func _flicker(index: int, heat: float) -> float:
 	var phase: float = _phases[index]
 	var pace: float = _time * TAU * _rates[index]
@@ -352,8 +329,7 @@ func _flicker(index: int, heat: float) -> float:
 	return 1.0 - depth + depth * wave
 
 
-## The turbulence's air at a point, round 1 at its strongest: the curl of a noise that changes
-## slowly, so it swirls and never gathers the embers in one place.
+## The turbulence's air at a point, round 1 at its strongest.
 func _curl(at: Vector2) -> Vector2:
 	var step: float = curl_size * CURL_STEP_SHARE
 	var depth: float = _time * curl_drift * curl_size
@@ -381,8 +357,7 @@ func _mean_life() -> float:
 	return life.x + (life.y - life.x) / 3.0
 
 
-## The wait for the next burst: random as wood cracks (exponential), kept within half and twice
-## the average.
+## The wait for the next burst: random as wood cracks (exponential).
 func _burst_wait() -> float:
 	return clampf(-log(1.0 - _rng.randf()) * burst_every, burst_every * BURST_WAIT_LIMITS.x,
 			burst_every * BURST_WAIT_LIMITS.y)
@@ -406,8 +381,7 @@ func _dot(offsets: PackedFloat32Array, alphas: PackedFloat32Array) -> GradientTe
 	return dot
 
 
-## A wood ember's light by heat: the colours of a black body from about 1000 K to a core the camera
-## saturates (Charity's table), with the brightness squeezed into what a screen can show.
+## A wood ember's light by heat: the colours of a black body from about 1000 K to a core the.
 static func _blackbody_ramp() -> Gradient:
 	var ramp: Gradient = Gradient.new()
 	ramp.offsets = PackedFloat32Array([0.0, 0.1, 0.25, 0.45, 0.65, 0.85, 1.0])

@@ -1,17 +1,4 @@
-# Checks the slots in the main menu. Load shows beside Continue, only while a slot holds a save
-# that can be continued, and lists the three slots, each with its level and phase, its play time,
-# deaths and date, or Empty, or Unreadable save. Load selects the slot played last; a slot it can't
-# open can't be selected, and the one picked opens and is the one the game then writes to. With
-# no save on disk, New Game starts at once in slot 1; with one, it lists the slots with the first
-# empty one selected, and the new game starts in the slot picked. A slot that holds a file asks
-# first, with No selected, and says so when the file can't be read; No goes back to that slot and
-# Yes starts there. Esc goes back to the button that opened the slots, a level's on the level list
-# too; Back sounds as going back, and the gamepad's B closes the slots. A game opened by Load
-# pauses with Esc. A slot that goes bad while the menu shows can't be picked any more, and with no
-# slot left to load, the main panel comes back. The slot's text reads "1 death", not "1 deaths",
-# and the date is the local one, ahead of or behind UTC. The crosses frame a slot's widest line.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_save_slots_menu.gd
+# Checks the slots in the main menu.
 extends "res://tests/support/menu_test.gd"
 
 const SAVE_PATH: String = "user://test_save_slots_menu.cfg"
@@ -63,8 +50,7 @@ func _delete_slots() -> void:
 			DirAccess.remove_absolute(path + SaveFile.COPY_SUFFIX)
 
 
-## Writes slot's save of the phase at scene_path, in phase, with only event marked, and its run's
-## numbers, all as if made at seconds.
+## Writes slot's save of the phase at scene_path, in phase, with only event marked.
 func _write_slot(slot: int, scene_path: String, event: StringName, seconds: float, phase: int = 1,
 		run: Dictionary = {}) -> void:
 	_progress().reset()
@@ -158,8 +144,7 @@ func _load_lists_the_slots_and_selects_the_one_played_last() -> bool:
 			% [listed, last_selected, slot_1, slot_2, slot_3, skips_damaged])
 
 
-## Slot 1 was played last; Down passes the empty slot 2 to slot 3, which opens, and the game then
-## writes to it: leaving for the menu writes slot 3's numbers, not slot 1's.
+## Slot 1 was played last; Down passes the empty slot 2 to slot 3, which opens.
 func _load_opens_the_slot_picked() -> bool:
 	_delete_slots()
 	_write_slot(1, PHASE_2_PATH, A_EVENT, 300.0)
@@ -232,9 +217,7 @@ func _a_new_game_with_a_save_starts_in_the_slot_picked() -> bool:
 			+ "in slot 2 %s, slot 1 left %s") % [listed, empty_selected, in_slot_2, slot_1_left])
 
 
-## Every slot holds a file, so slot 1 is selected. Slot 2, damaged, asks and says it can't be read;
-## No goes back to it. Slot 1 asks, and the controller's B goes back to it as Esc does; asked again,
-## Yes starts the new game there, leaving slot 3.
+## Every slot holds a file, so slot 1 is selected.
 func _a_slot_that_holds_a_file_asks_first() -> bool:
 	_delete_slots()
 	_write_slot(1, PHASE_2_PATH, A_EVENT, 100.0)
@@ -334,8 +317,7 @@ func _the_slot_text_says_what_the_slot_holds() -> bool:
 	damaged.state = SaveSlots.State.DAMAGED
 	var others: bool = (MainMenu.slot_text(empty, "") == "Slot 2\nEmpty"
 			and MainMenu.slot_text(damaged, "") == "Slot 3\nUnreadable save")
-	# This computer may be on UTC, as Portugal is in winter; the offset is then checked on its own,
-	# both its use and how it is found from a local time and the same moment in UTC.
+	# This computer may be on UTC, as Portugal is in winter; the offset is then checked on its own.
 	var noon_utc: float = Time.get_unix_time_from_datetime_dict(
 			{"year": 2026, "month": 7, "day": 1, "hour": 12, "minute": 0, "second": 0})
 	var offset: bool = (MainMenu.date_text(0.0, 3600) == "1970-01-01 01:00"
@@ -351,8 +333,7 @@ func _the_slot_text_says_what_the_slot_holds() -> bool:
 			% [first_line, numbers, local, unnamed, others, offset, text.replace("\n", " / ")])
 
 
-## The crosses frame a slot's widest line, not its two lines laid end to end, so they stay by the
-## button.
+## The crosses frame a slot's widest line, not its two lines laid end to end.
 func _the_crosses_frame_a_slot_s_widest_line() -> bool:
 	_delete_slots()
 	_write_slot(1, PHASE_2_PATH, A_EVENT, 100.0)
@@ -379,8 +360,7 @@ func _local_date(when: Dictionary) -> String:
 	return "%04d-%02d-%02d %02d:%02d" % [when.year, when.month, when.day, when.hour, when.minute]
 
 
-## Back on the slots, as with the mouse, sounds as going back, not as a choice, and goes back to
-## Load; the gamepad's B closes the slots too.
+## Back on the slots, as with the mouse, sounds as going back, not as a choice.
 func _back_thuds_and_the_b_button_closes_the_slots() -> bool:
 	_delete_slots()
 	_write_slot(1, PHASE_2_PATH, A_EVENT, 100.0)
@@ -406,8 +386,7 @@ func _back_thuds_and_the_b_button_closes_the_slots() -> bool:
 			% [thuds, heard, back_to_load, b_closes])
 
 
-## With two levels, New Game opens the level list; picking the level that starts the game opens the
-## slots, and Esc goes back to that level's button on the list.
+## With two levels, New Game opens the level list.
 func _slots_opened_from_the_level_list_go_back_to_that_level() -> bool:
 	_delete_slots()
 	_write_slot(1, PHASE_2_PATH, A_EVENT, 100.0)
@@ -436,9 +415,7 @@ func _slots_opened_from_the_level_list_go_back_to_that_level() -> bool:
 			% [on_level_1, listed, back_to_level])
 
 
-## Slots 1 and 3 hold games, slot 3 played last. With Load open on slot 3, slot 3 goes bad on disk:
-## picking it opens nothing, and it then reads Unreadable save and can't be picked, with slot 1
-## selected. When slot 1 goes bad too, the main panel comes back, with New Game selected.
+## Slots 1 and 3 hold games, slot 3 played last.
 func _a_slot_damaged_after_the_menu_opened_can_t_be_picked() -> bool:
 	_delete_slots()
 	_write_slot(1, PHASE_2_PATH, A_EVENT, 100.0)

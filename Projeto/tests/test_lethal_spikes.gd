@@ -1,8 +1,4 @@
-# Checks the spikes that kill: a touch kills the man at once with his SP full, and says so once; he stops
-# where he is and no more hits land on him; a jump over them does nothing; the width sets the part that
-# kills, each instance on its own; and only the man is on their mask, so demons walk over them.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_lethal_spikes.gd
+# Checks the spikes that kill: a touch kills the man at once with his SP full, and says so once.
 extends "res://tests/support/player_test.gd"
 
 const SPIKES_SCENE: PackedScene = preload("res://scenes/objects/traps/lethal_spikes.tscn")

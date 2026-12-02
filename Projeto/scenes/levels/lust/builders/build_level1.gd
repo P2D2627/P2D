@@ -1,17 +1,4 @@
-# Builds level 1 as one scene from its text map, level1.txt: the tutorial, phase 1 and phase 2 on one grid,
-# with no load between them. The map's rock, platforms, dogs and the rest go in as in phase 2's builder. The
-# tutorial's prompts, Velvet and the corridor's demon come from the scene they were made in, which stays as it
-# is. Two save points hold where a death starts over: past the tutorial, at phase 1's start; inside phase 2,
-# at phase 2's start. The camera's zones and lookouts come from their own file, level1_camera.txt, so a map made
-# again elsewhere keeps them.
-#
-# The text makes the level's first version; from then on the scene is the level: tiles, dogs, spikes, platforms and
-# zones are edited by hand in the editor, tile by tile and piece by piece. So it never overwrites a scene that is
-# already there, unless asked with --force, which throws the hand edits to the scene away (the Art and the Backdrop
-# are carried over even then). From the repository root, with the editor closed:
-# godot --headless --path Projeto --script res://scenes/levels/lust/builders/build_level1.gd
-# godot --headless --path Projeto --script res://scenes/levels/lust/builders/build_level1.gd -- --force
-# The exit code is 0 when the scene was saved, and 1 when it was not, a scene already there included.
+# Builds level 1 as one scene from its text map, level1.txt: the tutorial.
 extends "res://scenes/levels/lust/builders/build_lust_phase_2.gd"
 
 ## Passed after -- to build over a scene that is already there.
@@ -21,7 +8,7 @@ const TUTORIAL_SCENE: PackedScene = preload("res://scenes/levels/lust/LustLevel_
 const SAVE_POINT_SCRIPT: Script = preload("res://scenes/levels/save_point.gd")
 ## Where the tutorial's node goes, so that its floor stays on the map's tutorial floor.
 const TUTORIAL_POSITION: Vector2 = Vector2(0.0, 16608.0)
-## Between the tutorial and phase 1, across the walk's whole height: the tile and the height, in tiles.
+## Between the tutorial and phase 1, across the walk's whole height: the tile and the height.
 const TUTORIAL_SAVE_CELL: Vector2i = Vector2i(98, 360)
 const TUTORIAL_SAVE_TILES: Vector2i = Vector2i(1, 6)
 ## Where the man starts once past the tutorial: the tile he stands over, at S.
@@ -31,14 +18,12 @@ const PHASE_2_SAVE_CELL: Vector2i = Vector2i(352, 247)
 const PHASE_2_SAVE_TILES: Vector2i = Vector2i(3, 2)
 ## Where the man starts once inside phase 2: phase 2's own start.
 const PHASE_2_START_CELL: Vector2i = Vector2i(351, 246)
-## The man's event in the tutorial's save, as in the old scene, so a game already past it stays past it.
+## The man's event in the tutorial's save, as in the old scene.
 const TUTORIAL_DONE_EVENT: StringName = &"tutorial_done"
 const PHASE_2_REACHED_EVENT: StringName = &"lust_phase_2_reached"
-## The node with the level's painted pieces, placed by hand in the editor right over the rock tiles. The map
-## does not know them, so building again carries this node over from the scene it overwrites.
+## The node with the level's painted pieces, placed by hand in the editor right over the rock tiles.
 const ART_NODE: NodePath = ^"Art"
-## The node with the rocks in the distance, also placed by hand and carried over the same way. It goes right over
-## the background and under the rock tiles, so the rock hides them.
+## The node with the rocks in the distance, also placed by hand and carried over the same way.
 const BACKDROP_NODE: NodePath = ^"Backdrop"
 
 
@@ -64,12 +49,7 @@ func _add_level_parts(root: Node2D, player: Player) -> void:
 	root.move_child(backdrop, root.get_node(^"Background").get_index() + 1)
 	var art: Node2D = art_from_old_scene()
 	root.add_child(art)
-	# The man, then the dogs, right before the rock, so the rock covers what of their art passes their bodies, as a
-	# dog's tail at a wall, also a dog raised as it warns, lunges or holds where the lighting puts the rock as high
-	# (#271); the man stays before the dogs, which move after him on each physics frame. The spikes come last before
-	# the rock, so they grow from between the stones as the man and the fires stand there (#284). Then the art, right
-	# after the rock: they walk behind the stones of the rim, and the rest stays in front. Right after the dogs,
-	# the gates' doors and front pillars (GateArt), so the man walks between a gate's back post and its pillar.
+	# The man, then the dogs, right before the rock.
 	var tiles: Node = root.get_node(^"Tiles")
 	root.move_child(player, tiles.get_index())
 	root.move_child(root.get_node(^"Dogs"), player.get_index() + 1)
@@ -95,14 +75,12 @@ func _add_level_parts(root: Node2D, player: Player) -> void:
 	(root.get_node(^"DebugOverlay") as DebugOverlay).start_visible = false
 
 
-## The Art node of the scene about to be overwritten, with its pieces as they were placed, or an empty one when
-## there is no scene yet or it has no Art. Public so that a test can check it without building.
+## The Art node of the scene about to be overwritten, with its pieces as they were placed.
 func art_from_old_scene() -> Node2D:
 	return node_from_old_scene(ART_NODE)
 
 
-## The node at path in the scene about to be overwritten, with its children as they were placed, or an empty one
-## with that name when there is no scene yet or it has no such node.
+## The node at path in the scene about to be overwritten, with its children as they were placed.
 func node_from_old_scene(path: NodePath) -> Node2D:
 	if ResourceLoader.exists(_scene_path):
 		# Uncached, so the scene saved over it afterwards is not the one held in memory.
@@ -133,7 +111,7 @@ func _tutorial(player: Player) -> Node2D:
 	return tutorial
 
 
-## A save point over tiles cells from first_cell, and the marker of where the man starts once it is reached.
+## A save point over tiles cells from first_cell.
 func _save_point(point_name: String, event: StringName, first_cell: Vector2i, cells: Vector2i,
 		start_cell: Vector2i, player: Player) -> Area2D:
 	var point: Area2D = Area2D.new()

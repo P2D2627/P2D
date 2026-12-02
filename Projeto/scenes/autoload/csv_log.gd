@@ -1,9 +1,7 @@
 class_name CsvLog
 extends RefCounted
 
-## A log on disk for playtests, as CSV: each call adds one line at the end, and a new file starts
-## with header. An empty path keeps no log; one that cannot be written says so in a warning, and
-## the game goes on. Offers logs the answers to the offers with it, and RunStats the deaths.
+## A log on disk for playtests, as CSV: each call adds one line at the end.
 
 
 static func append(path: String, header: String, line: String) -> void:

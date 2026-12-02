@@ -1,28 +1,4 @@
-# Checks Asmodeus in level 1, in the main scene, as the game plays her. In a new game, once the man's
-# opening lines are played through:
-# - Reaching phase 2's save, she talks from asmodeus_offer; while she talks the dogs stand still.
-#   Refusing, he stays in the level; the camera cutscene of phase 2 plays, with the dogs moving,
-#   and after it he moves again, with the dogs.
-# - An offer his deaths brought waits while he stands outside its zone, and she makes it from
-#   asmodeus_deaths once he walks into it; it waits until he answers. Accepting takes him to the tent at the end of level 1
-#   with its light, as New Game plays it: he stands there, not at phase 2's start, though he reached
-#   it. No more offers come for his deaths.
-# - At the tent she gives the gift, then the stairs, and only then the level ends: the main menu
-#   shows, no level in the slot, and the save keeps level 1 at the tent, marked as done. Continue
-#   brings him back to the tent, in the level, with no talk and the dogs still.
-# - In a new game she already stands in her room at the level's end, in sight; walking in at its
-#   entrance, she gives the gift from there, not from beside him. A talk elsewhere brings her
-#   beside him, and back to her room after it.
-# - Reaching phase 3's save, she talks from asmodeus_second_offer.
-# - Left for the menu before the answer, a talk comes again after Continue, with what he said in it
-#   undone; answered, it is saved at once and does not come again. A death offer left before the
-#   answer still waits for its zone.
-# - Deaths count also while an offer waits: a second zone waits too, and each offer is made where
-#   it waits, asking about that zone.
-# He is put in the middle of a save point's area, which need not be at the node.
-# The tests use a save file of their own.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_lust_asmodeus.gd
+# Checks Asmodeus in level 1, in the main scene, as the game plays her.
 extends "res://tests/support/menu_test.gd"
 
 const SAVE_PATH: String = "user://test_lust_asmodeus.cfg"
@@ -31,9 +7,7 @@ const LEVEL_PATH: String = "res://scenes/levels/lust/level1.tscn"
 const SHORTCUT_PATH: String = "res://scenes/levels/lust/level1_lit.tscn"
 const SHORTCUT: StringName = &"lust_shortcut"
 const TENT: StringName = &"asmodeus_tent"
-## The answers of an offer, the shortcut's or the charm's: refuse first, then accept. The offer's
-## choice is the first one after Offers says it was presented; any other choice (the tone, the
-## gift's question, the stairs) gets its first answer.
+## The answers of an offer, the shortcut's or the charm's: refuse first, then accept.
 const ACCEPT: int = 1
 const REFUSE: int = 0
 ## Choices answered in one talk before giving up, in case a jump loops.
@@ -184,8 +158,7 @@ func _phase_3_has_the_second_offer() -> bool:
 			% [talked, refused])
 
 
-## She stands in her room from the start, in sight. Phase 2's talk brings her beside him and, once
-## refused, back to her room. Walking in at the room's entrance, the gift comes from her room.
+## She stands in her room from the start, in sight.
 func _the_ending_is_said_in_her_room() -> bool:
 	_delete_save()
 	var main: Node = await _new_game(main_menu_entries())
@@ -218,9 +191,7 @@ func _at(asmodeus: Asmodeus, point: Node2D) -> bool:
 	return point != null and asmodeus.global_position.distance_to(point.global_position) < 1.0
 
 
-## At phase 2's save she talks; he goes to the menu before answering, and Continue brings the talk
-## back at once, with the arrogant answer he gave before it undone. Refused, it is saved at once:
-## the menu and Continue again, and she does not talk.
+## At phase 2's save she talks; he goes to the menu before answering.
 func _a_talk_left_before_the_answer_comes_again() -> bool:
 	_delete_save()
 	var main: Node = await _new_game(main_menu_entries())
@@ -245,8 +216,7 @@ func _a_talk_left_before_the_answer_comes_again() -> bool:
 			% [first, again, undone, refused, saved_answer, not_again])
 
 
-## An offer his deaths brought, and she starts it; he goes to the menu before answering. After
-## Continue, it still waits for its zone, and walking in brings it back.
+## An offer his deaths brought, and she starts it; he goes to the menu before answering.
 func _a_death_offer_left_before_the_answer_waits_again() -> bool:
 	_delete_save()
 	var main: Node = await _new_game(main_menu_entries())
@@ -276,9 +246,7 @@ func _a_death_offer_left_before_the_answer_waits_again() -> bool:
 			% [first, still_waits, again, refused, taken])
 
 
-## His deaths mark the zone of phase 2's start, and deaths elsewhere still count and mark that zone
-## too. Standing in the second, she makes its offer there, asking about its deaths; refused, the
-## first still waits, and she makes it once he stands there.
+## His deaths mark the zone of phase 2's start.
 func _two_zones_wait_and_each_is_made_where_it_waits() -> bool:
 	_delete_save()
 	var main: Node = await _new_game(main_menu_entries())
@@ -320,8 +288,7 @@ func _two_zones_wait_and_each_is_made_where_it_waits() -> bool:
 			% [first, second, both, at_second, refused, first_waits, at_first, refused_again, none])
 
 
-## Whether, once her glide is over, the level's camera is held by her and its middle is between her
-## and the man, Centre Height above their feet, whatever the zone would show.
+## Whether, once her glide is over, the level's camera is held by her and its middle is between.
 func _camera_is_centred_on_the_two(level: Level) -> bool:
 	var asmodeus: Asmodeus = level.get_node(^"Asmodeus") as Asmodeus
 	var camera: GameCamera = level.get_node(^"GameCamera") as GameCamera
@@ -384,9 +351,7 @@ func _talk(level: Level, cue: String) -> DialogueBalloon:
 	return found[0] if not found.is_empty() else null
 
 
-## Skips the lines and answers each choice until her talk ends: at the offer's answers, the one at
-## index (none when -1, and then the talk must have no offer), at any other choice the first. Says
-## whether the talk ended, and with index set, whether the offer was answered.
+## Skips the lines and answers each choice until her talk ends: at the offer's answers.
 func _answer(level: Level, balloon: DialogueBalloon, index: int) -> bool:
 	var asmodeus: Asmodeus = level.get_node(^"Asmodeus") as Asmodeus
 	var offers: GameOffers = root.get_node(^"Offers") as GameOffers

@@ -1,14 +1,4 @@
-# Shared by the route tests: plays a level from start to finish with the real man in the real scene, without the
-# dogs. A stand-in input repeats, move by move, the way a paper check found (a .json made by the tools outside the
-# repository, which only know the movement's numbers). Before each jump he is put on that floor or wall, so a hop
-# that fails is reported on its own and the rest still run. At an unlocker it presses Interact, sees the gate open
-# and goes through, and it ends walking into the way out. The level's camera cutscenes that play once count as
-# seen, so none stops the replay; one an unlocker plays at every use is waited out. A "walkback" move goes off an
-# edge, falls straight
-# and, from a given frame, pushes back the other way. It says how many moves worked as the check said,
-# and fails if the man dies, an unlocker or gate does not work, or a move does not get where it should. A test
-# extends this file, with
-# extends "res://tests/support/route_test.gd"
+# Shared by the route tests: plays a level from start to finish with the real man in the real.
 extends "res://tests/support/player_test.gd"
 
 const TILE: float = 48.0
@@ -20,7 +10,7 @@ const SETTLE_FRAMES: int = 3
 const WAIT_FRAMES: int = 240
 ## How far above a floor the feet may be and still stand on it, in px.
 const ON_TOP: float = 2.0
-## How far from the height the check had him on a wall he may touch it and still be there, in px: half a tile.
+## How far from the height the check had him on a wall he may touch it and still be there, in px.
 const ON_THE_WALL: float = 24.0
 
 var _level: Node
@@ -37,15 +27,14 @@ func _initialize() -> void:
 	quit(1)
 
 
-## What a test takes out of the level before it joins the tree. The way is about the jumps; the dogs would only
-## make the replay depend on them.
+## What a test takes out of the level before it joins the tree.
 func prepare_level(level: Node) -> void:
 	level.get_node("Dogs").free()
 	var view: Node = level.get_node("DemonDebugView")
 	view.set("demons", [] as Array[Demon])
 
 
-## Plays the route at route_path in the scene at scene_path, and finishes the test with what it found.
+## Plays the route at route_path in the scene at scene_path.
 func replay(scene_path: String, route_path: String) -> void:
 	await process_frame
 	root.size = Vector2i(int(ProjectSettings.get_setting("display/window/size/viewport_width")),
@@ -118,15 +107,10 @@ func _play(step: Dictionary) -> void:
 			_player.global_position = Vector2(float(move["x"]), float(move["y"]))
 			_player.velocity = Vector2(float(move["vx"]), 0.0)
 		"wall":
-			# Put back on the wall at the height the check had him, as a player keeps hopping to make up for a
-			# low hop, pushing into it for a frame so he touches it. Then off it: the run is what the check held
-			# after the jump.
+			# Put back on the wall at the height the check had him.
 			var side: float = float(move["side"])
 			_player.global_position = Vector2(float(move["x"]), float(move["y"]))
-			# Put there from a floor, Godot would still count him on it: with Floor Block On Wall, a body that was on
-			# the floor and meets a wall stays on the floor, so the push would end on a floor and the jump would be
-			# one from the floor. A player comes to a wall through the air: one still move there first, with
-			# nothing under him, takes the floor away.
+			# Put there from a floor, Godot would still count him on it: with Floor Block On Wall.
 			_player.velocity = Vector2.ZERO
 			_player.move_and_slide()
 			_player.velocity = Vector2(side * _player.stats.max_run_speed, 0.0)
@@ -137,8 +121,7 @@ func _play(step: Dictionary) -> void:
 		"letgo":
 			_stand_in.run_direction = 0.0
 		"walkback":
-			# Off the edge with the run, then let go and fall straight, as down a shaft with spikes on its walls;
-			# at the switch's frame, push the other way, out from under the shaft.
+			# Off the edge with the run, then let go and fall straight.
 			_stand_in.run_direction = 0.0
 			_player.global_position = Vector2(float(move["x"]), float(move["y"]))
 			_player.velocity = Vector2(float(move["vx"]), 0.0)
@@ -178,7 +161,7 @@ func _got_there(target: Dictionary) -> bool:
 		return _player.global_position.x >= first and _player.global_position.x <= last
 	if not _player.is_on_wall():
 		return false
-	# On that wall, and near the height the check had him there: not further down it, on the floor at its foot.
+	# On that wall, and near the height the check had him there: not further down it.
 	return (signf(_player.get_wall_normal().x) == -float(target["side"])
 			and absf(_player.global_position.y - float(target["y"])) <= ON_THE_WALL)
 
@@ -204,7 +187,7 @@ func _use_unlocker(leg: Dictionary) -> bool:
 	Input.action_press(&"interact")
 	var used: bool = await wait_until(unlocker.is_activated, WAIT_FRAMES)
 	Input.action_release(&"interact")
-	# A cutscene that plays at every use, as gate B's, holds him until it ends, as it would a player.
+	# A cutscene that plays at every use, as gate B's, holds him until it ends.
 	var cutscene: CameraCutscene = unlocker.cutscene
 	var waited: bool = cutscene == null or await wait_until(func() -> bool: return not cutscene.is_playing(),
 			WAIT_FRAMES)
@@ -212,7 +195,7 @@ func _use_unlocker(leg: Dictionary) -> bool:
 			% [leg["unlocker"], used, waited])
 
 
-## Marks every camera cutscene of level as seen in GameState, so none plays while the route is replayed.
+## Marks every camera cutscene of level as seen in GameState.
 func _see_the_cutscenes(level: Node) -> void:
 	var progress: GameProgress = root.get_node(^"GameState") as GameProgress
 	for node: Node in level.find_children("*", "Node", true, false):

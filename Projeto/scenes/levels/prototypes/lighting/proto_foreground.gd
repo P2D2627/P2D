@@ -1,11 +1,5 @@
 extends Node2D
-## PROTOTYPE (#261): rocks in front of everything, as if right before the camera, framing the screen
-## from its edges. Each is a copy of one of the backdrop's rocks, hazy and out of focus (the
-## backdrop's own distance haze), sized to about Height px, and sunk below the floor line its rock
-## stands on, or above the ceiling it hangs from, so only an edge of it shows. It slides sideways
-## past the camera faster than the level, so it reads as near: in place when the camera is on it,
-## further out the further the camera is. Up and down it stays with its floor or ceiling: sliding
-## that way too pushed the sunk rocks off the screen, since they always sit away from its middle.
+## PROTOTYPE (#261): rocks in front of everything, as if right before the camera.
 
 const HAZE_SHADER: Shader = preload("res://scenes/others/shaders/distance_haze.gdshader")
 ## One rock in this many gets a copy, so they stay few.
@@ -21,9 +15,7 @@ const SEED: int = 261
 const PARALLAX: float = 1.35
 ## Out of focus, in px of each rock's drawing (the shader's most is 16).
 const BLUR_PX: float = 10.0
-## A dim, hazy rose. The rig draws this on a canvas layer of its own, above the level, so the cave's
-## darkness and the level's lights leave it as it is: in the level's own canvas, any haze turned
-## near-black wherever no light reached and the rocks vanished against the dark.
+## A dim, hazy rose.
 const HAZE_COLOR := Color(0.22, 0.15, 0.21)
 const HAZE_AMOUNT: float = 0.7
 ## Drawn above the level's other items, which sit at 0 and 1.
@@ -34,8 +26,7 @@ var _copies: Array[Sprite2D] = []
 var _anchors := PackedVector2Array()
 
 
-## Copies one in Every rocks of a backdrop layer, which stays as it is; call it once this node is in
-## the tree. A rock whose name says Ceiling hangs from a ceiling; any other stands on a floor.
+## Copies one in Every rocks of a backdrop layer, which stays as it is.
 func setup(layer: Node2D) -> void:
 	z_index = DRAW_ORDER
 	# Moved by hand every frame, never by physics: not interpolated (project.godot interpolates).

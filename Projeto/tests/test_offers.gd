@@ -1,13 +1,4 @@
-# Checks the autoload Offers with the real catalog, Moral and GameState. Accepting says accepted
-# once and counts the temptation once, however often he says yes. Refusing says refused and counts
-# each refusal, and, after present(), how long he listened. An id missing from the catalog says
-# nothing and does nothing but count in Moral, with warnings. A shortcut accepted with a balloon
-# showing asks for its phase only when the balloon closes; with none, at once, with the phase and
-# the arrival point of its data. The first upgrade, whichever it is, costs the crucifix in GameState
-# and the one in the man's hands in a level; a second keeps both lost. Moral and GameState are reset
-# before and after each case. Two warnings are printed on purpose, for the unknown offer.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_offers.gd
+# Checks the autoload Offers with the real catalog, Moral and GameState.
 extends "res://tests/support/player_test.gd"
 
 const SHORTCUT: StringName = &"lust_shortcut"

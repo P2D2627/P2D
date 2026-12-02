@@ -1,22 +1,10 @@
-# Test of the game camera's look ahead. The values meet their criteria: at full run the screen shows
-# at least 1.3 s of run ahead of the player, and the turn threshold is wider than what the player
-# crosses in the widest chimney climbed tapping Jump. Before the player first goes Turn Threshold
-# from where it started, the camera does not lead; past it, the camera leads that way by Look Ahead
-# Distance. Going back and forth less than the threshold, as in a chimney, keeps the lead; going
-# back past it turns the lead to the other side. The turn starts slowly, peaks at the speed of a
-# critically damped spring, never goes past its new side and is 95 % done when the spring says. Two
-# half steps land where one whole step does. At full run, with the physics, the screen shows at
-# least 1.3 s ahead.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_camera_look_ahead.gd
+# Test of the game camera's look ahead.
 extends "res://tests/support/player_test.gd"
 
 const CAMERA_SCENE: PackedScene = preload("res://scenes/others/camera/game_camera.tscn")
 ## The least run, in seconds, the screen must show ahead of the player at full run.
 const SECONDS_AHEAD: float = 1.3
-## The widest chimney climbed pressing only Jump on touching a wall, wall face to wall face, in px,
-## as measure_movement.gd measured it with the movement before 2026-11-11. It measures 211 px now,
-## so this wider one keeps the test on the safe side.
+## The widest chimney climbed pressing only Jump on touching a wall, wall face to wall face, in px.
 const WIDEST_TAPPED_CHIMNEY: float = 222.0
 ## A smoothing so fast that one step closes the whole distance, to see the look ahead on its own.
 const INSTANT_SHARPNESS: float = 1.0e6
@@ -26,20 +14,17 @@ const START: Vector2 = Vector2(1000.0, 500.0)
 const PAST_THE_THRESHOLD: float = 10.0
 ## How far the player runs on, the way the camera leads, before turning back, in px.
 const RUN_ON: float = 1000.0
-## A swing settles in this many seconds times 1 / Look Ahead Sharpness: a critically damped spring
-## then has (1 + 20) × exp(-20), under a millionth of the swing, left to go.
+## A swing settles in this many seconds times 1 / Look Ahead Sharpness.
 const SETTLE_TIMES: float = 20.0
 ## How close the lead must be to where it settles, in px.
 const LEAD_TOLERANCE: float = 0.01
 ## Back-and-forth trips of the chimney case, and the steps it waits at each wall.
 const CHIMNEY_TRIPS: int = 10
 const STEPS_AT_A_WALL: int = 20
-## What a critically damped spring has left to go, as a share of the swing, when it is 95 % done,
-## and that time times the sharpness: (1 + x) × exp(-x) = 0.05 at x = 4.744.
+## What a critically damped spring has left to go, as a share of the swing, when it is 95 % done.
 const SHARE_LEFT_WHEN_DONE: float = 0.05
 const DONE_TIME_TIMES_SHARPNESS: float = 4.744
-## How much the first step of a swing may move, as a share of the swing. A spring starts at rest and
-## moves about 0.2 %; a first-order smoothing at the same sharpness would move about 6 %.
+## How much the first step of a swing may move, as a share of the swing.
 const FIRST_STEP_SHARE: float = 0.005
 ## How far a swing's top speed may be from a spring's, swing × sharpness / e, as a share of it.
 const PEAK_SPEED_TOLERANCE: float = 0.02
@@ -54,11 +39,9 @@ const RUN_FRAMES: int = 240
 
 
 func _initialize() -> void:
-	# Nodes added before the first frame only get _ready on it, and the cases that call the camera by
-	# hand need it ready, with its turn reference set, as soon as it is added.
+	# Nodes added before the first frame only get _ready on it.
 	await process_frame
-	# Without a window the root is 64 × 64 px, and the Expand aspect makes that a 1920 × 1920 screen.
-	# The game's screen size takes effect on the next frame.
+	# Without a window the root is 64 × 64 px.
 	root.size = Vector2i(int(ProjectSettings.get_setting("display/window/size/viewport_width")),
 			int(ProjectSettings.get_setting("display/window/size/viewport_height")))
 	await process_frame
@@ -74,9 +57,7 @@ func _initialize() -> void:
 	finish(results)
 
 
-## At full run, the screen shows at least 1.3 s of run ahead of the player: half the screen, plus
-## the look ahead, minus what the window and the smoothing leave behind. And the turn threshold is
-## wider than what the player crosses in the widest chimney climbed tapping Jump.
+## At full run, the screen shows at least 1.3 s of run ahead of the player: half the screen.
 func _the_values_meet_their_criteria() -> bool:
 	var stats: CameraStats = load("res://scenes/others/camera/camera_stats.tres") as CameraStats
 	var player: Player = PLAYER_SCENE.instantiate() as Player
@@ -93,8 +74,7 @@ func _the_values_meet_their_criteria() -> bool:
 			% [ahead, ahead / run_speed, SECONDS_AHEAD, stats.turn_threshold, chimney_sway])
 
 
-## Before the player first goes Turn Threshold from where it started, either way, the camera does not
-## lead.
+## Before the player first goes Turn Threshold from where it started, either way.
 func _before_the_player_commits_there_is_no_lead() -> bool:
 	var player: Player = _spawn_still_player(START)
 	var camera: GameCamera = _spawn_camera_by_hand(player)
@@ -110,8 +90,7 @@ func _before_the_player_commits_there_is_no_lead() -> bool:
 			"Up to %.0f px from the start: largest lead %.3f px" % [near, largest_lead])
 
 
-## Once the player goes Turn Threshold to the right of where it started, the camera leads to the
-## right by Look Ahead Distance: it sits that far ahead of the focus.
+## Once the player goes Turn Threshold to the right of where it started.
 func _past_the_threshold_the_camera_leads_that_way() -> bool:
 	var player: Player = _spawn_still_player(START)
 	var camera: GameCamera = _spawn_camera_by_hand(player)
@@ -130,8 +109,7 @@ func _past_the_threshold_the_camera_leads_that_way() -> bool:
 			% [right, lead, ahead_of_the_focus, stats.look_ahead_distance])
 
 
-## Leading to the right, the player going back and forth across the widest chimney climbed tapping
-## Jump keeps the lead: it never goes Turn Threshold back.
+## Leading to the right, the player going back and forth across the widest chimney climbed tapping.
 func _going_back_and_forth_less_than_the_threshold_keeps_the_lead() -> bool:
 	var player: Player = _spawn_still_player(START)
 	var camera: GameCamera = _spawn_camera_by_hand(player)
@@ -154,10 +132,7 @@ func _going_back_and_forth_less_than_the_threshold_keeps_the_lead() -> bool:
 			% [CHIMNEY_TRIPS, sway, smallest_lead])
 
 
-## Leading to the right, and after running on that way, the player going back Turn Threshold past the
-## farthest point it reached turns the lead to the left, by Look Ahead Distance. Going back less than
-## that from the farthest point keeps the lead, even when it is more than that from where the lead
-## first turned.
+## Leading to the right, and after running on that way.
 func _going_back_past_the_threshold_turns_the_lead() -> bool:
 	var player: Player = _spawn_still_player(START)
 	var camera: GameCamera = _spawn_camera_by_hand(player)
@@ -182,8 +157,7 @@ func _going_back_past_the_threshold_turns_the_lead() -> bool:
 			% [RUN_ON, back.x - 2.0 * PAST_THE_THRESHOLD, lead_short_of_it, back.x, lead_past_it])
 
 
-## A turn from one side to the other starts slowly, peaks at the speed of a critically damped spring
-## (swing × sharpness / e), never goes past its new side and is 95 % done at 4.744 / sharpness s.
+## A turn from one side to the other starts slowly.
 func _the_turn_starts_slowly_and_stops_without_going_past() -> bool:
 	var player: Player = _spawn_still_player(START)
 	var camera: GameCamera = _spawn_camera_by_hand(player)
@@ -222,9 +196,7 @@ func _the_turn_starts_slowly_and_stops_without_going_past() -> bool:
 			% [swing, first_move, top_speed, spring_top_speed, lowest, done_time, spring_done_time])
 
 
-## Two cameras set up the same way turn their lead, one with a step twice as long and the other with
-## two steps. They land on the same lead and stay together on the next step, so the swing does not
-## depend on the length of the step.
+## Two cameras set up the same way turn their lead.
 func _two_half_steps_land_where_one_whole_step_does() -> bool:
 	var player: Player = _spawn_still_player(START)
 	var whole: GameCamera = _spawn_camera_by_hand(player)
@@ -253,8 +225,7 @@ func _two_half_steps_land_where_one_whole_step_does() -> bool:
 			% [2.0 * _step(), _step(), apart_after_the_step, apart_after_the_next, moved])
 
 
-## At full run, with the physics, once the lead and the trail settle, the screen shows at least
-## 1.3 s of run ahead of the player.
+## At full run, with the physics, once the lead and the trail settle.
 func _at_full_run_the_screen_shows_enough_ahead() -> bool:
 	var ground: StaticBody2D = make_platform(-FLOOR_HALF_WIDTH, FLOOR_HALF_WIDTH)
 	var player: Player = await spawn_on_floor(Vector2(0.0, FLOOR_SPAWN_HEIGHT))
@@ -282,8 +253,7 @@ func _spawn_still_player(at: Vector2) -> Player:
 	return player
 
 
-## A camera following player with its own copy of Stats and an instant follow, so that it sits on its
-## focus plus its look ahead. Its physics step is off, so the case calls it by hand.
+## A camera following player with its own copy of Stats and an instant follow.
 func _spawn_camera_by_hand(player: Player) -> GameCamera:
 	var camera: GameCamera = CAMERA_SCENE.instantiate() as GameCamera
 	camera.player = player

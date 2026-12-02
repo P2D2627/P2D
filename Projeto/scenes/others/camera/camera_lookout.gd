@@ -2,18 +2,12 @@
 class_name CameraLookout
 extends Area2D
 
-## A spot before a drop, a climb or a fork. While the player is in the lookout's rectangles, and on
-## through the jump or fall that follows until it lands, the camera pulls back to show its View and
-## nothing outside it. The View is the lookout's ReferenceRect child: draw it over that stretch of
-## the way only, so no other path shows. A lookout goes before any camera zone.
-## Selected in the editor, it shows the screen the camera will have (white). The screen never leaves
-## the View, so a View shaped like the screen (16:9) shows whole.
+## A spot before a drop, a climb or a fork.
 
 const GROUP: StringName = &"camera_lookouts"
 const VIEW_COLOR: Color = Color(1.0, 0.8, 0.2, 0.9)
 
-## The trigger's rectangles in global coordinates and their area. Read once in the game; every time
-## in the editor.
+## The trigger's rectangles in global coordinates and their area.
 var _rects: Array[Rect2] = []
 var _area: float = 0.0
 var _previewing: bool = false
@@ -68,7 +62,7 @@ func _get_configuration_warnings() -> PackedStringArray:
 	return warnings
 
 
-## The View in global coordinates: the first ReferenceRect child. Empty without one.
+## The View in global coordinates: the first ReferenceRect child.
 func get_view() -> Rect2:
 	for child: Node in get_children():
 		if child is ReferenceRect:
@@ -76,7 +70,7 @@ func get_view() -> Rect2:
 	return Rect2()
 
 
-## The trigger's total area, in px². Between overlapping lookouts, the smallest counts.
+## The trigger's total area, in px².
 func get_area() -> float:
 	_read_shapes()
 	return _area

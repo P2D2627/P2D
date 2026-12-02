@@ -1,12 +1,4 @@
-# Checks the game's balloon skipping lines. On asmodeus_second_offer, skipping runs to the line with
-# the two answers and stops there, with none chosen; the offer the skipped lines present is
-# presented all the same, and the lines that went by count in RunStats. At a choice, skipping does
-# nothing. Holding Jump for Skip Hold Time skips once, a short tap does not, and on waking, which
-# has no answers, a skip runs to the end and the balloon goes. The portrait is a stand-in with the
-# speaker's initial while no picture is given, as for Crumb; Asmodeus has hers, on the right, and
-# its top drawn over the frame too.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_dialogue_skip.gd
+# Checks the game's balloon skipping lines.
 extends "res://tests/support/player_test.gd"
 
 const BALLOON_SCENE: PackedScene = preload("res://scenes/screens/dialogue_balloon.tscn")

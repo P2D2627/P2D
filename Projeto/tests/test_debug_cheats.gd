@@ -1,18 +1,4 @@
-# Checks the debug overlay's two cheats (#273). God Mode, on F1: a demon's hit still throws the man
-# and leaves him invulnerable for a moment, but takes no SP; a grab that runs out of time lets him go
-# instead of killing him, and turned off before the time runs out the grab kills him again; spikes
-# neither kill him nor hold him, and brambles that catch him take no SP; F4 still takes SP, to try
-# the regeneration. Noclip, on F2: he flies with the move keys, which his own input reads, up and
-# down too, with no gravity and through walls; while he flies, bites and spikes do nothing to him, a
-# grab under way lets him go, and turned off he falls from where he is; turned on dead, the body
-# stays put. F1 and F2 work with the text hidden, while paused and with a line on screen, toggle
-# once however long they are held, show a label while either is on and the overlay has a man, and
-# stay on in the next copy of the level, as after a death or a jump to a phase. Outside debug
-# builds the overlay frees itself before it reads a key, so neither cheat, nor F4, does anything,
-# whatever was on before: an overlay that answers as a release build checks it here, since a debug
-# run can't make OS.is_debug_build() false. F1 and F2 are reserved in the controls' profiles.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_debug_cheats.gd
+# Checks the debug overlay's two cheats (#273).
 extends "res://tests/support/player_test.gd"
 
 const OVERLAY_SCENE: PackedScene = preload("res://scenes/others/debug/debug_overlay.tscn")
@@ -55,8 +41,7 @@ const CAUGHT_FRAMES: int = 120
 const FLIGHT_FRAMES: int = 30
 ## How far a flight may be off the expected distance, and how far a man at rest may drift, in px.
 const FLIGHT_TOLERANCE: float = 2.0
-## The wall the noclip case flies through: how far right of the man it starts, how thick it is and
-## how far it goes above and below him, in px.
+## The wall the noclip case flies through: how far right of the man it starts.
 const WALL_GAP: float = 100.0
 const WALL_THICKNESS: float = 100.0
 const WALL_HALF_HEIGHT: float = 300.0
@@ -105,8 +90,7 @@ func _the_cheats_are_on_f1_and_f2_and_reserved() -> bool:
 			% [", ".join(god_keys), ", ".join(noclip_keys), reserved])
 
 
-## With the text hidden, F1 held down with its repeats turns God Mode on once, and the label says
-## so; F2 while paused turns Noclip on; F1 and F2 again turn both off, and the label goes.
+## With the text hidden, F1 held down with its repeats turns God Mode on once.
 func _f1_and_f2_toggle_once_with_the_text_hidden_and_paused() -> bool:
 	_turn_cheats_off()
 	var man: Player = await spawn_on_floor(START)
@@ -251,8 +235,7 @@ func _in_god_mode_brambles_catch_him_and_take_no_sp() -> bool:
 			% [CAUGHT_FRAMES, caught, sp, full, dead])
 
 
-## At rest he stays where he is; up and down he flies at Noclip Speed, with no sideways drift; right,
-## he flies through a wall.
+## At rest he stays where he is; up and down he flies at Noclip Speed, with no sideways drift.
 func _noclip_flies_with_the_move_keys_without_gravity_through_walls() -> bool:
 	var man: Player = await spawn_on_floor(START)
 	if man == null:
@@ -343,8 +326,7 @@ func _noclip_turned_on_in_a_grab_lets_him_go() -> bool:
 			% [was_held, let_go, dead, Player.State.find_key(state), heard])
 
 
-## Turned off in the middle of a flight up, with Jump pressed at once, he goes no higher: the
-## flight's speed stops, and the coyote frames he had on the floor before it are gone.
+## Turned off in the middle of a flight up, with Jump pressed at once, he goes no higher.
 func _noclip_turned_off_he_falls_from_where_he_is() -> bool:
 	var man: Player = await spawn_on_floor(START)
 	if man == null:
@@ -377,8 +359,7 @@ func _noclip_turned_off_he_falls_from_where_he_is() -> bool:
 			FALL_FRAMES, falling, sideways, Player.State.find_key(state), landed])
 
 
-## Turned on in one copy of the test room, the cheats are on in the next copy's man, with the label,
-## as after a death or a jump to a phase, until F1 and F2 turn them off.
+## Turned on in one copy of the test room, the cheats are on in the next copy's man.
 func _the_cheats_outlive_the_level() -> bool:
 	_turn_cheats_off()
 	var first: Node = await _add_room()
@@ -401,8 +382,7 @@ func _the_cheats_outlive_the_level() -> bool:
 			% [still_on, label, off])
 
 
-## With both cheats left on, an overlay that answers as a release build frees itself before it gives
-## them to the man, and F1, F2 and F4 do nothing.
+## With both cheats left on, an overlay that answers as a release build frees itself before it.
 func _outside_debug_builds_nothing_of_it_runs() -> bool:
 	DebugOverlay.god_mode = true
 	DebugOverlay.noclip = true
@@ -430,12 +410,10 @@ func _outside_debug_builds_nothing_of_it_runs() -> bool:
 			% [freed, untouched])
 
 
-## The balloon of the lines lets F1 and F2 through, as the other debug keys: with a line on screen,
-## the balloon gets the keys before the overlay and would keep them.
+## The balloon of the lines lets F1 and F2 through, as the other debug keys: with a line on screen.
 func _a_line_on_screen_lets_f1_and_f2_through() -> bool:
 	var balloon: DialogueBalloon = (load(BALLOON_PATH) as PackedScene).instantiate() as DialogueBalloon
-	# In the tree, so its _ready takes in the timer it makes as it is made: freed outside the tree,
-	# the balloon would leave that timer behind.
+	# In the tree, so its _ready takes in the timer it makes as it is made: freed outside the tree.
 	root.add_child(balloon)
 	var lets_through: bool = (balloon.lets_through.has(DebugOverlay.GOD_MODE_ACTION)
 			and balloon.lets_through.has(DebugOverlay.NOCLIP_ACTION))
@@ -507,8 +485,7 @@ func _the_move_keys_give_the_flight_its_height() -> bool:
 			"Move Up %.0f, Move Down %.0f, neither %.0f; expected -1, 1 and 0" % [up, down, none])
 
 
-## On the lighting page the lighting rig gets F1 and F2 first, as its other keys, so they change the
-## light and leave the cheats as they are; on the numbers page, F1 is God Mode again.
+## On the lighting page the lighting rig gets F1 and F2 first, as its other keys.
 func _on_the_lighting_page_f1_and_f2_go_to_the_rig() -> bool:
 	_turn_cheats_off()
 	var man: Player = await spawn_on_floor(START)
@@ -563,8 +540,7 @@ func _cheat_label(overlay: DebugOverlay) -> String:
 	return label.text if label.is_visible_in_tree() else ""
 
 
-## An overlay on its own, linked to man, in the scene, after a frame: _initialize runs before the
-## root is in the tree, so a node added then only gets its _ready once it yields.
+## An overlay on its own, linked to man, in the scene, after a frame.
 func _spawn_overlay(start_visible: bool, man: Player) -> DebugOverlay:
 	var overlay: DebugOverlay = OVERLAY_SCENE.instantiate() as DebugOverlay
 	overlay.start_visible = start_visible
@@ -590,7 +566,7 @@ func _find_overlay(room: Node) -> DebugOverlay:
 	return null
 
 
-## A strip of spikes or brambles with its middle at x, on the floor. The case frees it.
+## A strip of spikes or brambles with its middle at x, on the floor.
 func _make_spikes(middle_x: float, catches: bool, width_tiles: int) -> LethalSpikes:
 	var spikes: LethalSpikes = SPIKES_SCENE.instantiate() as LethalSpikes
 	spikes.catches = catches
@@ -615,7 +591,7 @@ func _low_sp_man() -> Player:
 	return man
 
 
-## A bite on the man's left, on, and waits for it to grab him. The case frees the bite.
+## A bite on the man's left, on, and waits for it to grab him.
 func _bite_and_wait_for_the_grab(man: Player) -> Hitbox:
 	var bite: Hitbox = _make_bite_by(man)
 	bite.activate()
@@ -623,7 +599,7 @@ func _bite_and_wait_for_the_grab(man: Player) -> Hitbox:
 	return bite
 
 
-## A bite on the man's left, still off. The case frees it.
+## A bite on the man's left, still off.
 func _make_bite_by(man: Player) -> Hitbox:
 	var rectangle: RectangleShape2D = RectangleShape2D.new()
 	rectangle.size = BITE_SIZE

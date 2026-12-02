@@ -1,7 +1,4 @@
-# Temporary launcher: starts the game in Main with Lust phase 2 already in the level slot and the
-# player a few steps from the exit to phase 3. Walk left into the
-# green exit. With -- --auto it walks left by itself and prints which phase it ended in.
-# godot --path Projeto --script res://tests/launchers/launch_phase2_end.gd
+# Temporary launcher: starts the game in Main with Lust phase 2 already in the level slot and the.
 extends SceneTree
 
 const MAIN_SCENE_PATH: String = "res://main.tscn"

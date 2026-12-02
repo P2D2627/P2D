@@ -1,9 +1,4 @@
-# Checks Lust's shortcut in the main scene. In a new game in the old blockout's phase 1, accepting it
-# through Offers, with no balloon showing, takes the man behind the fade to level 1 with its light, as
-# New Game plays it, standing at the ArrivalPoint by Asmodeus's tent at the level's end, not at its
-# start, and saves that level with that point. A death there brings him back to the tent, and so does Continue. The tests use a save file of their own.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_offer_shortcut.gd
+# Checks Lust's shortcut in the main scene.
 extends "res://tests/support/menu_test.gd"
 
 const SAVE_PATH: String = "user://test_offer_shortcut.cfg"

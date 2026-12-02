@@ -2,15 +2,7 @@
 class_name GateUnlocker
 extends Node2D
 
-## What opens one or more gates: the man stands by it and presses Use Action (E, Interact). Its origin
-## is the middle of its base, on the floor. While he is inside its Use Area and it is still unused,
-## its key shows over it, as a character's does; in a low room it reaches into the rock above, so it
-## is drawn over the rock (Z Index 10, as the grab's prompt). It works once. List the gates it opens in Gates.
-## With a Cutscene, it plays it first, and the gates open when the cutscene's camera gets to its first
-## shot, so the player sees them open; without one, or when the cutscene does not play (one that plays
-## once in the game and was seen), they open at once. It is drawn as a demon statue on rubble (its
-## Statue, a sheet whose first cell is unlit): unlit until it is used, then a flame burns on it, the
-## other cells in turn, so used and unused differ in shape and light, not in colour alone.
+## What opens one or more gates: the man stands by it and presses Use Action (E, Interact).
 
 ## The man used it and its gates started to open, or will when its cutscene's camera gets there.
 signal activated
@@ -23,7 +15,7 @@ const FIRST_FLAME_CELL: int = 1
 @export var gates: Array[Gate] = []
 ## What the man presses next to it to use it.
 @export var use_action: StringName = &"interact"
-## Plays when it is used, to show the gates opening. Empty: they open at once.
+## Plays when it is used, to show the gates opening.
 @export var cutscene: CameraCutscene
 ## Seconds each of the flame's cells shows, once it is used.
 @export_range(0.02, 0.5, 0.01, "suffix:s") var flame_frame_time: float = 0.11
@@ -71,8 +63,7 @@ func is_player_near() -> bool:
 	return _player_near
 
 
-## Uses it, as the man's press of Use Action next to it does: once, its gates open, after its
-## Cutscene's camera gets to them when it has one that plays.
+## Uses it, as the man's press of Use Action next to it does: once, its gates open.
 func activate() -> void:
 	if _is_activated:
 		return

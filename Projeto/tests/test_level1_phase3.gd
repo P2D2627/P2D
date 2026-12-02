@@ -1,18 +1,10 @@
-# Checks level 1's phase 3 in the scene against its text map, level1_phase3.txt: the pieces it holds (dogs, the
-# biggest dog, spikes on floors and walls, collapsing platforms, four gates, three unlockers); which gate each
-# unlocker opens, and that the biggest dog opens gate 3; that with the gates shut no gate can be skipped (from S the
-# air joins unlocker 1 and gate 2 only, past gate 2 it joins unlocker 2 and gate 1 only, past gate 1 it joins the
-# biggest dog, unlocker 3 and gate 4 but not F, which only gate 4 opened joins, #271); that
-# each gate slides onto rock; that each wall's spikes have rock behind them; that the man near the biggest dog opens
-# gate 3; and that the level's one way out is at phase 3's F.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_level1_phase3.gd
+# Checks level 1's phase 3 in the scene against its text map, level1_phase3.txt.
 extends "res://tests/test_lust_phase_2.gd"
 
 const LEVEL_PATH: String = "res://scenes/levels/lust/level1.tscn"
 const PHASE_3_MAP: String = "res://scenes/levels/lust/builders/level1_phase3.txt"
 const PREFIX: String = "P3"
-## Physics frames for the ring to see the man put inside it, and for nothing to happen while he is far.
+## Physics frames for the ring to see the man put inside it.
 const AREA_FRAMES: int = 5
 ## How far left of the biggest dog's middle the man is put, in px: inside the ring.
 const NEAR_THE_BIGGEST: float = 600.0
@@ -116,7 +108,7 @@ func _each_gate_has_its_opener(level: Node) -> bool:
 			% [unlocker_1.gates, unlocker_2.gates, unlocker_3.gates, biggest.opens])
 
 
-## Floods the air from phase 3's S with its four gates shut, then from past gate 2, then from past gate 1.
+## Floods the air from phase 3's S with its four gates shut, then from past gate 2.
 func _phase_3s_gates_cannot_be_skipped(level: Node, tiles: TileMapLayer) -> bool:
 	var gates: Array[Gate] = []
 	var shut: Dictionary[Vector2i, bool] = {}
@@ -144,7 +136,7 @@ func _phase_3s_gates_cannot_be_skipped(level: Node, tiles: TileMapLayer) -> bool
 			past_1.has(finish_cell)])
 
 
-## True when air holds a tile beside one of gate's tiles, left or right, as a gate that slides up has.
+## True when air holds a tile beside one of gate's tiles, left or right.
 func _touches_beside(air: Dictionary[Vector2i, bool], tiles: TileMapLayer, gate: Gate) -> bool:
 	for cell: Vector2i in _cells_of_gate(tiles, gate):
 		if air.has(cell + Vector2i.LEFT) or air.has(cell + Vector2i.RIGHT):

@@ -1,12 +1,4 @@
-# Checks what the autoload Settings' Background motion does to what lies behind the menus
-# (MenuBackdrop). On, the character breathes and floats, the fire's light on him wavers, the rays
-# breathe, and the embers and the ash show. Off, all of that holds still, the smoke, the fire's glow
-# and the rays stop on their shaders' clocks, and the embers and the ash hide; on again, it all
-# moves and shows again. Off, he still steps back as a screen opens over him, and comes forward
-# again as it closes: that answers the player, so it is not background motion. With the option
-# already off when the backdrop comes in, it starts still.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_menu_backdrop.gd
+# Checks what the autoload Settings' Background motion does to what lies behind the menus.
 extends "res://tests/support/player_test.gd"
 
 const BACKDROP_PATH: String = "res://scenes/screens/menu_backdrop.tscn"
@@ -15,8 +7,7 @@ const SCREEN_SIZE: Vector2i = Vector2i(1920, 1080)
 ## Frames each state is watched for: half a second, a good share of a breath.
 const WATCH_FRAMES: int = 30
 const ART_PATH: NodePath = ^"Character/Art"
-## What moves on the scene's own clock: the fire's light on him and the rays' light, by their
-## shader parameters.
+## What moves on the scene's own clock: the fire's light on him and the rays' light.
 const CLOCKED: Dictionary[NodePath, StringName] = {
 	^"Character/Art/Light": &"strength",
 	^"Character/Art/AboveLight": &"strength",
@@ -34,8 +25,7 @@ const EMBER_LAYERS: Array[NodePath] = [^"EmbersFar", ^"Ash", ^"EmbersNear", ^"Em
 
 
 func _initialize() -> void:
-	# Without a window, the root takes the game's viewport only after a frame (see the commands'
-	# notes).
+	# Without a window, the root takes the game's viewport only after a frame.
 	await process_frame
 	root.size = SCREEN_SIZE
 	await process_frame
@@ -46,9 +36,7 @@ func _initialize() -> void:
 	finish(results)
 
 
-## Background motion on, the scene moves and the embers show; off, it holds still, every shader
-## clock stops and the embers hide; on again, it moves, the clocks run and the embers show. The
-## option goes back to its default.
+## Background motion on, the scene moves and the embers show; off, it holds still.
 func _background_motion_off_holds_the_scene_still_and_hides_the_embers() -> bool:
 	var settings: GameSettings = root.get_node_or_null(^"Settings") as GameSettings
 	if settings == null:
@@ -83,8 +71,7 @@ func _background_motion_off_holds_the_scene_still_and_hides_the_embers() -> bool
 			moves_again, shown_again, clocks_again])
 
 
-## With Background motion off, he steps back, darker, as a screen opens over him, and comes forward
-## again as it closes. The option goes back to its default.
+## With Background motion off, he steps back, darker, as a screen opens over him.
 func _with_background_motion_off_he_still_steps_back() -> bool:
 	var settings: GameSettings = root.get_node_or_null(^"Settings") as GameSettings
 	if settings == null:
@@ -113,9 +100,7 @@ func _with_background_motion_off_he_still_steps_back() -> bool:
 			% [front_x, back_x, front_x - slide, back_brightness, dimmed, again_x])
 
 
-## With Background motion already off when the backdrop comes in, as from the player's settings
-## file, it starts still, with every shader clock stopped and the embers hidden; turned on, it
-## moves and shows them. The option goes back to its default.
+## With Background motion already off when the backdrop comes in.
 func _with_background_motion_already_off_it_starts_still() -> bool:
 	var settings: GameSettings = root.get_node_or_null(^"Settings") as GameSettings
 	if settings == null:
@@ -149,8 +134,7 @@ func _new_backdrop() -> MenuBackdrop:
 	return backdrop
 
 
-## Whether anything on the scene's own clock changes over Watch Frames: his place and size, or the
-## light of the fire and of the rays.
+## Whether anything on the scene's own clock changes over Watch Frames: his place and size.
 func _moves(backdrop: MenuBackdrop) -> bool:
 	var before: Array = _clocked_state(backdrop)
 	await wait_frames(WATCH_FRAMES)
@@ -165,8 +149,7 @@ func _clocked_state(backdrop: MenuBackdrop) -> Array:
 	return state
 
 
-## How fast each shader's own clock runs, in Shader Clocks' order; null where the material keeps no
-## speed of its own, so its shader's default runs it.
+## How fast each shader's own clock runs, in Shader Clocks' order.
 func _shader_clocks(backdrop: MenuBackdrop) -> Array:
 	var speeds: Array = []
 	for path: NodePath in SHADER_CLOCKS:
@@ -183,9 +166,7 @@ func _embers_shown(backdrop: MenuBackdrop) -> int:
 	return shown
 
 
-## A shader parameter of the node at path, as its material keeps it: null where it keeps none and the
-## shader's default holds. Without a window the rendering server is a stand-in that knows no
-## shader's defaults, so they cannot be read.
+## A shader parameter of the node at path, as its material keeps it.
 func _parameter(backdrop: MenuBackdrop, path: NodePath, parameter: StringName) -> Variant:
 	var material: ShaderMaterial = (backdrop.get_node(path) as CanvasItem).material as ShaderMaterial
 	return material.get_shader_parameter(parameter)

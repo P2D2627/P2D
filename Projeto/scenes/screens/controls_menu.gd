@@ -1,51 +1,30 @@
 class_name ControlsMenu
 extends VBoxContainer
 
-## The options screen's Controls tab: a grid on top that the options screen fills with the controls'
-## options (options_grid()), the profile list, a row for each action with its keys and mouse
-## buttons, and the list that picks how the prompts draw the gamepad's buttons (Automatic, Xbox or
-## PlayStation). The screen's Reset, under the page, brings the profile and the custom bindings
-## back, so the tab has none of its own. The fixed profiles only show their bindings. In the
-## custom one, pressing an action's button waits for the next key or mouse button and remaps the
-## action to it, and says so with rebound. A modifier (Shift, Ctrl, Alt) binds only as it is let go,
-## with nothing pressed meanwhile and the game still in focus: held, it may start a shortcut, as Alt
-## starts Alt+Tab. A key it cannot take (one reserved, as the debug overlay's F3, or one with no
-## name) is refused, and so is the rest of the gamepad but B, a push at a time, as the gamepad is
-## the same in every profile: the button says so, the wait goes on, and input_refused tells. Esc,
-## or B on the gamepad, stops waiting and changes nothing, goes no further, and says so with
-## wait_cancelled. The tab shows what the autoload Settings holds and hands every change to it;
-## Settings applies and saves. The options screen opens and closes it, gives it the focus and closes
-## itself on Esc or B.
+## The options screen's Controls tab.
 
 ## A key or mouse button was taken as action's new binding.
 signal rebound(action: StringName)
 ## The player stopped the wait for a key with Esc or B.
 signal wait_cancelled
-## A key, a gamepad button or a push of a gamepad axis, while waiting, cannot be a binding; the wait
-## goes on.
+## A key, a gamepad button or a push of a gamepad axis, while waiting, cannot be a binding.
 signal input_refused
 
-## Where the autoload Settings is in the tree, looked up once the screen is ready, as the options
-## screen does: a script that names an autoload only compiles once the autoload exists.
+## Where the autoload Settings is in the tree, looked up once the screen is ready.
 const SETTINGS_PATH: NodePath = ^"/root/Settings"
 ## What an action's button shows while it waits for a key.
 const WAITING_TEXT: String = "Press a key or mouse button (Esc or B cancels)."
-## What the button shows after a key it cannot take, with the key's name, as short as the waiting
-## text, so it fits the button.
+## What the button shows after a key it cannot take, with the key's name.
 const REFUSED_TEXT: String = "Can't use %s. Try another key."
 ## The name shown for a refused key that has none.
 const UNNAMED_KEY: String = "that key"
-## What the button shows after the gamepad, a button other than B or a push of an axis, with the way
-## out, short enough to fit the button.
+## What the button shows after the gamepad, a button other than B or a push of an axis.
 const GAMEPAD_REFUSED_TEXT: String = "The controller can't be remapped (B cancels)."
-## The keys that only bind as they are let go, with nothing pressed meanwhile. The Windows key is not
-## one: it is reserved (InputProfiles.RESERVED_KEYS), so it is refused as it goes down.
+## The keys that only bind as they are let go, with nothing pressed meanwhile.
 const MODIFIERS: Array[Key] = [KEY_SHIFT, KEY_CTRL, KEY_ALT]
 ## What the button shows while a modifier is held, with its name: it binds once let go.
 const HELD_TEXT: String = "Let go of %s to use it."
-## How far back an axis must come, as a share of its way, before its next push is refused. A push is
-## refused past the half, where Godot counts the axis as pressed; coming back only to just under it,
-## as the noise of a slow push does, is still the same push.
+## How far back an axis must come, as a share of its way, before its next push is refused.
 const AXIS_RELEASE: float = 0.3
 ## The width of an action's button, in px, so the rows do not jump as the texts change.
 const BINDING_WIDTH: float = 640.0
@@ -53,7 +32,7 @@ const BINDING_WIDTH: float = 640.0
 const ROW_TEXT: StringName = &"OptionsLabel"
 const BINDING: StringName = &"OptionsBinding"
 const CHOICE: StringName = &"OptionsChoice"
-## The name of the row that picks how the prompts draw the gamepad's buttons (GameSettings.PAD_BUTTONS).
+## The name of the row that picks how the prompts draw the gamepad's buttons.
 const PAD_BUTTONS_TITLE: String = "Gamepad buttons"
 
 var _binding_buttons: Dictionary[StringName, Button] = {}
@@ -61,8 +40,7 @@ var _binding_buttons: Dictionary[StringName, Button] = {}
 var _waiting_action: StringName = &""
 ## What the waiting action's button says after a refused key; empty until one is.
 var _refused_text: String = ""
-## The gamepad axes past the half of their way during the wait, by device (x) and axis (y), so a push
-## is refused once, as it gets there, and not at each event of its way.
+## The gamepad axes past the half of their way during the wait, by device (x) and axis (y).
 var _pushed_axes: Dictionary[Vector2i, bool] = {}
 ## The modifier held down during the wait, which binds as it is let go; KEY_NONE while none is.
 var _held_modifier: Key = KEY_NONE
@@ -75,8 +53,7 @@ var _pad_buttons_option: OptionButton
 @onready var _options: GridContainer = %ControlOptions
 
 
-## The profile list has the profiles in the order of InputProfiles.PROFILES, so an item's index is
-## its profile's place there.
+## The profile list has the profiles in the order of InputProfiles.PROFILES.
 func _ready() -> void:
 	for profile: StringName in InputProfiles.PROFILES:
 		_profile_option.add_item(InputProfiles.PROFILES[profile])
@@ -86,12 +63,7 @@ func _ready() -> void:
 	_profile_option.item_selected.connect(_on_profile_selected)
 
 
-## While an action waits, the next key or mouse button press is its new binding, and nothing else
-## gets it: not the focused button, nor the pause. Esc and B stop waiting; a key it cannot take is
-## refused, with its name on the button, and so is the rest of the gamepad, a push at a time: a
-## button other than B, or an axis (the stick, a trigger) once per push, however many events the push
-## sends on its way. The wheel is taken and ignored. A modifier is held until it is let go, and any
-## other press drops it.
+## While an action waits, the next key or mouse button press is its new binding.
 func _input(event: InputEvent) -> void:
 	if _waiting_action == &"":
 		return
@@ -123,9 +95,7 @@ func _input(event: InputEvent) -> void:
 	_answer(event)
 
 
-## Losing the focus, as with Alt+Tab, drops a held modifier: it was the start of a shortcut to
-## another window, not a binding. Getting it back drops it too, as the key and the loss of the focus
-## may come in one frame, the key last.
+## Losing the focus, as with Alt+Tab, drops a held modifier.
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_FOCUS_IN:
 		_drop_held_modifier()
@@ -147,15 +117,12 @@ func is_waiting_for_a_key() -> bool:
 	return _waiting_action != &""
 
 
-## The grid over the profile list where the options screen puts the controls' options, the
-## crucifix's and the vibration's among them, so they line up with its other pages' rows.
+## The grid over the profile list where the options screen puts the controls' options.
 func options_grid() -> GridContainer:
 	return _options
 
 
-## Down from the options grid's last control goes on to the profile list, and up from the list
-## comes back to it. Both ways are set, as Godot's pick by position does not reach the list from
-## there. The options screen calls it once it has filled the grid.
+## Down from the options grid's last control goes on to the profile list.
 func link_options() -> void:
 	var last: Control = null
 	for child: Node in _options.get_children():
@@ -188,8 +155,7 @@ func _add_binding_row(action: StringName) -> void:
 	_binding_buttons[action] = button
 
 
-## The row under the bindings that picks how the prompts draw the gamepad's buttons, its list in the
-## order of GameSettings.PAD_BUTTONS, so an item's index is its place there.
+## The row under the bindings that picks how the prompts draw the gamepad's buttons.
 func _add_pad_buttons_row() -> void:
 	var row: HBoxContainer = HBoxContainer.new()
 	row.name = "PadButtonsRow"
@@ -209,7 +175,7 @@ func _add_pad_buttons_row() -> void:
 	move_child(row, _bindings.get_index() + 1)
 
 
-## Sets every control to what Settings holds. The actions' buttons only press in the custom profile.
+## Sets every control to what Settings holds.
 func _show_settings() -> void:
 	var profile: StringName = _settings.get_input_profile()
 	_profile_option.select(InputProfiles.PROFILES.keys().find(profile))
@@ -221,8 +187,7 @@ func _show_settings() -> void:
 		button.text = _bindings_text(action) if action != _waiting_action else _waiting_text()
 
 
-## What the waiting action's button says: the held modifier, else the last refusal, else the waiting
-## text.
+## What the waiting action's button says: the held modifier, else the last refusal.
 func _waiting_text() -> String:
 	if _held_modifier != KEY_NONE:
 		return HELD_TEXT % OS.get_keycode_string(_held_modifier)
@@ -273,9 +238,7 @@ func _refuse(text: String) -> void:
 	input_refused.emit()
 
 
-## An axis is refused as it gets past the half of its way, where Godot counts it as pressed, either
-## way, and not again until it has come back under Axis Release. A refused push, as any other press,
-## drops a held modifier.
+## An axis is refused as it gets past the half of its way, where Godot counts it as pressed.
 func _on_axis_moved(motion: InputEventJoypadMotion) -> void:
 	var axis: Vector2i = Vector2i(motion.device, motion.axis)
 	if absf(motion.axis_value) < AXIS_RELEASE:

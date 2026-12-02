@@ -1,34 +1,13 @@
 extends Node
 
-## What brambles do to the man as they kill him (#263). They catch him where he touched them: he
-## stops there, in the air too. The game freezes for Hitstop while his drawing flashes white, as
-## white as the Flashes option of the autoload Settings says (none at 0). Then,
-## with Pulled In on (the default), the hedge pulls him in (BramblePull): on a floor hedge he goes
-## under until the screen goes dark, cut at his feet as in a demon's grab, so what goes below the
-## floor is behind its rock (with Pull Clips off, he is pulled down Pull Depth whole, drawn over the
-## rock and behind the hedge); by a wall or a ceiling he is pulled into the hedge and stays. With
-## Vines, thorny vines grow out of the hedge and wrap round him, the parts that go under with him no
-## longer drawn; with Jerk Px he jerks. All on the frames of the effects. The vines are made only at
-## such a death.
-## With Cut Apart on, which goes first, the thorns' slashes cross him during the freeze, and when it
-## ends his drawing gives way to pieces of the frame he died on, cut along the slashes (BrambleCut):
-## they fly, the top one the way he faces (away from a wall hedge), fall to the floor under him,
-## rest and fade into the ink. With both off, he buckles and slumps into them, held to the frame of
-## the effects: on a floor hedge he tilts the way he faces and sinks into it, on a wall or a ceiling
-## he tilts into it and does not sink. Lethal spikes call catch() as they kill him, which is the one
-## way in. The freeze ends on time even with the game paused, and if this node leaves the tree while
-## frozen the game's time comes back. The pull and the pose write his sink on each frame, so a sink
-## from elsewhere, as a grab's, gives way to them. In the pose, on a floor hedge he sinks only until
-## his feet reach the floor it grows from, so walking into it he does not sink at all, and on a wall
-## he tilts less (Wall Tilt), so his head stays out of the hedge.
+## What brambles do to the man as they kill him (#263).
 
 const BrambleDeathPose := preload("res://scenes/characters/player/bramble_death_pose.gd")
 const BrambleDeathStats := preload("res://scenes/characters/player/bramble_death_stats.gd")
 const BrambleCut := preload("res://scenes/characters/player/bramble_cut.gd")
 const BramblePull := preload("res://scenes/characters/player/bramble_pull.gd")
 const PIECE_SHADER: Shader = preload("res://scenes/others/shaders/bramble_cut_piece.gdshader")
-## Where the autoload Settings is in the tree. Looked up there instead of named in the code, as the
-## options screen does, so this script compiles before the autoloads exist.
+## Where the autoload Settings is in the tree.
 const SETTINGS_PATH: NodePath = ^"/root/Settings"
 ## A hedge whose up points within this of straight up is a floor; across, a wall.
 const FLOOR_UP: float = 0.5
@@ -69,8 +48,7 @@ class SlashDrawing:
 			draw_line(middle - half, middle + half, core, stats.slash_core_width)
 
 
-## The vines round him, drawn in the world: each an inked stem with thorns, one side then the other,
-## and leaves on the half nearer the hedge.
+## The vines round him, drawn in the world: each an inked stem with thorns.
 class VineDrawing:
 	extends Node2D
 
@@ -137,8 +115,7 @@ class VineDrawing:
 			_pull = BramblePull.new(value)
 
 var _pose: BrambleDeathPose
-## His own clock since he was caught, in s: it barely moves while the game is frozen (Hitstop Time
-## Scale), less than a frame of the effects, and stands still while it is paused.
+## His own clock since he was caught, in s: it barely moves while the game is frozen.
 var _clock: float = 0.0
 var _caught: bool = false
 var _frozen: bool = false
@@ -152,8 +129,7 @@ var _drawing: Node2D
 var _rest_scale: Vector2 = Vector2.ONE
 var _rest_rotation: float = 0.0
 var _cut: BrambleCut
-## The frame he died on, as the cut takes it: its sheet, its region on the sheet, its mirror and
-## where it was drawn.
+## The frame he died on, as the cut takes it: its sheet, its region on the sheet.
 var _cut_sheet: Texture2D
 var _cut_region: Rect2 = Rect2()
 var _cut_flipped: bool = false
@@ -205,10 +181,7 @@ func _process(delta: float) -> void:
 		_show_the_pose()
 
 
-## Brambles caught and killed him; Up points away from them, in the world, so a floor hedge's is
-## straight up and a wall's points out of the wall, and Height is how far his feet are from the
-## ground they grow from, along Up. Once only, and only in the tree: a level with no wait may have
-## started over already, in the frame he died.
+## Brambles caught and killed him; Up points away from them, in the world.
 func catch(up: Vector2, height: float = 0.0) -> void:
 	if _caught or not is_inside_tree():
 		return
@@ -292,8 +265,7 @@ func _grab_him(up: Vector2, height: float) -> void:
 	_moved_frame = -1
 
 
-## On each new frame of the effects: the hedge pulls him, on a floor hedge under, by a wall or a
-## ceiling into it; he jerks while pulled, with Jerk Px; the vines, if any, grow and writhe.
+## On each new frame of the effects: the hedge pulls him, on a floor hedge under.
 func _pull_him() -> void:
 	var frame: int = _pull.frame_of(_clock)
 	if frame == _moved_frame:
@@ -370,8 +342,7 @@ func _slash_him() -> void:
 	add_child(_slashes)
 
 
-## Puts pieces of his frame where its parts were drawn, hides his drawing and lets them fly: called
-## once the freeze is over, outside the physics step, since it looks for the floor under him.
+## Puts pieces of his frame where its parts were drawn, hides his drawing and lets them fly.
 func _cut_him_apart() -> void:
 	if _cut_sheet == null or not is_inside_tree():
 		return
@@ -436,8 +407,7 @@ func _piece_material(offset: Vector2) -> ShaderMaterial:
 	return shader_material
 
 
-## On each new frame of the effects: the pieces fly, rest and fade, and the slashes fade; once all
-## have faded, they hide and this stops.
+## On each new frame of the effects: the pieces fly, rest and fade, and the slashes fade.
 func _move_the_pieces() -> void:
 	var frame: int = _pull.frame_of(_clock)
 	if frame == _moved_frame:
@@ -497,8 +467,7 @@ func _show_the_pose() -> void:
 		sinking.set_sink(_pose.sink(_clock, _height) / sinking.depth)
 
 
-## Freezes the game for Hitstop, with his drawing white by the Flashes option (1 without Settings),
-## on a timer that runs in real time and while paused.
+## Freezes the game for Hitstop, with his drawing white by the Flashes option (1 without Settings).
 func _freeze() -> void:
 	if stats.hitstop <= 0.0:
 		return

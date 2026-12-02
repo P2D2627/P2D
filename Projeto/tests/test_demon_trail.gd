@@ -1,13 +1,4 @@
-# Checks DemonTrail, the man's trail that a dog with Follows Trail goes by (#271, phase C), on its own, with no
-# scene: a landing on a floor at another height than the one he left is a step, from his last spot on the floor
-# he left to where he landed; walking along a floor, a hop back onto it and a landing within the tolerance are
-# none; the steps keep their order, and letting go of the first moves on to the next; clearing drops the steps
-# but keeps his last spot, so his next landing is a step from there; past the most steps it keeps, the first is
-# forgotten; and going to a floor takes the next step ahead that leaves it, or takes back the last step taken
-# that leaves it, as after a throw back down the trail, but never past a step taken that lands on it, as when
-# he went up and came back down, or changes nothing when no step does.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_demon_trail.gd
+# Checks DemonTrail, the man's trail that a dog with Follows Trail goes by (#271, phase C).
 extends "res://tests/support/base_test.gd"
 
 const FLOOR: Vector2 = Vector2(100.0, 0.0)
@@ -115,8 +106,7 @@ func _going_to_a_floor() -> bool:
 			+ "not taken %s; on the floor a step taken lands on, none goes back %s") % [none, ahead, back, came_down])
 
 
-## Landings go up by one with each step, and taking or clearing steps never takes them back down, so
-## the demon tells a new landing from the count alone.
+## Landings go up by one with each step, and taking or clearing steps never takes them back down.
 func _landings_count_every_step_ever_kept() -> bool:
 	var trail: DemonTrail = DemonTrail.new()
 	var before: int = trail.get_landings()

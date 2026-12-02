@@ -1,23 +1,4 @@
-# Checks the ambience layers. A layer plays its sounds one at a time, and each wait, from start()
-# to the first sound and from one sound to the next, is between Min Gap and Max Gap and not always
-# the same. Each sound comes from inside the spread around the centre of the screen, from both
-# sides of it, or around the layer itself when there is no camera. The sounds play on the Ambience
-# bus, so the Ambience volume option applies to them. Without Autostart a layer waits for start(),
-# stop() holds it, and so does the pause. A layer without sounds plays nothing.
-# Unpanned sounds, which keep their own stereo, play from the centre of the screen on a player
-# that is not 2D, never two in a row, about Unpanned Share of the time, and travel as Unpanned
-# Travel says; a placed sound travels from its side of the screen towards the other. A layer with
-# only unpanned sounds plays all of them unpanned. A placed sound keeps its place on the screen
-# while it plays, as the camera moves on. In level 1, the passing gusts and the low rumbles are two
-# layers, with their gaps, their sounds and their buses, and a gust turns the beds down: each bed
-# plays on a bus of its own into Beds, the gusts on Gusts, both into Ambience, and a compressor on
-# Beds listens to Gusts. The sounds the player needs to hear to stay alive, the demon's alert and
-# the crucifix's, play on buses of their own into Alerts, which sends to SFX, and a compressor on
-# the Ambience bus listens to Alerts, so they turn the ambience down while they play. The player's
-# own sounds, steps among them, reach SFX but not Alerts, so that compressor ignores them and the ambience does not dip on every step; how far each sound
-# turns it down is test_ambience_ducking.gd's.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_ambience_layer.gd
+# Checks the ambience layers.
 extends "res://tests/support/base_test.gd"
 
 const LAYER_PATH: String = "res://scenes/others/ambience/ambience_layer.tscn"
@@ -29,27 +10,23 @@ const ALERT_PLAYERS: Dictionary[String, Array] = {
 	"res://scenes/characters/demon/demon.tscn": [^"DemonSounds/Cue", ^"DemonSounds/Alert/OneShotPlayer"],
 	"res://scenes/characters/crucifix/crucifix.tscn": [^"CrucifixSounds/Cue", ^"CrucifixSounds/Hold"],
 }
-## The player's own sounds, under PlayerSounds, stay on SFX: they play all the time. The player
-## scene also holds the crucifix, whose sounds are on Alerts.
+## The player's own sounds, under PlayerSounds, stay on SFX: they play all the time.
 const PLAYER_SCENE_PATH: String = "res://scenes/characters/player/player.tscn"
 const PLAYER_SOUNDS: NodePath = ^"PlayerSounds"
 ## Short gaps, so a test hears many sounds in little time.
 const MIN_GAP: float = 1.0
 const MAX_GAP: float = 2.0
-## The length of a frame with --fixed-fps 60, as in the command above. A sound plays on the frame
-## its wait runs out, so a wait can be up to a frame longer than the one picked.
+## The length of a frame with --fixed-fps 60, as in the command above.
 const FRAME_TIME: float = 1.0 / 60.0
 ## Sounds to hear in a row, to see the waits and the places vary.
 const SOUNDS_TO_HEAR: int = 20
 ## Frames to wait for SOUNDS_TO_HEAR sounds at Max Gap each, plus a second.
 const FRAMES_FOR_ALL: int = int(SOUNDS_TO_HEAR * MAX_GAP / FRAME_TIME) + 60
-## Frames in which a running layer plays at least two sounds: what a held layer must stay silent
-## for.
+## Frames in which a running layer plays at least two sounds.
 const QUIET_FRAMES: int = int(3.0 * MAX_GAP / FRAME_TIME)
 ## Frames in which a running layer plays its next sound.
 const NEXT_SOUND_FRAMES: int = int(MAX_GAP / FRAME_TIME) + 2
-## The smallest spread of the waits over SOUNDS_TO_HEAR sounds: picked at random between 1 s and
-## 2 s, they cover much more of it.
+## The smallest spread of the waits over SOUNDS_TO_HEAR sounds.
 const MIN_GAP_SPREAD: float = 0.25
 const HORIZONTAL_SPREAD: float = 500.0
 const VERTICAL_SPREAD: float = 200.0
@@ -68,20 +45,17 @@ const LIMIT_TOLERANCE: float = 0.001
 ## Sounds to hear in a row with unpanned ones among them, to count their share.
 const MIXED_SOUNDS_TO_HEAR: int = 60
 const MIXED_FRAMES: int = int(MIXED_SOUNDS_TO_HEAR * MAX_GAP / FRAME_TIME) + 60
-## The share of unpanned sounds asked for, and how far the count over MIXED_SOUNDS_TO_HEAR may
-## stray from it: about two standard deviations of a run of 60.
+## The share of unpanned sounds asked for.
 const UNPANNED_SHARE: float = 0.33
 const UNPANNED_SHARE_TOLERANCE: float = 0.13
-## Level 1's ambience and what its wind layers must be: the gaps, in s, and the sound files, by
-## name.
+## Level 1's ambience and what its wind layers must be: the gaps, in s, and the sound files.
 const LEVEL1_AMBIENCE_PATH: String = "res://scenes/levels/lust/lust_ambience.tscn"
 const PASSING_GAPS: Vector2 = Vector2(21.0, 33.0)
 const RUMBLE_GAPS: Vector2 = Vector2(11.0, 19.0)
 const PASSING_FILES: Array[String] = ["one_shot_wind_2.wav", "one_shot_wind_5.wav"]
 const BAKED_PAN_FILES: Array[String] = ["one_shot_wind_1_bakedpan.wav"]
 const RUMBLE_FILES: Array[String] = ["one_shot_wind_3_low.wav", "one_shot_wind_4_low.wav"]
-## The beds' bus and the passing gusts': both send to Ambience, and a compressor on Beds listens to
-## Gusts, so a gust turns the beds down while it blows.
+## The beds' bus and the passing gusts': both send to Ambience.
 const BEDS_BUS: StringName = &"Beds"
 const GUSTS_BUS: StringName = &"Gusts"
 ## Level 1's beds, each with the bus of its own it plays on, into Beds.
@@ -89,15 +63,13 @@ const LEVEL1_BEDS: Dictionary[NodePath, StringName] = {^"Bed1": &"Bed1", ^"Bed2"
 ## The low rumbles' bus of their own, into Ambience.
 const RUMBLE_BUS: StringName = &"LowRumble"
 const BusRoute = preload("res://tests/support/bus_route.gd")
-## A sound long enough to play on while the camera moves, in s; how far the camera moves, in px,
-## and how near its place on the screen the sound must stay, in px.
+## A sound long enough to play on while the camera moves, in s; how far the camera moves, in px.
 const FOLLOWED_SOUND_LENGTH: float = 3.0
 const CAMERA_MOVE: Vector2 = Vector2(800.0, -300.0)
 const PLACE_TOLERANCE: float = 0.5
 
 var _layer_scene: PackedScene
-## Process frames since the last _listen() began, when each sound played, from where, which way it
-## travels, and where the layer's 2D player was then.
+## Process frames since the last _listen() began, when each sound played, from where.
 var _frame: int = 0
 var _heard_frames: Array[int] = []
 var _heard_positions: Array[Vector2] = []
@@ -198,8 +170,7 @@ func _sounds_come_from_around_the_screen_centre() -> bool:
 			+ "player is where the last one came from")
 
 
-## A placed sound keeps its place on the screen while it plays, as the camera moves on: it neither
-## falls behind nor pans away as the man runs on.
+## A placed sound keeps its place on the screen while it plays, as the camera moves on.
 func _a_placed_sound_keeps_its_place_on_the_screen() -> bool:
 	var camera: Camera2D = await _new_camera()
 	var layer: AmbienceLayer = _new_layer(_short_sound(FOLLOWED_SOUND_LENGTH), true, LAYER_AT)
@@ -207,7 +178,7 @@ func _a_placed_sound_keeps_its_place_on_the_screen() -> bool:
 	var played: bool = _heard_frames.size() == 1
 	var offset: Vector2 = layer.player.global_position - camera.get_screen_center_position()
 	camera.position += CAMERA_MOVE
-	# The layer follows a frame behind the camera, which takes its new place after the layer's frame.
+	# The layer follows a frame behind the camera.
 	await _wait_frames(CAMERA_FRAMES + 1)
 	var kept: Vector2 = layer.player.global_position - camera.get_screen_center_position()
 	var playing: bool = layer.player.playing
@@ -261,9 +232,7 @@ func _without_sounds_plays_nothing() -> bool:
 	return _report(silent, "a layer without Sounds plays nothing")
 
 
-## Sounds and unpanned sounds together, with a camera: the unpanned ones come from the centre of
-## the screen, travelling left to right, without moving the 2D player, never two in a row and
-## about Unpanned Share of the time; the placed ones travel away from their side.
+## Sounds and unpanned sounds together, with a camera.
 func _unpanned_sounds_play_as_they_are() -> bool:
 	var camera: Camera2D = await _new_camera()
 	var centre: Vector2 = camera.get_screen_center_position()
@@ -288,8 +257,7 @@ func _unpanned_sounds_play_as_they_are() -> bool:
 	for index: int in _heard_positions.size():
 		var at: Vector2 = _heard_positions[index]
 		var travel: int = _heard_travels[index]
-		# An unpanned sound comes from the very centre; a placed one, from a random offset that is
-		# never exactly nothing.
+		# An unpanned sound comes from the very centre; a placed one.
 		var is_unpanned: bool = at.is_equal_approx(centre)
 		if is_unpanned:
 			unpanned += 1
@@ -309,8 +277,7 @@ func _unpanned_sounds_play_as_they_are() -> bool:
 			% ", ".join(wrong))
 
 
-## A layer with only unpanned sounds, travelling nowhere, as the low rumbles: every sound is
-## unpanned, one after another, from the centre of the screen, and the 2D player never moves.
+## A layer with only unpanned sounds, travelling nowhere, as the low rumbles.
 func _with_only_unpanned_sounds_every_sound_is_unpanned() -> bool:
 	var camera: Camera2D = await _new_camera()
 	var centre: Vector2 = camera.get_screen_center_position()
@@ -333,9 +300,7 @@ func _with_only_unpanned_sounds_every_sound_is_unpanned() -> bool:
 			% _heard_positions.size() + "nowhere (off: %d), and the 2D player stays put" % off)
 
 
-## Level 1's two wind layers: the passing gusts, about every 27 s, two of them placed by Godot and
-## the baked pan unpanned, left to right; and the low rumbles, about every 15 s, all unpanned and
-## centred.
+## Level 1's two wind layers: the passing gusts, about every 27 s.
 func _level1_has_the_wind_layers() -> bool:
 	var scene: PackedScene = load(LEVEL1_AMBIENCE_PATH) as PackedScene
 	if scene == null:
@@ -358,8 +323,7 @@ func _level1_has_the_wind_layers() -> bool:
 			% "; ".join(problems))
 
 
-## What a level's layer gets wrong against its gaps, the files of its Sounds and of its Unpanned
-## Sounds, by name, its Unpanned Travel, and the bus its players play on.
+## What a level's layer gets wrong against its gaps.
 func _layer_problems(layer: AmbienceLayer, gaps: Vector2, placed: Array[String],
 		unpanned: Array[String], travel: AmbienceLayer.Travel, bus: StringName) -> Array[String]:
 	var problems: Array[String] = []
@@ -394,9 +358,7 @@ func _players_bus(bus: StringName, theirs: Array[StringName]) -> StringName:
 	return theirs[0]
 
 
-## Level 1's gusts turn its beds down: Beds and Gusts send to Ambience, so the Ambience option
-## applies to both, a compressor on Beds listens to Gusts, and each bed plays on its own bus into
-## Beds (the passing gusts on Gusts: _level1_has_the_wind_layers).
+## Level 1's gusts turn its beds down: Beds and Gusts send to Ambience.
 func _gusts_turn_the_beds_down() -> bool:
 	var problems: Array[String] = []
 	for bus: StringName in [BEDS_BUS, GUSTS_BUS]:
@@ -490,8 +452,7 @@ func _named_players_off(path: String, paths: Array, reach: StringName) -> Array[
 	return off
 
 
-## The sound players under the node at under, in the scene at path, whose bus does not reach
-## reach, or reaches avoid, as "scene/node: bus". With no under, the whole scene.
+## The sound players under the node at under, in the scene at path, whose bus does not reach reach.
 func _players_off(path: String, reach: StringName, avoid: StringName,
 		under: NodePath = ^".") -> Array[String]:
 	var scene: PackedScene = load(path) as PackedScene
@@ -515,8 +476,7 @@ func _players_off(path: String, reach: StringName, avoid: StringName,
 	return off
 
 
-## A layer with short gaps and a small spread, at position, already in the tree: with autostart,
-## its countdown starts now.
+## A layer with short gaps and a small spread, at position, already in the tree: with autostart.
 func _new_layer(sounds: AudioStream, autostart: bool = true,
 		position: Vector2 = Vector2.ZERO) -> AmbienceLayer:
 	var layer: AmbienceLayer = _layer_scene.instantiate() as AmbienceLayer
@@ -531,9 +491,7 @@ func _new_layer(sounds: AudioStream, autostart: bool = true,
 	return layer
 
 
-## Waits up to frames process frames, and keeps the frame and the place of each sound the layer
-## plays, counting frames from now. It stops early once enough sounds have played, if enough is
-## more than 0.
+## Waits up to frames process frames.
 func _listen(layer: AmbienceLayer, frames: int, enough: int = 0) -> void:
 	_frame = 0
 	_heard_frames.clear()

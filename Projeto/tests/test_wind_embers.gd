@@ -1,16 +1,4 @@
-# Checks the embers a passing gust carries across the screen. Each gust carries between the fewest
-# and the most embers of Count; they come in just past the upwind edge of what the camera shows,
-# at heights inside Height, and fly the way the gust travels, never turning back. Most cross the
-# whole screen, in about three seconds; they do not fly in a straight line, and most climb as they
-# cross, on the gust's slant; and once the gust is over none is left and the node stops running.
-# In Backdrop, they are drawn last of what the backdrop holds, before what follows it, in the world's
-# coordinates, and go back to their own layer when it is switched off, while they fly; in level 1
-# they fly in its backdrop. A sound of Layer blows a gust the way
-# the sound travels, the pause holds the embers, and in level 1 the passing gusts' layer blows
-# them. With the autoload Settings' Background motion off, a gust blows none, and switching it off
-# puts out those flying; with Fewer particles on, a gust carries half its embers.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_wind_embers.gd
+# Checks the embers a passing gust carries across the screen.
 extends "res://tests/support/base_test.gd"
 
 const EMBERS_PATH: String = "res://scenes/others/ambience/wind_embers.tscn"
@@ -25,39 +13,32 @@ const SCREEN_SIZE: Vector2i = Vector2i(1920, 1080)
 const CAMERA_AT: Vector2 = Vector2(5000.0, -3000.0)
 ## The length of a frame with --fixed-fps 60, as in the command above.
 const FRAME_TIME: float = 1.0 / 60.0
-## Frames a gust is watched for: longer than the longest life of an ember, plus the last one's
-## arrival.
+## Frames a gust is watched for: longer than the longest life of an ember.
 const GUST_FRAMES: int = 450
 ## Gusts watched each way, so the checks see many embers.
 const GUSTS_EACH_WAY: int = 4
 ## The seeds of the embers' randomness and of their curls, so a run repeats.
 const RANDOM_SEED: int = 2026
-## How far past the edge one can be by the first frame it is seen: two frames at the fastest gust
-## and the biggest ember's share of it, in px.
+## How far past the edge one can be by the first frame it is seen.
 const FIRST_FRAME_REACH: float = 2.0 * 780.0 * 1.15 * FRAME_TIME
 ## Rounding room for the heights where they come in, in px: one frame's rise or settle.
 const HEIGHT_TOLERANCE: float = 20.0
-## The share of embers that must cross the whole screen, and the median time they take, in s: about
-## three seconds, as asked on 19/11.
+## The share of embers that must cross the whole screen, and the median time they take, in s.
 const MIN_CROSSING_SHARE: float = 0.8
 const MEDIAN_CROSSING: Vector2 = Vector2(2.5, 4.0)
-## Not a straight line: the median of how far each strays from the line between where it came in
-## and where it left, in px; and on a slant: the share that end at least Min Climb px higher than
-## they came in.
+## Not a straight line: the median of how far each strays from the line between where it came in.
 const MIN_MEDIAN_BEND: float = 10.0
 const MIN_CLIMB: float = 100.0
 const MIN_CLIMB_SHARE: float = 0.7
 ## The layer's gaps, short, so it plays soon: in s.
 const LAYER_GAP: Vector2 = Vector2(0.5, 0.6)
-## Frames a gust takes to bring its first embers well onto the screen, and frames a paused one is
-## watched for.
+## Frames a gust takes to bring its first embers well onto the screen.
 const ONTO_SCREEN_FRAMES: int = 30
 const PAUSED_FRAMES: int = 30
 ## The silent sound the layer plays: its sample rate, in Hz, and its length, in s.
 const SHORT_SOUND_RATE: int = 22050
 const SHORT_SOUND_LENGTH: float = 0.1
-## The embers a gust carries in the Fewer particles case, and the half of them it carries with the
-## option on.
+## The embers a gust carries in the Fewer particles case.
 const FULL_GUST: int = 10
 const HALF_GUST: int = 5
 
@@ -71,8 +52,7 @@ func _initialize() -> void:
 		_report(false, "%s loads as a scene" % EMBERS_PATH)
 		_finish([false])
 		return
-	# Without a window, the root takes the game's viewport only after a frame (see the commands'
-	# notes).
+	# Without a window, the root takes the game's viewport only after a frame.
 	await process_frame
 	root.size = SCREEN_SIZE
 	await process_frame
@@ -98,9 +78,7 @@ func _initialize() -> void:
 	_finish(results)
 
 
-## GUSTS_EACH_WAY gusts that travel as way says, each watched until it is over: how many embers,
-## where they come in, which way they go, how many cross and how fast, how they bend, and that
-## none is left after.
+## GUSTS_EACH_WAY gusts that travel as way says, each watched until it is over: how many embers.
 func _gusts_carry_embers_across(way: int) -> bool:
 	var embers: WindEmbers = _new_embers()
 	var screen: Rect2 = _screen_rect()
@@ -147,8 +125,7 @@ func _gusts_carry_embers_across(way: int) -> bool:
 			_median(climbs), "; ".join(problems)])
 
 
-## A layer that plays an unpanned sound travelling right to left, with embers listening to it: the
-## first sound blows a gust that way.
+## A layer that plays an unpanned sound travelling right to left, with embers listening to it.
 func _a_sound_of_the_layer_blows_a_gust_its_way() -> bool:
 	var layer: AmbienceLayer = (load(LAYER_PATH) as PackedScene).instantiate() as AmbienceLayer
 	layer.unpanned_sounds = _short_sound()
@@ -203,9 +180,7 @@ func _level1_passing_gusts_blow_the_embers() -> bool:
 	return _report(linked, "in level 1, the passing gusts' layer blows the wind embers")
 
 
-## A stand-in for a level: a backdrop holding a rock, with the rock of the level after it. In
-## Backdrop, the embers are drawn last in the backdrop, in the world's coordinates, and fly; switched
-## off, they are back on their own layer, still flying; switched on, back in the backdrop.
+## A stand-in for a level: a backdrop holding a rock, with the rock of the level after it.
 func _in_backdrop_they_fly_behind_the_level() -> bool:
 	var level := Node2D.new()
 	var shown_backdrop := Node2D.new()
@@ -259,10 +234,7 @@ func _in_level1_they_fly_in_its_backdrop() -> bool:
 	return _report(inside, "in level 1, the gust embers fly in its backdrop")
 
 
-## With the autoload Settings' Background motion off, a gust blows no embers and the node stays
-## still; on, it blows some, and switching it off while they fly puts them all out, those still to
-## come too, and stops the node. With Fewer particles on, a gust of Full Gust embers carries Half
-## Gust. Both options go back to their defaults.
+## With the autoload Settings' Background motion off.
 func _background_motion_off_blows_none_and_fewer_particles_halve_a_gust() -> bool:
 	var settings: GameSettings = root.get_node_or_null(^"Settings") as GameSettings
 	if settings == null:
@@ -308,9 +280,7 @@ func _new_embers(layer: AmbienceLayer = null) -> WindEmbers:
 	return embers
 
 
-## Watches the embers for frames frames and gives each one's path, an Array[Vector2] with a place
-## per frame, from the frame it was first seen to its last. Arrays, which are passed by reference,
-## so each path grows where it is kept.
+## Watches the embers for frames frames and gives each one's path.
 func _watch(embers: WindEmbers, frames: int) -> Array:
 	var done: Array = []
 	var flying: Dictionary = {}

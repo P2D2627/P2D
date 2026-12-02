@@ -1,10 +1,4 @@
-# Checks the run's numbers Asmodeus says in Lust's offers (#277), with the real RunStats. In
-# asmodeus_offer she counts the falls of the whole level; in asmodeus_second_offer, the falls of
-# phase 2, the climb that brought the soul to her, even though the level is already in phase 3
-# when she talks. With fewer than two falls, she says no number. A stand-in game state with no
-# crucifix keeps the cross's choice out of the way.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_lust_offer_numbers.gd
+# Checks the run's numbers Asmodeus says in Lust's offers (#277), with the real RunStats.
 extends "res://tests/support/player_test.gd"
 
 const LUST: DialogueResource = preload("res://dialogue/lust.dialogue")

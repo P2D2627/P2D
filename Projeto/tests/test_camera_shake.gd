@@ -1,25 +1,4 @@
-# Checks the screen shake (ADR 0061). The rules on their own: trauma adds up to 1 at most and falls
-# at Decay per second to 0; the shake is the trauma to the power Exponent; with no trauma, or with
-# the option at 0, the screen stays put, and it never moves more than Max Offset times the shake to
-# each side, though it does move; it passes its resting place about 1.35 times a second for each
-# unit of Speed; even full trauma is gone half a second after the last impact. A rock shakes less
-# the farther from the man it breaks, and not at all from Rock Reach on. The shake moves the screen
-# by the same px at any zoom. The Screen shake option is 1 with no file, stays in 0 to 1, takes the
-# default for a value that is not a number, and is saved and read back; the options screen shows it
-# and changes it, and Reset brings it back. In a scene with the player and the game camera: the
-# camera's impacts listen to his death, the hits he takes, the hazards, grabs and the presses to
-# break free, the crucifix, the hard landings and the falling rocks, and each moment adds its own
-# trauma: a normal landing, holding Jump to break free, or a hazard hitting another body, adds none.
-# Raising the trauma to a level never piles up: presses to break free in a row keep their level, and
-# breaking free right after them goes to its own level, not on top of theirs. His death shakes the
-# screen through the camera's offset, leaves where the camera is alone, and is gone half a second
-# later; with the option at 0 it leaves the screen put, though the trauma rises. A pause puts what
-# is drawn back in place. A level that takes his crucifix as it starts does not shake, though its
-# impacts listen. A demon's on-screen check, read on each physics frame as a demon reads it, ignores
-# the shake, and with no shake it is the screen drawn, also where the camera's limits move that
-# screen.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_camera_shake.gd
+# Checks the screen shake (ADR 0061).
 extends "res://tests/support/player_test.gd"
 
 const CAMERA_SCENE: PackedScene = preload("res://scenes/others/camera/game_camera.tscn")
@@ -39,27 +18,23 @@ const TOLERANCE: float = 0.0001
 const SAME_SPOT: float = 0.01
 ## Frames of a shake the cases watch: half a second.
 const WATCH_FRAMES: int = 30
-## A second and a half of frames: how long the rules run at full trauma, and the longest wait for a
-## shake to end.
+## A second and a half of frames: how long the rules run at full trauma.
 const SETTLE_FRAMES: int = 90
 ## Half a second of frames: any shake must be gone by then after the last impact.
 const HALF_SECOND_FRAMES: int = 30
-## Frames a level runs before its trauma is read: the trauma of a moment at its start would still
-## be well above 0.
+## Frames a level runs before its trauma is read.
 const START_FRAMES: int = 3
 ## Frames a shake runs before a pause, and frames for a camera's new offset to reach what is drawn.
 const SHAKE_FRAMES: int = 5
 const DRAW_FRAMES: int = 3
 ## Frames the speed is read over: 60 s.
 const SPEED_FRAMES: int = 3600
-## How often the screen passes its resting place, a second, for each unit of Speed (measured on the
-## noise at 60 frames a second), and how far from it the speed case may land, as a share.
+## How often the screen passes its resting place, a second, for each unit of Speed.
 const CROSSINGS_PER_UNIT: float = 1.35
 const SPEED_TOLERANCE: float = 0.15
 ## The zoom of the second camera in the zoom case.
 const ZOOM_IN: float = 2.0
-## The level the rules raise the trauma to in the raise case, and how many raises, or presses to
-## break free, come in a row in the cases that check they never pile up.
+## The level the rules raise the trauma to in the raise case, and how many raises.
 const RAISE_LEVEL: float = 0.35
 const IN_A_ROW: int = 5
 ## Where the player stands in the cases with a scene, above a floor at y = 0.
@@ -75,17 +50,13 @@ const ROCK_HEIGHT: float = 300.0
 const FAR_ROCK_X: float = 1500.0
 ## How far inside or outside an edge of the screen the demons' bodies sit, in px.
 const EDGE_GAP: float = 1.0
-## Camera limits narrower and shorter than any screen the tests run on, so the camera centres the
-## screen on them; and limits wider and taller than any, with a camera past their far corner, so the
-## camera holds the screen inside them.
+## Camera limits narrower and shorter than any screen the tests run on.
 const NARROW_LIMITS: Rect2i = Rect2i(-300, -400, 600, 500)
 const WIDE_LIMITS: Rect2i = Rect2i(-4000, -4000, 8000, 8000)
 const PAST_THE_LIMITS: Vector2 = Vector2(6000.0, 6000.0)
 
 
-## Reads, on each physics frame as a demon does, whether two demons count as on screen. It runs before
-## the camera, as the demons of a level placed before the camera do, so it reads what the camera
-## worked out on the physics frame before.
+## Reads, on each physics frame as a demon does, whether two demons count as on screen.
 class OnScreenWatch extends Node:
 	var inside: DemonSenses
 	var outside: DemonSenses
@@ -146,8 +117,7 @@ func _trauma_adds_up_to_one_and_falls_to_zero() -> bool:
 			% [capped, negative_adds_nothing, after_a_quarter, expected, after_ten])
 
 
-## Raising the trauma to a level lifts it to that level and no higher, however often it comes, and
-## leaves a higher trauma alone.
+## Raising the trauma to a level lifts it to that level and no higher, however often it comes.
 func _raising_the_trauma_never_piles_up() -> bool:
 	var trauma: ShakeTrauma = ShakeTrauma.new(CameraShakeStats.new())
 	for raise: int in IN_A_ROW:
@@ -188,8 +158,7 @@ func _no_trauma_or_no_option_leaves_the_screen_put() -> bool:
 			% [still_without_trauma, still_without_option])
 
 
-## Trauma kept near 1 for 6 s: the offset stays within Max Offset times the shake on each axis, and
-## at some point reaches at least half of Max Offset, so the shake does show.
+## Trauma kept near 1 for 6 s: the offset stays within Max Offset times the shake on each axis.
 func _the_screen_moves_but_never_past_max_offset_times_the_shake() -> bool:
 	var stats: CameraShakeStats = CameraShakeStats.new()
 	var trauma: ShakeTrauma = ShakeTrauma.new(stats)
@@ -207,8 +176,7 @@ func _the_screen_moves_but_never_past_max_offset_times_the_shake() -> bool:
 			% [within, widest, stats.max_offset / 2.0])
 
 
-## Trauma kept near 1 for SPEED_FRAMES, with the game camera's stats: each axis passes 0 about
-## CROSSINGS_PER_UNIT times a second for each unit of Speed, as Speed's note says.
+## Trauma kept near 1 for SPEED_FRAMES, with the game camera's stats.
 func _the_screen_passes_its_rest_about_as_often_as_speed_says() -> bool:
 	var stats: CameraShakeStats = SHAKE_STATS
 	var trauma: ShakeTrauma = ShakeTrauma.new(stats)
@@ -230,8 +198,7 @@ func _the_screen_passes_its_rest_about_as_often_as_speed_says() -> bool:
 			% [stats.speed, per_second, expected, roundi(SPEED_TOLERANCE * 100.0)])
 
 
-## With the game camera's stats, full trauma with no impact after it is gone within half a second, so
-## no shake lasts longer than that after the last impact, however many came before it.
+## With the game camera's stats, full trauma with no impact after it is gone within half a second.
 func _even_full_trauma_is_gone_in_half_a_second() -> bool:
 	var stats: CameraShakeStats = SHAKE_STATS
 	var trauma: ShakeTrauma = ShakeTrauma.new(stats)
@@ -281,9 +248,7 @@ func _the_option_is_one_by_default_kept_in_range_and_saved() -> bool:
 			% [with_no_file, default_shake, above, below, not_a_number, read_back, after_reset])
 
 
-## Two cameras, at zoom 1 and ZOOM_IN, each with a shake of the game camera's stats, take the same
-## trauma at the same frames: the zoomed one's offset, in the world, is the other's divided by
-## ZOOM_IN, so both move what is drawn by the same px.
+## Two cameras, at zoom 1 and ZOOM_IN, each with a shake of the game camera's stats.
 func _the_shake_is_the_same_on_screen_at_any_zoom() -> bool:
 	var plain: CameraShake = _new_shake(Vector2.ONE)
 	var zoomed: CameraShake = _new_shake(Vector2.ONE * ZOOM_IN)
@@ -304,10 +269,7 @@ func _the_shake_is_the_same_on_screen_at_any_zoom() -> bool:
 			% [moved, ZOOM_IN, ZOOM_IN, same])
 
 
-## The options screen on its own, opened with Screen shake at 0.3: its slider, in the effects grid,
-## goes from 0 to 1 in steps of the screen's own step and shows 0.3 and "30%"; moving it to 0.6
-## hands 0.6 to Settings and shows "60%"; Effects' Reset asks first, changing nothing yet, and once
-## said yes to brings back the default on both.
+## The options screen on its own, opened with Screen shake at 0.3: its slider, in the effects grid.
 func _the_options_screen_shows_and_changes_the_option() -> bool:
 	var settings: GameSettings = root.get_node_or_null(^"Settings") as GameSettings
 	if settings == null:
@@ -346,13 +308,7 @@ func _the_options_screen_shows_and_changes_the_option() -> bool:
 	return report(passed, what)
 
 
-## The camera finds the player's parts, the hazards and the rocks around it as the level starts, and
-## listens to them from the next frame on. Each moment, from rest, adds its own trauma. Its handler
-## is called with what its signal carries, so the other listeners (the player's own, the rocks') do
-## not run. A normal landing and a hazard hitting another body add none; a rock that breaks near the
-## man adds at least what one as far as it can be gives, and one past Rock Reach adds none. Presses
-## in a row keep the trauma at Struggle Trauma, and breaking free right after them takes it to Break
-## Free Trauma, not on top.
+## The camera finds the player's parts, the hazards and the rocks around it as the level starts.
 func _each_moment_adds_its_own_trauma() -> bool:
 	var floor_body: StaticBody2D = make_platform(-FLOOR_HALF_WIDTH, FLOOR_HALF_WIDTH)
 	var hazard: Hazard = HAZARD_SCENE.instantiate() as Hazard
@@ -440,8 +396,7 @@ func _his_death_shakes_the_screen_and_not_the_camera() -> bool:
 		await process_frame
 		shook = shook or camera.offset != Vector2.ZERO
 		camera_stayed = camera_stayed and camera.global_position.distance_to(camera_at) <= SAME_SPOT
-	# Each read above comes before that frame's shake, so the shake's half second, its last frame
-	# included, is over only by the next physics frame. Full trauma ends right on it.
+	# Each read above comes before that frame's shake, so the shake's half second.
 	await physics_frame
 	var shake: CameraShake = camera.get_node(^"CameraShake") as CameraShake
 	var settled: bool = shake.get_trauma() <= TOLERANCE and camera.offset.length() <= TOLERANCE
@@ -484,9 +439,7 @@ func _with_the_option_at_zero_his_death_leaves_the_screen_put() -> bool:
 			% [trauma_rose, put])
 
 
-## The screen shakes and the game pauses: the offset goes back to 0, and what is drawn goes back to
-## where it was before the shake, though the camera does not run in the pause. The camera does not
-## zoom in as he stands still, so what is drawn moves only with the shake.
+## The screen shakes and the game pauses: the offset goes back to 0.
 func _a_pause_puts_the_screen_back_in_place() -> bool:
 	var floor_body: StaticBody2D = make_platform(-FLOOR_HALF_WIDTH, FLOOR_HALF_WIDTH)
 	var player: Player = await spawn_on_floor(START)
@@ -517,9 +470,7 @@ func _a_pause_puts_the_screen_back_in_place() -> bool:
 			% [shaken_by, offset_in_pause, off_in_pause, shakes_again])
 
 
-## A level whose man lost the crucifix before takes it from him as it starts (Level), and that is
-## no impact: the camera must not shake. Its impacts do listen in that level all the same: his
-## death, after the start, raises the trauma.
+## A level whose man lost the crucifix before takes it from him as it starts (Level).
 func _a_level_that_starts_without_his_crucifix_does_not_shake() -> bool:
 	var progress: GameProgress = root.get_node_or_null(^"GameState") as GameProgress
 	if progress == null:
@@ -545,11 +496,7 @@ func _a_level_that_starts_without_his_crucifix_does_not_shake() -> bool:
 			% [crucifix_gone, START_FRAMES, trauma, hears_death])
 
 
-## A still camera shakes at full trauma for a second, with two demons by the right edge of where it
-## looks, one EDGE_GAP px inside and one EDGE_GAP px outside. On every physics frame, read as a demon
-## reads it, the one inside is on screen and the one outside is not, though what is drawn moves. With
-## physics interpolation, what is drawn trails the offset by up to two physics frames, so a check
-## made from what is drawn, even minus the offset, would see the shake.
+## A still camera shakes at full trauma for a second.
 func _the_demons_do_not_see_the_shake() -> bool:
 	var shake: CameraShake = _new_shake(Vector2.ONE)
 	shake.camera.position = START
@@ -581,9 +528,7 @@ func _the_demons_do_not_see_the_shake() -> bool:
 			+ "are seen wrong on %d of %d physics frames (0)") % [drawn_moved, EDGE_GAP, wrong, frames])
 
 
-## With no shake, against limits that move what is drawn away from where the camera stands (narrower
-## than the screen, or wide with the camera past them), a demon EDGE_GAP px inside each edge of what
-## is drawn is on screen, and EDGE_GAP px outside it is not, so the demons' screen is the one drawn.
+## With no shake, against limits that move what is drawn away from where the camera stands.
 func _with_no_shake_the_demons_see_what_is_drawn() -> bool:
 	var camera: Camera2D = Camera2D.new()
 	camera.process_callback = Camera2D.CAMERA2D_PROCESS_PHYSICS
@@ -620,8 +565,7 @@ func _with_no_shake_the_demons_see_what_is_drawn() -> bool:
 			% [moved_by_limits, EDGE_GAP, EDGE_GAP, wrong])
 
 
-## A game camera following player. One that does not zoom in when he stands still keeps what is
-## drawn put while he does: its stats are a copy, so the scene's stay as they are.
+## A game camera following player.
 func _spawn_camera(player: Player, zooms_in_when_idle: bool = true) -> GameCamera:
 	var camera: GameCamera = CAMERA_SCENE.instantiate() as GameCamera
 	camera.player = player
@@ -657,8 +601,7 @@ func _senses_of(demon: Demon) -> DemonSenses:
 	return demon.get_node(^"%Senses") as DemonSenses
 
 
-## Moves demon beside the edge point of a screen, on the side direction points to, level with the
-## point: its body gap px outside the edge, or -gap px inside it.
+## Moves demon beside the edge point of a screen, on the side direction points to.
 func _place_by_edge(demon: Demon, edge: Vector2, direction: Vector2, gap: float) -> void:
 	var senses: DemonSenses = _senses_of(demon)
 	var half: Vector2 = senses.body_box.shape.get_rect().size / 2.0
@@ -672,8 +615,7 @@ func _add_rock(at: Vector2) -> FallingRock:
 	return rock
 
 
-## Calls listener's handler of sent with args, as if sent had been emitted with them, without
-## reaching sent's other listeners; false if listener does not listen to sent.
+## Calls listener's handler of sent with args, as if sent had been emitted with them.
 func _call_handler(sent: Signal, listener: Object, args: Array) -> bool:
 	for connection: Dictionary in sent.get_connections():
 		var handler: Callable = connection["callable"]

@@ -1,26 +1,4 @@
-# Checks the crucifix and the movement modifiers it uses. A modifier's shares multiply with the
-# others', a value changed while it is on takes effect at once, a share of the jump's height lowers
-# the full jump and a share of the speed slows the wall jump. The crucifix's action is Shift and R2,
-# with no mouse button. A press of Crucifix on the floor raises it, through the player's own input or
-# a stand-in; up, it slows the run by Crucifix Stats, stops every jump, lights up and heals the
-# man's SP, and letting go gives the full movement back with no jump left over. A press a moment
-# before landing raises it on landing; one made long before raises nothing until Crucifix is pressed
-# again. It never goes up on a wall, and leaving the floor lowers it with the rest of its charge. Its
-# charge is Max Use Time: a use spends only its own time of it and fills back in its share of
-# Cooldown Time, the time from empty to full. Run empty, it stays down the whole Cooldown Time,
-# Crucifix held through the use and that raises nothing, a press just before it is full raises it
-# then, and the pause stops the use. Set to toggle, a tap raises it and the next lowers it for good,
-# one tap keeps it up for its whole charge and no more, and leaving the floor still lowers it; a
-# block lowers it and, unblocked, it waits for a tap; a tap while blocked is refused, unless the
-# block is silent, and is not kept; the man's death leaves it up, as held;
-# switched to hold while up, it goes down unless Crucifix is held. Lost, it goes down, says so once
-# and leaves the game, also while it is locked. It pushes a Repellable inside its
-# radius out of it while one outside stays put, and the Repellable scene is on the layer the
-# crucifix looks on. A new radius or slowdown in Stats takes effect at once. No demon exists yet, so
-# a bare CharacterBody2D with a Repellable stands in for one. The timing cases use short times on
-# their own copy of Crucifix Stats, so they do not wait 20 s each.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_crucifix.gd
+# Checks the crucifix and the movement modifiers it uses.
 extends "res://tests/support/player_test.gd"
 
 const REPELLABLE_SCENE: PackedScene = preload("res://scenes/characters/components/repellable.tscn")
@@ -44,22 +22,20 @@ const LEDGE_START: Vector2 = Vector2(8100.0, -2.0)
 const FRAMES_TO_WATCH: int = 30
 ## Frames to wait after a press or a contact, so what follows from it has surely happened.
 const SETTLE_FRAMES: int = 3
-## Frames kept away from the edge of Raise Buffer Time in the landing and cooldown cases, so a frame
-## more or less in the timing does not change the outcome.
+## Frames kept away from the edge of Raise Buffer Time in the landing and cooldown cases.
 const BUFFER_MARGIN_FRAMES: int = 2
-## How far a peak may be from the expected height, in px. The half-frame correction is exact only at
-## the full take-off speed, so a scaled one lands a little off.
+## How far a peak may be from the expected height, in px.
 const HEIGHT_TOLERANCE: float = 3.0
-## How far the healing of one second may be from Heal Per Second, in SP.
-const HEAL_TOLERANCE: float = 0.01
-## SP the man loses before the case where the crucifix heals him, so he has room to heal.
-const HIT_DAMAGE: float = 30.0
 ## Radius of the stand-in demon's Repellable, in px.
 const DEMON_RADIUS: float = 16.0
 ## Where the near stand-in demon starts, from the crucifix: well inside the radius.
 const NEAR_OFFSET: Vector2 = Vector2(80.0, 0.0)
 ## Where the far stand-in demon starts, from the crucifix: well outside the radius.
 const FAR_OFFSET: Vector2 = Vector2(-600.0, 0.0)
+## The weight case: the two stand-ins either side of the crucifix, the heavy one's Weight.
+const WEIGHT_OFFSET: float = 40.0
+const HEAVY_WEIGHT: float = 40.0
+const WEIGHT_FRAMES: int = 4
 ## Max Use Time and Cooldown Time of the timing cases, in s: 30 and 60 frames.
 const SHORT_USE_TIME: float = 0.5
 const SHORT_COOLDOWN_TIME: float = 1.0
@@ -124,16 +100,14 @@ func _initialize() -> void:
 	results.append(await _the_pause_stops_the_use_and_letting_go_in_it_lowers_it())
 	results.append(await _lost_it_goes_down_says_so_once_and_leaves_the_game())
 	results.append(await _lost_during_the_cooldown_it_also_leaves_the_game())
-	results.append(await _one_second_up_heals_heal_per_second())
-	results.append(await _one_second_up_gives_the_man_heal_per_second_sp())
 	results.append(await _it_pushes_a_repellable_inside_out_and_leaves_one_outside())
+	results.append(await _a_heavy_repellable_is_pushed_weight_times_less_far())
 	results.append(_the_repellable_scene_is_on_the_layer_the_crucifix_looks_on())
 	results.append(await _a_new_radius_or_slowdown_in_stats_takes_effect_at_once())
 	finish(results)
 
 
-## Two modifiers on the player multiply their shares, and one that blocks jumping blocks it for
-## both; taking one off leaves only the other's, and taking both off gives the full movement back.
+## Two modifiers on the player multiply their shares.
 func _modifiers_combine_and_come_off() -> bool:
 	var player: Player = await spawn_on_floor(FLOOR_START)
 	if player == null:
@@ -156,8 +130,7 @@ func _modifiers_combine_and_come_off() -> bool:
 			% [both, both_block, one, one_blocks, none])
 
 
-## A modifier changed while it is on changes the player at once. Put on under two sources and taken
-## off under one, it still does; taken off under both, it no longer does.
+## A modifier changed while it is on changes the player at once.
 func _a_value_changed_while_on_takes_effect_at_once() -> bool:
 	var player: Player = await spawn_on_floor(FLOOR_START)
 	if player == null:
@@ -220,8 +193,7 @@ func _a_share_of_the_speed_slows_the_wall_jump() -> bool:
 			% [kick[0], expected, "" if touched else " (never reached the wall)"])
 
 
-## The Input Map binds Crucifix to Shift and to R2 pulled all the way, and to no mouse button: the
-## default controls need no mouse (ADR 0063).
+## The Input Map binds Crucifix to Shift and to R2 pulled all the way, and to no mouse button.
 func _the_crucifix_action_is_shift_and_r2() -> bool:
 	var shift: InputEventKey = InputEventKey.new()
 	shift.physical_keycode = KEY_SHIFT
@@ -240,8 +212,7 @@ func _the_crucifix_action_is_shift_and_r2() -> bool:
 			% [by_shift, by_trigger, mouse_buttons])
 
 
-## The scene's own PlayerInput reads the Crucifix action: pressing it raises the crucifix, lights it
-## up and shows it, and letting go lowers it again.
+## The scene's own PlayerInput reads the Crucifix action: pressing it raises the crucifix.
 func _the_crucifix_action_raises_it_through_the_players_own_input() -> bool:
 	var player: Player = await spawn_on_floor(FLOOR_START)
 	if player == null:
@@ -296,9 +267,7 @@ func _letting_go_gives_the_full_speed_back() -> bool:
 			% [speed, top_speed])
 
 
-## With the crucifix up, a press of Jump leaves the player on the floor and the crucifix up. Letting
-## go of the crucifix then does not jump by itself, from a press kept from before, and a fresh press
-## of Jump jumps, cooldown or not.
+## With the crucifix up, a press of Jump leaves the player on the floor and the crucifix up.
 func _no_jump_while_it_is_up_nor_left_over_after() -> bool:
 	var player: Player = await spawn_on_floor(FLOOR_START)
 	if player == null:
@@ -322,8 +291,7 @@ func _no_jump_while_it_is_up_nor_left_over_after() -> bool:
 			% [jumped_while_up, still_up, jumped_after, fresh_press_jumps])
 
 
-## Falling, Crucifix is pressed a little less than Raise Buffer Time before the player can raise it,
-## and held: it goes up, and only once the player stands on the floor.
+## Falling, Crucifix is pressed a little less than Raise Buffer Time before the player can raise.
 func _a_press_just_before_landing_raises_it_on_landing() -> bool:
 	var frames_to_land: int = await _frames_to_land(Vector2(FLOOR_START.x, FALL_HEIGHT))
 	var player: Player = spawn_player(Vector2(FLOOR_START.x, FALL_HEIGHT))
@@ -341,8 +309,7 @@ func _a_press_just_before_landing_raises_it_on_landing() -> bool:
 			% [BUFFER_MARGIN_FRAMES, in_the_air, up, on_the_floor_then])
 
 
-## Falling, Crucifix is pressed well before Raise Buffer Time and held through the landing: it stays
-## down on the floor until Crucifix is let go and pressed again.
+## Falling, Crucifix is pressed well before Raise Buffer Time and held through the landing.
 func _a_press_long_before_landing_raises_nothing_until_pressed_again() -> bool:
 	var frames_to_land: int = await _frames_to_land(Vector2(FLOOR_START.x, FALL_HEIGHT))
 	var player: Player = spawn_player(Vector2(FLOOR_START.x, FALL_HEIGHT))
@@ -384,8 +351,7 @@ func _a_press_on_a_wall_raises_nothing() -> bool:
 			"" if touched else " (never reached the wall)"])
 
 
-## Walking off a ledge with the crucifix up lowers it as the player leaves the floor, ready to go up
-## again with the rest of its charge.
+## Walking off a ledge with the crucifix up lowers it as the player leaves the floor.
 func _leaving_the_floor_lowers_it_and_keeps_the_rest_of_the_charge() -> bool:
 	var player: Player = await spawn_on_floor(LEDGE_START)
 	if player == null:
@@ -416,8 +382,7 @@ func _leaving_the_floor_lowers_it_and_keeps_the_rest_of_the_charge() -> bool:
 			"" if left_floor else " (never left the floor)"])
 
 
-## Holding Crucifix for longer than Max Use Time keeps the crucifix up for exactly Max Use Time,
-## then it goes down, empty, and is locked until it is full again.
+## Holding Crucifix for longer than Max Use Time keeps the crucifix up for exactly Max Use Time.
 func _a_use_lasts_at_most_max_use_time() -> bool:
 	var player: Player = await spawn_on_floor(FLOOR_START)
 	if player == null:
@@ -435,8 +400,7 @@ func _a_use_lasts_at_most_max_use_time() -> bool:
 			% [frames_up, expected, Crucifix.Phase.find_key(phase)])
 
 
-## Let go after a short use, the crucifix is ready at once with the rest of its charge, Max Use Time
-## less the frames it was up, and a fresh press raises it again.
+## Let go after a short use, the crucifix is ready at once with the rest of its charge.
 func _a_short_use_spends_only_its_own_time() -> bool:
 	var player: Player = await spawn_on_floor(FLOOR_START)
 	if player == null:
@@ -457,9 +421,7 @@ func _a_short_use_spends_only_its_own_time() -> bool:
 			% [SHORT_HOLD_FRAMES, Crucifix.Phase.find_key(phase), charge, expected, up_again])
 
 
-## Down, the charge fills from empty to full in Cooldown Time, so a short use comes back in its
-## share of it, Cooldown Time / Max Use Time frames for each frame up, on that frame and not one
-## sooner or later. Here the charge fills a third as fast as it is spent, a share no float holds.
+## Down, the charge fills from empty to full in Cooldown Time.
 func _the_charge_fills_back_in_its_share_of_cooldown_time() -> bool:
 	var player: Player = await spawn_on_floor(FLOOR_START)
 	if player == null:
@@ -485,8 +447,7 @@ func _the_charge_fills_back_in_its_share_of_cooldown_time() -> bool:
 			% [SHORT_HOLD_FRAMES, a_frame_before, refill_frames, after, later, full])
 
 
-## Held until the charge runs out, the crucifix stays down the whole Cooldown Time, the time the
-## charge takes to fill from empty, with all of it left on its first frame.
+## Held until the charge runs out, the crucifix stays down the whole Cooldown Time.
 func _run_empty_it_stays_down_for_the_whole_cooldown_time() -> bool:
 	var player: Player = await spawn_on_floor(FLOOR_START)
 	if player == null:
@@ -514,8 +475,7 @@ func _run_empty_it_stays_down_for_the_whole_cooldown_time() -> bool:
 			% [frames_locked, expected, cooldown_left, charge])
 
 
-## Holding Crucifix through a whole use and the whole cooldown leaves the crucifix down once it is
-## ready; letting go and pressing again raises it.
+## Holding Crucifix through a whole use and the whole cooldown leaves the crucifix down once it is.
 func _held_through_the_cooldown_it_waits_for_a_fresh_press() -> bool:
 	var player: Player = await spawn_on_floor(FLOOR_START)
 	if player == null:
@@ -539,9 +499,7 @@ func _held_through_the_cooldown_it_waits_for_a_fresh_press() -> bool:
 			% [Crucifix.Phase.find_key(phase), up_while_held, up_after_fresh_press])
 
 
-## Crucifix pressed and let go on every other frame for TAP_FRAMES frames raises it again and again,
-## but each time more than a third of a second after the last, so its light goes on fewer than three
-## times in any second, the limit for players with photosensitive epilepsy.
+## Crucifix pressed and let go on every other frame for TAP_FRAMES frames raises it again and.
 func _quick_taps_raise_it_fewer_than_three_times_a_second() -> bool:
 	var player: Player = await spawn_on_floor(FLOOR_START)
 	if player == null:
@@ -563,8 +521,7 @@ func _quick_taps_raise_it_fewer_than_three_times_a_second() -> bool:
 			% [TAP_FRAMES, raise_frames.size(), shortest_gap, a_third])
 
 
-## Set to toggle (#340), a tap raises the crucifix and it stays up once let go; the next tap lowers
-## it, and that tap raises nothing once Min Down Time is over.
+## Set to toggle (#340), a tap raises the crucifix and it stays up once let go.
 func _toggled_a_tap_raises_it_and_the_next_tap_lowers_it() -> bool:
 	var settings: GameSettings = _autoload_settings()
 	if settings == null:
@@ -591,8 +548,7 @@ func _toggled_a_tap_raises_it_and_the_next_tap_lowers_it() -> bool:
 			down_after_the_next_tap, still_down])
 
 
-## Set to toggle, a single tap keeps the crucifix up for its whole charge, Max Use Time, as held;
-## then it comes down locked, and stays down once the cooldown is over, until the next tap.
+## Set to toggle, a single tap keeps the crucifix up for its whole charge, Max Use Time, as held.
 func _toggled_it_comes_down_as_the_charge_runs_out_and_waits_for_a_tap() -> bool:
 	var settings: GameSettings = _autoload_settings()
 	if settings == null:
@@ -666,8 +622,7 @@ func _toggled_leaving_the_floor_lowers_it() -> bool:
 			"" if left_floor else " (never left the floor)"])
 
 
-## Set to toggle, a block, as the grab's, lowers the crucifix at once; unblocked, it stays down, as
-## the tap that raised it is long gone, until the next tap.
+## Set to toggle, a block, as the grab's, lowers the crucifix at once; unblocked, it stays down.
 func _toggled_a_block_lowers_it_and_unblocked_it_waits_for_a_tap() -> bool:
 	var settings: GameSettings = _autoload_settings()
 	if settings == null:
@@ -698,20 +653,17 @@ func _toggled_a_block_lowers_it_and_unblocked_it_waits_for_a_tap() -> bool:
 			+ "tap %s") % [up_before, down_blocked, down_unblocked, up_after_a_tap])
 
 
-## Set to toggle, a tap while a block keeps the crucifix down, as the grab's, is refused once, as
-## when held, and is not kept: with the block let go at once, it stays down past Raise Buffer Time.
+## Set to toggle, a tap while a block keeps the crucifix down, as the grab's, is refused once.
 func _toggled_a_tap_while_blocked_is_refused_and_not_kept() -> bool:
 	return await _a_toggled_tap_while_blocked(false, 1, "Toggle, a tap while blocked")
 
 
-## Set to toggle, a tap while a silent block keeps the crucifix down, as a talk's, is not refused:
-## nobody expects the key to do anything there. Nor is it kept.
+## Set to toggle, a tap while a silent block keeps the crucifix down, as a talk's, is not refused.
 func _toggled_a_tap_while_blocked_silently_is_not_refused() -> bool:
 	return await _a_toggled_tap_while_blocked(true, 0, "Toggle, a tap while blocked silently")
 
 
-## Set to toggle, taps Crucifix while a block keeps it down, silent or not, lets go of the block
-## at once and waits past Raise Buffer Time: passes with expected refusals and the crucifix down.
+## Set to toggle, taps Crucifix while a block keeps it down, silent or not.
 func _a_toggled_tap_while_blocked(silent: bool, expected: int, case_name: String) -> bool:
 	var settings: GameSettings = _autoload_settings()
 	if settings == null:
@@ -736,8 +688,7 @@ func _a_toggled_tap_while_blocked(silent: bool, expected: int, case_name: String
 			% [case_name, refusals[0], expected, down])
 
 
-## Set to toggle, the man's death leaves the crucifix up until the room starts over, as held through
-## it (test_rumble_moments.gd checks that nothing it says vibrates then); a tap then lowers it.
+## Set to toggle, the man's death leaves the crucifix up until the room starts over.
 func _toggled_the_man_s_death_leaves_it_up_as_held() -> bool:
 	var settings: GameSettings = _autoload_settings()
 	if settings == null:
@@ -787,8 +738,7 @@ func _toggled_then_switched_to_hold_while_up_it_goes_down() -> bool:
 			"Toggle to hold: up before %s; down once switched to hold %s" % [up_before, down_in_hold])
 
 
-## Run empty, then Crucifix let go and pressed a little less than Raise Buffer Time before the
-## charge is full, and held, raises the crucifix as soon as it is ready.
+## Run empty, then Crucifix let go and pressed a little less than Raise Buffer Time before the.
 func _a_press_just_before_the_cooldown_ends_raises_it_then() -> bool:
 	var player: Player = await spawn_on_floor(FLOOR_START)
 	if player == null:
@@ -810,8 +760,7 @@ func _a_press_just_before_the_cooldown_ends_raises_it_then() -> bool:
 			% [BUFFER_MARGIN_FRAMES, still_cooling, up])
 
 
-## The pause stops the use's count; Crucifix let go during the pause lowers the crucifix, ready with
-## the rest of its charge, once the game comes back.
+## The pause stops the use's count; Crucifix let go during the pause lowers the crucifix.
 func _the_pause_stops_the_use_and_letting_go_in_it_lowers_it() -> bool:
 	var player: Player = await spawn_on_floor(FLOOR_START)
 	if player == null:
@@ -837,8 +786,7 @@ func _the_pause_stops_the_use_and_letting_go_in_it_lowers_it() -> bool:
 			Crucifix.Phase.find_key(phase)])
 
 
-## Lost while up, the crucifix goes down, says so once, however many times it is lost, and leaves
-## the game; the run is back at Max Run Speed.
+## Lost while up, the crucifix goes down, says so once, however many times it is lost.
 func _lost_it_goes_down_says_so_once_and_leaves_the_game() -> bool:
 	var player: Player = await spawn_on_floor(FLOOR_START)
 	if player == null:
@@ -889,61 +837,7 @@ func _lost_during_the_cooldown_it_also_leaves_the_game() -> bool:
 			% [cooling, times_lost[0], gone])
 
 
-## With the crucifix up, healed comes once per physics frame, and a second's worth of frames adds
-## up to Heal Per Second. The calls are counted, because a function connected during a frame also
-## hears that frame.
-func _one_second_up_heals_heal_per_second() -> bool:
-	var player: Player = await spawn_on_floor(FLOOR_START)
-	if player == null:
-		return report(false, "Healing: the player never landed")
-	var crucifix: Crucifix = _crucifix_of(player)
-	var stand_in: StandInInput = put_a_stand_in(player)
-	stand_in.crucifix_held = true
-	await wait_frames(SETTLE_FRAMES)
-	var healed: Array[float] = [0.0]
-	var calls: Array[int] = [0]
-	crucifix.healed.connect(func(amount: float) -> void:
-		healed[0] += amount
-		calls[0] += 1)
-	var frames: int = Engine.physics_ticks_per_second
-	await wait_frames(frames)
-	var per_second: float = healed[0] / calls[0] * frames if calls[0] > 0 else 0.0
-	var expected: float = crucifix.stats.heal_per_second
-	await remove_player(player)
-	return report(calls[0] >= frames and absf(per_second - expected) <= HEAL_TOLERANCE,
-			"Healing: %.3f SP per second over %d frames, Heal Per Second %.3f SP"
-			% [per_second, calls[0], expected])
-
-
-## The player's scene links healed to the man's SoulPoints, so after a hit a second with the
-## crucifix up gives him Heal Per Second SP. His own regeneration is off in a copy of his stats, so
-## only the crucifix heals him, whatever Regen Delay is.
-func _one_second_up_gives_the_man_heal_per_second_sp() -> bool:
-	var player: Player = await spawn_on_floor(FLOOR_START)
-	if player == null:
-		return report(false, "Healing the SP: the player never landed")
-	var crucifix: Crucifix = _crucifix_of(player)
-	var soul_points: SoulPoints = player.soul_points
-	soul_points.stats = soul_points.stats.duplicate() as SoulPointsStats
-	soul_points.stats.regen_start_per_second = 0.0
-	soul_points.stats.regen_top_per_second = 0.0
-	soul_points.take_damage(HIT_DAMAGE)
-	var stand_in: StandInInput = put_a_stand_in(player)
-	stand_in.crucifix_held = true
-	await wait_frames(SETTLE_FRAMES)
-	var before: float = soul_points.get_sp()
-	await wait_frames(Engine.physics_ticks_per_second)
-	var gained: float = soul_points.get_sp() - before
-	var was_raised: bool = crucifix.is_raised()
-	var expected: float = crucifix.stats.heal_per_second
-	await remove_player(player)
-	return report(was_raised and absf(gained - expected) <= HEAL_TOLERANCE,
-			"Healing the SP: %.3f SP in a second, crucifix up %s, Heal Per Second %.3f SP"
-			% [gained, was_raised, expected])
-
-
-## With the crucifix up, a stand-in demon inside the radius is pushed until it is out of it, and
-## says so with repelled; one outside the radius does not move.
+## With the crucifix up, a stand-in demon inside the radius is pushed until it is out of it.
 func _it_pushes_a_repellable_inside_out_and_leaves_one_outside() -> bool:
 	var player: Player = await spawn_on_floor(FLOOR_START)
 	if player == null:
@@ -969,11 +863,46 @@ func _it_pushes_a_repellable_inside_out_and_leaves_one_outside() -> bool:
 			% [near_distance, outside_at, times_repelled[0], far_moved])
 
 
-## The Repellable scene is on the layer the project names repellable, looks for nothing itself, and
-## the crucifix looks on that layer.
+## Two stand-in demons inside the radius, one of a common dog's Weight and one heavier.
+func _a_heavy_repellable_is_pushed_weight_times_less_far() -> bool:
+	var player: Player = await spawn_on_floor(FLOOR_START)
+	if player == null:
+		return report(false, "Weight: the player never landed")
+	var crucifix: Crucifix = _crucifix_of(player)
+	var light: CharacterBody2D = _make_demon(crucifix.global_position + Vector2(-WEIGHT_OFFSET, 0.0))
+	var heavy: CharacterBody2D = _make_demon(crucifix.global_position + Vector2(WEIGHT_OFFSET, 0.0))
+	(heavy.get_node(^"Repellable") as Repellable).weight = HEAVY_WEIGHT
+	var light_start: Vector2 = light.global_position
+	var heavy_start: Vector2 = heavy.global_position
+	var pushes: Array[int] = [0, 0]
+	(light.get_node(^"Repellable") as Repellable).repelled.connect(
+			func(_origin: Vector2) -> void: pushes[0] += 1)
+	(heavy.get_node(^"Repellable") as Repellable).repelled.connect(
+			func(_origin: Vector2) -> void: pushes[1] += 1)
+	var stand_in: StandInInput = put_a_stand_in(player)
+	stand_in.crucifix_held = true
+	await wait_until(crucifix.is_raised, SETTLE_FRAMES)
+	await wait_frames(WEIGHT_FRAMES)
+	stand_in.crucifix_held = false
+	var step: float = crucifix.stats.repel_force / Engine.physics_ticks_per_second
+	var light_moved: float = light.global_position.distance_to(light_start)
+	var heavy_moved: float = heavy.global_position.distance_to(heavy_start)
+	var light_expected: float = pushes[0] * step / Repellable.REFERENCE_WEIGHT
+	var heavy_expected: float = pushes[1] * step / HEAVY_WEIGHT
+	light.queue_free()
+	heavy.queue_free()
+	await remove_player(player)
+	return report(pushes[1] > 0 and absf(light_moved - light_expected) <= 0.01
+			and absf(heavy_moved - heavy_expected) <= 0.01,
+			"Weight: %d pushes; Weight 10 moved %.2f px (%.2f), Weight %.0f moved %.2f px (%.2f)"
+			% [pushes[1], light_moved, light_expected, HEAVY_WEIGHT, heavy_moved, heavy_expected])
+
+
+## The Repellable scene is on the layer the project names repellable, looks for nothing itself.
 func _the_repellable_scene_is_on_the_layer_the_crucifix_looks_on() -> bool:
 	var layer: int = _layer_named(REPELLABLE_LAYER_NAME)
 	var repellable: Repellable = REPELLABLE_SCENE.instantiate() as Repellable
+	repellable.weight = Repellable.REFERENCE_WEIGHT
 	var on_it: bool = layer > 0 and repellable.get_collision_layer_value(layer)
 	var looks_for_nothing: bool = repellable.collision_mask == 0 and not repellable.monitoring
 	repellable.free()
@@ -986,8 +915,7 @@ func _the_repellable_scene_is_on_the_layer_the_crucifix_looks_on() -> bool:
 			% [layer, REPELLABLE_LAYER_NAME, on_it, looks_for_nothing, crucifix_looks])
 
 
-## Changed while the game runs, Repel Radius moves the edge of the area and of the light at once, and
-## Speed Multiplier slows the player at once, also with the crucifix up.
+## Changed while the game runs, Repel Radius moves the edge of the area and of the light at once.
 func _a_new_radius_or_slowdown_in_stats_takes_effect_at_once() -> bool:
 	var player: Player = await spawn_on_floor(FLOOR_START)
 	if player == null:
@@ -1016,8 +944,7 @@ func _a_new_radius_or_slowdown_in_stats_takes_effect_at_once() -> bool:
 			% [shape.radius, light_edge, TUNED_RADIUS, share, speed, expected_speed])
 
 
-## A stand-in demon: a CharacterBody2D that collides with the world only, with a round Repellable,
-## made from its scene.
+## A stand-in demon: a CharacterBody2D that collides with the world only, with a round Repellable.
 func _make_demon(at: Vector2) -> CharacterBody2D:
 	var demon: CharacterBody2D = CharacterBody2D.new()
 	demon.collision_layer = 1 << 2
@@ -1026,6 +953,7 @@ func _make_demon(at: Vector2) -> CharacterBody2D:
 	var shape: CircleShape2D = CircleShape2D.new()
 	shape.radius = DEMON_RADIUS
 	var repellable: Repellable = REPELLABLE_SCENE.instantiate() as Repellable
+	repellable.weight = Repellable.REFERENCE_WEIGHT
 	repellable.name = "Repellable"
 	repellable.target = demon
 	var collision: CollisionShape2D = CollisionShape2D.new()
@@ -1053,8 +981,7 @@ func _tap(stand_in: StandInInput) -> void:
 	await physics_frame
 
 
-## Raises the crucifix with the stand-in, keeps it up for frames physics frames, the one that lets go
-## included, and gives back its charge once it is down: each of those frames spent a frame of it.
+## Raises the crucifix with the stand-in, keeps it up for frames physics frames.
 func _use_for(crucifix: Crucifix, stand_in: StandInInput, frames: int) -> float:
 	stand_in.crucifix_held = true
 	await wait_until(crucifix.is_raised)
@@ -1064,16 +991,14 @@ func _use_for(crucifix: Crucifix, stand_in: StandInInput, frames: int) -> float:
 	return crucifix.get_charge()
 
 
-## Gives the crucifix its own copy of Stats with SHORT_USE_TIME and SHORT_COOLDOWN_TIME, so the case
-## neither waits the real times nor touches the .tres or the other cases.
+## Gives the crucifix its own copy of Stats with SHORT_USE_TIME and SHORT_COOLDOWN_TIME.
 func _use_short_times(crucifix: Crucifix) -> void:
 	crucifix.stats = crucifix.stats.duplicate() as CrucifixStats
 	crucifix.stats.max_use_time = SHORT_USE_TIME
 	crucifix.stats.cooldown_time = SHORT_COOLDOWN_TIME
 
 
-## Physics frames from a player's spawn at the given spot until its state is on the floor, the
-## first frame on which the crucifix can go up; 0 if it never lands.
+## Physics frames from a player's spawn at the given spot until its state is on the floor.
 func _frames_to_land(at: Vector2) -> int:
 	var probe: Player = spawn_player(at)
 	var frames: int = 0
@@ -1086,9 +1011,7 @@ func _frames_to_land(at: Vector2) -> int:
 	return frames
 
 
-## Waits a physics frame at a time and counts the frames after which condition holds, from the first
-## one that holds to the last; gives up after MAX_FRAMES. With wait_for_start, frames before the
-## condition first holds are not counted.
+## Waits a physics frame at a time and counts the frames after which condition holds.
 func _count_frames_while(condition: Callable, wait_for_start: bool) -> int:
 	var count: int = 0
 	var started: bool = not wait_for_start

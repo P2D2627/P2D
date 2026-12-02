@@ -1,25 +1,14 @@
 class_name PromptGlyph
 extends PanelContainer
 
-## One action's prompt, drawn the same way in the tutorial's band at the bottom of the screen, in
-## the world over Velvet, in the grab's prompt and beside the options' Reset and Back: on the
-## keyboard, the action's first key or mouse button, as the controls screen names it, in a key of
-## our own (a reserved key, which the controls screen never offers, by its own name, as Escape for
-## ui_cancel);
-## once a pad is the device used last (the autoload LastDevice), the pad's button, stick or trigger
-## for the action, as printed on a pad of the family LastDevice gives (Xbox, PlayStation, Nintendo
-## Switch or Steam Deck): its picture from Kenney's Input Prompts, tinted in the interface's bone
-## colour, or, for a part with no picture, its name in the key. It follows the profile picked in the
-## options, which are only reached through the pause, so it reads the Input Map again when the game
-## comes back from it. It only shows: it never reads a press.
+## One action's prompt, drawn the same way in the tutorial's band at the bottom of the screen.
 
 ## Shown while the action has no key or mouse button.
 const NO_KEY_TEXT: String = "?"
 const LAST_DEVICE_PATH: NodePath = ^"/root/LastDevice"
 ## Where a family's pictures are: its folder in Kenney's pack, then a file name, at 128 px.
 const ICON_PATH: String = "res://assets/ui/prompts/%s/Double/%s.png"
-## The pad's parts by Godot's button index. Godot numbers the buttons by place, as on an Xbox pad: "a"
-## is the bottom face button on every pad, whatever is printed on it.
+## The pad's parts by Godot's button index.
 const BUTTON_PARTS: Dictionary[int, String] = {
 	JOY_BUTTON_A: "a", JOY_BUTTON_B: "b", JOY_BUTTON_X: "x", JOY_BUTTON_Y: "y",
 	JOY_BUTTON_BACK: "back", JOY_BUTTON_GUIDE: "guide", JOY_BUTTON_START: "start",
@@ -57,8 +46,7 @@ const FAMILY_PREFIXES: Dictionary[int, String] = {
 	GameLastDevice.PadFamily.NINTENDO: "switch",
 	GameLastDevice.PadFamily.STEAM_DECK: "steamdeck",
 }
-## The parts each family prints its own way, [name, whole file name]; an empty file name has no
-## picture in the pack. A Switch pad has its letters the other way round: B at the bottom, A right.
+## The parts each family prints its own way, [name, whole file name].
 const FAMILY_PARTS: Dictionary[int, Dictionary] = {
 	GameLastDevice.PadFamily.XBOX: {
 		"a": ["A", "xbox_button_a"], "b": ["B", "xbox_button_b"],
@@ -93,7 +81,7 @@ const FAMILY_PARTS: Dictionary[int, Dictionary] = {
 	},
 }
 
-## The pictures loaded so far, by path; null for a path with none. Shared by every glyph.
+## The pictures loaded so far, by path; null for a path with none.
 static var _icons: Dictionary[String, Texture2D] = {}
 
 ## The action whose key it shows, such as &"jump".
@@ -141,8 +129,7 @@ func shows_icon() -> bool:
 	return _icon.visible
 
 
-## Reads the action's key again from the Input Map: the pad's button when a pad is the device used
-## last and the action has one, and the key otherwise.
+## Reads the action's key again from the Input Map.
 func refresh() -> void:
 	if action.is_empty():
 		return
@@ -164,9 +151,7 @@ func refresh() -> void:
 	reset_size()
 
 
-## The name of the first key or mouse button the Input Map has for action, as the controls screen
-## shows it; with none it can show, the first key by its own name, as a reserved key such as Escape
-## has no binding; NO_KEY_TEXT with no key at all.
+## The name of the first key or mouse button the Input Map has for action.
 static func key_text(for_action: StringName) -> String:
 	var first_key: InputEventKey = null
 	for event: InputEvent in InputMap.action_get_events(for_action):
@@ -180,8 +165,7 @@ static func key_text(for_action: StringName) -> String:
 	return NO_KEY_TEXT
 
 
-## The name of the first pad button, stick or trigger the Input Map has for action, as printed on a
-## pad of family; empty with none.
+## The name of the first pad button, stick or trigger the Input Map has for action.
 static func pad_text(for_action: StringName,
 		family: GameLastDevice.PadFamily = GameLastDevice.PadFamily.XBOX) -> String:
 	var part: String = pad_part(for_action)
@@ -191,8 +175,7 @@ static func pad_text(for_action: StringName,
 	return looks[0] if not looks.is_empty() else part.capitalize()
 
 
-## The picture of the first pad button, stick or trigger the Input Map has for action, as drawn for
-## a pad of family; null with none, or with no picture in the pack.
+## The picture of the first pad button, stick or trigger the Input Map has for action.
 static func pad_icon(for_action: StringName,
 		family: GameLastDevice.PadFamily = GameLastDevice.PadFamily.XBOX) -> Texture2D:
 	var looks: Array = _looks_of(pad_part(for_action), family)
@@ -204,8 +187,7 @@ static func pad_icon(for_action: StringName,
 	return _icons[path]
 
 
-## The part of the pad the first pad binding of action is, as BUTTON_PARTS or AXIS_PARTS name it;
-## empty with none, and "button 15" or "axis 6" for one they do not name.
+## The part of the pad the first pad binding of action is, as BUTTON_PARTS or AXIS_PARTS name it.
 static func pad_part(for_action: StringName) -> String:
 	for event: InputEvent in InputMap.action_get_events(for_action):
 		var button: InputEventJoypadButton = event as InputEventJoypadButton

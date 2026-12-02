@@ -1,20 +1,9 @@
 class_name DemonReturnState
 extends DemonState
 
-## RETURN: with Return Speed, from giving up on the man until the demon is back at its post, or as
-## near it as it can get. Off its post's floor, it first undoes its way there (ADR 0042), last step
-## first: it walks back to where it left the floor it came from, and jumps up or leaps down onto that
-## floor, at its Chase Speed, as in the chase. On its post's floor, or at a step of its way it
-## cannot undo, as a drop deeper than Max Drop or a step higher than Jump Height, it walks toward
-## its post at Return Speed, facing the way it walks, and once there stands facing the way it was
-## put. The end of its floor, a wall of the world or, with Pack Spacing, another demon (ADR 0046) on
-## the way stops it where it is, which is where
-## it stands and patrols around for now, so a demon thrown to another floor never stays trying to get back; its
-## post never changes, and it tries for it again the next time it gives up (ADR 0043). In the air,
-## it only falls.
+## RETURN: with Return Speed, from giving up on the man until the demon is back at its post.
 
-## True once a step of its way could not be undone on this way back, so it walks toward its post on
-## this floor from then on, instead of turning between the two.
+## True once a step of its way could not be undone on this way back.
 var _way_blocked: bool = false
 
 

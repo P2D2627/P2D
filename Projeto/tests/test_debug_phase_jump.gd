@@ -1,14 +1,4 @@
-# Checks the debug jump to a phase. GameState forgets the one event it is told to. A level starts
-# over at the start of a phase it has, as if the man had just reached it: the save points up to that
-# phase's are marked and the later ones forgotten, he starts at that save point and RunStats is in
-# that phase; in the run the save keeps it, since a restart there goes back to the save. The first
-# phase starts after the tutorial. A phase the level lacks does nothing, and a level of one phase has
-# none to jump to, so the gym keeps its number keys. On its own (F6), the level
-# reloads itself at the phase. In the debug overlay, the keys 1 to 3 jump only on its numbers page,
-# not hidden, not on the lighting page, and not while paused.
-# The tests use a save file of their own, never the player's.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_debug_phase_jump.gd
+# Checks the debug jump to a phase.
 extends "res://tests/support/menu_test.gd"
 
 const DeathIrisStats := preload("res://scenes/levels/death_iris_stats.gd")
@@ -24,8 +14,7 @@ const AN_EVENT: StringName = &"an_event"
 const ANOTHER_EVENT: StringName = &"another_event"
 ## How near his save point's Respawn he starts, in px, as in test_save_game.
 const NEAR: float = 2.0
-## Physics frames that a jump would fill, its fade and its restart, so one that should not happen
-## would show by then.
+## Physics frames that a jump would fill, its fade and its restart.
 const NO_JUMP_FRAMES: int = 40
 
 
@@ -147,8 +136,7 @@ func _on_its_own_the_level_reloads_at_the_phase() -> bool:
 			% [jumped, reloaded, starts_at_2, state])
 
 
-## Level 1's overlay starts hidden: 2 does nothing; F3 shows it; paused, 3 does nothing; then 2
-## starts the level over at phase 2.
+## Level 1's overlay starts hidden: 2 does nothing; F3 shows it; paused, 3 does nothing.
 func _the_keys_jump_only_with_the_text_shown_and_not_paused() -> bool:
 	_delete_save()
 	var main: Node = await _main_in_a_new_game()
@@ -181,8 +169,7 @@ func _the_keys_jump_only_with_the_text_shown_and_not_paused() -> bool:
 			+ "then 2 restarts %s at phase 2's save point %s") % [shown, restarted, starts_at_2])
 
 
-## Paused, or disabled as Main's slot is during a phase change, the level neither jumps nor tells
-## Main to save.
+## Paused, or disabled as Main's slot is during a phase change.
 func _a_level_that_does_not_run_does_not_jump() -> bool:
 	_delete_save()
 	var main: Node = await _main_in_a_new_game()
@@ -218,9 +205,7 @@ func _on_the_lighting_page_the_keys_do_not_jump() -> bool:
 	return report(stays, "Lighting page: 2 leaves the level as it was %s" % stays)
 
 
-## With 3 given to Jump, as a Custom profile can, 3 is a jump and not a jump to phase 3, though the
-## numbers page shows. At the level's start, where nothing else takes the keys (see the keys' case);
-## a line on screen would take them all.
+## With 3 given to Jump, as a Custom profile can, 3 is a jump and not a jump to phase 3.
 func _a_key_of_the_player_s_controls_stays_his() -> bool:
 	_delete_save()
 	var main: Node = await _main_in_a_new_game()
@@ -238,8 +223,7 @@ func _a_key_of_the_player_s_controls_stays_his() -> bool:
 	return report(stays, "A key of his controls: 3 on Jump leaves the level as it was %s" % stays)
 
 
-## A second press during the fade does not start it again, and the restart takes the last phase
-## asked for.
+## A second press during the fade does not start it again.
 func _a_second_press_keeps_the_fade_and_takes_the_last_phase() -> bool:
 	_delete_save()
 	var main: Node = await _main_in_a_new_game()
@@ -261,8 +245,7 @@ func _a_second_press_keeps_the_fade_and_takes_the_last_phase() -> bool:
 			% [before, after, at_3])
 
 
-## The jump takes the scene's order for the route's: in every level of the main menu, the save
-## points that start a phase come in the order of their phases.
+## The jump takes the scene's order for the route's: in every level of the main menu.
 func _the_save_points_of_each_level_start_their_phases_in_order() -> bool:
 	var main: Node = (await main_scene()).instantiate()
 	var wrong: PackedStringArray = []
@@ -282,8 +265,7 @@ func _the_save_points_of_each_level_start_their_phases_in_order() -> bool:
 			% [wrong])
 
 
-## The balloon of the lines lets the phase keys through, as the other debug keys: with a line on
-## screen, they would not reach the overlay. test_dialogue_balloon_input checks Lets Through itself.
+## The balloon of the lines lets the phase keys through, as the other debug keys.
 func _a_line_on_screen_lets_the_phase_keys_through() -> bool:
 	var balloon: DialogueBalloon = (load(BALLOON_PATH) as PackedScene).instantiate() as DialogueBalloon
 	var missing: Array[StringName] = []
@@ -294,8 +276,7 @@ func _a_line_on_screen_lets_the_phase_keys_through() -> bool:
 	return report(missing.is_empty(), "A line lets the phase keys through: missing %s" % [missing])
 
 
-## Dying in a jump's fade, the fade goes on, and the restart comes when it ends, at the phase asked
-## for.
+## Dying in a jump's fade, the fade goes on, and the restart comes when it ends.
 func _a_death_in_a_jump_s_fade_keeps_the_fade() -> bool:
 	_delete_save()
 	var main: Node = await _main_in_a_new_game()
@@ -368,8 +349,7 @@ func _delete_save() -> void:
 	DirAccess.remove_absolute(run_path + SaveFile.COPY_SUFFIX)
 
 
-## A main scene with Level 1 only, on a new game already in the level: Enter opens the list and
-## Enter picks the level.
+## A main scene with Level 1 only, on a new game already in the level.
 func _main_in_a_new_game() -> Node:
 	var entry: LevelEntry = LevelEntry.new()
 	entry.title = "Level 1"

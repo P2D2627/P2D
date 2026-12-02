@@ -1,12 +1,4 @@
-# Test of the tutorial's hints (TutorialHints, scenes/levels/tutorial_hints.gd). A hint shows while the man
-# is before it or less than Hide Margin past it; once he is farther, it fades out and stays hidden
-# when he walks back. A child without a KeyPrompt is never hidden. Level 1's tutorial has the script,
-# follows the level's Player, and counts its four hints: Move, Jump, WallJump and Crucifix, and not
-# Velvet (TutorialDemon), who has a KeyPrompt of her own but must never fade. A caption with a
-# Toggle text shows it while the crucifix's Toggle option is on, also in the band and when changed
-# in the pause; level 1's and the cave's crucifix captions have one.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_tutorial_hints.gd
+# Test of the tutorial's hints (TutorialHints, scenes/levels/tutorial_hints.gd).
 extends "res://tests/support/base_test.gd"
 
 const KEY_PROMPT_SCENE: PackedScene = preload("res://scenes/levels/key_prompt.tscn")
@@ -96,10 +88,7 @@ func _level_1_has_the_hints() -> bool:
 	return passed
 
 
-## A caption Label with the meta toggle_text shows it while the crucifix's Toggle option is on, from
-## the start, and its own text once the option is off, changed in the pause; the band, which keeps
-## the caption it was given, takes the new one at once, keys and all. The option goes back to its
-## default.
+## A caption Label with the meta toggle_text shows it while the crucifix's Toggle option is on.
 func _a_caption_follows_the_crucifix_toggle() -> bool:
 	var settings: GameSettings = root.get_node_or_null(^"Settings") as GameSettings
 	if settings == null:
@@ -151,8 +140,7 @@ func _a_caption_follows_the_crucifix_toggle() -> bool:
 	return passed
 
 
-## The crucifix's caption, in level 1 and in the cave, says Hold and carries the Toggle text, which
-## says Press in its place and is otherwise the same. Read from the scenes' state, not instanced.
+## The crucifix's caption, in level 1 and in the cave, says Hold and carries the Toggle text.
 func _the_crucifix_captions_have_a_toggle_text() -> bool:
 	var found: Array[String] = []
 	var passed: bool = true

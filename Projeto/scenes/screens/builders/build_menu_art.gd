@@ -1,11 +1,4 @@
-# Brings the menu art into the project from the drawings as they were sent (3840 x 2160, transparent
-# around the drawing): the cross that marks the selected option and the main character, already
-# painted with its light and shade, each cut to its drawing. Either may be given alone; cutting a
-# picture already cut leaves it as it is, so the cross can be made again from its own file. From
-# the repository root:
-# godot --headless --path Projeto --script res://scenes/screens/builders/build_menu_art.gd -- \
-#     --cross=<cross.png> --character=<character.png>
-# The exit code is 0 when every image given was saved.
+# Brings the menu art into the project from the drawings as they were sent (3840 x 2160.
 extends SceneTree
 
 const OUT_DIR: String = "res://assets/sprites/menu/"
@@ -38,10 +31,7 @@ func _cut(image: Image) -> Image:
 	return image.get_region(image.get_used_rect())
 
 
-## The cross is drawn in one colour, white, its shape in its alpha alone, so every pixel turns white
-## and keeps its alpha. The clear pixels around the stroke came black, and the mipmaps, each pixel
-## the mean of those under it, mixed that black into the thin stroke and greyed it; white, they
-## mix white.
+## The cross is drawn in one colour, white, its shape in its alpha alone.
 func _whiten(image: Image) -> Image:
 	for y: int in image.get_height():
 		for x: int in image.get_width():

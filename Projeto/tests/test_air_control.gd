@@ -1,15 +1,10 @@
-# Checks the run's control on the floor and in the air, set in the player's Stats. On the floor,
-# speeding up, turning around and braking take their times in Stats; in the air, those times divided
-# by Air Control, also with other Air Control values; the floor's control lasts through the take-off
-# frame and the air's through the landing frame; and at 0 nothing changes the speed in the air.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_air_control.gd
+# Checks the run's control on the floor and in the air, set in the player's Stats.
 extends "res://tests/support/base_test.gd"
 
 const PLAYER_SCENE: PackedScene = preload("res://scenes/characters/player/player.tscn")
 ## Float error allowed when rounding an expected frame count up: 6.000001 frames counts as 6.
 const ROUNDING_SLACK: float = 0.001
-## How far a measured speed change may miss its target, in px/s. Speeds are stored as 32-bit floats.
+## How far a measured speed change may miss its target, in px/s.
 const STEP_TOLERANCE: float = 0.01
 ## Physics frames to wait for the player to land, or for the speed to get there, before giving up.
 const MAX_FRAMES: int = 300
@@ -20,10 +15,9 @@ const FLOOR_SPAWN_POSITION: Vector2 = Vector2(0.0, -2.0)
 const AIR_SPAWN_POSITION: Vector2 = Vector2(0.0, -100000.0)
 ## What _frames_until_speed returns when the speed never gets there.
 const NEVER_REACHED: int = -1
-## Air Control values tried after the one in Stats. At 1, the air must match the floor.
+## Air Control values tried after the one in Stats.
 const OTHER_AIR_CONTROLS: Array[float] = [0.5, 1.0]
-## Air Control for the take-off and landing case: low enough that the speed is still going up when
-## the player lands, so every frame's speed change shows which control it used.
+## Air Control for the take-off and landing case.
 const SWITCH_CASE_AIR_CONTROL: float = 0.05
 ## Physics frames the no-control case watches the speed for, first letting go, then pushing back.
 const NO_CONTROL_FRAMES: int = 30
@@ -58,8 +52,7 @@ func _spawn_player(at: Vector2) -> Player:
 	return player
 
 
-## Waits one physics frame after spawning, so the player is already falling, and its physics already
-## runs, when a case starts counting frames.
+## Waits one physics frame after spawning, so the player is already falling.
 func _spawn_player_in_air() -> Player:
 	var player: Player = _spawn_player(AIR_SPAWN_POSITION)
 	await physics_frame
@@ -78,9 +71,7 @@ func _floor_ramps_follow_floor_times() -> bool:
 	return passed
 
 
-## In the air, every ramp takes its floor time divided by Air Control, for the value in Stats and
-## for others. Air Control 0 has its own case. The resource is changed in memory only and set back
-## at the end; the file is never saved.
+## In the air, every ramp takes its floor time divided by Air Control.
 func _air_ramps_follow_air_control() -> bool:
 	var player: Player = await _spawn_player_in_air()
 	var stats: PlayerMovementStats = player.stats
@@ -100,10 +91,7 @@ func _air_ramps_follow_air_control() -> bool:
 	return all_passed
 
 
-## is_on_floor() comes from the last move_and_slide(), so the take-off frame still changes the speed
-## with the floor's control, and the landing frame with the air's. Holding Right and Jump from a
-## standstill, the case finds both frames and checks the speed change on them and on the next ones.
-## The resource is changed in memory only and set back at the end.
+## is_on_floor() comes from the last move_and_slide().
 func _control_switches_on_take_off_and_landing() -> bool:
 	var player: Player = _spawn_player(FLOOR_SPAWN_POSITION)
 	if not await _wait_until_on_floor(player):
@@ -151,8 +139,7 @@ func _control_switches_on_take_off_and_landing() -> bool:
 	return passed
 
 
-## At 0, neither letting go nor pushing the other way changes the speed in the air. The resource is
-## changed in memory only and set back at the end.
+## At 0, neither letting go nor pushing the other way changes the speed in the air.
 func _no_air_control_keeps_the_speed() -> bool:
 	var player: Player = await _spawn_player_in_air()
 	var stats: PlayerMovementStats = player.stats
@@ -176,9 +163,7 @@ func _no_air_control_keeps_the_speed() -> bool:
 	return passed
 
 
-## Speeds up holding Right, turns around holding Left, then lets go, and checks each ramp against
-## its time in Stats divided by control. Turning around crosses twice the top speed, so it takes
-## twice the time to speed up. Ends with the player standing still.
+## Speeds up holding Right, turns around holding Left, then lets go.
 func _ramps_match(player: Player, where: String, control: float) -> bool:
 	var stats: PlayerMovementStats = player.stats
 	var top_speed: float = stats.max_run_speed
@@ -206,8 +191,7 @@ func _frames_until_speed(player: Player, target: float) -> int:
 	return NEVER_REACHED
 
 
-## Frames a ramp takes: its time in Stats, in physics frames, divided by the control kept, and
-## rounded up, because the speed only reaches its target at the end of a whole frame.
+## Frames a ramp takes: its time in Stats, in physics frames, divided by the control kept.
 func _expected_frames(ramp_time: float, control: float) -> int:
 	return ceili(ramp_time * Engine.physics_ticks_per_second / control - ROUNDING_SLACK)
 

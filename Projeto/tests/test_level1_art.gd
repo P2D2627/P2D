@@ -1,8 +1,4 @@
-# Checks level 1's painted pieces: they sit in level 1 itself, under a plain node Art over the rock tiles and over
-# the man and the dogs, so they walk behind the stones and the pieces are placed by hand with the tiles in view; they are only drawings, with nothing that collides, so the
-# tiles stay the only rock the man stands on; and building the map again carries them over.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_level1_art.gd
+# Checks level 1's painted pieces: they sit in level 1 itself.
 extends SceneTree
 
 const LEVEL_PATH: String = "res://scenes/levels/lust/level1.tscn"
@@ -26,8 +22,7 @@ func _the_art_is_in_level1_over_the_tiles_the_man_and_the_dogs(level: Node) -> b
 	var dogs: Node = level.get_node_or_null(^"Dogs")
 	if art == null or tiles == null or player == null or dogs == null:
 		return _report(false, "the art is over the tiles, the man and the dogs (a node is missing)")
-	# Right after the last of the three, whatever their order; the man before the dogs, which move
-	# after him on each frame (#271).
+	# Right after the last of the three, whatever their order; the man before the dogs.
 	var last: int = maxi(tiles.get_index(), maxi(player.get_index(), dogs.get_index()))
 	var ok: bool = art is Node2D and art.scene_file_path.is_empty() \
 			and player.get_index() < dogs.get_index() and art.get_index() == last + 1

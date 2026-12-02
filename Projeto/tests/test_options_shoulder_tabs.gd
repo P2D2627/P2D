@@ -1,8 +1,4 @@
-# Checks the pad's shoulder buttons in the settings screen. Open, it is on its first tab; R1 goes to
-# the next tab and L1 back, round from the first to the last, with the focus on the tab, from
-# wherever the focus was in the page.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_options_shoulder_tabs.gd
+# Checks the pad's shoulder buttons in the settings screen.
 extends "res://tests/support/player_test.gd"
 
 const OPTIONS_SCENE: PackedScene = preload("res://scenes/screens/options_menu.tscn")

@@ -2,30 +2,13 @@
 class_name GateArt
 extends Node2D
 
-## The look of a gate: a door of stone blocks in a frame, a post behind it and a pillar in front. Its
-## gate calls it: Build when its size or way changes, Play Open and Play Close as it starts to slide,
-## Show Open and Show Shut when the slide ends or when it is put out of the way at once, so the gate's
-## slide is the one clock. A door (Slide Way up, Stays In Place) stays where it bars the passage while
-## its gate's body slides into the rock, since the gate moves it back by as much as it slides, and
-## plays its opening (it topples out) or its closing over the gate's Slide Time, so the door is gone
-## when the gate says the passage is free; its frame stays. Its back post is drawn in the gate's place in
-## the level, behind what comes after the gate, as the man, the demons and the rock. In the game, its door
-## and front pillar move under the level's Gate Fronts node (group gate_fronts), after the man and the
-## dogs and before the rock, and follow the art from there, so the man walks between the back post and
-## the pillar, behind the door as it topples out (#284); with no such node, as in a test's bare world,
-## they stay with the back post. A trapdoor (left or right) is the still door laid on its side, as long as
-## the gate is wide, its top on the gate's top, where the man stands, which slides with the body, with no
-## frame; it is thicker than the gate and hangs below it, and stays under the man. The door keeps the
-## drawing's shape: what stands above the gate's top is hidden by the rock, which the level draws over
-## the gate.
+## The look of a gate: a door of stone blocks in a frame, a post behind it and a pillar in front.
 
 const STILL_CELL: int = 0
-## The group of the node a level puts after its man and dogs and before its rock, for the doors and
-## front pillars.
+## The group of the node a level puts after its man and dogs and before its rock.
 const FRONTS_GROUP: StringName = &"gate_fronts"
 
-## The door's drawing: a horizontal sheet of Door Cells, the still door first, then the opening's
-## cells and the closing's.
+## The door's drawing: a horizontal sheet of Door Cells, the still door first.
 @export var door_sheet: Texture2D
 @export_range(1, 64) var door_cells: int = 20
 @export_range(0, 63) var opening_first: int = 1
@@ -37,8 +20,7 @@ const FRONTS_GROUP: StringName = &"gate_fronts"
 @export var frame_front: Texture2D
 
 @export_group("Fit")
-## The still door in a cell, in the cell's px, measured on the drawing: its width, its height and the
-## middle of its bottom edge.
+## The still door in a cell, in the cell's px, measured on the drawing: its width.
 @export var door_width_in_cell: float = 117.0
 @export var door_height_in_cell: float = 410.0
 @export var door_bottom_middle_in_cell: Vector2 = Vector2(120.5, 526.0)
@@ -48,8 +30,7 @@ var _back: Sprite2D
 var _front: Sprite2D
 var _tween: Tween
 var _sideways: bool = false
-## Under the level's Gate Fronts, what holds the door and the front pillar in the art's place; null while
-## they are the art's own children.
+## Under the level's Gate Fronts, what holds the door and the front pillar in the art's place.
 var _front_root: Node2D
 
 
@@ -62,15 +43,13 @@ func _ready() -> void:
 		_move_to_the_fronts.call_deferred()
 
 
-## The holder goes with the art when the art is freed, and only then: an art that leaves the tree and comes
-## back keeps its door and pillar.
+## The holder goes with the art when the art is freed, and only then.
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE and is_instance_valid(_front_root):
 		_front_root.queue_free()
 
 
-## Fits the art to a gate Size px big whose origin is the middle of its bottom edge, standing up as a
-## door or, Sideways, lying across a drop as a trapdoor.
+## Fits the art to a gate Size px big whose origin is the middle of its bottom edge.
 func build(size: Vector2, sideways: bool) -> void:
 	if _door == null:
 		return
@@ -80,8 +59,7 @@ func build(size: Vector2, sideways: bool) -> void:
 		layer.scale = Vector2(factor, factor)
 		layer.visible = not sideways or layer == _door
 		if sideways:
-			# The door's middle a quarter turn round, centred across the box, with its top, half its
-			# width above its middle, on the box's top.
+			# The door's middle a quarter turn round, centred across the box, with its top.
 			layer.offset = -(door_bottom_middle_in_cell - Vector2(0.0, door_height_in_cell / 2.0))
 			layer.position = Vector2(0.0, -size.y + door_width_in_cell * factor / 2.0)
 			layer.rotation = PI / 2.0
@@ -92,8 +70,7 @@ func build(size: Vector2, sideways: bool) -> void:
 	_show_cell(STILL_CELL)
 
 
-## True for a door, which stays where it bars the passage while the gate's body slides away; false
-## for a trapdoor, which goes with it.
+## True for a door, which stays where it bars the passage while the gate's body slides away.
 func stays_in_place() -> bool:
 	return not _sideways
 
@@ -132,8 +109,7 @@ func get_frame_layers() -> Array[Sprite2D]:
 	return [_back, _front]
 
 
-## A standing door's door and front pillar go under the level's Gate Fronts, in a holder that a
-## Remote Transform of the art keeps in the art's place.
+## A standing door's door and front pillar go under the level's Gate Fronts.
 func _move_to_the_fronts() -> void:
 	if _sideways or _front_root != null or not is_inside_tree():
 		return
@@ -148,12 +124,11 @@ func _move_to_the_fronts() -> void:
 	var follow := RemoteTransform2D.new()
 	add_child(follow)
 	follow.remote_path = follow.get_path_to(_front_root)
-	# The holder came in at the Gate Fronts' origin: it starts where the art is, with no smear from there.
+	# The holder came in at the Gate Fronts' origin: it starts where the art is.
 	_front_root.reset_physics_interpolation()
 
 
-## The art's own level's Gate Fronts: the first child in the group among the children of the art's
-## ancestors, nearest first, so with two levels in the tree each gate finds its own.
+## The art's own level's Gate Fronts.
 func _find_fronts() -> Node:
 	var ancestor: Node = get_parent()
 	while ancestor != null:

@@ -1,12 +1,4 @@
-# Checks the wheel with three answers. The third, the only one in the bottom row, sits in its middle,
-# centred under its link, the stem down from the box's ornament, and in the row of the fourth; with
-# four answers it goes back to its own place. Its link is a straight stem that points down at it: each
-# drawn row of the link, as it shows, is centred on the place. Its tip tapers as the art does, at the
-# wheel's scale, as the other links: only its straight part stretches. The stick down, alone or with either
-# side, points at the third, and moving between those keeps it; left and right alone still point at
-# the top row, and up alone at nothing.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_wheel_of_three.gd
+# Checks the wheel with three answers.
 extends "res://tests/support/player_test.gd"
 
 const ScriptAnswers = preload("res://tests/support/script_answers.gd")
@@ -15,16 +7,13 @@ const BALLOON_SCENE: PackedScene = preload("res://scenes/screens/dialogue_balloo
 const ANSWERS: Array[String] = ["Answer 1", "Answer 2", "Answer 3", "Answer 4"]
 ## How far the third's centre may sit from its link's, in the wheel's pixels.
 const TOLERANCE: float = 0.5
-## How far the middle of the bottom row may sit from the middle between the top row's platforms, and
-## each drawn row of the link from the third's centre, in the wheel's pixels.
+## How far the middle of the bottom row may sit from the middle between the top row's platforms.
 const MIDDLE_TOLERANCE: float = 3.0
 ## The alpha over which a pixel of a drawing counts as drawn.
 const DRAWN_ALPHA: float = 0.1
-## How far the stem's tip, on the screen, may differ in length from the art's at the wheel's scale, in
-## the wheel's pixels.
+## How far the stem's tip, on the screen, may differ in length from the art's at the wheel's scale.
 const TIP_TOLERANCE: float = 1.0
-## How much narrower than the stroke's widest a row may be and still count as past the tip, in the
-## art's pixels.
+## How much narrower than the stroke's widest a row may be and still count as past the tip.
 const TIP_WIDTH_SLACK: int = 2
 const THIRD: int = DialogueWheel.COLUMNS
 
@@ -39,8 +28,7 @@ func _initialize() -> void:
 	finish(results)
 
 
-## With three answers, the third's place is centred under its link, in the middle between the top
-## row's platforms and in the bottom row; with four again, it is back where it was.
+## With three answers, the third's place is centred under its link.
 func _the_third_sits_in_the_middle_under_its_link() -> bool:
 	var balloon: DialogueBalloon = _add_balloon()
 	var wheel: DialogueWheel = balloon.get_node(^"%Wheel") as DialogueWheel
@@ -63,8 +51,7 @@ func _the_third_sits_in_the_middle_under_its_link() -> bool:
 			+ " row %s; with four, back at its place %s") % [off_link, off_middle, in_row, back])
 
 
-## The third's link, as it shows, is a straight stem over the third: every drawn row centred on the
-## third's place, the lowest one too, where it points.
+## The third's link, as it shows, is a straight stem over the third.
 func _its_link_points_straight_down_at_it() -> bool:
 	var balloon: DialogueBalloon = _add_balloon()
 	var wheel: DialogueWheel = balloon.get_node(^"%Wheel") as DialogueWheel
@@ -95,8 +82,7 @@ func _its_link_points_straight_down_at_it() -> bool:
 			+ " the lowest, where it points, %.1f px off") % [shown, worst, lowest_off])
 
 
-## The third's stem tapers to its tip as the art does, at the wheel's scale, the four-answer links' own:
-## only its straight part stretches, to reach down as far as the third's link with four answers.
+## The third's stem tapers to its tip as the art does, at the wheel's scale.
 func _its_tip_keeps_the_wheel_scale() -> bool:
 	var balloon: DialogueBalloon = _add_balloon()
 	var wheel: DialogueWheel = balloon.get_node(^"%Wheel") as DialogueWheel
@@ -117,8 +103,7 @@ func _its_tip_keeps_the_wheel_scale() -> bool:
 			+ " the four-answer link's") % [shown_tip, wheel_scale, art_tip, reach])
 
 
-## With three answers, down-left, down and down-right point at the third, and moving between them
-## keeps it, lit with its link; left and right alone point at the top row, up alone at nothing.
+## With three answers, down-left, down and down-right point at the third.
 func _down_alone_or_with_a_side_points_at_it() -> bool:
 	var balloon: DialogueBalloon = _add_balloon()
 	var wheel: DialogueWheel = balloon.get_node(^"%Wheel") as DialogueWheel
@@ -152,8 +137,7 @@ func _down_alone_or_with_a_side_points_at_it() -> bool:
 			+ " %s; left, right, up alone %s") % [picked, moved, lit, others])
 
 
-## How many rows image's tip takes: from its lowest drawn row up to the first as wide as its widest, less
-## Tip Width Slack.
+## How many rows image's tip takes: from its lowest drawn row up to the first as wide as its.
 func _tip_rows(image: Image) -> int:
 	var widths: PackedInt32Array = []
 	var widest: int = 0

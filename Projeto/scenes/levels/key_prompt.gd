@@ -1,20 +1,14 @@
 class_name KeyPrompt
 extends Node2D
 
-## One key drawn in the world: next to the obstacle that teaches its action, when the tutorial has no
-## band at the bottom of the screen, or over Velvet while the man is near her. It holds a
-## PromptGlyph, the band's drawing, so it shows the first key the Input Map has for Action, or the
-## pad's button once a pad is the device used last, and reads the key again after the pause. A
-## stand-in until the art comes (S3.31). It only shows: it never reads a press.
+## One key drawn in the world: next to the obstacle that teaches its action.
 
 ## Shown while the action has no key or mouse button.
 const NO_KEY_TEXT: String = PromptGlyph.NO_KEY_TEXT
 
 ## The action whose key it shows, such as &"jump".
 @export var action: StringName = &""
-## Which side of the key sits on the node: centred, or, for two keys side by side, the left one
-## by its right edge and the right one by its left edge, so each grows away from the other and
-## a longer name, as a pad's, never covers its neighbour.
+## Which side of the key sits on the node: centred, or, for two keys side by side.
 @export var alignment: HorizontalAlignment = HORIZONTAL_ALIGNMENT_CENTER
 
 @onready var _glyph: PromptGlyph = %Glyph

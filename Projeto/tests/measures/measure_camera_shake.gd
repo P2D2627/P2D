@@ -1,11 +1,4 @@
-# Prints what the screen shake (ADR 0061) costs on a drawn frame: CameraShake's _process(), which
-# moves the trauma on and sets the camera's offset, called many times in a row on a camera of its
-# own, first at rest (no trauma, so the offset stays put) and then at full trauma (the offset changes
-# on every call). Calls made before the measured ones warm the processor's cache up. It checks
-# nothing: the exit code is 1 only if the shake never moves the camera. The README quotes the result
-# in the camera's section.
-# Run from the repository root:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/measures/measure_camera_shake.gd
+# Prints what the screen shake (ADR 0061) costs on a drawn frame: CameraShake's _process().
 extends "res://tests/support/base_test.gd"
 
 const SHAKE_STATS: CameraShakeStats = preload("res://scenes/others/camera/camera_shake_stats.tres")

@@ -1,15 +1,4 @@
-# Checks the ambience beds. A bed plays its sound on two players on the Ambience bus. It fades in
-# from silence over Fade Time, then its volume drifts between Quiet dB and Loud dB and does not sit
-# still. Each pass runs to Loop End, and the next starts from Loop Start Crossfade seconds before
-# it, on the other player, so the two overlap; the cross-fade keeps the total power steady, with no
-# dip, and the passes take turns. The first pass starts at a random point of the loop, a different
-# one for each bed. stop() fades the bed out over Fade Time and then silences both players, and
-# start() brings it back. The pause holds it, and the hitstop of a death, which slows the game's
-# time but not the audio, does not slow it. The lust level's beds play on the Ambience bus, or on
-# one into it (Beds, which the gusts turn down), each with its own sound, and only come back to within a second of the same alignment after half an
-# hour.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_ambience_bed.gd
+# Checks the ambience beds.
 extends "res://tests/support/base_test.gd"
 
 const BED_PATH: String = "res://scenes/others/ambience/ambience_bed.tscn"
@@ -31,8 +20,7 @@ const LOUD_DB: float = -4.0
 ## Fast enough to see the drift move in a few seconds.
 const DRIFT_RATE: float = 0.5
 const FADE_TIME: float = 1.0
-## The smallest swing of the drift, in dB, over the seconds between the fade-in and the first
-## cross-fade.
+## The smallest swing of the drift, in dB.
 const MIN_DRIFT_SWING: float = 1.5
 ## How far from steady the total power may go during a cross-fade: 2%.
 const POWER_TOLERANCE: float = 0.02
@@ -42,8 +30,7 @@ const RANDOM_BEDS: int = 8
 const PAUSE_FRAMES: int = 120
 ## The hitstop's slowed time, as in BrambleDeathStats.
 const HITSTOP_TIME_SCALE: float = 0.02
-## How close two beds' passes must come to count as lined up again, and the soonest that may
-## happen, in seconds.
+## How close two beds' passes must come to count as lined up again.
 const ALIGN_TOLERANCE: float = 1.0
 const MIN_ALIGN_TIME: float = 1800.0
 ## How far ahead to look for it, to report when it happens: five hours.
@@ -246,8 +233,7 @@ func _the_hitstop_does_not_slow_the_bed() -> bool:
 			% (started * FRAME_TIME))
 
 
-## Whether a bus is Ambience or sends to it, directly or through other buses, so the Ambience
-## option applies to what plays on it.
+## Whether a bus is Ambience or sends to it, directly or through other buses.
 func _reaches_ambience(bus: StringName) -> bool:
 	return BusRoute.reaches(bus, AMBIENCE_BUS)
 
@@ -282,8 +268,7 @@ func _the_lust_beds_rarely_line_up() -> bool:
 			% [", ".join(periods), soonest])
 
 
-## The first time, up to ALIGN_SEARCH_TIME, at which a pass of one period starts within
-## ALIGN_TOLERANCE of a pass of the other; INF if none does.
+## The first time, up to ALIGN_SEARCH_TIME.
 func _soonest_alignment(period: float, other_period: float) -> float:
 	var passes: int = int(ALIGN_SEARCH_TIME / period) + 1
 	for count: int in range(1, passes + 1):
@@ -295,8 +280,6 @@ func _soonest_alignment(period: float, other_period: float) -> float:
 
 
 ## A bed on a silent sound, with a short loop, already in the tree: with autostart, it starts now.
-## Without random_start, its first pass starts at Loop Start. With quiet_db, it drifts from there to
-## Loud dB; with Quiet dB at Loud dB, it does not drift.
 func _new_bed(sound: AudioStream, random_start: bool = false,
 		quiet_db: float = QUIET_DB) -> AmbienceBed:
 	var bed: AmbienceBed = _bed_scene.instantiate() as AmbienceBed

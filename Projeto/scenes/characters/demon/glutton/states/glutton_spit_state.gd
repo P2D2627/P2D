@@ -1,9 +1,7 @@
 class_name GluttonSpitState
 extends GluttonState
 
-## SPIT: as it starts, the spit leaves the glutton's mouth in an arc onto the man's feet, or onto
-## where they were when it last saw him (VomitSpit); then the glutton stands for Recover Time and
-## walks on.
+## SPIT: as it starts, the spit leaves the glutton's mouth in an arc onto the man's feet.
 
 ## Physics frames left before it walks on.
 var _frames_left: int = 0

@@ -1,28 +1,18 @@
 class_name BouncePad
 extends Area2D
 
-## Where a body works as a trampoline, as the glutton's does (S3.27): it says touched when the man
-## inside it has his feet over Lowest Feet Height above its origin, up the glutton's body, and
-## is falling or standing, as when he lands on it; what owns it throws him. Leaning on its side from
-## the floor never throws him, nor does a jump past its side on the way up. A man who comes in from
-## below, his feet under its origin, as up through a one-way platform under the glutton, is never
-## touched until he has left it and come in again, so he never climbs onto the glutton's floor by
-## its feet. Its CollisionShape2D, set in the scene, is its reach, and its origin is on the glutton's
-## feet. It looks for the man's body on the player layer, and is on no layer itself.
+## Where a body works as a trampoline, as the glutton's does (S3.27).
 
 ## The man came down on it, over Lowest Feet Height, alive and not held by a demon.
 signal touched(man: Player)
 
-## How far, in px, the man's feet may be under the pad's origin as he comes in and still count as
-## level with it: two bodies on one floor stand a fraction of a px apart.
+## How far, in px, the man's feet may be under the pad's origin as he comes in and still count as.
 const LEVEL_TOLERANCE: float = 2.0
 
-## How high over its origin, in px, the man's feet have to be for it to throw him: the glutton sets
-## it from its Bounce From Share, so the bottom of its body never throws.
+## How high over its origin, in px, the man's feet have to be for it to throw him.
 var lowest_feet_height: float = 0.0
 
-## Half the width of its reach, in px: what its CollisionShape2D covers either side of its middle,
-## whatever its shape, a capsule as the glutton's body or a box.
+## Half the width of its reach, in px: what its CollisionShape2D covers either side of its middle.
 var _half_width: float = 0.0
 ## The man while his body is inside it, and whether he came in from below.
 var _man: Player = null
@@ -43,8 +33,7 @@ func _physics_process(_delta: float) -> void:
 	_throw_if_on_top()
 
 
-## Says touched if the man inside it, not come from below, alive and not held, is falling or
-## standing with his feet over Lowest Feet Height.
+## Says touched if the man inside it, not come from below, alive and not held.
 func _throw_if_on_top() -> void:
 	if not is_instance_valid(_man) or _from_below or _man.is_dead() or _man.is_grabbed():
 		return

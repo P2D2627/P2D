@@ -1,18 +1,4 @@
-# Checks the pause, through the main scene. In a level, Esc pauses the game and shows the pause with
-# Resume selected, and that Esc stops at Main. While paused, the level stands still and the debug
-# overlay keeps running. Esc again, or Resume, unpauses and hides the pause. Main Menu unpauses,
-# takes the level out at once and shows the main menu on Play, and a new choice leaves one level in
-# the slot. Start on the gamepad pauses and resumes like Esc. In the main menu, Esc and Start do not
-# pause. Losing the window's focus pauses, only in a level and only with Pause On Focus Loss on, and
-# while paused it changes nothing; with the player's Pause when unfocused off, it does not pause. All the pause's text takes its size from the UI theme (its own,
-# or a variation the theme sizes, as Resume's), with no
-# size set on a single node. Leaving the pause never makes the player jump: not with Space or A on
-# Resume, both also Jump, nor with Space held through the pause and Esc to resume. In the game, B
-# reaches the game. A B pressed in the pause closes it and stops there, one that went down in the
-# game does not, and Interact, B's other action, is not just pressed when the game comes back. All
-# of this holds for a quick tap too, with the press and the release in the same frame.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_pause.gd
+# Checks the pause, through the main scene.
 extends "res://tests/support/menu_test.gd"
 
 ## Physics frames the player runs before the pause, and the level is watched during it.
@@ -146,8 +132,7 @@ func _in_the_main_menu_esc_and_start_do_not_pause() -> bool:
 			"In the main menu, not paused: after Esc %s, after Start %s" % [after_esc, after_start])
 
 
-## The window losing the focus is sent to the whole tree, as the engine does. Lost again while
-## paused, it leaves the pause as it was: the selection stays on Main Menu.
+## The window losing the focus is sent to the whole tree, as the engine does.
 func _losing_the_window_focus_pauses_only_in_a_level() -> bool:
 	var main: Node = await new_main()
 	_lose_focus()
@@ -174,8 +159,7 @@ func _losing_the_window_focus_pauses_only_in_a_level() -> bool:
 			% [in_the_menu, in_a_level, kept, with_the_option_off])
 
 
-## With the autoload Settings' Pause when unfocused off, losing the focus in a level does not pause;
-## on again, it does. The option goes back to its default.
+## With the autoload Settings' Pause when unfocused off.
 func _with_pause_when_unfocused_off_losing_the_focus_does_not_pause() -> bool:
 	var main: Node = await new_main_in_a_level()
 	settings.set_pause_on_focus_loss(false)
@@ -202,9 +186,7 @@ func _the_pause_text_takes_its_size_from_the_ui_theme() -> bool:
 			% [expected, texts.size(), other_sizes])
 
 
-## On the floor, paused with Esc, and resumed by pressing Resume with Space, then with A, each in a
-## main scene of its own. Space and A are also Jump: the resume must work, and the player must not
-## jump on the frames after it.
+## On the floor, paused with Esc, and resumed by pressing Resume with Space, then with A.
 func _resuming_with_space_or_a_does_not_jump() -> bool:
 	var outcomes: PackedStringArray = []
 	var all_right: bool = true
@@ -248,12 +230,7 @@ func _space_held_through_the_pause_and_esc_to_resume_does_not_jump() -> bool:
 			% [on_the_floor, resumed, jumps])
 
 
-## B, the gamepad's back button, was also Interact until Interact moved to R3, and then to X (ADR
-## 0063); the check that a B pressed in the pause leaves Interact unpressed stays, should B ever be
-## both again. In the game, B goes past the hidden pause to the game. A B that went down in the game
-## and comes up in the pause leaves the pause open; a B pressed in the pause closes it and stops
-## there. The probe sits in the level, so it only runs while the
-## game does.
+## B, the gamepad's back button, was also Interact until Interact moved to R3, and then to X.
 func _b_closes_the_pause_and_leaves_interact_unpressed() -> bool:
 	var back_counter: BackCounter = BackCounter.new()
 	root.add_child(back_counter)
@@ -285,10 +262,7 @@ func _b_closes_the_pause_and_leaves_interact_unpressed() -> bool:
 			% [reaches_the_game, stays_open, resumed, stopped, interacts])
 
 
-## A quick tap, as on a slow frame: the press and the release reach the game in the same frame, and
-## Resume, or B, fires on that frame. Jump and Interact read as just pressed for the whole of the
-## frame the key went down in, even once it is up, so the game must not come back until a later one.
-## Each way in a main scene of its own, with the player on the floor, where a jump is possible.
+## A quick tap, as on a slow frame: the press and the release reach the game in the same frame.
 func _a_quick_tap_to_resume_neither_jumps_nor_interacts() -> bool:
 	var outcomes: PackedStringArray = []
 	var all_right: bool = true
@@ -318,8 +292,7 @@ func _a_quick_tap_to_resume_neither_jumps_nor_interacts() -> bool:
 	return report(all_right, "A quick tap to resume: %s" % ", ".join(outcomes))
 
 
-## The level's player, once it stands on the floor, with its jumps counted from then on; null if
-## there is none or it never lands.
+## The level's player, once it stands on the floor, with its jumps counted from then on.
 func _player_on_the_floor(main: Node) -> Player:
 	var player: Player = await player_on_the_floor(main)
 	if player == null:

@@ -1,13 +1,4 @@
 # Checks DeathOfferPacer on its own, on stats of its own, so tuning the game's file changes no case.
-# Deaths in phase 1 never bring an offer, however many. With one death in each zone and no jitter,
-# the first offer comes at the first threshold, and each next one after fewer deaths, down to Min
-# Gap and never below. Dying in the same zone brings it sooner. Deaths count also while offers wait:
-# the next threshold marks another zone, and each waits until its own is taken; a zone that waits
-# is not marked again. Once closed, no offer comes again. A save puts back the pressure, the
-# threshold and the waiting offers; reset() starts over. With jitter, the first threshold is drawn
-# within First Offer Min and Max, differently for different seeds.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_death_offer_pacer.gd
 extends "res://tests/support/player_test.gd"
 
 const FIRST: float = 4.0
@@ -96,8 +87,7 @@ func _the_same_spot_brings_it_sooner() -> bool:
 			pacer.get_pending_zone()])
 
 
-## An offer waits at the first zone; deaths elsewhere still count, and reaching the next threshold
-## marks that zone too. Both wait, in the order they were marked, each until its own is taken.
+## An offer waits at the first zone; deaths elsewhere still count.
 func _deaths_count_while_offers_wait() -> bool:
 	var pacer: DeathOfferPacer = _pacer()
 	_deaths_to_an_offer(pacer, 0)
@@ -124,8 +114,7 @@ func _deaths_count_while_offers_wait() -> bool:
 			% [first, counted, deaths, both, first, first_still, not pacer.has_pending()])
 
 
-## Dying again where an offer waits marks that zone no more, however often, though the pressure
-## grows; the next death elsewhere then reaches the threshold and marks its zone.
+## Dying again where an offer waits marks that zone no more, however often.
 func _a_waiting_zone_is_not_marked_again() -> bool:
 	var pacer: DeathOfferPacer = _pacer()
 	_deaths_to_an_offer(pacer, 0)

@@ -1,15 +1,4 @@
-# Checks how brambles pull the man in as they kill him (#263). The rule: the pull goes from Grab
-# Time to Pull End, speeding up as it goes; with Jerk Px he jerks only while pulled, held to the
-# frames of the effects; vines, when there are any, grow by Grab Time (at once at 0), root on a
-# floor hedge's base line, out from under the side they climb, one side then the other, from his
-# legs up, and cross him, and by a wall root on the wall's line and climb the side nearer it; a line
-# cut to a share and cut where it goes past the base line keeps the right part. In play, as the game
-# has it (no vines): by the end of the pull he has gone under all the way and has not moved; with
-# vines, they show from the freeze on, each from the hedge, never past its base; by a wall he is
-# pulled into the hedge, not under, and the vines root on it; a death by something else pulls
-# nothing. The values are in his BrambleDeath's Stats.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_bramble_pull.gd
+# Checks how brambles pull the man in as they kill him (#263).
 extends "res://tests/support/player_test.gd"
 
 const SPIKES_SCENE: PackedScene = preload("res://scenes/objects/traps/lethal_spikes.tscn")
@@ -128,9 +117,7 @@ func _the_vines_grow_by_grab_time() -> bool:
 			% [at_once, grows])
 
 
-## The pull goes from nothing at Grab Time to all the way at Pull End, under half by the middle, so
-## he still shows until the screen darkens, never back; with Jerk Px, he jerks only while pulled,
-## within one, held to the frames of the effects.
+## The pull goes from nothing at Grab Time to all the way at Pull End, under half by the middle.
 func _the_pull_speeds_up_and_he_jerks_only_meanwhile() -> bool:
 	var stats: BrambleDeathStats = BrambleDeathStats.new()
 	stats.jerk_px = 2.0
@@ -178,9 +165,7 @@ func _lines_are_cut_to_a_share_and_at_the_base() -> bool:
 			halfway, at_the_base])
 
 
-## Frozen, the vines show only if they grow at once (Grab Time 0); once grown, each starts on the
-## hedge; by the end of the pull he is all the way under, no vine goes past the base and he has not
-## moved. With no vines, none ever shows.
+## Frozen, the vines show only if they grow at once (Grab Time 0); once grown.
 func _walking_into_a_floor_hedge_he_is_pulled_under() -> bool:
 	var player: Player = await spawn_on_floor(FROM_THE_LEFT)
 	if player == null:
@@ -237,8 +222,7 @@ func _walking_into_a_floor_hedge_he_is_pulled_under() -> bool:
 			sunk, depth, down, stats.pull_depth, under, not_past_the_base, still])
 
 
-## By the wall strip: the vines root on the wall's line, and his drawing ends Wall Pull nearer the
-## wall, not sunk.
+## By the wall strip: the vines root on the wall's line.
 func _by_a_wall_he_is_pulled_into_the_hedge_not_under() -> bool:
 	var player: Player = spawn_player(BY_THE_WALL)
 	var death: Node = player.get_node(^"BrambleDeath")

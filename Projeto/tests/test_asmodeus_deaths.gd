@@ -1,10 +1,4 @@
 # Checks Lust's asmodeus_deaths with the real RunStats, about the zone whose offer is being made.
-# After five minutes trying to get past that zone, she says how many minutes; after three deaths
-# in it, she says how many, with the number; with neither, she says the part was hard. When his
-# deaths brought her before, she says she asked before; the first time, she does not. Each way she
-# presents the shortcut and offers two answers, no and yes.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_asmodeus_deaths.gd
 extends "res://tests/support/player_test.gd"
 
 const LUST: DialogueResource = preload("res://dialogue/lust.dialogue")
@@ -77,8 +71,7 @@ func _start() -> void:
 	_stats.begin_death_offer(ZONE)
 
 
-## Whether the cue opens with expected, by Asmodeus, says she asked before only when asked_before,
-## presents the shortcut and ends on its two answers.
+## Whether the cue opens with expected, by Asmodeus, says she asked before only when asked_before.
 func _check(what: String, expected: String, asked_before: bool) -> bool:
 	_offers.clear()
 	var line: DialogueLine = await LUST.get_next_dialogue_line(CUE, [])

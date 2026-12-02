@@ -1,10 +1,7 @@
 class_name DemonRetreatState
 extends DemonState
 
-## RETREAT: with Retreat Distance in Stats, after each attack (ADR 0023). The demon backs off from
-## the man at its Retreat Speed, facing him, with no attack, until he is its Retreat Distance away or
-## it has backed off for as long as that takes, and then chases him again, so it never stays on him.
-## An edge behind it stops it where it is, and a wall stops its body.
+## RETREAT: with Retreat Distance in Stats, after each attack (ADR 0023).
 
 ## Physics frames the demon has backed off for.
 var _frames: int = 0

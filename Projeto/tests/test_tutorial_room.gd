@@ -1,14 +1,4 @@
-# Checks the tutorial, the start of Lust phase 1. The man wakes at its Wake Point, and its way out
-# leads into the phase's start hall with no cut. Each key drawn on the background shows the key the Input Map has for its action, Interact's E included, and reads it
-# again when the game comes back from the pause, where the controls are changed. Velvet, the
-# tutorial's demon, talks on her own the first time the man walks in, and only that once: he stands
-# still, with no jump and no crucifix, until the balloon goes; a press of the crucifix in her talk
-# is not refused, and with the crucifix lost she talks all the same. Then her key shows, and
-# Interact talks again, also from the gamepad's X and the keyboard's E as the devices send them; a
-# state that says they met keeps her from starting over. The demon in the corridor attacks as a demon does but takes no SP: its lunge only throws
-# the man back, and the crucifix throws it into the pit at the corridor's end.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_tutorial_room.gd
+# Checks the tutorial, the start of Lust phase 1.
 extends "res://tests/support/player_test.gd"
 
 const ROOM_SCENE: PackedScene = preload("res://scenes/levels/lust/LustLevel_Phase1_Cave.tscn")
@@ -142,9 +132,7 @@ func _a_key_changed_in_the_pause_shows_once_it_ends() -> bool:
 			"Jump moved to J in the pause: %s in it, %s after" % [during_pause, after_pause])
 
 
-## A gamepad connected while the tutorial shows turns every key into the pad's button for its action,
-## as the Input Map has it: the left stick to walk, A to jump, RT for the crucifix. Disconnected, the
-## keys come back.
+## A gamepad connected while the tutorial shows turns every key into the pad's button for its.
 func _with_a_gamepad_the_keys_show_its_buttons() -> bool:
 	var room: Node2D = await _new_room()
 	var paths: Array[NodePath] = [^"Tutorial/Move/MoveLeftKey", ^"Tutorial/Move/MoveRightKey",
@@ -226,8 +214,7 @@ func _a_press_in_her_talk_is_not_refused() -> bool:
 			% [talks, still_talks, PRESSES, in_talk])
 
 
-## The crucifix lost before her talk, as after the first upgrade accepted: she still opens her
-## balloon and holds the man, and lets him go after.
+## The crucifix lost before her talk, as after the first upgrade accepted.
 func _with_the_crucifix_lost_she_talks_all_the_same() -> bool:
 	var room: Node2D = await _new_room()
 	var velvet: TutorialDemon = room.get_node(^"Tutorial/TutorialDemon") as TutorialDemon
@@ -273,8 +260,7 @@ func _after_the_first_talk_interact_talks_again() -> bool:
 			% [key_shows, talks_again, again_cue, from_again_cue])
 
 
-## The gamepad's X and the keyboard's E, sent as the devices send them, each start her again: the
-## real buttons reach Interact, and not only the action pressed by name.
+## The gamepad's X and the keyboard's E, sent as the devices send them, each start her again.
 func _the_x_button_and_e_talk_to_her_again() -> bool:
 	var room: Node2D = await _new_room()
 	var velvet: TutorialDemon = room.get_node(^"Tutorial/TutorialDemon") as TutorialDemon
@@ -288,8 +274,7 @@ func _the_x_button_and_e_talk_to_her_again() -> bool:
 			% [by_x, by_e])
 
 
-## Closes her balloon, waits for her to stand idle, and presses and lets go the input that make
-## gives; whether she talks again within a few frames of the press.
+## Closes her balloon, waits for her to stand idle.
 func _talks_again_after(velvet: TutorialDemon, make: Callable) -> bool:
 	_balloon(velvet).queue_free()
 	await wait_until(func() -> bool: return velvet.get_state() == TutorialDemon.State.IDLE)
@@ -334,9 +319,7 @@ func _a_jump_clears_the_jump_wall() -> bool:
 			"Jump wall: walking stops at it %s; a jump clears it %s" % [stopped_walking, cleared])
 
 
-## Pressing Jump each time he touches a wall, as a person tapping on time, and on the floor at the
-## start, the man climbs out of the top of the chimney: his feet get above it. Running on, he then
-## carries over the block and down to the floor past it, the way on.
+## Pressing Jump each time he touches a wall, as a person tapping on time.
 func _the_chimney_climbs_with_jump_on_each_wall() -> bool:
 	var room: Node2D = await _new_room()
 	var player: Player = room.get_node(^"Player") as Player
@@ -379,8 +362,7 @@ func _with_the_talk_in_the_state_she_does_not_start_over() -> bool:
 	return report(stays_idle, "Having met her: she does not start over %s" % stays_idle)
 
 
-## Walking at it, the man sees it notice him, warn and lunge, and the lunge throws him back without
-## taking SP. He never gets past it.
+## Walking at it, the man sees it notice him, warn and lunge.
 func _the_corridor_demon_throws_the_man_back_unhurt() -> bool:
 	var room: Node2D = await _new_room()
 	var player: Player = room.get_node(^"Player") as Player

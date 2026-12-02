@@ -1,8 +1,7 @@
 class_name GoToSceneEffect
 extends OfferEffect
 
-## Takes the man to another phase, as a shortcut does: Offers asks for it with request_scene(), and
-## Main changes the phase behind the same fade to black as a phase's exit.
+## Takes the man to another phase, as a shortcut does: Offers asks for it with request_scene().
 
 ## The phase he goes to.
 @export_file("*.tscn") var scene_path: String = ""

@@ -1,35 +1,9 @@
-# Checks the demon's jump up a step (ADR 0042). With Jump Height, a demon chasing a man out of its
-# reach above it jumps up a step of one tile and of Jump Height as it lunges, on the run: it takes
-# off short of the step, peaks just over its top, and lands on it; it never jumps up a step higher
-# than that, nor where a ceiling over the step leaves no room for its body, nor with no lunge to
-# jump as, and stands out of his reach instead. With him on a platform right over it, and no
-# step in between, it stands out of his reach below him, with no jump. The crucifix throws it off
-# in the middle of a jump, and a man freed in the middle of one leaves it standing once it lands.
-# With Max Drop, after a man out of its reach below it, it leaps down off the end of its floor as
-# it lunges, peaking just over its floor, and lands on the floor below past the corner, never
-# touching it, for a drop of two tiles and of Max Drop, and as soon as it finds the end of its
-# floor when it chases fast; it never leaps down a drop deeper than that, nor with no lunge to leap
-# as, nor where a ceiling over the end of its floor is in the way of its leap, and stopped on its
-# way to take off it stands out of his reach. The crucifix throws it off in the middle of a drop,
-# and a man freed in the middle of one leaves it standing once it lands. Its leap down is one step
-# of its way back (DemonPath), which its way back undoes, last step first: kept off its post on a
-# higher floor, it leaps back down and walks home to its post, which never moved (ADR 0043); thrown
-# down a step of Jump Height, or two, it jumps back up each; after jumping up after the man, it
-# leaps back down; thrown down a step higher than Jump Height, it walks to the step's wall and
-# stands there. With the man seen up a step or down a drop and then hidden, it jumps up or leaps down
-# in its search, and sniffs where it last saw him. Up a step and down a drop, walking to take off
-# or taking off at once, it tells one take-off and one landing, and its drawing stretches, squashes
-# and settles back; thrown off in a jump it tells no landing, and stopped before it takes off it
-# tells neither. With no Jump Height nor Max Drop, the step and
-# edge cases of test_demon.gd hold.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_demon_jump.gd
+# Checks the demon's jump up a step (ADR 0042).
 extends "res://tests/support/player_test.gd"
 
 const DEMON_SCENE: PackedScene = preload("res://scenes/characters/demon/demon.tscn")
 
-## The cases' demon: the test_demon.gd values it chases with, one attack that never lunges, with
-## the level's Max Height Difference as its reach, and Jump Height of two tiles.
+## The cases' demon: the test_demon.gd values it chases with, one attack that never lunges.
 const SIGHT_DISTANCE: float = 480.0
 const LOSE_DISTANCE: float = 720.0
 const GIVE_UP_TIME: float = 0.5
@@ -38,66 +12,46 @@ const MAX_HEIGHT_DIFFERENCE: float = 24.0
 const OUT_OF_REACH_WAIT: float = 3.0
 const TILE: float = 48.0
 const JUMP_HEIGHT: float = 2.0 * TILE
-## In the case of the platform over it, a Jump Height above the platform's top, so only the lack of
-## a step keeps it from jumping.
+## In the case of the platform over it, a Jump Height above the platform's top.
 const HIGH_JUMP_HEIGHT: float = 200.0
-## The floor's top is at y = 0, from x = FLOOR_LEFT to x = FLOOR_RIGHT; the demon starts at x = 0
-## and the step rises at x = STEP_X, with the man MAN_INSET px on from its corner, where the corner
-## never hides his head from the demon, up to the highest step.
+## The floor's top is at y = 0, from x = FLOOR_LEFT to x = FLOOR_RIGHT.
 const FLOOR_LEFT: float = -1000.0
 const FLOOR_RIGHT: float = 2000.0
 const SPAWN_Y: float = -2.0
 const STEP_X: float = 150.0
 const MAN_INSET: float = TILE
-## In the case of the ceiling: its bottom CEILING_ROOM px over the step, less than the demon's
-## body, CEILING_THICKNESS thick, from the step's corner CEILING_WIDTH px on; the man stands
-## MAN_PAST_CEILING px on from the corner, past it, where the demon sees his middle under it.
+## In the case of the ceiling: its bottom CEILING_ROOM px over the step.
 const CEILING_ROOM: float = 60.0
 const CEILING_THICKNESS: float = 20.0
 const CEILING_WIDTH: float = 2.0 * TILE
 const MAN_PAST_CEILING: float = CEILING_WIDTH + 2.0 * TILE
-## In the case of the platform over it: its top PLATFORM_HEIGHT above the floor, SHELF_THICKNESS
-## thick, from x = PLATFORM_LEFT to PLATFORM_RIGHT, with room for the demon's body below it.
+## In the case of the platform over it: its top PLATFORM_HEIGHT above the floor.
 const PLATFORM_HEIGHT: float = 140.0
 const SHELF_THICKNESS: float = 20.0
 const PLATFORM_LEFT: float = 200.0
 const PLATFORM_RIGHT: float = 400.0
-## In the drop cases: Max Drop of five tiles; the demon's floor ends at x = EDGE_X, with the demon
-## put DROP_DEMON_AWAY px short of it (its front 36 px short, with the dog's body 112 px long) and
-## the man DROP_MAN_INSET px on from it, on the floor below,
-## where the corner never hides his head from the demon, down to the deepest drop.
+## In the drop cases: Max Drop of five tiles; the demon's floor ends at x = EDGE_X.
 const MAX_DROP: float = 5.0 * TILE
 const EDGE_X: float = 150.0
 const DROP_DEMON_AWAY: float = 92.0
-## Over a drop deeper than Max Drop, the demon starts nearer the end of its floor, so the corner does
-## not hide the man's head, that far down, from its eyes.
+## Over a drop deeper than Max Drop, the demon starts nearer the end of its floor.
 const DEEP_DROP_DEMON_AWAY: float = 60.0
 const DROP_MAN_INSET: float = 6.0 * TILE
-## In the case of the ceiling over the end of its floor: its bottom LOW_CEILING_ROOM px over the
-## demon's head, less than its leap's Jump Clearance, from LOW_CEILING_REACH px short of the corner
-## to as far past it.
+## In the case of the ceiling over the end of its floor.
 const LOW_CEILING_ROOM: float = 6.0
 const LOW_CEILING_REACH: float = 2.0 * TILE
-## Chase Speeds of the drop cases: fast enough that the demon's leap is longer than the way from its
-## back to the corner as it finds the end of its floor, so it takes off there, with no walk; and slow
-## enough that it walks on for some frames before it takes off.
+## Chase Speeds of the drop cases: fast enough that the demon's leap is longer than the way from.
 const FAST_CHASE_SPEED: float = 600.0
 const SLOW_CHASE_SPEED: float = 100.0
-## In the case of the walk stopped: how far ahead of the demon's front, in px, a block goes up on
-## its floor, and how high.
+## In the case of the walk stopped: how far ahead of the demon's front, in px.
 const BLOCK_AHEAD: float = 2.0
 const BLOCK_HEIGHT: float = TILE
-## In the case of the way home: the demon's post POST_PAST_EDGE px past the end of the high floor,
-## on the low floor; the demon is put KEPT_OFF_AWAY px short of that end, on the high floor, and the
-## first man FIRST_MAN_AWAY px short of it, where it chases him along that floor; it walks back at
-## RETURN_SPEED.
+## In the case of the way home: the demon's post POST_PAST_EDGE px past the end of the high floor.
 const POST_PAST_EDGE: float = 400.0
 const KEPT_OFF_AWAY: float = 300.0
 const FIRST_MAN_AWAY: float = 100.0
 const RETURN_SPEED: float = 150.0
-# The search cases: a pillar PILLAR_PAST_MAN past where the man is seen, as high as he can never be
-# seen over, and how far past there he goes to hide behind it. The search starts a few frames after
-# he hides, before the chase gets the demon to the step or the end of its floor.
+# The search cases: a pillar PILLAR_PAST_MAN past where the man is seen.
 const PILLAR_PAST_MAN: float = 2.0 * TILE
 const PILLAR_HEIGHT: float = 400.0
 const HIDE_PAST_PILLAR: float = 6.0 * TILE
@@ -107,8 +61,7 @@ const SEARCH_TIME: float = 1.0
 const SETTLE_FRAMES: int = 3
 ## How far, in px, a demon may be from where it must be.
 const TOLERANCE: float = 6.0
-## How far over the step's top and the demon's Jump Clearance its peak may go, in px: the frames
-## step the arc, which a frame's fall at the top can push a few px past it.
+## How far over the step's top and the demon's Jump Clearance its peak may go, in px.
 const PEAK_TOLERANCE: float = 6.0
 ## Frames to watch a chase up a step or a stop below one: two seconds.
 const FRAMES_TO_WATCH: int = 120
@@ -152,8 +105,7 @@ func _initialize() -> void:
 	finish(results)
 
 
-## The man on a step height px high: the demon jumps up it once, taking off short of it and never
-## against its wall, peaks no more than Jump Clearance over its top, lands on it and chases on.
+## The man on a step height px high: the demon jumps up it once.
 func _jumps_up_a_step_and_lands_on_it(height: float) -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var step: StaticBody2D = make_platform(STEP_X, FLOOR_RIGHT, -height)
@@ -182,8 +134,7 @@ func _jumps_up_a_step_and_lands_on_it(height: float) -> bool:
 			% [height, jumps, take_off_gap, touched_the_wall, feet, peak, _name_of(state)])
 
 
-## The man on a step of one tile, with Jump Height but only a bite in Attacks: with no lunge to jump
-## as, the demon stays on its floor and stands out of his reach.
+## The man on a step of one tile, with Jump Height but only a bite in Attacks.
 func _with_no_lunge_it_never_jumps() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var step: StaticBody2D = make_platform(STEP_X, FLOOR_RIGHT, -TILE)
@@ -199,8 +150,7 @@ func _with_no_lunge_it_never_jumps() -> bool:
 			% [changes.has(Demon.State.JUMP), feet, changes.has(Demon.State.OUT_OF_REACH)])
 
 
-## The man on a step a tile over Jump Height: the demon stays on its floor, with no jump, and stands
-## out of his reach.
+## The man on a step a tile over Jump Height: the demon stays on its floor, with no jump.
 func _never_jumps_up_a_step_higher_than_jump_height() -> bool:
 	var height: float = JUMP_HEIGHT + TILE
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
@@ -218,8 +168,7 @@ func _never_jumps_up_a_step_higher_than_jump_height() -> bool:
 			changes.has(Demon.State.OUT_OF_REACH)])
 
 
-## The man on a step of one tile, past a ceiling over the step's corner too low for the demon's
-## body: it stays on its floor, with no jump, and stands out of his reach.
+## The man on a step of one tile, past a ceiling over the step's corner too low for the demon's.
 func _never_jumps_where_a_ceiling_leaves_no_room() -> bool:
 	var ceiling_bottom: float = -TILE - CEILING_ROOM
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
@@ -239,9 +188,7 @@ func _never_jumps_where_a_ceiling_leaves_no_room() -> bool:
 			feet, changes.has(Demon.State.OUT_OF_REACH)])
 
 
-## The man on a platform with room for the demon's body below it, and no step up to it: with Jump
-## Height over the platform's top, the demon chases him to below him, never jumps, and stands out of
-## his reach there, instead of following him along under him.
+## The man on a platform with room for the demon's body below it, and no step up to it.
 func _below_a_platform_with_no_step_it_stands_out_of_reach() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var platform: StaticBody2D = make_wall(PLATFORM_LEFT, PLATFORM_RIGHT, -PLATFORM_HEIGHT,
@@ -261,8 +208,7 @@ func _below_a_platform_with_no_step_it_stands_out_of_reach() -> bool:
 			changes.has(Demon.State.OUT_OF_REACH), feet, gap])
 
 
-## The crucifix's touch as the demon takes off up a step: it is thrown off at once, and lands with
-## no jump under way.
+## The crucifix's touch as the demon takes off up a step: it is thrown off at once.
 func _the_crucifix_throws_it_off_in_the_middle_of_a_jump() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var step: StaticBody2D = make_platform(STEP_X, FLOOR_RIGHT, -TILE)
@@ -301,9 +247,7 @@ func _a_man_freed_in_the_middle_of_a_jump_leaves_it_standing() -> bool:
 			% [jumped, on_floor, _name_of(state)])
 
 
-## The man on a floor depth px below the end of the demon's, which chases at chase_speed: the demon
-## leaps down off it once, peaks Jump Clearance over its floor, never touches the corner on the way
-## down, lands on that floor past the corner, and chases on.
+## The man on a floor depth px below the end of the demon's, which chases at chase_speed.
 func _drops_off_the_end_of_its_floor_and_lands_below(depth: float,
 		chase_speed: float = CHASE_SPEED) -> bool:
 	var high: StaticBody2D = make_platform(FLOOR_LEFT, EDGE_X)
@@ -335,8 +279,7 @@ func _drops_off_the_end_of_its_floor_and_lands_below(depth: float,
 			_name_of(state)])
 
 
-## The man on a floor a tile deeper than Max Drop below the end of the demon's: it stays on its
-## floor, with no drop, and stands out of his reach.
+## The man on a floor a tile deeper than Max Drop below the end of the demon's.
 func _never_drops_deeper_than_max_drop() -> bool:
 	var depth: float = MAX_DROP + TILE
 	var high: StaticBody2D = make_platform(FLOOR_LEFT, EDGE_X)
@@ -354,8 +297,7 @@ func _never_drops_deeper_than_max_drop() -> bool:
 			changes.has(Demon.State.OUT_OF_REACH)])
 
 
-## The man on a floor two tiles below the end of the demon's, with Max Drop but only a bite in
-## Attacks: with no lunge to leap as, the demon stays on its floor and stands out of his reach.
+## The man on a floor two tiles below the end of the demon's.
 func _with_no_lunge_it_never_drops() -> bool:
 	var depth: float = 2.0 * TILE
 	var high: StaticBody2D = make_platform(FLOOR_LEFT, EDGE_X)
@@ -373,9 +315,7 @@ func _with_no_lunge_it_never_drops() -> bool:
 			% [changes.has(Demon.State.DROP), feet, changes.has(Demon.State.OUT_OF_REACH)])
 
 
-## The man on a floor two tiles below the end of the demon's, under a ceiling over that end too low
-## for the demon's leap to peak under: it stays on its floor, with no leap, and stands out of his
-## reach.
+## The man on a floor two tiles below the end of the demon's.
 func _never_drops_where_a_ceiling_is_in_the_way_of_its_leap() -> bool:
 	var depth: float = 2.0 * TILE
 	var high: StaticBody2D = make_platform(FLOOR_LEFT, EDGE_X)
@@ -396,9 +336,7 @@ func _never_drops_where_a_ceiling_is_in_the_way_of_its_leap() -> bool:
 			feet, changes.has(Demon.State.OUT_OF_REACH)])
 
 
-## The man on a floor two tiles below the end of the demon's, which chases slowly: as it walks on to
-## where it takes off, a block goes up on its floor right in front of it. Stopped, it stands out of
-## his reach on its floor instead of staying in DROP.
+## The man on a floor two tiles below the end of the demon's, which chases slowly.
 func _stopped_on_its_way_to_take_off_it_stands_out_of_reach() -> bool:
 	var depth: float = 2.0 * TILE
 	var high: StaticBody2D = make_platform(FLOOR_LEFT, EDGE_X)
@@ -421,8 +359,7 @@ func _stopped_on_its_way_to_take_off_it_stands_out_of_reach() -> bool:
 			% [dropping, stood, feet])
 
 
-## The crucifix's touch as the demon sets off down off the end of its floor: it is thrown off at
-## once, and lands with no drop under way.
+## The crucifix's touch as the demon sets off down off the end of its floor.
 func _the_crucifix_throws_it_off_in_the_middle_of_a_drop() -> bool:
 	var depth: float = 2.0 * TILE
 	var high: StaticBody2D = make_platform(FLOOR_LEFT, EDGE_X)
@@ -443,8 +380,7 @@ func _the_crucifix_throws_it_off_in_the_middle_of_a_drop() -> bool:
 			"Crucifix in a drop: dropped %s, thrown %s, then %s" % [dropped, thrown, _name_of(state)])
 
 
-## The man freed as the demon sets off down off the end of its floor: it lands and stands, with no
-## man to chase.
+## The man freed as the demon sets off down off the end of its floor: it lands and stands.
 func _a_man_freed_in_the_middle_of_a_drop_leaves_it_standing() -> bool:
 	var depth: float = 2.0 * TILE
 	var high: StaticBody2D = make_platform(FLOOR_LEFT, EDGE_X)
@@ -466,10 +402,7 @@ func _a_man_freed_in_the_middle_of_a_drop_leaves_it_standing() -> bool:
 			% [dropped, on_floor, feet, _name_of(state)])
 
 
-## A demon put on the floor below the high one, where it falls to from where it was put, and then
-## moved up onto the high one, as a throw could leave it: its post is on the low floor, at that
-## floor's height. Walking back after a man on the high floor, it leaps back down by its way and
-## walks all the way home to its post, which never moved (ADR 0043).
+## A demon put on the floor below the high one, where it falls to from where it was put.
 func _kept_off_its_post_on_a_higher_floor_it_leaps_back_down_and_walks_home() -> bool:
 	var depth: float = 2.0 * TILE
 	var high: StaticBody2D = make_platform(FLOOR_LEFT, EDGE_X)
@@ -495,9 +428,7 @@ func _kept_off_its_post_on_a_higher_floor_it_leaps_back_down_and_walks_home() ->
 			% [post.y, SPAWN_Y, chased, returned, dropped, home])
 
 
-## After a leap down off the end of its floor after the man, its way back keeps one step: from its
-## own floor, with its back short of the corner (its middle may stand past it, the body lying over
-## the edge), to the floor below, past it.
+## After a leap down off the end of its floor after the man, its way back keeps one step.
 func _its_leap_down_is_a_step_of_its_way() -> bool:
 	var depth: float = 2.0 * TILE
 	var high: StaticBody2D = make_platform(FLOOR_LEFT, EDGE_X)
@@ -520,8 +451,7 @@ func _its_leap_down_is_a_step_of_its_way() -> bool:
 			% [empty_before, down, steps, from, to, EDGE_X])
 
 
-## Thrown from its post down a step of Jump Height, and then after a man there it lets go of: on its
-## way back it jumps back up the step, onto its post's floor, and walks home.
+## Thrown from its post down a step of Jump Height, and then after a man there it lets go of.
 func _thrown_down_a_step_it_jumps_back_up_and_walks_home() -> bool:
 	var high: StaticBody2D = make_platform(FLOOR_LEFT, EDGE_X)
 	var low: StaticBody2D = make_platform(EDGE_X, FLOOR_RIGHT, JUMP_HEIGHT)
@@ -542,8 +472,7 @@ func _thrown_down_a_step_it_jumps_back_up_and_walks_home() -> bool:
 			% [JUMP_HEIGHT, thrown_steps, chased, jumps, home, steps])
 
 
-## After jumping up a step after the man, who is then freed: on its way back it leaps back down off
-## the step, onto its post's floor, and walks home.
+## After jumping up a step after the man, who is then freed.
 func _after_jumping_up_after_the_man_it_leaps_back_down_and_walks_home() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var step: StaticBody2D = make_platform(STEP_X, FLOOR_RIGHT, -JUMP_HEIGHT)
@@ -564,8 +493,7 @@ func _after_jumping_up_after_the_man_it_leaps_back_down_and_walks_home() -> bool
 			% [up, drops, home, steps])
 
 
-## Thrown down a step of Jump Height and then down another, and then after a man there it lets go
-## of: on its way back it jumps up the last step first, then the first, and walks home.
+## Thrown down a step of Jump Height and then down another.
 func _two_steps_down_it_jumps_back_up_both_last_first() -> bool:
 	var second_edge: float = EDGE_X + KEPT_OFF_AWAY
 	var top: StaticBody2D = make_platform(FLOOR_LEFT, EDGE_X)
@@ -590,9 +518,7 @@ func _two_steps_down_it_jumps_back_up_both_last_first() -> bool:
 			% [thrown_steps, chased, on_the_middle, jumps, home])
 
 
-## Thrown from its post down a step a tile higher than Jump Height, and then after a man there it
-## lets go of: it never jumps, walks toward its post as far as the step's wall, and stands there,
-## with the step still on its way.
+## Thrown from its post down a step a tile higher than Jump Height.
 func _thrown_down_higher_than_jump_height_it_stands_below() -> bool:
 	var depth: float = JUMP_HEIGHT + TILE
 	var high: StaticBody2D = make_platform(FLOOR_LEFT, EDGE_X)
@@ -619,8 +545,7 @@ func _thrown_down_higher_than_jump_height_it_stands_below() -> bool:
 			steps])
 
 
-## The man seen on a step of Jump Height and then hidden behind a pillar on it: the demon searches,
-## jumps up the step in its search, and walks on to sniff where it last saw him.
+## The man seen on a step of Jump Height and then hidden behind a pillar on it: the demon searches.
 func _hidden_up_a_step_it_jumps_up_to_search_there() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var step: StaticBody2D = make_platform(STEP_X, FLOOR_RIGHT, -JUMP_HEIGHT)
@@ -638,8 +563,7 @@ func _hidden_up_a_step_it_jumps_up_to_search_there() -> bool:
 			% [jumped_in_search, sniffed])
 
 
-## The man seen on a floor two tiles below the end of the demon's and then hidden behind a pillar
-## on it: the demon searches, leaps down in its search, and walks on to sniff where it last saw him.
+## The man seen on a floor two tiles below the end of the demon's and then hidden behind a pillar.
 func _hidden_down_a_drop_it_leaps_down_to_search_there() -> bool:
 	var depth: float = 2.0 * TILE
 	var high: StaticBody2D = make_platform(FLOOR_LEFT, EDGE_X)
@@ -657,9 +581,7 @@ func _hidden_down_a_drop_it_leaps_down_to_search_there() -> bool:
 			% [leapt_in_search, sniffed])
 
 
-## Once the demon chases the man, moves him behind the pillar past him on his floor, at floor_y,
-## with a search that starts a few frames later. True once it sniffs where it last saw him, on his
-## floor.
+## Once the demon chases the man, moves him behind the pillar past him on his floor, at floor_y.
 func _hide_and_search(demon: Demon, man: Player, floor_y: float) -> bool:
 	demon.stats.give_up_time = SEARCH_GIVE_UP_TIME
 	demon.stats.search_time = SEARCH_TIME
@@ -685,7 +607,7 @@ func _put_down(demon: Demon, at: Vector2) -> void:
 	await wait_until(demon.is_on_floor)
 
 
-## A man on the floor at at, who the demon chases, and who is then freed. False if it never chased.
+## A man on the floor at at, who the demon chases, and who is then freed.
 func _chase_and_let_go(demon: Demon, at: Vector2) -> bool:
 	var man: Player = await spawn_on_floor(at)
 	var chased: bool = await wait_until(
@@ -704,9 +626,7 @@ func _stands_at(demon: Demon, post: Vector2) -> bool:
 	return demon.get_state() == Demon.State.IDLE and demon.position.distance_to(post) <= TOLERANCE
 
 
-## The man on a step of one tile: the demon tells one take-off, in JUMP, and one landing, on the
-## floor, and its drawing stretches as it takes off, squashes as it lands, and is back to its own
-## size after.
+## The man on a step of one tile: the demon tells one take-off, in JUMP, and one landing.
 func _tells_its_take_off_and_landing_up_a_step() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var step: StaticBody2D = make_platform(STEP_X, FLOOR_RIGHT, -TILE)
@@ -723,9 +643,7 @@ func _tells_its_take_off_and_landing_up_a_step() -> bool:
 	return _report_leap("Step of %d px" % TILE, leaps, landings, mistimed, size)
 
 
-## The man on a floor two tiles below the end of the demon's, which chases at chase_speed, walking
-## to where it takes off or, fast, taking off at once: as up a step, one take-off, in DROP, and one
-## landing, on the floor, stretched, squashed, and back to its own size after.
+## The man on a floor two tiles below the end of the demon's, which chases at chase_speed.
 func _tells_its_take_off_and_landing_down_a_drop(chase_speed: float) -> bool:
 	var depth: float = 2.0 * TILE
 	var high: StaticBody2D = make_platform(FLOOR_LEFT, EDGE_X)
@@ -745,8 +663,7 @@ func _tells_its_take_off_and_landing_down_a_drop(chase_speed: float) -> bool:
 			mistimed, size)
 
 
-## The crucifix's touch as the demon takes off up a step: it told its take-off, never tells a
-## landing, and its drawing is back to its own size at once.
+## The crucifix's touch as the demon takes off up a step: it told its take-off.
 func _thrown_off_in_a_jump_it_tells_no_landing() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var step: StaticBody2D = make_platform(STEP_X, FLOOR_RIGHT, -TILE)
@@ -772,8 +689,6 @@ func _thrown_off_in_a_jump_it_tells_no_landing() -> bool:
 			% [jumped, came_down, take_offs, landed, not mistimed.is_empty(), size])
 
 
-## As in _stopped_on_its_way_to_take_off_it_stands_out_of_reach: in DROP but stopped before it
-## takes off, the demon tells neither a take-off nor a landing.
 func _stopped_on_its_way_to_take_off_it_tells_no_take_off_nor_landing() -> bool:
 	var depth: float = 2.0 * TILE
 	var high: StaticBody2D = make_platform(FLOOR_LEFT, EDGE_X)
@@ -799,9 +714,7 @@ func _stopped_on_its_way_to_take_off_it_tells_no_take_off_nor_landing() -> bool:
 			% [dropping, stood, leaps.size(), landings.size()])
 
 
-## Writes the size of demon's drawing into leaps each time it tells took_off, and into landings
-## each time it tells landed, and true into mistimed for a take-off out of JUMP and DROP or a
-## landing in the air.
+## Writes the size of demon's drawing into leaps each time it tells took_off.
 func _watch_leaps(demon: Demon, leaps: Array[Vector2], landings: Array[Vector2],
 		mistimed: Array[bool]) -> void:
 	var on_take_off: Callable = func() -> void:
@@ -816,8 +729,7 @@ func _watch_leaps(demon: Demon, leaps: Array[Vector2], landings: Array[Vector2],
 	demon.landed.connect(on_landing)
 
 
-## Passes with one take-off told with the drawing taller and narrower, one landing told with it
-## wider and lower, none at the wrong time, and the drawing at size after, back to its own.
+## Passes with one take-off told with the drawing taller and narrower.
 func _report_leap(what: String, leaps: Array[Vector2], landings: Array[Vector2],
 		mistimed: Array[bool], size: Vector2) -> bool:
 	var stretched: bool = leaps.size() == 1 and leaps[0].x < 1.0 and leaps[0].y > 1.0
@@ -833,9 +745,7 @@ func _drawing(demon: Demon) -> Polygon2D:
 	return demon.get_node(^"Placeholder") as Polygon2D
 
 
-## A demon at x with the cases' values, jump_height and max_drop, and one attack of animation, with
-## its own defaults, facing right, writing each state it changes to into changes. Its body lets the
-## man's through, so only the floors stop it.
+## A demon at x with the cases' values, jump_height and max_drop, and one attack of animation.
 func _spawn_demon(changes: Array[int], jump_height: float, max_drop: float = 0.0,
 		x: float = 0.0, animation: StringName = &"lunge") -> Demon:
 	var attack: DemonAttack = DemonAttack.new()

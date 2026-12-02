@@ -1,26 +1,14 @@
 class_name TutorialDemon
 extends Node2D
 
-## The tutorial's demon, Velvet, a dog that never attacks. She waits a little ahead of where the man
-## wakes up, strolling Walk Reach each way from where she stands in the level and resting at each
-## end. While he is in her Talk Area, or she talks, she stands still, turned to him. The first time
-## he walks into her Talk Area she talks to him on her own, from First Cue. After that, Interact near
-## her talks again, from Again Cue, and her key shows over her while he is near. While she talks, the
-## man stands still: no run, no jump and no crucifix. The lines advance with Jump, which also skips
-## the typing. Having met her stays in GameState, and the end of her first talk says met, so Main
-## saves at once: a death or a saved game does not make her repeat the first talk, nor count its
-## answers twice, and the name he gives in it stays. Her lines can use Game States besides the
-## autoloads, as the level's opening, whose name screen her first talk opens. Her States are an enum,
-## as the man's (ADR 0009): she has only three; walking or standing is not a state of the talk, so it
-## is kept apart.
+## The tutorial's demon, Velvet, a dog that never attacks.
 
 ## The man walked into her Talk Area for the first time; the S1.06 dialogue can hang from here.
 signal player_arrived
-## She started talking.
 signal talk_started
 ## She stopped talking, and the man can move again.
 signal talk_ended
-## Her first talk is over, once in the game. Main saves on it.
+## Her first talk is over, once in the game.
 signal met
 
 enum State {
@@ -54,21 +42,16 @@ const GROUP: StringName = &"tutorial_demons"
 @export var next_action: StringName = &"jump"
 ## Talks to her again, after the first time.
 @export var talk_action: StringName = &"interact"
-## Nodes whose properties and methods her lines can use besides the autoloads, as the level's
-## opening, which opens the name screen.
+## Nodes whose properties and methods her lines can use besides the autoloads.
 @export var game_states: Array[Node] = []
 
 @export_group("Walk")
 ## How far she strolls each way from where she stands in the level, in px; 0 keeps her in place.
-## She walks without colliding and her Talk Area stays where she stands, so her zone has to be flat
-## floor and the reach well inside the Talk Area.
 @export_range(0.0, 200.0, 1.0, "suffix:px") var walk_reach: float = 128.0
-## Her strolling speed. Her steps follow the ground she covers, so a faster stroll steps faster.
 @export_range(10.0, 300.0, 1.0, "suffix:px/s") var walk_speed: float = 88.0
 ## How long she rests at each end before she turns back.
 @export_range(0.0, 5.0, 0.1, "suffix:s") var walk_pause: float = 1.5
-## Ground her feet cover from one frame of her walk to the next: 22 px of the art at the sprite's
-## scale of 0.5. Smaller makes her feet slide forward; bigger, back.
+## Ground her feet cover from one frame of her walk to the next.
 @export_range(1.0, 40.0, 0.5, "suffix:px") var stride_per_frame: float = 11.0
 ## The frame of her walk each walk starts from: the one with four feet on the ground.
 @export_range(0, 7) var stand_frame: int = 4
@@ -190,8 +173,7 @@ func _update_talk_key() -> void:
 	_talk_key.visible = _state == State.IDLE and _player_near
 
 
-## Rests at the end she reached, then walks to the other end of her reach, her key over her. Each
-## walk starts from her standing frame, so she does not jump into a step.
+## Rests at the end she reached, then walks to the other end of her reach, her key over her.
 func _stroll(delta: float) -> void:
 	if walk_reach <= 0.0:
 		_walking = false
@@ -214,7 +196,7 @@ func _stroll(delta: float) -> void:
 		_rest_left = walk_pause
 
 
-## Her art faces right; a negative side turns her left. A side of 0 leaves her as she is.
+## Her art faces right; a negative side turns her left.
 func _face(side: float) -> void:
 	if side != 0.0:
 		_sprite.scale.x = absf(_sprite.scale.x) * signf(side)
@@ -237,9 +219,7 @@ func _on_talk_area_body_exited(body: Node2D) -> void:
 	_update_talk_key()
 
 
-## The balloon frees itself after the last line. The man moves again on the next physics frame, so
-## the press of Jump that closed it does not also make him jump: his jump is still blocked on the
-## frame it counts as just pressed.
+## The balloon frees itself after the last line.
 func _on_balloon_tree_exited() -> void:
 	# The level going away takes the balloon with it: nothing to let go of then.
 	if not is_inside_tree() or is_queued_for_deletion():

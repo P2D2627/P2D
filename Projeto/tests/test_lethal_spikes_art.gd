@@ -1,11 +1,4 @@
-# Checks the spikes' brambles (#263): with no Art there are none, and the teeth are drawn; with Art
-# there are Brambles Per Tile to a tile, standing on the floor, as tall as the teeth give or take the spread and as
-# wide as the drawing's shape makes it; together they cover the part that kills with no gap and
-# reach above it; a strip looks the same each time it is built at the same spot, and two strips at
-# two spots differ; on a long strip their size and mirroring vary; and the scene's spikes carry the
-# bramble drawing.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --path Projeto --script res://tests/test_lethal_spikes_art.gd
+# Checks the spikes' brambles (#263): with no Art there are none, and the teeth are drawn.
 extends "res://tests/support/player_test.gd"
 
 const SPIKES_SCENE: PackedScene = preload("res://scenes/objects/traps/lethal_spikes.tscn")

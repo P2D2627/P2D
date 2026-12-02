@@ -1,11 +1,4 @@
-# Checks that something else, such as the grab, can keep the crucifix down (ADR 0021). Blocked
-# while up, it goes down at once, says so once and keeps the rest of its charge, with no cooldown,
-# and the player runs and jumps in full again. While blocked, a press raises nothing; after the
-# block, Crucifix held since then raises nothing until it is pressed again. It stays down while any source keeps it there,
-# blocking twice for one source is the same as once, and unblocking a source that kept nothing down
-# changes nothing. After lose(), a block does nothing.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_crucifix_block.gd
+# Checks that something else, such as the grab, can keep the crucifix down (ADR 0021).
 extends "res://tests/support/player_test.gd"
 
 ## The floor runs from FLOOR_LEFT to FLOOR_RIGHT with its top at y = 0; the player starts on it.
@@ -72,8 +65,7 @@ func _while_blocked_a_press_raises_nothing() -> bool:
 			% [HOLD_FRAMES, blocked, went_up, heard])
 
 
-## Crucifix pressed while blocked, and still held after unblock(), raises nothing; let go and
-## pressed again, it goes up.
+## Crucifix pressed while blocked, and still held after unblock(), raises nothing.
 func _after_the_block_it_waits_for_a_fresh_press() -> bool:
 	var player: Player = await spawn_on_floor(START)
 	if player == null:
@@ -97,8 +89,7 @@ func _after_the_block_it_waits_for_a_fresh_press() -> bool:
 			% [up_while_held, up_after_fresh_press])
 
 
-## Blocked twice by GRAB and once by OTHER: unblocking NOBODY and then GRAB, once, leaves it down for
-## OTHER, even with a press; unblocking OTHER lets a fresh press raise it.
+## Blocked twice by GRAB and once by OTHER: unblocking NOBODY and then GRAB, once.
 func _it_stays_down_while_any_source_keeps_it() -> bool:
 	var player: Player = await spawn_on_floor(START)
 	if player == null:

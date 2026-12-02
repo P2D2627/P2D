@@ -1,29 +1,7 @@
-# Checks MoralRecord on its own, without the autoload or any line (#169). A new record is at stage 0
-# with nothing taken. In the offer catalog, every temptation id the .dialogue files name has an
-# offer, each toll weighs less than a shortcut, and one shortcut is enough for stage 1. A
-# temptation adds its offer's Moral Weight once, however often it is taken; one missing from the
-# catalog counts Unknown Temptation Points. A refusal only counts, adds no points, and is kept and
-# put back by a save. An arrogant answer adds points and a humble one takes some off, and the total
-# is never below 0; any other tone changes nothing. Humble answers take off only what arrogant ones
-# added, never a temptation's points nor listening's (ADR 0081). With the game's values, the
-# shortcut and the gift together reach stage 2, and listening adds no points (ADR 0080). On stats of
-# the cases' own,
-# listening adds nothing within the grace, then points per second, up to the most an offer can
-# add; the same offer heard again keeps only its longest time, and
-# negative, infinite and nan seconds change nothing. stage_changed says each new stage once, in
-# order, and nothing when the stage stays, down as well as up: a humble answer that takes him
-# below a stage says the lower one. A total that lands on a threshold reaches it, though
-# sums like 0.7 + 0.1 come out a hair short; with Stage 2 Points below Stage 1 Points, stage 2
-# starts at Stage 1 Points. Values tuned in the stats and in an offer count at once. reset()
-# empties the record and says stage 0 once, and nothing if it was already there. Seven warnings are
-# printed on purpose: an unknown temptation taken and asked about, an unknown tone, negative,
-# infinite and nan listening, and a refusal with no id.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_moral_record.gd
+# Checks MoralRecord on its own, without the autoload or any line (#169).
 extends "res://tests/support/player_test.gd"
 
 const STATS: MoralStats = preload("res://scenes/autoload/moral_stats.tres")
-## The game's catalog. Loaded, not preloaded, as Offers explains.
 var _game_catalog: OfferCatalog = GameOffers.get_catalog()
 const DIALOGUE_FOLDER: String = "res://dialogue/"
 ## How the lines name a temptation: an offer accepted, or one asked about.
@@ -162,9 +140,7 @@ func _arrogant_adds_humble_takes_off_never_below_0() -> bool:
 			record.get_tone_count(MoralRecord.HUMBLE), record.get_tone_count(MoralRecord.ARROGANT)])
 
 
-## Humble answers given before any arrogant one take nothing off a temptation nor off listening;
-## once arrogant answers come, they take off what those added and no more. With the game's values,
-## a shortcut keeps stage 1 however humbly he answers.
+## Humble answers given before any arrogant one take nothing off a temptation nor off listening.
 func _humble_takes_off_only_arrogant_points() -> bool:
 	var record: MoralRecord = MoralRecord.new(_test_stats(), _test_catalog())
 	record.take_temptation(TOLL)
@@ -188,8 +164,7 @@ func _humble_takes_off_only_arrogant_points() -> bool:
 			% [humble_first, sins, then_arrogant, expected_then, game.stage()])
 
 
-## With the game's file and catalog: the shortcut and the gift together reach stage 2, an arrogant
-## answer adds 0.5 and a humble one takes 0.5 off.
+## With the game's file and catalog: the shortcut and the gift together reach stage 2.
 func _the_game_s_values_put_shortcut_and_gift_at_stage_2() -> bool:
 	var record: MoralRecord = MoralRecord.new(STATS, _game_catalog)
 	record.take_temptation(&"lust_shortcut")
@@ -208,8 +183,7 @@ func _the_game_s_values_put_shortcut_and_gift_at_stage_2() -> bool:
 			arrogant, humble])
 
 
-## With the game's file, listening adds no points, however long (ADR 0080): reading the lines must
-## not count against him. The seconds are still kept, for the log.
+## With the game's file, listening adds no points, however long (ADR 0080).
 func _the_game_s_listening_adds_no_points() -> bool:
 	var record: MoralRecord = MoralRecord.new(STATS, _game_catalog)
 	var heard: float = STATS.listening_grace + 100.0
@@ -279,9 +253,7 @@ func _each_new_stage_is_said_once_in_order() -> bool:
 			record.stage()])
 
 
-## Arrogant answers alone up to stage 1, then a humble one that takes him back below it: the stage
-## goes down and says so, and the next arrogant answer, back up, says stage 1 again. A humble answer
-## that leaves the stage where it is says nothing.
+## Arrogant answers alone up to stage 1, then a humble one that takes him back below it.
 func _a_humble_answer_that_lowers_the_stage_says_it() -> bool:
 	var record: MoralRecord = MoralRecord.new(_test_stats(), _test_catalog())
 	var said: Array[int] = []
@@ -388,8 +360,7 @@ func _weight_in_the_catalog(id: StringName, otherwise: float) -> float:
 	return offer.moral_weight if offer != null else otherwise
 
 
-## A catalog of the cases' own, with one offer for each id in points, weighing what it says; by
-## default the shortcut and the toll of the constants above.
+## A catalog of the cases' own, with one offer for each id in points, weighing what it says.
 func _test_catalog(points: Dictionary[StringName, float] = {}) -> OfferCatalog:
 	if points.is_empty():
 		points = {SHORTCUT: SHORTCUT_POINTS, TOLL: TOLL_POINTS}

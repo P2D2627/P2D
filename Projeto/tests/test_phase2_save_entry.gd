@@ -1,18 +1,9 @@
-# Checks the way into phase 2 of level 1, up the shaft from the corridor below: phase 2's save point is reached
-# however the man comes out of the shaft's mouth, and Asmodeus says phase 2's offer only once he stands. Out of
-# the mouth onto the floor's edge left of it, the save marks its event and she talks; on the ledge right of it,
-# with no room for her, the save marks its event and she waits until he stands on that floor; in the mouth, in the air, the save marks its event at once, she does not talk while he is in the
-# air, and talks once he stands. Put at the respawn, by the mouth, he is not in the save (as the cutscene test
-# puts him there).
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_phase2_save_entry.gd
+# Checks the way into phase 2 of level 1, up the shaft from the corridor below.
 extends "res://tests/support/player_test.gd"
 
 const LEVEL1: String = "res://scenes/levels/lust/level1.tscn"
 const EVENT: StringName = &"lust_phase_2_reached"
-## Where the man is put, his feet, in the level: out of the shaft's mouth over the edge of the floor left of it,
-## a tile up, so he lands on that edge; on the ledge right of the mouth; in the middle of the mouth, a tile up,
-## in the air; and at phase 2's respawn, by the mouth.
+## Where the man is put, his feet, in the level.
 const OVER_THE_LEFT_EDGE: Vector2 = Vector2(16900.0, 11812.0)
 const ON_THE_LEDGE: Vector2 = Vector2(17088.0, 11858.0)
 const IN_THE_MOUTH: Vector2 = Vector2(16968.0, 11812.0)
@@ -52,8 +43,7 @@ func _reached_standing(feet: Vector2, where: String) -> bool:
 	return report(reached and talked, "Standing %s: phase 2 reached %s, she talks %s" % [where, reached, talked])
 
 
-## The ledge right of the mouth is two tiles under a wall, with the mouth on its other side: no room for her
-## beside him (Asmodeus.can_appear_next_to), so she waits, and talks once he stands on the floor left of it.
+## The ledge right of the mouth is two tiles under a wall, with the mouth on its other side.
 func _reached_on_the_ledge_she_waits_for_room() -> bool:
 	var level: Level = await _new_level()
 	_put(level, ON_THE_LEDGE)

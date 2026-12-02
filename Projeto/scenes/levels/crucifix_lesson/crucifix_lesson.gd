@@ -1,22 +1,7 @@
 class_name CrucifixLesson
 extends Area2D
 
-## The crucifix's lesson, in a level's tutorial: a dog blocks the way, and the man learns to raise the
-## crucifix at it. Until then the dog is held back, so it does not notice him, and the crucifix stays
-## down from the level's start, its Hint kept out of the band (TutorialHints), so nothing teaches it
-## before, and a press of it is refused aloud, so the key says it is not his yet; in his lines it is
-## kept down silently, with no refusal. No dog comes before this one. The area sits where the
-## crucifix reaches the dog: coming into it, he stops, held, and talks to himself, Blocking Cue, in
-## the talk bars, with the crucifix down.
-## Then the crucifix is free and he is still held, in the bars, and the band shows only the crucifix's
-## Hint for as long as it takes; a key held through his lines raises nothing until it is pressed again
-## (Crucifix.block()). One press throws the dog off; Cleared Delay later he talks again, Cleared Cue,
-## the crucifix down once more, and then the bars go, he walks on, the dog is its own again, and
-## GameState keeps Event, so it plays once a run; finished tells Main to save it. The band is the
-## tutorial's: TutorialHints follows stage_changed. Nothing plays, and the crucifix is free, with
-## Event kept, with no crucifix or with no dog. The dog gone, or the crucifix lost, before the dog is
-## thrown ends it there, with Event not kept: the crucifix is free, he walks on, and the dog, if any,
-## is its own again.
+## The crucifix's lesson, in a level's tutorial: a dog blocks the way.
 
 ## The lesson went on to stage, for the tutorial's band.
 signal stage_changed(stage: Stage)
@@ -42,16 +27,13 @@ const Solo = preload("res://scenes/levels/solo_talk/solo_talk.gd")
 const GROUP: StringName = &"crucifix_lessons"
 ## The GameState event that keeps the lesson done for the rest of the run.
 const EVENT: StringName = &"crucifix_lesson"
-## The tutorial save point's event: with it, the man starts after the lesson's area, so the lesson
-## counts as done even with no mark of its own, as in a game saved before it had one, or after a debug
-## jump to a later phase, which marks the save points' events.
+## The tutorial save point's event: with it, the man starts after the lesson's area.
 const PASSED_EVENT: StringName = &"tutorial_done"
 ## Name of what it holds: the man's movement, his crucifix and the dog.
 const SOURCE: StringName = &"crucifix_lesson"
 
 ## The man it holds.
 @export var player: Player
-## The man's crucifix.
 @export var crucifix: Crucifix
 ## The dog in his way, kept from noticing him until the lesson is over.
 @export var demon: Demon
@@ -66,8 +48,7 @@ const SOURCE: StringName = &"crucifix_lesson"
 @export var cleared_cue: String = "dog_cleared"
 ## Advances his lines, and skips the typing of one.
 @export var next_action: StringName = &"jump"
-## From the throw to his last lines, so the dog's flight is seen first: a guess, to check in a
-## playtest.
+## From the throw to his last lines, so the dog's flight is seen first: a guess.
 @export_range(0.0, 5.0, 0.1, "suffix:s") var cleared_delay: float = 1.0
 
 var _stage: Stage = Stage.READY
@@ -105,14 +86,12 @@ func get_stage() -> Stage:
 	return _stage
 
 
-## His lines are his alone: the camera's talk framing leaves them be, with no shot; the bars are his
-## SoloTalk's, in from his first line to his last, through the wait.
+## His lines are his alone: the camera's talk framing leaves them be, with no shot.
 func frames_its_own_talks() -> bool:
 	return true
 
 
-## Off once it leaves Ready: only the man's way in counts. Done, the crucifix is free and the dog its
-## own again.
+## Off once it leaves Ready: only the man's way in counts.
 func _set_stage(stage: Stage) -> void:
 	_stage = stage
 	if stage != Stage.READY:
@@ -170,8 +149,7 @@ func _stop() -> void:
 	_solo.let_go()
 
 
-## The dog or the crucifix going while the lesson waits ends it. Going with the level, it is gone
-## first, and nothing follows.
+## The dog or the crucifix going while the lesson waits ends it.
 func _on_teaching_gone() -> void:
 	if is_inside_tree() and _stage == Stage.WAITING:
 		_stop()
@@ -186,7 +164,7 @@ func _on_body_entered(body: Node2D) -> void:
 	_block()
 
 
-## Thrown while it waits, it clears. Before, the crucifix is down and can't throw it.
+## Thrown while it waits, it clears.
 func _on_demon_repelled() -> void:
 	if _stage == Stage.WAITING:
 		_clear()

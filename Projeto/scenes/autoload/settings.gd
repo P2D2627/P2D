@@ -1,59 +1,31 @@
 class_name GameSettings
 extends Node
 
-## The player's options: the volume of each audio bus, the window's mode and size, V-Sync, the frame
-## rate cap, how strong the screen shake and the controller's vibration are, whether the controller
-## also vibrates while a state lasts, whether holding Jump breaks the man free of a grab, whether
-## the hidden dangers are drawn, and the controls, a profile from InputProfiles and the bindings of
-## the custom one, and how the prompts draw the gamepad's buttons. Each option applies as soon as
-## it changes (a conversation under way keeps the camera it began with) and is saved at once to a
-## file, read again when the game starts; the window's mode
-## and size are tried first, and saved only once kept (preview_window_mode, keep_window). Mono
-## mixes the Master bus into one channel, and without the sound in the background the Master bus
-## is muted while the window has lost the focus.
-## The file, version 2 (ADR 0082), holds only the options that differ from their default, in one
-## section per tab of the options menu. OPTIONS says where each option goes, its default and what
-## it accepts, and drives reading, saving, resetting and moving a version 1 file on.
-## The project loads this script as the autoload Settings, before any scene, so the options apply
-## even to a level run on its own with F6. The menus read and change the options here, and never
-## touch the audio, the window, the Input Map or the engine themselves.
+## The player's options: the volume of each audio bus, the window's mode and size, V-Sync.
 
 ## An option's value changed, by its section and key in OPTIONS: from its setter or a reset.
-## Reading the file emits only for a value it held wrongly and put right, and runs before anything
-## listens. Most of the game reads an option at each use; what keeps the effect of one already
-## drawn, as the bars a moment holds, hears the change here.
 signal option_changed(section: String, key: String)
 
-## What an option accepts, from the file or from its setter: a bool, a number put into 0 to 1, or
-## one of the values in its row's "of".
+## What an option accepts, from the file or from its setter: a bool, a number put into 0 to 1.
 enum Accepts { BOOL, UNIT, ONE_OF }
 
-## The audio buses with a volume option, in the order the options show them. The project's bus
-## layout, default_bus_layout.tres, has all of them.
+## The audio buses with a volume option, in the order the options show them.
 const BUSES: Array[StringName] = [&"Master", &"Music", &"SFX", &"Ambience", &"UI"]
 ## The bus every sound reaches last, which mono and the sound in the background act on.
 const MASTER_BUS: StringName = &"Master"
-## The name of the mono effect on the Master bus, so a settings node finds the one an earlier one
-## put there instead of adding another.
+## The name of the mono effect on the Master bus.
 const MONO_EFFECT_NAME: String = "Mono"
-## The frame rate caps on offer, by the id the file keeps, in the order the options list them: no
-## cap; the display's rate, kept by its name so that the cap follows the screen the game is on; and
-## fixed caps, in frames a second. The cap only limits drawing: the physics runs at 60 steps a second
-## whatever it is.
+## The frame rate caps on offer, by the id the file keeps, in the order the options list them.
 const FPS_CAP_NONE: StringName = &"none"
 const FPS_CAP_DISPLAY_RATE: StringName = &"display_rate"
 const FPS_CAPS: Array[StringName] = [FPS_CAP_NONE, FPS_CAP_DISPLAY_RATE, &"30", &"60", &"120",
 		&"240"]
-## The display's rate when the screen does not say it (the DisplayServer gives -1), as the Godot docs
-## advise.
+## The display's rate when the screen does not say it (the DisplayServer gives -1).
 const FALLBACK_DISPLAY_RATE: int = 60
-## Written to the file. Version 1 kept every option, the window as full screen on or off; version 2
-## keeps only the choices, and moves a version 1 file on as it reads it.
+## Written to the file.
 const FILE_VERSION: int = 2
 const DEFAULT_PATH: String = "user://settings.cfg"
-## How the game fills the screen, by the id the file keeps: exclusive full screen, the mode the
-## Godot docs advise for games (less jitter and input lag); borderless, a window the size of the
-## screen, quicker to Alt+Tab out of and the full screen version 1 showed; or a window.
+## How the game fills the screen, by the id the file keeps: exclusive full screen.
 const WINDOW_EXCLUSIVE: StringName = &"exclusive"
 const WINDOW_BORDERLESS: StringName = &"borderless"
 const WINDOW_WINDOWED: StringName = &"windowed"
@@ -63,19 +35,15 @@ const WINDOW_MODES: Dictionary[StringName, Window.Mode] = {
 	WINDOW_WINDOWED: Window.MODE_WINDOWED,
 }
 const DEFAULT_WINDOW_MODE: StringName = WINDOW_EXCLUSIVE
-## The window's sizes on offer, 16:9 like the 1920×1080 viewport, from the smallest up. The window
-## takes the chosen one fitted to the screen (fit_window_size).
+## The window's sizes on offer, 16:9 like the 1920×1080 viewport, from the smallest up.
 const WINDOW_SIZES: Array[Vector2i] = [Vector2i(1280, 720), Vector2i(1600, 900),
 		Vector2i(1920, 1080), Vector2i(2560, 1440), Vector2i(3200, 1800), Vector2i(3840, 2160)]
 ## The biggest on offer, so that a window nobody chose is the biggest that fits the screen.
 const DEFAULT_WINDOW_SIZE: Vector2i = Vector2i(3840, 2160)
-## The frame Windows 11 draws round a window, its title bar and borders, at 96 dpi: measured on
-## 30/11 with tests/_probe_window.gd. Scaled to the screen's dpi, it stands in for the window's own
-## frame while the window is not a window and its frame cannot be read.
+## The frame Windows 11 draws round a window, its title bar and borders, at 96 dpi.
 const FALLBACK_WINDOW_FRAME: Vector2i = Vector2i(16, 39)
 const BASE_DPI: int = 96
-## Linear volume: 0 is silent and 1 is the bus at its mix, the volume the bus layout gives it (set
-## in the editor's Audio panel); 0.5 is 6 dB under the mix.
+## Linear volume: 0 is silent and 1 is the bus at its mix, the volume the bus layout gives it.
 const DEFAULT_VOLUME: float = 1.0
 ## Where the mix is read from when the project does not name its own bus layout.
 const DEFAULT_BUS_LAYOUT: String = "res://default_bus_layout.tres"
@@ -83,18 +51,15 @@ const DEFAULT_VSYNC: bool = true
 const DEFAULT_FPS_CAP: StringName = FPS_CAP_NONE
 ## How strong the screen shake is: 0 turns it off and 1 is the full shake (CameraShake).
 const DEFAULT_SCREEN_SHAKE: float = 1.0
-## How bright the flashes are: the lightning's light on the sky and a death's white flash. 0 turns
-## them off and 1 is their full light.
+## How bright the flashes are: the lightning's light on the sky and a death's white flash.
 const DEFAULT_FLASHES: float = 1.0
 ## Whether the camera's moves in the cutscenes blur.
 const DEFAULT_MOTION_BLUR: bool = true
-## Whether the camera keeps still in a conversation and the bars fade in instead of sliding. Off,
-## since the moves are the game as designed.
+## Whether the camera keeps still in a conversation and the bars fade in instead of sliding.
 const DEFAULT_REDUCE_MOTION: bool = false
 ## Whether black bars frame a conversation.
 const DEFAULT_CINEMATIC_BARS: bool = true
-## Whether what moves on its own behind the play and the menus moves: the menus' figure, fire, rays
-## and smoke, and the embers, ash and dust.
+## Whether what moves on its own behind the play and the menus moves: the menus' figure, fire.
 const DEFAULT_BACKGROUND_MOTION: bool = true
 ## Whether the particles' emitters give half as many.
 const DEFAULT_REDUCED_PARTICLES: bool = false
@@ -106,25 +71,17 @@ const DEFAULT_MONO: bool = false
 const DEFAULT_BACKGROUND_SOUND: bool = true
 ## Whether the game pauses when the window loses the focus.
 const DEFAULT_PAUSE_ON_FOCUS_LOSS: bool = true
-## How strong the controller's vibration is: 0 turns it off and 1 is the full vibration
-## (ControllerRumble).
+## How strong the controller's vibration is: 0 turns it off and 1 is the full vibration.
 const DEFAULT_VIBRATION: float = 1.0
-## Whether the controller also vibrates while a state lasts, such as a grab or the crucifix held up,
-## besides the moments' pulses.
+## Whether the controller also vibrates while a state lasts.
 const DEFAULT_CONSTANT_VIBRATION: bool = true
-## Whether holding Jump breaks the man free of a grab, instead of pressing it again and again
-## (GrabEscape). Off, since the presses are the grab as designed; on, for those who can't press fast.
+## Whether holding Jump breaks the man free of a grab, instead of pressing it again and again.
 const DEFAULT_HOLD_TO_ESCAPE: bool = false
-## Whether a tap of Crucifix raises the crucifix and the next tap lowers it (Crucifix), instead of
-## holding it up. Off, since holding is the crucifix as designed; on, for those who can't hold a
-## button down. Its charge, cooldown and every time stay the same.
+## Whether a tap of Crucifix raises the crucifix and the next tap lowers it (Crucifix).
 const DEFAULT_CRUCIFIX_TOGGLE: bool = false
 ## Whether the demons and the spikes are drawn even where the man does not see them (SightReveal).
-## Off, since not seeing them is the game as designed; on, for those who cannot play it that way.
 const DEFAULT_SHOW_HIDDEN: bool = false
-## How the prompts draw a gamepad's buttons: AUTO from the pad's own name (LastDevice), or always as
-## one family, for a pad whose name says nothing, as one Steam Input passes on as an Xbox pad. By id,
-## in the order the controls screen lists them, with the name it shows.
+## How the prompts draw a gamepad's buttons: AUTO from the pad's own name (LastDevice).
 const PAD_BUTTONS_AUTO: StringName = &"auto"
 const PAD_BUTTONS_XBOX: StringName = &"xbox"
 const PAD_BUTTONS_PLAYSTATION: StringName = &"playstation"
@@ -139,8 +96,7 @@ const PAD_BUTTONS: Dictionary[StringName, String] = {
 }
 const DEFAULT_PAD_BUTTONS: StringName = PAD_BUTTONS_AUTO
 
-## The file's sections: one per tab of the options menu, then the custom profile's bindings and
-## the file's own data.
+## The file's sections: one per tab of the options menu.
 const SECTION_AUDIO: String = "audio"
 const SECTION_DISPLAY: String = "display"
 const SECTION_EFFECTS: String = "effects"
@@ -148,10 +104,7 @@ const SECTION_CONTROLS: String = "controls"
 const SECTION_ACCESSIBILITY: String = "accessibility"
 const SECTION_BINDINGS: String = "bindings"
 const SECTION_META: String = "meta"
-## Every option but the custom bindings, by section and key as the file keeps them, each with its
-## default and what it accepts. A new option is a row here, plus its getter, its setter and, if it
-## has one, its apply. A section is a tab of the options menu; each tab's Reset names its options to
-## reset_options.
+## Every option but the custom bindings, by section and key as the file keeps them.
 const OPTIONS: Dictionary[String, Dictionary] = {
 	SECTION_AUDIO: {
 		"Master": {"default": DEFAULT_VOLUME, "accepts": Accepts.UNIT},
@@ -194,8 +147,7 @@ const OPTIONS: Dictionary[String, Dictionary] = {
 		"show_hidden": {"default": DEFAULT_SHOW_HIDDEN, "accepts": Accepts.BOOL},
 	},
 }
-## The options version 1 kept in another section, by key, with that section. Version 2 keeps each
-## under the same key, in its section in OPTIONS.
+## The options version 1 kept in another section, by key, with that section.
 const MOVED_FROM_V1: Dictionary[String, String] = {
 	"screen_shake": "accessibility",
 	"vibration": "accessibility",
@@ -204,41 +156,31 @@ const MOVED_FROM_V1: Dictionary[String, String] = {
 	"profile": "input",
 	"pad_buttons": "input",
 }
-## Version 1's section of the custom bindings, which version 2 calls bindings, and its full screen
-## switch, in display, which version 2 replaces with the window's mode.
+## Version 1's section of the custom bindings, which version 2 calls bindings.
 const V1_BINDINGS_SECTION: String = "input_custom"
 const V1_FULLSCREEN_KEY: String = "fullscreen"
 ## Version 1 kept the frame rate cap as a number, 0 for no cap; version 2 keeps its id.
 const FPS_CAP_KEY: String = "fps_cap"
 
-## True only in the tests, set by tests/support/base_test.gd before the autoload is ready: then a
-## settings node on the player's file keeps its options in memory, from the defaults, and neither
-## reads nor writes that file. The tests then give the same results on every computer, whatever
-## options and controls were chosen on it, and never change the player's options.
+## True only in the tests, set by tests/support/base_test.gd before the autoload is ready.
 static var ignore_player_file: bool = false
 
-## The file the options are kept in; empty keeps them in memory only. The tests point a settings
-## node of their own at a file of their own.
+## The file the options are kept in; empty keeps them in memory only.
 var path: String = DEFAULT_PATH
 
-## The options chosen, as the file keeps them: only those that differ from their default, ids as
-## plain text, and whatever a newer version of the game wrote that this one does not know.
+## The options chosen, as the file keeps them: only those that differ from their default.
 var _choices: ConfigFile = ConfigFile.new()
-## The version the file is saved with: this one's, or a newer file's own, so that the newer version
-## does not take its file for an older one when it reads it back.
+## The version the file is saved with: this one's, or a newer file's own.
 var _file_version: int = FILE_VERSION
-## What the window shows: the mode and size kept in _choices, or ones being tried until
-## keep_window or revert_window.
+## What the window shows: the mode and size kept in _choices.
 var _window_mode: StringName = DEFAULT_WINDOW_MODE
 var _window_size: Vector2i = DEFAULT_WINDOW_SIZE
 ## Whether the window has lost the focus, as the engine last said.
 var _unfocused: bool = false
-## The default profile's bindings, by action: the custom profile's when the player has not
-## changed them.
+## The default profile's bindings, by action.
 var _default_bindings: Dictionary[StringName, PackedStringArray] = \
 		InputProfiles.preset(InputProfiles.DEFAULT_PROFILE)
-## Each bus's volume in the bus layout, in dB, by name: the mix the volume options scale. Read from
-## the layout's file, not from the AudioServer, which an earlier settings node may have changed.
+## Each bus's volume in the bus layout, in dB, by name: the mix the volume options scale.
 var _mix_db: Dictionary[StringName, float] = {}
 
 
@@ -274,8 +216,7 @@ func get_window_mode() -> StringName:
 	return _window_mode
 
 
-## The window's size as chosen, one of WINDOW_SIZES, kept or being tried; the window takes it
-## fitted to the screen (fit_window_size).
+## The window's size as chosen, one of WINDOW_SIZES, kept or being tried.
 func get_window_size() -> Vector2i:
 	return _window_size
 
@@ -285,8 +226,7 @@ func is_fullscreen() -> bool:
 	return _window_mode != WINDOW_WINDOWED
 
 
-## The window's sizes on offer for the screen the game is on: those that, with the window's frame,
-## fit the screen's usable area (window_sizes_that_fit).
+## The window's sizes on offer for the screen the game is on: those that, with the window's frame.
 func get_window_sizes_on_offer() -> Array[Vector2i]:
 	return window_sizes_that_fit(_screen_room(), _window_frame())
 
@@ -305,8 +245,7 @@ func preview_window_mode(mode: StringName) -> void:
 	_apply_window()
 
 
-## Shows the window at window_size, fitted to the screen, without saving it, as
-## preview_window_mode does.
+## Shows the window at window_size, fitted to the screen, without saving it.
 func preview_window_size(window_size: Vector2i) -> void:
 	if window_size not in WINDOW_SIZES:
 		push_error("Settings: %s is not a window size on offer." % window_size)
@@ -328,7 +267,7 @@ func keep_window() -> void:
 	save_to_file()
 
 
-## Brings back the mode and size kept before, and shows them. Nothing is saved.
+## Brings back the mode and size kept before, and shows them.
 func revert_window() -> void:
 	_take_window_from_choices()
 	_apply_window()
@@ -354,8 +293,7 @@ func set_fps_cap(fps_cap: StringName) -> void:
 	_apply_fps_cap()
 
 
-## The refresh rate of the screen the game is on, in whole frames a second; 60 when the screen does
-## not say.
+## The refresh rate of the screen the game is on, in whole frames a second.
 func get_display_rate() -> int:
 	return fps_cap_frames(FPS_CAP_DISPLAY_RATE, _refresh_rate())
 
@@ -396,8 +334,7 @@ func is_reduce_motion_on() -> bool:
 	return _value(SECTION_EFFECTS, "reduce_motion")
 
 
-## Nothing to apply: the menus' marks and the answers' mist read the option as they move, a
-## conversation's camera as the talk begins, and bars already in or held hear option_changed.
+## Nothing to apply: the menus' marks and the answers' mist read the option as they move.
 func set_reduce_motion(on: bool) -> void:
 	_choose(SECTION_EFFECTS, "reduce_motion", on)
 
@@ -406,8 +343,7 @@ func is_cinematic_bars_on() -> bool:
 	return _value(SECTION_EFFECTS, "cinematic_bars")
 
 
-## Nothing to apply: a conversation reads the option as it begins, and bars already in or held hear
-## option_changed.
+## Nothing to apply: a conversation reads the option as it begins.
 func set_cinematic_bars(on: bool) -> void:
 	_choose(SECTION_EFFECTS, "cinematic_bars", on)
 
@@ -416,8 +352,7 @@ func is_background_motion_on() -> bool:
 	return _value(SECTION_EFFECTS, "background_motion")
 
 
-## Nothing to apply: what moves in the background reads the option as it moves, and fits a change
-## on its next frame.
+## Nothing to apply: what moves in the background reads the option as it moves.
 func set_background_motion(on: bool) -> void:
 	_choose(SECTION_EFFECTS, "background_motion", on)
 
@@ -426,14 +361,12 @@ func is_reduced_particles_on() -> bool:
 	return _value(SECTION_EFFECTS, "reduced_particles")
 
 
-## Nothing to apply: the emitters ask particle_amount as they are made and as they emit, and those
-## that run all the time fit a change on their next frame.
+## Nothing to apply: the emitters ask particle_amount as they are made and as they emit.
 func set_reduced_particles(on: bool) -> void:
 	_choose(SECTION_EFFECTS, "reduced_particles", on)
 
 
-## How many particles an emitter of full gives: all of them, or with Fewer particles on, Reduced
-## Particles Share of them, rounded, and never fewer than one. An emitter of none gives none.
+## How many particles an emitter of full gives: all of them, or with Fewer particles on.
 func particle_amount(full: int) -> int:
 	if full <= 0 or not is_reduced_particles_on():
 		return full
@@ -530,8 +463,7 @@ func get_pad_buttons() -> StringName:
 	return StringName(_value(SECTION_CONTROLS, "pad_buttons"))
 
 
-## Nothing to apply: the prompts ask LastDevice each time they read their button, and read it again
-## as the game comes back from the pause.
+## Nothing to apply: the prompts ask LastDevice each time they read their button.
 func set_pad_buttons(style: StringName) -> void:
 	if style not in PAD_BUTTONS:
 		push_error("Settings: %s is not a way to draw the gamepad's buttons." % style)
@@ -547,9 +479,7 @@ func get_bindings(action: StringName) -> PackedStringArray:
 	return InputProfiles.preset(profile).get(action, PackedStringArray())
 
 
-## Remaps action, in the custom profile, to binding alone. If another action had binding, the two
-## swap: that action loses it and, left with none, takes action's old bindings, so no action is
-## ever left without one. Does nothing outside the custom profile, or with a binding not on offer.
+## Remaps action, in the custom profile, to binding alone.
 func set_custom_binding(action: StringName, binding: String) -> void:
 	if (get_input_profile() != InputProfiles.CUSTOM or action not in InputProfiles.ACTIONS
 			or not InputProfiles.is_valid(binding)):
@@ -568,18 +498,14 @@ func set_custom_binding(action: StringName, binding: String) -> void:
 	save_to_file()
 
 
-## The custom profile goes back to a copy of the default one, and nothing else changes. No menu
-## offers it on its own since the Controls tab's Reset also puts back the profile and the gamepad's
-## buttons (#340); the tests use it to undo their remaps.
+## The custom profile goes back to a copy of the default one, and nothing else changes.
 func reset_custom_bindings() -> void:
 	_erase_custom_bindings()
 	_apply_input()
 	save_to_file()
 
 
-## Every option back to its default, the controls profile, the gamepad's buttons and the custom
-## bindings too, and the window's default mode and size kept at once, as the options menu's RESET
-## ALL brings them back but without its question. What a newer version wrote is left as it is.
+## Every option back to its default, the controls profile.
 func reset_to_defaults() -> void:
 	reset_options(all_options(), true)
 	keep_window()
@@ -593,10 +519,7 @@ static func all_options() -> Dictionary[String, PackedStringArray]:
 	return every
 
 
-## The options in options, by section and key, back to their defaults, and the custom bindings too
-## if bindings, as a tab of the options menu asks for; the rest is left as it is. Applies and saves.
-## The window's mode and size among them are only tried, as preview_window_mode tries a mode:
-## keep_window keeps them and revert_window brings back the ones kept before.
+## The options in options, by section and key, back to their defaults.
 func reset_options(options: Dictionary[String, PackedStringArray], bindings: bool = false) -> void:
 	for section: String in options:
 		for key: String in options[section]:
@@ -615,10 +538,7 @@ func reset_options(options: Dictionary[String, PackedStringArray], bindings: boo
 	save_to_file()
 
 
-## Reads the file at path and applies what it says. A file that is missing or cannot be read, or no
-## path, gives every option its default. A file of version 1, or with no version, moves on to
-## version 2 and is saved so. An option the file holds wrongly (of the wrong type, not a number or
-## not on offer) is dropped and gives its default; a number out of 0 to 1 is put into it.
+## Reads the file at path and applies what it says.
 func load_from_file() -> void:
 	var file: ConfigFile = ConfigFile.new()
 	var error: Error = file.load(path) if not path.is_empty() else ERR_FILE_NOT_FOUND
@@ -653,8 +573,7 @@ func save_to_file() -> void:
 		push_error("Settings: could not save %s (error %d)." % [path, error])
 
 
-## The size the window takes for the chosen one: the biggest of window_sizes_that_fit, up to
-## chosen; the smallest on offer when none is.
+## The size the window takes for the chosen one: the biggest of window_sizes_that_fit.
 static func fit_window_size(chosen: Vector2i, room: Vector2i,
 		frame: Vector2i = Vector2i.ZERO) -> Vector2i:
 	var fitted: Vector2i = WINDOW_SIZES[0]
@@ -664,10 +583,7 @@ static func fit_window_size(chosen: Vector2i, room: Vector2i,
 	return fitted
 
 
-## The sizes on offer that, with frame, the window's title bar and borders, are smaller than room on
-## both sides, room being the screen's usable area (the screen less the taskbar); the smallest on
-## offer alone when none is. A window as big as the screen would not leave full screen on Windows
-## with Godot 4.7.2 (godotengine/godot#120283 and #125148).
+## The sizes on offer that, with frame, the window's title bar and borders.
 static func window_sizes_that_fit(room: Vector2i, frame: Vector2i) -> Array[Vector2i]:
 	var fit: Array[Vector2i] = []
 	for offered: Vector2i in WINDOW_SIZES:
@@ -679,9 +595,7 @@ static func window_sizes_that_fit(room: Vector2i, frame: Vector2i) -> Array[Vect
 	return fit
 
 
-## The frames a second fps_cap lets the engine draw, 0 for no cap: the display's rate is
-## refresh_rate rounded, or 60 when the screen does not say (refresh_rate -1); a fixed cap is its
-## number.
+## The frames a second fps_cap lets the engine draw, 0 for no cap.
 static func fps_cap_frames(fps_cap: StringName, refresh_rate: float) -> int:
 	match fps_cap:
 		FPS_CAP_NONE:
@@ -691,11 +605,7 @@ static func fps_cap_frames(fps_cap: StringName, refresh_rate: float) -> int:
 	return String(fps_cap).to_int()
 
 
-## Moves a version 1 file on to version 2. Each option that moved goes to its new section under
-## the same key, and the custom bindings go to bindings. Full screen on becomes borderless, the
-## full screen version 1 showed; off is dropped, since version 1 saved a default as if chosen, and
-## the default is now exclusive. The frame rate cap, a number, becomes its id, and 0, no cap, is
-## dropped. A value left at its default, or not on offer, is dropped later, as a choice.
+## Moves a version 1 file on to version 2.
 static func _move_from_version_1(file: ConfigFile) -> void:
 	for key: String in MOVED_FROM_V1:
 		var old_section: String = MOVED_FROM_V1[key]
@@ -725,8 +635,7 @@ static func _section_of(key: String) -> String:
 	return ""
 
 
-## value as the option keeps it, or null if the option does not accept it: a number is put into
-## 0 to 1, and an id is kept as plain text.
+## value as the option keeps it, or null if the option does not accept it.
 static func _valid(row: Dictionary, value: Variant) -> Variant:
 	var default: Variant = row["default"]
 	match row["accepts"]:
@@ -759,8 +668,7 @@ func _value(section: String, key: String) -> Variant:
 	return _choices.get_value(section, key, OPTIONS[section][key]["default"])
 
 
-## Keeps value as the option's choice, or drops the choice when value is null or the default; says
-## so through option_changed when that changes the option's value.
+## Keeps value as the option's choice, or drops the choice when value is null or the default.
 func _set_choice(section: String, key: String, value: Variant) -> void:
 	var before: Variant = _value(section, key)
 	var chosen: bool = value != null and value != OPTIONS[section][key]["default"]
@@ -788,16 +696,14 @@ func _erase_custom_bindings() -> void:
 		_choices.erase_section(SECTION_BINDINGS)
 
 
-## Keeps bindings as the custom bindings of action, or drops them when they are empty or the
-## default profile's, in any order.
+## Keeps bindings as the custom bindings of action.
 func _set_custom_bindings(action: StringName, bindings: PackedStringArray) -> void:
 	var chosen: bool = not bindings.is_empty() \
 			and not _same_bindings(bindings, _default_bindings.get(action, PackedStringArray()))
 	_choices.set_value(SECTION_BINDINGS, action, bindings if chosen else null)
 
 
-## Puts each option the file holds into what it accepts, and drops one it holds wrongly or at its
-## default. Leaves alone what this version does not know.
+## Puts each option the file holds into what it accepts.
 func _drop_wrong_choices() -> void:
 	for section: String in OPTIONS:
 		for key: String in OPTIONS[section]:
@@ -815,14 +721,12 @@ func _take_window_from_choices() -> void:
 	_window_size = _value(SECTION_DISPLAY, "window_size")
 
 
-## A volume in 0 to 1. One that is not a number (nan), or is infinite, gives the default: clamping
-## would leave nan as it is.
+## A volume in 0 to 1.
 func _valid_volume(volume: float) -> float:
 	return clampf(volume, 0.0, 1.0) if is_finite(volume) else DEFAULT_VOLUME
 
 
-## A strength in 0 to 1, of the screen shake, the flashes or the vibration. One that is not a
-## number, or is infinite, gives default, as a volume does.
+## A strength in 0 to 1, of the screen shake, the flashes or the vibration.
 func _valid_strength(strength: float, default: float) -> float:
 	return clampf(strength, 0.0, 1.0) if is_finite(strength) else default
 
@@ -832,9 +736,7 @@ func _screen_room() -> Vector2i:
 	return DisplayServer.screen_get_usable_rect(get_window().current_screen).size
 
 
-## The window's frame, its title bar and borders: read from the window while it is one (Windows
-## gives it as soon as the mode changes), or else the frame measured at 96 dpi, scaled to the
-## screen's.
+## The window's frame, its title bar and borders: read from the window while it is one.
 func _window_frame() -> Vector2i:
 	var window: Window = get_window()
 	if window.mode == Window.MODE_WINDOWED:
@@ -869,9 +771,7 @@ func _apply_volume(bus: StringName) -> void:
 	AudioServer.set_bus_volume_db(index, _layout_db(bus) + linear_to_db(get_volume(bus)))
 
 
-## Mono puts a stereo enhance with no pan pullout on the Master bus, which mixes both channels into
-## one, the same in both ears; off, it takes it away, so stereo costs nothing. Only one is ever
-## there, by its name, whichever settings node put it.
+## Mono puts a stereo enhance with no pan pullout on the Master bus.
 func _apply_mono() -> void:
 	var master: int = AudioServer.get_bus_index(MASTER_BUS)
 	var found: int = -1
@@ -908,9 +808,7 @@ func _layout_db(bus: StringName) -> float:
 	return _mix_db.get(bus, 0.0)
 
 
-## The mode first, then the size, which only a window shown as a window takes: a run with no
-## window reports its window as minimized. Each only when it differs, so a window that is already
-## right is left alone.
+## The mode first, then the size, which only a window shown as a window takes.
 func _apply_window() -> void:
 	var window: Window = get_window()
 	var mode: Window.Mode = WINDOW_MODES[_window_mode]
@@ -935,10 +833,7 @@ func _apply_fps_cap() -> void:
 	Engine.max_fps = get_max_fps()
 
 
-## Puts the profile's keys and mouse buttons in the Input Map, in place of the ones there, and
-## leaves the gamepad's alone. An action whose keys and buttons are already the profile's is left
-## alone too: taking an event out of an action lets go of the action, which would drop a key held
-## down, or one a test pressed before the game started.
+## Puts the profile's keys and mouse buttons in the Input Map, in place of the ones there.
 func _apply_input() -> void:
 	for action: StringName in InputProfiles.ACTIONS:
 		if not InputMap.has_action(action):

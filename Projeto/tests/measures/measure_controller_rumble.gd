@@ -1,20 +1,7 @@
-# Prints what the controller's vibration (ADR 0062) costs. A drawn frame while something vibrates:
-# ControllerRumble's _process(), which moves the pulses and the sustained vibrations on and asks the
-# controller again when what they give changes, called many times in a row with RUNNING_PULSES pulses
-# fading over a time too long to end within the calls and RUNNING_SUSTAINS sustained vibrations
-# throbbing: their levels change on every frame, so it asks the controller on every frame, the worst
-# case. On frames with nothing vibrating, _process() does not run. An input event: _input(),
-# which looks at every one for the controller in use, pulses or not, with a stick moved on the
-# controller already in use. A moment: a pulse started and stopped again, each a call to the
-# controller. Calls made before the measured ones warm the processor's cache up. It checks nothing:
-# the exit code is 1 only if the pulses never reached the controller. The README quotes the result
-# in the camera's section.
-# Run from the repository root:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/measures/measure_controller_rumble.gd
+# Prints what the controller's vibration (ADR 0062) costs.
 extends "res://tests/support/base_test.gd"
 
-## A controller id that no controller plugged into the computer is likely to have, so no real one
-## vibrates.
+## A controller id that no controller plugged into the computer is likely to have.
 const PAD: int = 6
 ## One drawn frame at 60 frames a second, in s.
 const FRAME: float = 1.0 / 60.0
@@ -63,8 +50,7 @@ func _initialize() -> void:
 	quit(0 if reached else 1)
 
 
-## The average cost, in µs, of one frame of rumble's _process() with RUNNING_PULSES pulses fading
-## and RUNNING_SUSTAINS sustained vibrations throbbing.
+## The average cost, in µs, of one frame of rumble's _process() with RUNNING_PULSES pulses fading.
 func _frame_cost(rumble: ControllerRumble) -> float:
 	for index: int in RUNNING_PULSES:
 		rumble.play(RumblePulse.new(0.2 * (index + 1), 0.3, LONG_TIME, 1.0))
@@ -79,8 +65,7 @@ func _frame_cost(rumble: ControllerRumble) -> float:
 	return float(Time.get_ticks_usec() - start) / CALLS
 
 
-## The average cost, in µs, of one call of rumble's _input() with a stick moved on the controller
-## already in use.
+## The average cost, in µs, of one call of rumble's _input() with a stick moved on the controller.
 func _input_cost(rumble: ControllerRumble) -> float:
 	var motion: InputEventJoypadMotion = InputEventJoypadMotion.new()
 	motion.device = PAD

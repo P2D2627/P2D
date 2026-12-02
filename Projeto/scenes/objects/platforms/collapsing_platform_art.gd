@@ -2,17 +2,12 @@
 class_name CollapsingPlatformArt
 extends Node2D
 
-## The look of a collapsing platform: a thin stone slab that cracks while the platform counts down and
-## breaks apart as it goes. Its platform calls it: Build when its width changes, Show Crack while it
-## counts down, Break Apart when it is gone and Restore when it is back. A platform wider than Max Tiles
-## takes one slab per Max Tiles, side by side, every other one mirrored, as the level's one-way slabs
-## do. The slabs keep the drawing's shape, so a narrow platform has a thinner slab. The platform's own
-## tiles are left as they were: the lighting rig draws them clear, and without it they still blink.
+## The look of a collapsing platform.
 
 ## The drawing: a horizontal sheet of Frames cells, from the whole slab to its last pieces.
 @export var sheet: Texture2D
 @export_range(1, 32) var frames: int = 7
-## The first Crack Frames cells show in turn while the platform counts down; the rest play as it goes.
+## The first Crack Frames cells show in turn while the platform counts down.
 @export_range(1, 32) var crack_frames: int = 5
 
 @export_group("Timing")
@@ -26,8 +21,7 @@ extends Node2D
 @export_group("Fit")
 ## The widest run of tiles one slab covers.
 @export_range(1, 16) var max_tiles: int = 4
-## Where the whole slab sits in a cell, as shares of the cell, measured on the drawing: its left and
-## right margins, and the stones' mean top below the cell's top, which goes on the tiles' top.
+## Where the whole slab sits in a cell, as shares of the cell, measured on the drawing.
 @export_range(0.0, 0.5, 0.0001) var left_margin: float = 0.0117
 @export_range(0.0, 0.5, 0.0001) var right_margin: float = 0.0151
 @export_range(0.0, 0.5, 0.0001) var top_in_cell: float = 0.0334
@@ -37,13 +31,12 @@ var _slabs: Array[Sprite2D] = []
 var _tween: Tween
 
 
-## The crack cell for a countdown Progress from 0 (just landed) to 1 (gone), out of Crack Count cells.
+## The crack cell for a countdown Progress from 0 (just landed) to 1 (gone).
 static func crack_frame(progress: float, crack_count: int) -> int:
 	return clampi(floori(progress * crack_count), 0, crack_count - 1)
 
 
-## Lays the slabs over a platform Width Tiles wide, Tile Size px each, whose top left corner is this
-## node's origin.
+## Lays the slabs over a platform Width Tiles wide, Tile Size px each.
 func build(width_tiles: int, tile_size: float) -> void:
 	for slab: Sprite2D in _slabs:
 		slab.queue_free()

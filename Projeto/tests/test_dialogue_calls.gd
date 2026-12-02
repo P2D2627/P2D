@@ -1,9 +1,4 @@
-# Checks that every call the .dialogue files make to an autoload, such as GameState.mark_event(...)
-# or Moral.record_tone(...), names a function that autoload's script has. The Dialogue Manager only
-# finds out at run time, in the middle of a scene, so a mistyped or renamed function would otherwise
-# stay hidden until someone plays that exact line.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_dialogue_calls.gd
+# Checks that every call the .dialogue files make to an autoload.
 extends "res://tests/support/player_test.gd"
 
 const DIALOGUE_FOLDER: String = "res://dialogue/"

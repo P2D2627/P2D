@@ -1,17 +1,4 @@
-# Prints what the list of everything inside the crucifix's radius costs. _repel() asks the repel
-# area for that list, with get_overlapping_areas(), on every physics frame the crucifix is up, and
-# the area builds it anew each time. Measured with 10, 50 and 200 stand-in demons inside the radius,
-# the crucifix down so it pushes none of them out, in two ways: many calls in a row, with the
-# processor's cache warm, and one call per physics step after writing over more memory than the
-# cache holds, the worst case. Both include building and freeing the list. With each count, it also
-# prints what comparing that list with the last frame's adds to a frame, the way the crucifix's
-# struck signal was first told, left out for the area's area_entered (ADR 0062). Then, with the
-# crucifix up, it prints what its _process(), the light following the warning, costs a frame before
-# the warning and during it. It checks nothing: the exit code is 1 only if the player never lands,
-# the radius does not find every demon or the crucifix never goes up. The README quotes the results
-# in the crucifix's section, "Crucifixo: componentes e modificadores de movimento".
-# Run from the repository root:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/measures/measure_crucifix_repel.gd
+# Prints what the list of everything inside the crucifix's radius costs.
 extends "res://tests/support/player_test.gd"
 
 const REPELLABLE_SCENE: PackedScene = preload("res://scenes/characters/components/repellable.tscn")
@@ -30,8 +17,7 @@ const WARM_UP_CALLS: int = 100
 const WARM_CALLS: int = 2000
 ## Physics steps in the cold measure, one call each; the result is their average.
 const COLD_STEPS: int = 300
-## Bytes written over before each cold call: more than a processor's caches hold, so the call finds
-## nothing of the last one in them.
+## Bytes written over before each cold call: more than a processor's caches hold.
 const CACHE_SWEEP_BYTES: int = 32 * 1024 * 1024
 ## Physics frames the radius takes to find demons just put in it, or to forget removed ones.
 const SETTLE_FRAMES: int = 3
@@ -97,9 +83,7 @@ func _initialize() -> void:
 	quit(0)
 
 
-## Average time of one get_overlapping_areas() call, in ms, over WARM_CALLS calls in a row: the call
-## _repel() makes on every physics frame the crucifix is up. LIST_CHANGED if a list did not hold
-## count areas.
+## Average time of one get_overlapping_areas() call, in ms, over WARM_CALLS calls in a row.
 func _warm_cost_ms(repel_area: Area2D, count: int) -> float:
 	var seen: int = 0
 	for _call: int in WARM_UP_CALLS:
@@ -113,8 +97,7 @@ func _warm_cost_ms(repel_area: Area2D, count: int) -> float:
 	return elapsed_usec / USEC_PER_MS / WARM_CALLS
 
 
-## The same, over COLD_STEPS physics steps, one call each, made after writing over
-## CACHE_SWEEP_BYTES.
+## The same, over COLD_STEPS physics steps, one call each.
 func _cold_cost_ms(repel_area: Area2D, count: int) -> float:
 	var elapsed_usec: int = 0
 	for _step: int in COLD_STEPS:
@@ -128,10 +111,7 @@ func _cold_cost_ms(repel_area: Area2D, count: int) -> float:
 	return elapsed_usec / USEC_PER_MS / COLD_STEPS
 
 
-## What comparing the list with the last frame's adds to a frame, in ms, over WARM_CALLS frames in a
-## row: each frame takes the list and casts each area to Repellable, as _repel() does, then keeps them
-## and looks each up in the last frame's. The same frames without keeping and looking up are taken
-## off. LIST_CHANGED if a list did not hold count areas, or they did not all come in once.
+## What comparing the list with the last frame's adds to a frame, in ms.
 func _comparison_cost_ms(repel_area: Area2D, count: int) -> float:
 	var seen: int = 0
 	var start: int = Time.get_ticks_usec()
@@ -161,8 +141,7 @@ func _comparison_cost_ms(repel_area: Area2D, count: int) -> float:
 	return (compared_usec - alone_usec) / USEC_PER_MS / WARM_CALLS
 
 
-## Average time of the crucifix's _process(), in ms, over WARM_CALLS calls in a row, after
-## WARM_UP_CALLS: the light following the warning, on every frame the crucifix is up.
+## Average time of the crucifix's _process(), in ms, over WARM_CALLS calls in a row.
 func _process_cost_ms(crucifix: Crucifix) -> float:
 	var delta: float = 1.0 / Engine.physics_ticks_per_second
 	for _call: int in WARM_UP_CALLS:
@@ -184,6 +163,7 @@ func _make_demon(at: Vector2) -> CharacterBody2D:
 	var collision: CollisionShape2D = CollisionShape2D.new()
 	collision.shape = shape
 	var repellable: Repellable = REPELLABLE_SCENE.instantiate() as Repellable
+	repellable.weight = Repellable.REFERENCE_WEIGHT
 	repellable.target = demon
 	repellable.add_child(collision)
 	demon.add_child(repellable)

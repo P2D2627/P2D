@@ -1,21 +1,10 @@
-# Checks how brambles cut the man apart as they kill him (#263). The rule: the slashes split the box
-# around his drawing into convex pieces, one more than the slashes, that fill it; the higher a piece,
-# the harder it is thrown and the faster it spins, every other one the other way, the bottom one not
-# at all; pieces fall, rest on the floor and stay; they fade after Fade Start; the slashes fade
-# after the freeze; and the point of the frame drawn at a place follows the sprite's mirror. In
-# play: during the freeze his drawing is whole and white and the slashes are drawn; after it, his
-# drawing is hidden and the pieces show the frame he died on, each where that part was drawn, then
-# fly, rest above the floor and fade out; by a wall the top piece flies away from it; a death by
-# something else cuts nothing. The values are in his BrambleDeath's Stats.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_bramble_cut.gd
+# Checks how brambles cut the man apart as they kill him (#263).
 extends "res://tests/support/player_test.gd"
 
 const SPIKES_SCENE: PackedScene = preload("res://scenes/objects/traps/lethal_spikes.tscn")
 const BrambleCut := preload("res://scenes/characters/player/bramble_cut.gd")
 const BrambleDeathStats := preload("res://scenes/characters/player/bramble_death_stats.gd")
-## The game's values, which the man takes: Cut Apart is off in them; the cases in play turn it on,
-## and back off.
+## The game's values, which the man takes: Cut Apart is off in them; the cases in play turn it on.
 const GAME_STATS: BrambleDeathStats = preload("res://scenes/characters/player/bramble_death_stats.tres")
 const FLOOR_LEFT: float = -2000.0
 const FLOOR_RIGHT: float = 2000.0
@@ -63,9 +52,7 @@ func _initialize() -> void:
 	finish(results)
 
 
-## For CHANCES deaths: one piece more than the slashes, each convex and inside the box, filling it,
-## from the top down; the slashes tilt between the least and the most, one way then the other, and
-## not every death the same.
+## For CHANCES deaths: one piece more than the slashes, each convex and inside the box, filling it.
 func _the_slashes_split_the_box_into_pieces_that_fill_it() -> bool:
 	var stats: BrambleDeathStats = BrambleDeathStats.new()
 	var cut: BrambleCut = BrambleCut.new(stats)
@@ -111,10 +98,7 @@ func _the_slashes_split_the_box_into_pieces_that_fill_it() -> bool:
 			filled, inside, convex, ordered, tilted, same_way, tilts.size(), sides.size(), varied])
 
 
-## The top piece goes up and to the side, the next the other way and slower, the bottom one stays;
-## spins likewise; a thrown piece rises, comes down to rest and stays, held to the frames of the
-## effects, and stops turning when it lands; fade and the slashes' strength go from whole to gone on
-## time.
+## The top piece goes up and to the side, the next the other way and slower, the bottom one stays.
 func _the_pieces_fly_rest_and_fade() -> bool:
 	var stats: BrambleDeathStats = BrambleDeathStats.new()
 	var cut: BrambleCut = BrambleCut.new(stats)
@@ -151,8 +135,7 @@ func _the_pieces_fly_rest_and_fade() -> bool:
 			bottom, spins, rises, rests, held, stops_turning, fades, slashes])
 
 
-## Centred: the frame's top left is drawn at the top left of the sprite's rect, or, mirrored, at its
-## top right; its middle at the offset either way.
+## Centred: the frame's top left is drawn at the top left of the sprite's rect, or, mirrored.
 func _the_frame_point_follows_the_mirror() -> bool:
 	var top_left: Vector2 = OFFSET - FRAME_SIZE / 2.0
 	var top_right: Vector2 = OFFSET + Vector2(FRAME_SIZE.x, -FRAME_SIZE.y) / 2.0
@@ -164,10 +147,7 @@ func _the_frame_point_follows_the_mirror() -> bool:
 			"Frame point: plain %s, mirrored %s, middle both ways %s" % [plain, mirrored, middle])
 
 
-## Walking into the floor hedge facing Facing: frozen, his drawing white and whole, slashes drawn, no
-## pieces; once the freeze is over, his drawing hidden and one piece more than the slashes, showing
-## the frame he died on where each part was drawn; then the top piece rises, and every piece rests
-## above the floor; once faded, none shows.
+## Walking into the floor hedge facing Facing: frozen, his drawing white and whole, slashes drawn.
 func _walking_into_the_hedge_he_is_slashed_then_cut_apart(from: Vector2, facing: float) -> bool:
 	var player: Player = await spawn_on_floor(from)
 	if player == null:

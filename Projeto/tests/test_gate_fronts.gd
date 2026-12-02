@@ -1,9 +1,4 @@
-# Checks where a gate's door and front pillar go in a level with a Gate Fronts node (#284). With two levels
-# in the tree, as when a test, a measure or a menu backdrop holds one beside the game's, each standing gate
-# puts its door and pillar under its own level's Gate Fronts, drawn where its art is. A gate freed on its
-# own takes its door and pillar with it.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_gate_fronts.gd
+# Checks where a gate's door and front pillar go in a level with a Gate Fronts node (#284).
 extends "res://tests/support/base_test.gd"
 
 const GATE_SCENE: PackedScene = preload("res://scenes/objects/gates/gate.tscn")

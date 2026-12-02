@@ -1,14 +1,4 @@
-# Lists the gamepads the engine sees and tries each one's motors, to check a gamepad and its driver
-# before playing with it: each pad's index, name, GUID, the driver's details and whether the engine
-# knows its button layout; then the weak motor, the strong motor and both, each at full strength for
-# Rumble Time with a pause between, so whoever holds the pad can tell which they felt. Then, for
-# Echo Time, it prints each play action pressed and each gamepad button pressed, or stick or trigger
-# pushed past Axis Print, with the engine's name for it, so whoever holds the pad can check that
-# every button reaches the action the README's table gives it. It checks nothing else: the exit
-# code is 1 only if no gamepad is connected. A run with --headless does not read gamepads, so this
-# one opens a window while it runs; the echo needs that window focused.
-# Run from the repository root:
-# godot --path Projeto --script res://tests/measures/measure_joypads.gd
+# Lists the gamepads the engine sees and tries each one's motors.
 extends "res://tests/support/base_test.gd"
 
 ## Frames to wait before asking, so the engine has found the pads plugged in at the start.

@@ -1,16 +1,3 @@
-# PROTOTYPE measure (#257). Prints what lighting costs a frame in level 1, at the man's
-# start, with the lighting rig of the prototype: the current look, mode A with glow and no vision,
-# and A with each technique of the man's sight (SDF, polygon), sharp and with what he does not see
-# blurred; and what one update of each technique costs on the CPU. Then #261's shaders, each alone
-# and all together, and what feeds the glow (pixels bright enough, and how many sit in a flame).
-# "-- --lighting-near-fire=0" measures it all a little before the first fire.
-# It runs with a window, since a headless run draws nothing: it asks for 1920 x 1080 with vsync off,
-# so the frame time is what a frame really takes on this PC; the game's settings may make the window
-# full screen, and the size printed is the window's real one. Render times come from the
-# rendering server's own measure (the GPU one may read 0 if the driver does not give it). It checks
-# nothing: the exit code is 1 only if the level fails to load.
-# Run from the repository root, with a window (no --headless):
-# godot --path Projeto --script res://tests/measures/measure_lighting.gd
 extends SceneTree
 
 const LightingLevel1 := preload("res://scenes/levels/prototypes/lighting/lighting_level1.gd")
@@ -104,10 +91,7 @@ func _run() -> void:
 		_set_shaders(row[1], row[2], row[3], row[4])
 		rig.set_mode(LightingRig.Mode.HYBRID)
 		await _measure(String(row[0]), viewport)
-	# The man in the scene and the dogs' smoke, on top of the five shaders. The man stands still at
-	# the start, so his trail leaves nothing, and the crucifix's light and the squash wait for their
-	# event: their row measures them idle, with the ink style. The smoke and the trail cost most with
-	# dogs running on screen and him falling, which this does not measure.
+	# The man in the scene and the dogs' smoke, on top of the five shaders.
 	var man_rows: Array[Array] = [
 		["  all shaders, no man's look", false, false, false, false],
 		["  + man lit by the scene", true, false, false, false],
@@ -143,12 +127,7 @@ func _set_man(scene_light: bool, outline: bool, dog_smoke: bool, effects: bool) 
 	LightingRig.ink_on = effects
 
 
-## What feeds the glow, a stand-in for comparing frames with glow on and off: with glow, grade and rim
-## light off and the HUD hidden, the pixels whose brightest channel reaches the glow's threshold, and
-## the share of them inside a flame on the screen. The glow should come from the flames, not from the
-## lit rock. It counts full-size pixels, while the glow's threshold works on a half-size average of
-## the frame (its first pass downsamples as it filters), so thin bright lines (text) weigh more here
-## than in the glow.
+## What feeds the glow, a stand-in for comparing frames with glow on and off: with glow.
 func _measure_glow_sources(rig: LightingRig) -> void:
 	LightingRig.glow_on = false
 	_set_shaders(false, true, true, false)

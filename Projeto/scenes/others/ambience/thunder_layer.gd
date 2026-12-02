@@ -1,38 +1,26 @@
 class_name ThunderLayer
 extends Node
 
-## The thunder of a storm out of sight. Now and then, at random, a lightning flash lights the sky on
-## one side of the screen, and its thunder follows, Thunder Delay seconds later, from the same side:
-## the light comes first, as it does over the distance a storm is away. Each strike, its sound and
-## its flash, is picked at random from Strikes, at a pitch that varies a little each time, and
-## panned Pan to its side through the panner on Player's bus (BusPan), so it keeps its own stereo.
-## What draws the flash is not here: lightning_struck tells it, and a LightningFlash, or any node
-## that replaces it, draws it.
-## It counts down in its frame, so whatever stops its frame stops it too: inside a level, under the
-## LevelSlot, the pause holds the countdown, the thunder still to come and the sound playing.
+## The thunder of a storm out of sight.
 
-## A flash begins, on side: -1 the left of the screen, 1 the right. Its thunder follows.
+## A flash begins, on side: -1 the left of the screen, 1 the right.
 signal lightning_struck(strike: ThunderStrike, side: int)
 ## The thunder of a strike begins to play, panned to side.
 signal thunder_played(strike: ThunderStrike, side: int)
 
 ## The strikes to pick from, at random.
 @export var strikes: Array[ThunderStrike] = []
-## Plays the thunders: not a 2D player, so neither the camera nor a distance changes them. Its
-## volume is set in it; its bus needs a Panner effect, which Pan sets before each thunder.
+## Plays the thunders: not a 2D player, so neither the camera nor a distance changes them.
 @export var player: AudioStreamPlayer
 ## The bus Player plays on, with its Panner; empty, its own.
 @export var bus: StringName = &""
-## Starts the countdown to the first flash on entering the tree. Without it, the layer waits for
-## start(), from a zone or an event.
+## Starts the countdown to the first flash on entering the tree.
 @export var autostart: bool = true
 ## Never the same strike twice in a row.
 @export var avoid_repeats: bool = false
 
 @export_group("Timing")
-## The shortest and the longest wait from one flash to the next, and from start() to the first:
-## each wait is picked at random between the two. Keep Min Gap longer than the longest Thunder
-## Delay plus the longest thunder, so two thunders never share the bus's panner.
+## The shortest and the longest wait from one flash to the next, and from start() to the first.
 @export_range(0.5, 300.0, 0.5, "suffix:s") var min_gap: float = 26.0
 @export_range(0.5, 300.0, 0.5, "suffix:s") var max_gap: float = 38.0
 ## How long after its flash a thunder comes, from the shortest (x) to the longest (y), in s.
@@ -41,8 +29,7 @@ signal thunder_played(strike: ThunderStrike, side: int)
 @export_group("Sound")
 ## How far to its side a thunder is panned, from 0 (the centre) to 1 (all in one speaker).
 @export_range(0.0, 1.0, 0.01) var pan: float = 0.35
-## How far the pitch varies, as an AudioStreamRandomizer's Random Pitch: each thunder plays at a
-## pitch between 1 / Random Pitch and Random Pitch. 1 leaves it as it is.
+## How far the pitch varies, as an AudioStreamRandomizer's Random Pitch.
 @export_range(1.0, 2.0, 0.005) var random_pitch: float = 1.04
 
 ## Seconds until the next flash, and whether the countdown runs.
@@ -86,7 +73,7 @@ func _process(delta: float) -> void:
 		set_process(false)
 
 
-## Starts the countdown to the next flash, from a whole gap. A layer already running starts over.
+## Starts the countdown to the next flash, from a whole gap.
 func start() -> void:
 	_time_left = _next_gap()
 	_running = true
@@ -107,9 +94,7 @@ func is_thunder_coming() -> bool:
 	return _coming != null
 
 
-## A flash now, on a side picked at random (-1 the left, 1 the right) or on side, and its thunder
-## Thunder Delay seconds later. A thunder still to come plays at once, before the new flash. The
-## countdown to the next flash goes on as it was.
+## A flash now, on a side picked at random (-1 the left, 1 the right) or on side.
 func strike_now(side: int = 0) -> void:
 	var playable: Array[ThunderStrike] = _playable()
 	if playable.is_empty():

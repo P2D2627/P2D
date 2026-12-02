@@ -1,12 +1,4 @@
-# Checks that the game plays the lines as written. The game loads each .dialogue file as the editor
-# last imported it, and the editor imports it again only when it sees the file change: a file
-# changed with the editor closed, or by a pull, keeps its old lines in the game, and the tests that
-# load it check the old lines too. The importer keeps no copy of the text unless an option of the
-# plugin is on, so this compiles each file's text as it is now and asks for the same lines, cues,
-# first cue, speakers and states as the import. On a fail, open the project in the editor and let
-# it import.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_dialogue_imported.gd
+# Checks that the game plays the lines as written.
 extends "res://tests/support/player_test.gd"
 
 const CompiledDialogue = preload("res://tests/support/compiled_dialogue.gd")
@@ -46,8 +38,7 @@ func _the_import_says_what_the_text_says(path: String) -> bool:
 			% [path, differ, lines.slice(0, LINES_NAMED), lines.size()])
 
 
-## The lines of the file, counted from 1, that one of written and imported has and the other lacks
-## or has otherwise, in order.
+## The lines of the file, counted from 1.
 func _lines_that_differ(written: Dictionary, imported: Dictionary) -> Array[int]:
 	var ids: Dictionary = written.duplicate()
 	ids.merge(imported)

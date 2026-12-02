@@ -1,25 +1,9 @@
 class_name NameEntry
 extends CanvasLayer
 
-## The screen where the player names the man, after Velvet asks: a title that says what it asks for,
-## as her balloon hides while it waits, the name as typed, a line that says
-## what is wrong with it, and a keyboard on the screen, of letters, hyphen and apostrophe, with Shift,
-## Space, Delete and Done. The gamepad's A presses the key in focus and B deletes, and holding either
-## repeats. The keyboard types at any time, whatever key has the focus; Backspace deletes and Enter is
-## Done; it repeats on its own, at the system's rate. Pause, Esc or Start, goes through to the pause.
-## The Accept or Back that closed Velvet's line may still be down when the screen opens: the screen
-## listens only once both are up, and again after a pause. There is no time limit. Done with nothing
-## is taken, as ""; Done with a name the rules refuse says why and waits. The screen only says what
-## was chosen: what the name does to the game is for whoever listens.
-## It looks like the balloon: a black plate in a double light line, with the balloon's ornaments on
-## it, and keys as small plates; the key in focus turns over, a light plate under a dark letter.
-## It sounds as the menus, through Feedback, which plays only what it is asked: the player's moves of
-## the focus click, a character, Space or Shift clicks as a switch, a delete thuds, Done blows and a
-## refusal is the two thuds, each with its pulse on the controller in use. The focus it moves itself,
-## and a delete with nothing to delete, are silent.
+## The screen where the player names the man, after Velvet asks.
 
-## The player pressed Done on a name the rules take, as kept, or on nothing, as "". The screen has
-## closed.
+## The player pressed Done on a name the rules take, as kept, or on nothing, as "".
 signal chosen(typed_name: String)
 
 const Rules = preload("res://scenes/screens/name_entry/name_rules.gd")
@@ -41,13 +25,11 @@ const NAVIGATION_ACTIONS: Array[StringName] = [&"ui_left", &"ui_right", &"ui_up"
 const FIRST_PRINTABLE: int = 0x20
 ## The delete control character, which some keyboards send.
 const DELETE_CHARACTER: int = 0x7F
-## A key's letter colours that would not show on the focus's light plate: Shift on, and the mouse
-## over it.
+## A key's letter colours that would not show on the focus's light plate: Shift on.
 const COLORS_UNDER_FOCUS: Array[StringName] = [&"font_pressed_color", &"font_hover_color",
 		&"font_hover_pressed_color"]
 
-## The levels' lines: no one may take the name of someone who speaks in them. test_name_entry.gd
-## checks the list has every .dialogue in res://dialogue/.
+## The levels' lines: no one may take the name of someone who speaks in them.
 @export var dialogues: Array[DialogueResource] = []
 
 @export_group("Keys")
@@ -68,8 +50,7 @@ const COLORS_UNDER_FOCUS: Array[StringName] = [&"font_pressed_color", &"font_hov
 
 var _rules: Rules
 var _typed: String = ""
-## Whether the next letter is a capital. It turns off after a character and on when the name is
-## empty.
+## Whether the next letter is a capital.
 var _shift: bool = false
 ## False from opening, and from the end of a pause, until Accept and Back are both up.
 var _listening: bool = false
@@ -85,7 +66,7 @@ var _last_focus: Button
 var _held_key: Button
 var _held_action: StringName = &""
 var _repeat_left: float = 0.0
-## The process frame of the player's last press of a navigation action: a focus change in it is theirs.
+## The process frame of the player's last press of a navigation action.
 var _navigation_frame: int = -1
 
 @onready var _screen: Control = %Screen
@@ -323,8 +304,7 @@ func _submit() -> void:
 		_refuse(verdict)
 
 
-## Says why, and what is typed stays. It sounds once for each press: the gamepad's key stops repeating, and the keyboard's
-## echoes of the same refusal are silent, as it cannot be stopped.
+## Says why, and what is typed stays.
 func _refuse(verdict: Rules.Verdict, echo: bool = false) -> void:
 	_let_go()
 	var said_already: bool = _message.text == message_for(verdict)
@@ -353,8 +333,7 @@ func _on_key_focused(key: Button) -> void:
 		_feedback.play_move()
 
 
-## The focus's plate is drawn over the key in whatever state it is, but the letter takes the state's
-## colour: in focus, the key's letters take the focus's colour in every state, so they show.
+## The focus's plate is drawn over the key in whatever state it is.
 func _paint_focus(key: Button, focused: bool) -> void:
 	for color: StringName in COLORS_UNDER_FOCUS:
 		if focused:
