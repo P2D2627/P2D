@@ -2,23 +2,36 @@ class_name OptionsMenu
 extends VBoxContainer
 
 ## The options screen, the same in the main menu and in the pause, titled Settings as the button that
-## opens it. A row of tabs (Audio, Display, Controls, Accessibility) shows one page at a time, so the
-## player never sees every option at once: Audio a volume slider for each audio bus; Display full
-## screen, V-Sync and the frame rate limit; Controls the controls (ControlsMenu); Accessibility the
-## screen shake, the vibration, the constant vibration, Hold To Escape and Show Hidden. It opens on
-## Audio with its tab selected; left and right on the tabs scroll through them, round from the last
-## to the first, and the page follows at once; down or Enter go into the page, and up from its first
-## row goes back to the tabs. The selection, a row, a tab or a button, has a light band behind it,
-## drawn by the screen itself, that glides with it, in place of the menu's crosses, and the line
-## under the pages (Description) says what the selected option does. The mouse over a tab does not
-## select it, so a pointer on its way to the page leaves the page alone; a click does.
-## Reset and Back sit apart, under everything, with Back's keys beside it. The grids' titles all take
+## opens it. A row of tabs (Audio, Display, Effects, Controls, Accessibility) shows one page at a
+## time, so the player never sees every option at once: Audio a volume slider for each audio bus;
+## Display the display mode, the window's size, V-Sync and the frame rate limit; Effects the screen
+## shake; Controls the controls (ControlsMenu); Accessibility the vibration, the constant vibration,
+## Hold To Escape and Show Hidden. It opens on Audio with its tab selected; left and right on the tabs
+## scroll through them, round from the last to the first, and the page follows at once; down or Enter
+## go into the page, and up from its first row goes back to the tabs. The selection, a row, a tab or a
+## button, has a still shadow of the menu's smoke behind it, with a thin warm line at its foot
+## (menu_row_shadow.gdshader), drawn by the screen itself, that glides with it, in place of the
+## menu's crosses, and the line under the pages (Description) says what the selected option does.
+## The mouse over a tab does not select it, so a pointer on its way to the page leaves the page
+## alone; a click does.
+## Under everything sit the tab's Reset, which names the tab (RESET AUDIO) at the widest name's
+## width, so nothing beside it moves as the tabs change, RESET ALL, and Back with its keys beside it.
+## Each Reset asks first (MenuDialog), with Cancel selected and no time limit, so a press too many
+## never resets; said yes to, the tab's Reset brings back the options its page shows, and RESET ALL
+## every option, the controls' profile, the gamepad's buttons and the custom bindings too. The focus
+## then goes back to the Reset that asked. The grids' titles all take
 ## the widest one's width, so the pages' sliders and switches sit in the same column. Each switch
 ## says On or Off in the value's column, so its state reads at a glance. Each change of the Vibration
 ## slider plays a hit's pulse on the controller in use, so the player feels the strength they pick; a
 ## drag with the mouse plays it once, as it ends. It shows what the autoload Settings holds and hands
 ## every change straight to it; Settings applies and saves. Back, Esc or B close the screen from any
 ## tab and say so with closed, and the menu it is in shows its own panel again.
+## A display mode or a window size picked from its list shows at once, and a question (MenuDialog)
+## asks whether to keep it, with Go back selected, so a press too many never keeps a screen the
+## player cannot see. Go back, Esc or B bring back the one kept before, and so does the question
+## when no key comes for Keep Seconds; each key starts those seconds again. Settings saves the mode
+## or size only once kept. A reset that changes the mode or the size asks the same question next.
+## The window's size is disabled in full screen, and its line says why.
 
 signal closed
 
@@ -41,8 +54,22 @@ const VOLUME_STEP: float = 0.05
 const SLIDER_WIDTH: float = 400.0
 ## The theme's look for the rows' text: smaller than the menu's, so every row fits a 1080 px screen.
 const ROW_TEXT: StringName = &"OptionsLabel"
-## What the frame rate list shows for no cap.
+## What the frame rate list shows for no cap, for the display's rate with its frames a second, and
+## for a fixed cap.
 const NO_CAP_TEXT: String = "No limit"
+const DISPLAY_RATE_TEXT: String = "Display rate (%d FPS)"
+const FPS_CAP_TEXT: String = "%s FPS"
+## What the display mode list shows for each mode, in the order of GameSettings.WINDOW_MODES:
+## exclusive full screen is the one players know as full screen.
+const WINDOW_MODE_TITLES: Dictionary[StringName, String] = {
+	GameSettings.WINDOW_EXCLUSIVE: "Fullscreen",
+	GameSettings.WINDOW_BORDERLESS: "Borderless",
+	GameSettings.WINDOW_WINDOWED: "Windowed",
+}
+## How a window size reads in its list.
+const WINDOW_SIZE_TEXT: String = "%d × %d"
+## What the question says, with the seconds left before it goes back.
+const KEEP_TEXT: String = "Keep these display settings?\nGoing back in %d s."
 ## What a switch's value says. Both read the same: a dimmer Off would read as disabled.
 const ON_TEXT: String = "On"
 const OFF_TEXT: String = "Off"
@@ -71,8 +98,18 @@ const SELECTED_TAB: StringName = &"OptionsTabSelected"
 ## The pad's shoulder buttons step through the tabs, L1 back and R1 on.
 const PREVIOUS_TAB_ACTION: StringName = &"menu_previous_tab"
 const NEXT_TAB_ACTION: StringName = &"menu_next_tab"
-## The theme type whose panel style is the band behind the selection.
-const HIGHLIGHT: StringName = &"OptionsRowHighlight"
+## What the tab's Reset says, with the tab's name, and what the Reset of every tab says.
+const RESET_TAB_TEXT: String = "RESET %s"
+const RESET_ALL_TEXT: String = "RESET ALL"
+## What the question before a reset asks, with the tab's name, or for every tab; a reset that takes
+## the custom bindings with it says so on a second line.
+const RESET_TAB_QUESTION: String = "Reset the %s tab to its defaults?"
+const RESET_ALL_QUESTION: String = "Reset every tab to its defaults?"
+const CUSTOM_CONTROLS_TOO: String = "\nYour custom controls are reset too."
+## The options Accessibility shows that Settings keeps among the controls', by key: Accessibility's
+## Reset brings them back, and Controls' leaves them.
+const ACCESSIBILITY_CONTROLS: PackedStringArray = ["vibration", "constant_vibration",
+		"hold_to_escape"]
 ## What each volume does, by bus; a bus missing here shows no line.
 const BUS_DESCRIPTIONS: Dictionary[StringName, String] = {
 	&"Master": "The volume of the whole game.",
@@ -81,7 +118,11 @@ const BUS_DESCRIPTIONS: Dictionary[StringName, String] = {
 	&"Ambience": "The volume of each place's background sound.",
 	&"UI": "The volume of the menus' sounds.",
 }
-const FULLSCREEN_DESCRIPTION: String = "Plays on the whole screen; off, in a window."
+const WINDOW_MODE_DESCRIPTION: String = ("Fullscreen is the smoothest. Borderless switches away "
+		+ "faster. Windowed plays in a window.")
+const WINDOW_SIZE_DESCRIPTION: String = "The window's size. Only sizes that fit your screen are listed."
+const WINDOW_SIZE_IN_FULLSCREEN_DESCRIPTION: String = ("The window's size. Choose Windowed above "
+		+ "to change it.")
 const VSYNC_DESCRIPTION: String = "Draws each frame in step with the screen, so the picture never tears."
 const FPS_CAP_DESCRIPTION: String = "The most frames drawn each second. The game keeps its pace."
 const SCREEN_SHAKE_DESCRIPTION: String = "How strong the screen shake is. 0% turns it off."
@@ -95,8 +136,15 @@ const SHOW_HIDDEN_DESCRIPTION: String = "Demons and spikes show even out of sigh
 @export_group("Row highlight")
 ## How fast the band behind the selected row glides to a new row: higher is quicker.
 @export_range(1.0, 60.0, 0.5) var highlight_sharpness: float = 18.0
-## How far the band reaches past its row, each way, across (x) and up and down (y), in px.
-@export var highlight_margin: Vector2 = Vector2(18.0, 4.0)
+## How far the band reaches past its row, each way, across (x) and up and down (y), in px: across,
+## the room its ends fade out in; up and down, more than the shader's Ragged and Softness together,
+## so its torn edges never bite into the row. The shader takes it as its Margin.
+@export var highlight_margin: Vector2 = Vector2(44.0, 8.0)
+
+@export_group("Keep display")
+## How long the question waits for a key before it brings back the mode or size kept before, in
+## seconds; each key starts them again.
+@export_range(3, 30, 1, "suffix:s") var keep_seconds: int = 10
 
 var _sliders: Dictionary[StringName, HSlider] = {}
 var _volume_texts: Dictionary[StringName, Label] = {}
@@ -126,6 +174,8 @@ var _pages: Dictionary[Button, Control] = {}
 var _first_controls: Dictionary[Control, Control] = {}
 ## Each page's last control, over Reset and Back.
 var _last_controls: Dictionary[Control, Control] = {}
+## Each page's section of Settings, whose options it shows.
+var _sections: Dictionary[Control, String] = {}
 ## The tab whose page shows.
 var _selected_tab: Button
 ## The control whose row the band is on; null while it is hidden.
@@ -134,27 +184,43 @@ var _highlighted: Control
 var _highlight_rect: Rect2 = Rect2()
 ## True from the band's appearing to its first frame, which puts it in place without gliding.
 var _snap_highlight: bool = false
+## The window sizes the size list holds, in its order: those that fit the screen.
+var _window_sizes: Array[Vector2i] = []
+## The row or the Reset a question asks about, where the focus goes back once it is answered.
+var _asked_from: Control
+## The seconds the question has left before it goes back.
+var _keep_seconds_left: int = 0
+## Ticks each second of the question, in the pause too and whatever the engine's time scale.
+var _keep_timer: Timer
 
 @onready var _settings: GameSettings = get_node(SETTINGS_PATH) as GameSettings
 @onready var _volumes: GridContainer = %Volumes
-@onready var _fullscreen_check: CheckButton = %FullscreenCheck
-@onready var _fullscreen_text: Label = %FullscreenValue
+@onready var _window_mode_option: OptionButton = %WindowModeOption
+@onready var _window_size_option: OptionButton = %WindowSizeOption
+@onready var _keep_dialog: ConfirmationDialog = %KeepDisplayDialog
 @onready var _vsync_check: CheckButton = %VSyncCheck
 @onready var _vsync_text: Label = %VSyncValue
 @onready var _fps_cap_option: OptionButton = %FpsCapOption
 @onready var _display: GridContainer = %Display
+@onready var _effects: GridContainer = %Effects
 @onready var _accessibility: GridContainer = %Accessibility
 @onready var _reset_button: Button = %ResetButton
+@onready var _reset_all_button: Button = %ResetAllButton
+@onready var _reset_dialog: ConfirmationDialog = %ResetDialog
 @onready var _back_button: Button = %BackButton
 @onready var _tabs: Container = %Tabs
 @onready var _audio_tab: Button = %AudioTab
 @onready var _display_tab: Button = %DisplayTab
+@onready var _effects_tab: Button = %EffectsTab
 @onready var _controls_tab: Button = %ControlsTab
 @onready var _accessibility_tab: Button = %AccessibilityTab
 @onready var _pages_box: Control = %Pages
 @onready var _audio_page: Control = %AudioPage
 @onready var _display_page: Control = %DisplayPage
+@onready var _effects_page: Control = %EffectsPage
 @onready var _accessibility_page: Control = %AccessibilityPage
+## The band's look, this screen's own: the pause and the main menu each have one.
+@onready var _shadow: ShaderMaterial = material as ShaderMaterial
 @onready var _controls_menu: ControlsMenu = %ControlsMenu
 @onready var _description: Label = %Description
 
@@ -162,18 +228,19 @@ var _snap_highlight: bool = false
 func _ready() -> void:
 	for bus: StringName in GameSettings.BUSES:
 		_add_volume_row(bus)
-	for fps_cap: int in GameSettings.FPS_CAPS:
-		_fps_cap_option.add_item(
-				NO_CAP_TEXT if fps_cap == GameSettings.NO_FPS_CAP else "%d FPS" % fps_cap)
+	for mode: StringName in GameSettings.WINDOW_MODES:
+		_window_mode_option.add_item(WINDOW_MODE_TITLES[mode])
+	for fps_cap: StringName in GameSettings.FPS_CAPS:
+		_fps_cap_option.add_item(_fps_cap_text(fps_cap))
 	_add_screen_shake_row()
 	_add_vibration_row()
 	_add_constant_vibration_row()
 	_add_hold_to_escape_row()
 	_add_show_hidden_row()
-	_say_on_or_off(_fullscreen_check, _fullscreen_text)
 	_say_on_or_off(_vsync_check, _vsync_text)
-	# As wide as a slider, so the display grid's On and Off line up with the other grids' values.
-	_fps_cap_option.custom_minimum_size.x = SLIDER_WIDTH
+	# As wide as a slider, so the display grid's values line up with the other grids' values.
+	for list: OptionButton in [_window_mode_option, _window_size_option, _fps_cap_option]:
+		list.custom_minimum_size.x = SLIDER_WIDTH
 	# The display grid's rows are in the scene: its titles are the first of each row.
 	for index: int in range(0, _display.get_child_count(), _display.columns):
 		_titles.append(_display.get_child(index) as Label)
@@ -182,25 +249,45 @@ func _ready() -> void:
 	_sample_rumble.process_mode = Node.PROCESS_MODE_ALWAYS
 	_sample_rumble.keeps_last_controller = true
 	add_child(_sample_rumble)
-	_fullscreen_check.toggled.connect(_settings.set_fullscreen)
+	_keep_timer = Timer.new()
+	_keep_timer.wait_time = 1.0
+	_keep_timer.ignore_time_scale = true
+	_keep_timer.process_mode = Node.PROCESS_MODE_ALWAYS
+	_keep_timer.timeout.connect(_on_keep_second)
+	add_child(_keep_timer)
+	_window_mode_option.item_selected.connect(_on_window_mode_selected)
+	_window_size_option.item_selected.connect(_on_window_size_selected)
+	_keep_dialog.confirmed.connect(_on_keep_confirmed)
+	_keep_dialog.canceled.connect(_go_back)
+	_keep_dialog.window_input.connect(_on_keep_dialog_input)
 	_vsync_check.toggled.connect(_settings.set_vsync)
 	_fps_cap_option.item_selected.connect(_on_fps_cap_selected)
-	_reset_button.pressed.connect(_on_reset_pressed)
+	_reset_button.pressed.connect(_ask_to_reset.bind(_reset_button))
+	_reset_all_button.pressed.connect(_ask_to_reset.bind(_reset_all_button))
+	_reset_dialog.confirmed.connect(_on_reset_confirmed)
+	_reset_dialog.canceled.connect(_end_question)
 	_back_button.pressed.connect(_close)
-	_descriptions[_fullscreen_check] = FULLSCREEN_DESCRIPTION
+	_descriptions[_window_mode_option] = WINDOW_MODE_DESCRIPTION
+	_descriptions[_window_size_option] = WINDOW_SIZE_DESCRIPTION
 	_descriptions[_vsync_check] = VSYNC_DESCRIPTION
 	_descriptions[_fps_cap_option] = FPS_CAP_DESCRIPTION
-	_pages = {_audio_tab: _audio_page, _display_tab: _display_page, _controls_tab: _controls_menu,
-			_accessibility_tab: _accessibility_page}
+	_pages = {_audio_tab: _audio_page, _display_tab: _display_page, _effects_tab: _effects_page,
+			_controls_tab: _controls_menu, _accessibility_tab: _accessibility_page}
 	_first_controls = {_audio_page: _sliders[GameSettings.BUSES[0]],
-			_display_page: _fullscreen_check, _controls_menu: _controls_menu.first_control(),
-			_accessibility_page: _screen_shake_slider}
+			_display_page: _window_mode_option, _effects_page: _screen_shake_slider,
+			_controls_menu: _controls_menu.first_control(), _accessibility_page: _vibration_slider}
 	_last_controls = {_audio_page: _sliders[GameSettings.BUSES[-1]], _display_page: _fps_cap_option,
-			_controls_menu: _controls_menu.last_control(), _accessibility_page: _show_hidden_check}
+			_effects_page: _screen_shake_slider, _controls_menu: _controls_menu.last_control(),
+			_accessibility_page: _show_hidden_check}
+	_sections = {_audio_page: GameSettings.SECTION_AUDIO, _display_page: GameSettings.SECTION_DISPLAY,
+			_effects_page: GameSettings.SECTION_EFFECTS, _controls_menu: GameSettings.SECTION_CONTROLS,
+			_accessibility_page: GameSettings.SECTION_ACCESSIBILITY}
 	for tab: Button in _pages:
 		tab.focus_entered.connect(_select_tab.bind(tab))
 		tab.pressed.connect(_enter_page)
 	_link_the_tabs()
+	_reset_all_button.text = RESET_ALL_TEXT
+	_size_the_reset()
 	_description.custom_minimum_size.y = _description_room()
 	_size_the_pages()
 	get_viewport().gui_focus_changed.connect(_on_focus_changed)
@@ -223,12 +310,16 @@ func _process(delta: float) -> void:
 
 
 ## The band, drawn by the screen itself: a container draws before its children, so the band sits
-## behind the rows' text. Its look is the theme's OptionsRowHighlight panel.
+## behind the rows' text. The screen's material (menu_row_shadow.gdshader) gives it its look, and
+## only to it: children do not take their parent's material. The shader is told the band's size and
+## margin, in px, to cut its edges and fade its ends the same however wide the row is.
 func _draw() -> void:
 	if _highlighted == null:
 		return
-	draw_style_box(get_theme_stylebox(&"panel", HIGHLIGHT), get_global_transform().affine_inverse()
-			* _highlight_rect)
+	var band: Rect2 = get_global_transform().affine_inverse() * _highlight_rect
+	_shadow.set_shader_parameter(&"size", band.size)
+	_shadow.set_shader_parameter(&"margin", highlight_margin)
+	draw_rect(band, Color.WHITE)
 
 
 ## Esc or B close the screen from any tab while it shows, and the event stops here: in the pause,
@@ -279,8 +370,9 @@ func _close() -> void:
 	closed.emit()
 
 
-## Shows tab's page, and only it, marks tab as the selected one, and points the way down from the
-## tabs into the page and the way up from its first row back to tab.
+## Shows tab's page, and only it, marks tab as the selected one, names it on the Reset, and points
+## the way down from the tabs into the page, the way up from its first row back to tab, and the way
+## up from the Resets and Back to its last row.
 func _select_tab(tab: Button) -> void:
 	_selected_tab = tab
 	for other: Button in _pages:
@@ -301,8 +393,9 @@ func _select_tab(tab: Button) -> void:
 		other.focus_neighbor_bottom = other.get_path_to(first)
 	first.focus_neighbor_top = first.get_path_to(tab)
 	last.focus_neighbor_bottom = last.get_path_to(_reset_button)
-	_reset_button.focus_neighbor_top = _reset_button.get_path_to(last)
-	_back_button.focus_neighbor_top = _back_button.get_path_to(last)
+	for prompt: Button in [_reset_button, _reset_all_button, _back_button]:
+		prompt.focus_neighbor_top = prompt.get_path_to(last)
+	_reset_button.text = RESET_TAB_TEXT % tab.text
 	_description.text = ""
 
 
@@ -320,6 +413,16 @@ func _link_the_tabs() -> void:
 		var tab: Control = _tabs.get_child(index) as Control
 		tab.focus_neighbor_left = tab.get_path_to(_tabs.get_child((index - 1 + count) % count))
 		tab.focus_neighbor_right = tab.get_path_to(_tabs.get_child((index + 1) % count))
+
+
+## The tab's Reset takes the width it has with the widest tab's name, so RESET ALL and Back beside it
+## never move as the tabs change.
+func _size_the_reset() -> void:
+	var widest: float = 0.0
+	for tab: Button in _pages:
+		_reset_button.text = RESET_TAB_TEXT % tab.text
+		widest = maxf(widest, _reset_button.get_minimum_size().x)
+	_reset_button.custom_minimum_size.x = widest
 
 
 ## The pages take the tallest one's height, so the screen never moves as the tabs change.
@@ -395,11 +498,11 @@ func _add_screen_shake_row() -> void:
 	_screen_shake_slider = _new_slider(SCREEN_SHAKE_STEP)
 	_screen_shake_slider.value_changed.connect(_on_screen_shake_changed)
 	_screen_shake_text = _new_row_text()
-	_add_accessibility_row(SCREEN_SHAKE_TITLE, SCREEN_SHAKE_DESCRIPTION, _screen_shake_slider,
+	_add_row(_effects, SCREEN_SHAKE_TITLE, SCREEN_SHAKE_DESCRIPTION, _screen_shake_slider,
 			_screen_shake_text)
 
 
-## The vibration's row, under the screen shake's: its name, its slider and its strength in %.
+## The vibration's row, the accessibility grid's first: its name, its slider and its strength in %.
 func _add_vibration_row() -> void:
 	_vibration_slider = _new_slider(VIBRATION_STEP)
 	_vibration_slider.value_changed.connect(_on_vibration_changed)
@@ -407,7 +510,8 @@ func _add_vibration_row() -> void:
 	_vibration_slider.drag_ended.connect(_on_vibration_drag_ended)
 	_vibration_slider.visibility_changed.connect(_on_vibration_visibility_changed)
 	_vibration_text = _new_row_text()
-	_add_accessibility_row(VIBRATION_TITLE, VIBRATION_DESCRIPTION, _vibration_slider, _vibration_text)
+	_add_row(_accessibility, VIBRATION_TITLE, VIBRATION_DESCRIPTION, _vibration_slider,
+			_vibration_text)
 
 
 ## The constant vibration's row, under the vibration's: its name, a switch and On or Off.
@@ -441,7 +545,7 @@ func _new_switch() -> CheckButton:
 ## A switch's row of the accessibility grid, with its value text saying On or Off.
 func _add_switch_row(title_text: String, description: String, switch: CheckButton) -> void:
 	var value_text: Label = _new_row_text()
-	_add_accessibility_row(title_text, description, switch, value_text)
+	_add_row(_accessibility, title_text, description, switch, value_text)
 	_say_on_or_off(switch, value_text)
 
 
@@ -471,15 +575,15 @@ func _on_switch_input(event: InputEvent, switch: CheckButton) -> void:
 		switch.accept_event()
 
 
-## A row of the accessibility grid: a title with title_text, then control and value_text; while
-## control is selected, the page's line shows description.
-func _add_accessibility_row(title_text: String, description: String, control: Control,
+## A row of grid: a title with title_text, then control and value_text; while control is selected,
+## the page's line shows description.
+func _add_row(grid: GridContainer, title_text: String, description: String, control: Control,
 		value_text: Label) -> void:
 	var title: Label = _new_row_text()
 	title.text = title_text
-	_accessibility.add_child(title)
-	_accessibility.add_child(control)
-	_accessibility.add_child(value_text)
+	grid.add_child(title)
+	grid.add_child(control)
+	grid.add_child(value_text)
 	_titles.append(title)
 	_descriptions[control] = description
 
@@ -516,9 +620,8 @@ func _show_settings() -> void:
 	for bus: StringName in GameSettings.BUSES:
 		_sliders[bus].set_value_no_signal(_settings.get_volume(bus))
 		_show_volume(bus)
-	_fullscreen_check.set_pressed_no_signal(_settings.is_fullscreen())
+	_show_display()
 	_vsync_check.set_pressed_no_signal(_settings.is_vsync_on())
-	_fps_cap_option.select(GameSettings.FPS_CAPS.find(_settings.get_fps_cap()))
 	_screen_shake_slider.set_value_no_signal(_settings.get_screen_shake())
 	_show_screen_shake()
 	_vibration_slider.set_value_no_signal(_settings.get_vibration())
@@ -528,6 +631,34 @@ func _show_settings() -> void:
 	_show_hidden_check.set_pressed_no_signal(_settings.is_show_hidden_on())
 	for switch: CheckButton in _switch_texts:
 		_show_switch(switch)
+
+
+## Sets the display page's lists to what Settings holds: the mode; the window sizes that fit the
+## screen the game is on, with the one the window takes selected, disabled in full screen, where the
+## line says so; and the frame rate cap, with this screen's rate in its item.
+func _show_display() -> void:
+	_window_mode_option.select(GameSettings.WINDOW_MODES.keys().find(_settings.get_window_mode()))
+	_window_sizes = _settings.get_window_sizes_on_offer()
+	_window_size_option.clear()
+	for offered: Vector2i in _window_sizes:
+		_window_size_option.add_item(WINDOW_SIZE_TEXT % [offered.x, offered.y])
+	_window_size_option.select(_window_sizes.find(_settings.get_fitted_window_size()))
+	_window_size_option.disabled = _settings.is_fullscreen()
+	_descriptions[_window_size_option] = (WINDOW_SIZE_IN_FULLSCREEN_DESCRIPTION
+			if _settings.is_fullscreen() else WINDOW_SIZE_DESCRIPTION)
+	var rate_item: int = GameSettings.FPS_CAPS.find(GameSettings.FPS_CAP_DISPLAY_RATE)
+	_fps_cap_option.set_item_text(rate_item, _fps_cap_text(GameSettings.FPS_CAP_DISPLAY_RATE))
+	_fps_cap_option.select(GameSettings.FPS_CAPS.find(_settings.get_fps_cap()))
+
+
+## What the frame rate list shows for fps_cap.
+func _fps_cap_text(fps_cap: StringName) -> String:
+	match fps_cap:
+		GameSettings.FPS_CAP_NONE:
+			return NO_CAP_TEXT
+		GameSettings.FPS_CAP_DISPLAY_RATE:
+			return DISPLAY_RATE_TEXT % _settings.get_display_rate()
+	return FPS_CAP_TEXT % fps_cap
 
 
 func _show_volume(bus: StringName) -> void:
@@ -586,6 +717,138 @@ func _on_fps_cap_selected(index: int) -> void:
 	_settings.set_fps_cap(GameSettings.FPS_CAPS[index])
 
 
-func _on_reset_pressed() -> void:
-	_settings.reset_to_defaults()
+## A mode picked from the list shows at once and is asked about; the one already shown is not.
+func _on_window_mode_selected(index: int) -> void:
+	var mode: StringName = GameSettings.WINDOW_MODES.keys()[index]
+	if mode == _settings.get_window_mode():
+		return
+	_settings.preview_window_mode(mode)
+	_ask_to_keep(_window_mode_option)
+
+
+## A size picked from the list shows at once and is asked about; the one already chosen is not.
+func _on_window_size_selected(index: int) -> void:
+	var window_size: Vector2i = _window_sizes[index]
+	if window_size == _settings.get_window_size():
+		return
+	_settings.preview_window_size(window_size)
+	_ask_to_keep(_window_size_option)
+
+
+## Asks whether to keep what row changed, with Go back selected, and starts the seconds.
+func _ask_to_keep(row: Control) -> void:
+	_asked_from = row
+	_show_display()
+	_keep_seconds_left = keep_seconds
+	_show_keep_seconds()
+	_keep_dialog.popup_centered()
+	_keep_dialog.get_cancel_button().grab_focus()
+	_keep_timer.start()
+
+
+func _show_keep_seconds() -> void:
+	_keep_dialog.dialog_text = KEEP_TEXT % _keep_seconds_left
+
+
+## A second of the question gone: it says the seconds left, and with none left it goes back.
+func _on_keep_second() -> void:
+	_keep_seconds_left -= 1
+	if _keep_seconds_left > 0:
+		_show_keep_seconds()
+		return
+	_keep_dialog.hide()
+	_go_back()
+
+
+## Any key or button on the question starts its seconds again: a player who is there to press one
+## can see the screen.
+func _on_keep_dialog_input(event: InputEvent) -> void:
+	if not event.is_pressed() or event.is_echo():
+		return
+	_keep_seconds_left = keep_seconds
+	_show_keep_seconds()
+	_keep_timer.start()
+
+
+func _on_keep_confirmed() -> void:
+	_settings.keep_window()
+	_end_question()
+
+
+## Go back, Esc, B or the seconds run out: the mode and size kept before come back.
+func _go_back() -> void:
+	_settings.revert_window()
+	_end_question()
+
+
+## Cancel, Esc or B on a reset's question, or a question about the window answered: the page shows
+## what the window has now, and the focus is back on the row or the Reset that asked.
+func _end_question() -> void:
+	_keep_timer.stop()
+	_show_display()
+	if _asked_from != null:
+		_asked_from.grab_focus()
+
+
+## Asks whether to reset what reset_button resets, the selected tab or every one, with Cancel
+## selected; the question has no time limit. A reset that takes the custom bindings says so.
+func _ask_to_reset(reset_button: Button) -> void:
+	_asked_from = reset_button
+	if reset_button == _reset_all_button:
+		_reset_dialog.dialog_text = RESET_ALL_QUESTION + CUSTOM_CONTROLS_TOO
+	else:
+		_reset_dialog.dialog_text = RESET_TAB_QUESTION % _selected_tab.text.capitalize()
+		if _pages[_selected_tab] == _controls_menu:
+			_reset_dialog.dialog_text += CUSTOM_CONTROLS_TOO
+	_reset_dialog.popup_centered()
+	_reset_dialog.get_cancel_button().grab_focus()
+
+
+## Reset said yes to: the tab's options, or every one, back to their defaults, the custom bindings
+## too with the controls, and shown. A display mode or window size it changes is only tried, and
+## asked about next, as one picked from its list is; one the screen does not show, as the size in
+## full screen, is kept at once, as no player could answer for it.
+func _on_reset_confirmed() -> void:
+	var mode_before: StringName = _settings.get_window_mode()
+	var size_before: Vector2i = _settings.get_fitted_window_size()
+	if _asked_from == _reset_all_button:
+		_settings.reset_options(GameSettings.all_options(), true)
+	else:
+		var page: Control = _pages[_selected_tab]
+		_settings.reset_options(_options_on(page), page == _controls_menu)
 	_show_settings()
+	# The Controls tab reads Settings again as it opens or closes, and stays as it is.
+	if _controls_menu.visible:
+		_controls_menu.open()
+	else:
+		_controls_menu.close()
+	if _window_looks_new(mode_before, size_before):
+		_ask_to_keep(_asked_from)
+		return
+	if _settings.is_window_pending():
+		_settings.keep_window()
+	_end_question()
+
+
+## Whether the window shows something new since it had mode_before and, fitted to the screen,
+## size_before: a new mode or, in a window, a new size.
+func _window_looks_new(mode_before: StringName, size_before: Vector2i) -> bool:
+	return (_settings.get_window_mode() != mode_before
+			or (not _settings.is_fullscreen() and _settings.get_fitted_window_size() != size_before))
+
+
+## The options page shows, by Settings' section and key: those of its section, but Controls leaves
+## to Accessibility the ones it shows, Accessibility Controls.
+func _options_on(page: Control) -> Dictionary[String, PackedStringArray]:
+	var section: String = _sections[page]
+	var shown: Dictionary[String, PackedStringArray] = {}
+	shown[section] = PackedStringArray(GameSettings.OPTIONS[section].keys())
+	if section == GameSettings.SECTION_CONTROLS:
+		var only_controls: PackedStringArray = []
+		for key: String in shown[section]:
+			if key not in ACCESSIBILITY_CONTROLS:
+				only_controls.append(key)
+		shown[section] = only_controls
+	elif section == GameSettings.SECTION_ACCESSIBILITY:
+		shown[GameSettings.SECTION_CONTROLS] = ACCESSIBILITY_CONTROLS
+	return shown

@@ -126,7 +126,8 @@ func _on_button_hovered(button: BaseButton) -> void:
 
 ## Whether control is one of the menu's options: a plain button, not a switch, a box or a list, nor
 ## one in the group NO_CROSSES or inside a node in it, as the options screen, which marks its
-## selection with its own band.
+## selection with its own band. Only nodes up to the menu count: a question the options screen asks
+## is a menu of its own, with its own crosses.
 func _is_option(control: Control) -> bool:
 	if not (control is Button and not control is CheckButton and not control is CheckBox
 			and not control is OptionButton):
@@ -135,5 +136,7 @@ func _is_option(control: Control) -> bool:
 	while node != null:
 		if node.is_in_group(NO_CROSSES):
 			return false
+		if node == menu:
+			return true
 		node = node.get_parent()
 	return true

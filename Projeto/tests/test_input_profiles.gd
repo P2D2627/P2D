@@ -38,7 +38,7 @@ func _initialize() -> void:
 	results.append(await _wrong_values_in_the_file_give_the_defaults())
 	results.append(await _a_file_with_the_old_default_id_gives_wasd_with_shift())
 	results.append(_every_key_and_mouse_button_reads_back_from_its_name())
-	results.append(await _reset_brings_custom_back_and_the_options_reset_leaves_it())
+	results.append(await _resets_bring_custom_back_only_when_they_cover_the_controls())
 	await _back_to_the_default_controls()
 	_delete_test_file()
 	finish(results)
@@ -172,8 +172,8 @@ func _the_file_keeps_ids_and_readable_bindings_that_read_back() -> bool:
 	settings.queue_free()
 	var file: ConfigFile = ConfigFile.new()
 	file.load(TEST_PATH)
-	var in_file: Array = [file.get_value("input", "profile"),
-			file.get_value("input_custom", "crucifix"), file.get_value("input_custom", "jump")]
+	var in_file: Array = [file.get_value("controls", "profile"),
+			file.get_value("bindings", "crucifix"), file.get_value("bindings", "jump")]
 	var expected_in_file: Array = ["custom", PackedStringArray(["mouse:right"]),
 			PackedStringArray(["key:J"])]
 	await _back_to_the_default_controls()
@@ -262,20 +262,37 @@ func _every_key_and_mouse_button_reads_back_from_its_name() -> bool:
 			% [KEYS_TO_READ_BACK.size(), InputProfiles.MOUSE_BUTTONS.size(), wrong])
 
 
-func _reset_brings_custom_back_and_the_options_reset_leaves_it() -> bool:
+## Only the resets that cover the controls touch the custom profile, as the Input Map shows: the
+## options menu's Accessibility Reset (its options, three of them kept among the controls') leaves
+## the custom profile and J on Jump; Reset custom brings Space back, the profile still custom; the
+## full reset brings back the default profile, with Space.
+func _resets_bring_custom_back_only_when_they_cover_the_controls() -> bool:
 	_delete_test_file()
 	var settings: GameSettings = await _new_settings()
 	settings.set_input_profile(InputProfiles.CUSTOM)
 	settings.set_custom_binding(&"jump", InputProfiles.key(KEY_J))
-	settings.reset_to_defaults()
-	var kept: PackedStringArray = _differences({&"jump": [KEY_J]})
-	var profile_kept: bool = settings.get_input_profile() == InputProfiles.CUSTOM
+	var accessibility: Dictionary[String, PackedStringArray] = {
+		GameSettings.SECTION_CONTROLS: PackedStringArray(["vibration", "constant_vibration",
+				"hold_to_escape"]),
+		GameSettings.SECTION_ACCESSIBILITY: PackedStringArray(["show_hidden"]),
+	}
+	settings.reset_options(accessibility)
+	var left: PackedStringArray = _differences({&"jump": [KEY_J]})
+	var custom_left: bool = settings.get_input_profile() == InputProfiles.CUSTOM
 	settings.reset_custom_bindings()
-	var back: PackedStringArray = _differences({&"jump": [KEY_SPACE]})
+	var custom_back: PackedStringArray = _differences({&"jump": [KEY_SPACE]})
+	var still_custom: bool = settings.get_input_profile() == InputProfiles.CUSTOM
+	settings.set_custom_binding(&"jump", InputProfiles.key(KEY_J))
+	settings.reset_to_defaults()
+	var all_back: PackedStringArray = _differences({&"jump": [KEY_SPACE]})
+	var default_profile: bool = settings.get_input_profile() == InputProfiles.DEFAULT_PROFILE
 	settings.queue_free()
-	return report(kept.is_empty() and profile_kept and back.is_empty(),
-			"Resets: the options' Reset keeps custom %s and its bindings (differs in %s); Reset custom brings back the default (differs in %s)"
-			% [profile_kept, kept, back])
+	return report(left.is_empty() and custom_left and custom_back.is_empty() and still_custom
+			and all_back.is_empty() and default_profile,
+			("Resets: Accessibility's leaves custom %s and its bindings (differs in %s); Reset custom "
+			+ "brings back the default bindings (differs in %s), still custom %s; the full reset "
+			+ "brings back the default profile %s, with its bindings (differs in %s)")
+			% [custom_left, left, custom_back, still_custom, default_profile, all_back])
 
 
 ## For each action, its keys and mouse buttons in the Input Map against those expected, a key as a

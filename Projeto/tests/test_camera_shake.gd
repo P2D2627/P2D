@@ -304,9 +304,10 @@ func _the_shake_is_the_same_on_screen_at_any_zoom() -> bool:
 			% [moved, ZOOM_IN, ZOOM_IN, same])
 
 
-## The options screen on its own, opened with Screen shake at 0.3: its slider, in the accessibility
-## grid, goes from 0 to 1 in steps of the screen's own step and shows 0.3 and "30%"; moving it to 0.6
-## hands 0.6 to Settings and shows "60%"; Reset brings back the default on both.
+## The options screen on its own, opened with Screen shake at 0.3: its slider, in the effects grid,
+## goes from 0 to 1 in steps of the screen's own step and shows 0.3 and "30%"; moving it to 0.6
+## hands 0.6 to Settings and shows "60%"; Effects' Reset asks first, changing nothing yet, and once
+## said yes to brings back the default on both.
 func _the_options_screen_shows_and_changes_the_option() -> bool:
 	var settings: GameSettings = root.get_node_or_null(^"Settings") as GameSettings
 	if settings == null:
@@ -317,23 +318,28 @@ func _the_options_screen_shows_and_changes_the_option() -> bool:
 	options.open()
 	var slider: HSlider = _screen_shake_slider(options)
 	var passed: bool = slider != null
-	var what: String = "the accessibility grid has no slider"
-	if slider != null:
+	var what: String = "the effects grid has no slider"
+	var dialog: ConfirmationDialog = options.get_node_or_null(^"%ResetDialog") as ConfirmationDialog
+	if slider != null and dialog != null:
 		var steps_right: bool = (slider.min_value == 0.0 and slider.max_value == 1.0
 				and is_equal_approx(slider.step, OptionsMenu.SCREEN_SHAKE_STEP))
 		var shown: bool = is_equal_approx(slider.value, 0.3) and _text_after(slider) == "30%"
 		slider.value = 0.6
 		var changed: bool = (is_equal_approx(settings.get_screen_shake(), 0.6)
 				and _text_after(slider) == "60%")
+		(options.get_node(^"%EffectsTab") as Button).grab_focus()
 		(options.get_node(^"%ResetButton") as Button).pressed.emit()
+		var asked: bool = dialog.visible and is_equal_approx(settings.get_screen_shake(), 0.6)
+		dialog.get_ok_button().pressed.emit()
 		var default_shake: float = GameSettings.DEFAULT_SCREEN_SHAKE
 		var reset: bool = (is_equal_approx(settings.get_screen_shake(), default_shake)
 				and is_equal_approx(slider.value, default_shake)
 				and _text_after(slider) == "%d%%" % roundi(default_shake * 100.0))
-		passed = steps_right and shown and changed and reset
+		passed = steps_right and shown and changed and asked and reset
 		what = ("the slider goes from 0 to 1 in steps of %.2f: %s; it shows 0.3 as 30 %%: %s; moved to "
-				+ "0.6, it hands 0.6 to Settings and shows 60 %%: %s; Reset brings back the default on "
-				+ "both: %s") % [OptionsMenu.SCREEN_SHAKE_STEP, steps_right, shown, changed, reset]
+				+ "0.6, it hands 0.6 to Settings and shows 60 %%: %s; Reset asks first %s, then brings "
+				+ "back the default on both: %s") % [OptionsMenu.SCREEN_SHAKE_STEP, steps_right, shown,
+				changed, asked, reset]
 	options.queue_free()
 	settings.set_screen_shake(GameSettings.DEFAULT_SCREEN_SHAKE)
 	await process_frame
@@ -691,7 +697,7 @@ func _frames(count: int) -> void:
 
 
 func _screen_shake_slider(options: OptionsMenu) -> HSlider:
-	var grid: Node = options.get_node_or_null(^"%Accessibility")
+	var grid: Node = options.get_node_or_null(^"%Effects")
 	if grid != null:
 		for child: Node in grid.get_children():
 			if child is HSlider:

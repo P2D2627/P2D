@@ -6,13 +6,6 @@
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_none"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_row"]
-bg_color = Color(0.66, 0.6, 0.54, 0.24)
-border_width_left = 3
-border_color = Color(0.93, 0.88, 0.8, 1)
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_tab"]
 content_margin_left = 8.0
 content_margin_top = 4.0
@@ -94,8 +87,6 @@ OptionsList/base_type = &"VBoxContainer"
 OptionsList/constants/separation = 12
 OptionsPrompt/base_type = &"Button"
 OptionsPrompt/font_sizes/font_size = 30
-OptionsRowHighlight/base_type = &"Panel"
-OptionsRowHighlight/styles/panel = SubResource("StyleBoxFlat_row")
 OptionsTab/base_type = &"Button"
 OptionsTab/colors/font_color = Color(0.55, 0.52, 0.5, 1)
 OptionsTab/font_sizes/font_size = 40
