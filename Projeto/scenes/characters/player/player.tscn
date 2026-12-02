@@ -43,6 +43,8 @@
 [ext_resource type="AudioStream" uid="uid://bvys8jgo4savk" path="res://assets/audio/sfx/footstep_d_5.wav" id="36_step_d_5"]
 [ext_resource type="AudioStream" uid="uid://3cyxk2laasuc" path="res://assets/audio/sfx/footstep_d_6.wav" id="37_step_d_6"]
 [ext_resource type="Texture2D" path="res://assets/sprites/player/main_character_wall_slide_384.png" id="21_wall_slide"]
+[ext_resource type="Texture2D" path="res://assets/sprites/player/main_character_cross_idle_384.png" id="38_cross_idle"]
+[ext_resource type="Texture2D" path="res://assets/sprites/player/main_character_cross_walk_384.png" id="39_cross_walk"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_player"]
 size = Vector2(48, 96)
@@ -155,8 +157,109 @@ region = Rect2(0, 0, 384, 384)
 atlas = ExtResource("21_wall_slide")
 region = Rect2(384, 0, 384, 384)
 
+[sub_resource type="AtlasTexture" id="AtlasTexture_cross_idle0"]
+atlas = ExtResource("38_cross_idle")
+region = Rect2(0, 0, 384, 384)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_cross_idle1"]
+atlas = ExtResource("38_cross_idle")
+region = Rect2(384, 0, 384, 384)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_cross_idle2"]
+atlas = ExtResource("38_cross_idle")
+region = Rect2(768, 0, 384, 384)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_cross_idle3"]
+atlas = ExtResource("38_cross_idle")
+region = Rect2(1152, 0, 384, 384)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_cross_walk0"]
+atlas = ExtResource("39_cross_walk")
+region = Rect2(0, 0, 384, 384)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_cross_walk1"]
+atlas = ExtResource("39_cross_walk")
+region = Rect2(384, 0, 384, 384)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_cross_walk2"]
+atlas = ExtResource("39_cross_walk")
+region = Rect2(768, 0, 384, 384)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_cross_walk3"]
+atlas = ExtResource("39_cross_walk")
+region = Rect2(1152, 0, 384, 384)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_cross_walk4"]
+atlas = ExtResource("39_cross_walk")
+region = Rect2(1536, 0, 384, 384)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_cross_walk5"]
+atlas = ExtResource("39_cross_walk")
+region = Rect2(1920, 0, 384, 384)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_cross_walk6"]
+atlas = ExtResource("39_cross_walk")
+region = Rect2(2304, 0, 384, 384)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_cross_walk7"]
+atlas = ExtResource("39_cross_walk")
+region = Rect2(2688, 0, 384, 384)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_cross_walk8"]
+atlas = ExtResource("39_cross_walk")
+region = Rect2(3072, 0, 384, 384)
+
 [sub_resource type="SpriteFrames" id="SpriteFrames_g4v7s"]
 animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_cross_idle0")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_cross_idle1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_cross_idle2")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_cross_idle3")
+}],
+"loop": true,
+"name": &"cross_idle",
+"speed": 4.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_cross_walk0")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_cross_walk1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_cross_walk2")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_cross_walk3")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_cross_walk4")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_cross_walk5")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_cross_walk6")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_cross_walk7")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_cross_walk8")
+}],
+"loop": true,
+"name": &"cross_walk",
+"speed": 13.5
+}, {
 "frames": [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_escape0")
@@ -286,10 +389,11 @@ animation = &"idle"
 autoplay = "idle"
 offset = Vector2(0, -176)
 
-[node name="PlayerAnimation" type="Node" parent="." unique_id=2088915922 node_paths=PackedStringArray("player", "sprite")]
+[node name="PlayerAnimation" type="Node" parent="." unique_id=2088915922 node_paths=PackedStringArray("player", "sprite", "crucifix")]
 script = ExtResource("14_animation")
 player = NodePath("..")
 sprite = NodePath("../Sprite")
+crucifix = NodePath("../Crucifix")
 
 [node name="PlayerInput" type="Node" parent="." unique_id=142086524]
 script = ExtResource("3_input")
@@ -325,7 +429,7 @@ stream = ExtResource("24_low_sp")
 bus = &"PlayerLowSP"
 
 [node name="Footsteps" type="AudioStreamPlayer" parent="." unique_id=775820297 node_paths=PackedStringArray("sprite")]
-editor_description = "The steps play on the walk's Step Frames (3 and 9: the widest strides). Double Layer switches to the _d files, with the heel. Volume dB: -17 puts the new files (their hit at about -20 dBFS) where the old steps sat in level 1, since this player has no distance or panning to lower them."
+editor_description = "The steps play on the walk's Step Frames (3 and 9: the widest strides) and, with the crucifix up, on cross_walk's Cross Step Frames (1 and 5). The feet take turns, so a foot planted in one walk is not heard again after a switch to the other. Double Layer switches to the _d files, with the heel. Volume dB alone sets their level, since this player has no distance or panning to lower them."
 volume_db = -12.004
 bus = &"PlayerFootsteps"
 script = ExtResource("25_footsteps")

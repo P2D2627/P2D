@@ -1374,7 +1374,8 @@ Remote; os restantes valores são lidos sempre que são usados.
     ├── tests/         testes automáticos (test_*.gd), que correm sem janela
     │   ├── launchers/ abrem o jogo num ponto escolhido, para ver à mão (por agora, o fim da fase 2)
     │   ├── measures/  medições, que imprimem números em vez de verificar resultados
-    │   └── support/   preparação comum aos testes
+    │   ├── support/   preparação comum aos testes
+    │   └── tools/     ferramentas que geram assets a partir dos originais (células da personagem)
     └── themes/        o tema comum da interface (ui_theme.tres)
 ```
 
@@ -1405,7 +1406,7 @@ Para que a organização se mantenha à medida que o jogo cresce, seguem-se oito
   o ciclo à raiz e os estalos em `crackles/`), e a música terá uma pasta sua ao lado destas.
 - O que não faz parte do jogo fica em pastas à parte: os construtores de um nível, com os mapas em
   texto de que partem, em `builders/`, dentro da pasta do nível; em `tests/`, as medições em
-  `measures/` e os lançadores em `launchers/`.
+  `measures/`, os lançadores em `launchers/` e as ferramentas que geram assets em `tools/`.
 - Os nomes de pastas e de ficheiros usam minúsculas e `_` (snake_case). O sistema de ficheiros do
   jogo exportado (o PCK) distingue maiúsculas, mesmo num jogo exportado em Windows, cujo editor não
   as distingue: um caminho que só difere nelas funciona no editor e falha no jogo exportado (secção
@@ -1588,6 +1589,9 @@ godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_demon_a
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_parallax_activity.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_resources_load.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_soul_hud.gd
+godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_player_animation.gd
+godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_player_cross_animations.gd
+godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_footsteps.gd
 ```
 
 O `test_input_profiles.gd` escreve seis ERROR, das tentativas de atribuir teclas inválidas, todos
@@ -1599,7 +1603,10 @@ na fase 0, também esperados. O `test_save_game.gd`, o `test_save_slots.gd` e o
 `test_save_slots_menu.gd` criam de propósito gravações danificadas, de uma versão futura e com
 campos do tipo errado: cada leitura de um ficheiro danificado dá um ERROR de leitura do Godot, e
 cada leitura de uma gravação que o jogo não pode usar dá um WARNING. O `test_save_slots.gd`
-escreve ainda dois ERROR, de pedir os slots 0 e 4, que não existem.
+escreve ainda dois ERROR, de pedir os slots 0 e 4, que não existem. O `test_player_animation.gd` e o
+`test_footsteps.gd` terminam com avisos de instâncias e recursos por libertar (`AudioStreamWAV` e as
+suas reproduções): são sons da personagem que ainda tocam quando o teste termina, e não alteram o
+resultado.
 
 Todos os scripts de testes e de medidas estendem `tests/support/base_test.gd`, diretamente ou
 através de outro ficheiro de suporte. Antes de o autoload `Settings` estar pronto, esse ficheiro
@@ -1730,6 +1737,23 @@ comando.
 godot --path Projeto --script res://tests/measures/measure_joypads.gd
 ```
 
+O `measure_cross_walk_phase.gd` também não verifica resultados: compara a abertura das pernas em
+cada frame da animação de andar com a da animação de andar com o crucifixo, para alinhar as duas
+quando o crucifixo sobe ou desce. Os números estão em "A personagem por dentro".
+
+```
+godot --headless --path Projeto --script res://tests/measures/measure_cross_walk_phase.gd
+```
+
+O `tests/tools/make_player_cells.gd` faz as folhas de células de 384 × 384 px da personagem a
+partir das folhas originais. Sem argumentos, só confere: refaz cada folha em memória, compara-a com
+o ficheiro e sai com o código 1 se alguma faltar ou diferir. Com `-- --write <nome>`, escreve a
+folha `<nome>_384.png` ao lado do original.
+
+```
+godot --headless --path Projeto --script res://tests/tools/make_player_cells.gd
+```
+
 ### A personagem por dentro
 
 A cena é `scenes/characters/player/player.tscn`, com o script `scenes/characters/player/player.gd`: um `CharacterBody2D` com uma
@@ -1738,11 +1762,64 @@ chão. Está na camada `player` e colide com `world`, `one_way_platform` e `enem
 recurso `PlayerMovementStats` (`scenes/characters/player/player_movement_stats.gd`), guardado em
 `scenes/characters/player/player_movement_stats.tres`.
 
-O desenho é um `Sprite2D` com uma imagem provisória, feita a partir do desenho de conceito
-(`assets/sprites/player/player_concept.png`): uma célula de 192 × 192 px, com os pés na linha
-y = 184, ao centro, e o corpo do tamanho da caixa de colisão (43 × 96 px). O sprite fica em (0, −88),
-o que põe os pés na origem. As animações vão substituir esta imagem, com a mesma célula e a mesma
-linha dos pés.
+O desenho é um `AnimatedSprite2D` com as animações da personagem: parada, a andar, no salto, a
+deslizar na parede e a soltar-se de um demónio; atingida, ainda sem desenho próprio, mostra-se
+parada. Todas usam folhas de células de 384 × 384 px, reduzidas das folhas originais, com os pés
+na linha y = 368; o desvio do nó, (0, −176), põe essa linha na origem. O
+`tests/tools/make_player_cells.gd` refaz as quatro folhas de parada e a andar, com e sem o
+crucifixo, que diferem dele, em média, 0,00 a 0,64 no alfa (de 0 a 255), abaixo da tolerância de
+0,9; cada frame é cortado à sua célula. As folhas estão desenhadas viradas para a esquerda, e o
+`player.gd` vira o desenho quando a personagem anda para a direita, da mesma forma em todas as
+animações; a exceção é o deslizar na parede, guardado já virado, que o `PlayerAnimation` orienta
+pela parede. A folha original do homem a andar com o crucifixo está virada para a direita.
+Preferiu-se espelhá-la no script, ao reduzi-la, a abrir no código uma segunda exceção como a do
+deslizar: a convenção do desenho corrige-se onde a folha é feita, o original fica intacto e nenhum
+outro sistema que vire a personagem precisa de saber dela.
+
+Na horizontal, a folha espelhada alinha-se pelo corpo, e não pelos pés. As duas passadas são
+diferentes: nos 18 pares de frames que a troca do crucifixo pode mostrar, com qualquer desvio
+constante, o pior salto dos pés (média das 45 linhas acima da linha dos pés) é de 39 px ou mais.
+Com a folha alinhada pelos pés, como estava, o corpo ficava 18 px atrás do da animação de andar e
+saltava entre −27 e −5 px em cada troca. O script desloca-a agora 16 px para a esquerda da posição
+da animação de andar, o desvio que mais sobrepõe as silhuetas nesses pares (menos 45 % de píxeis
+diferentes): o corpo fica a 0,4 px do da animação de andar (média do ciclo, pesada por píxel) e
+salta entre −10 e +13 px; ao arrancar a andar com o crucifixo, salta 2,6 px, contra 2,3 px sem
+ele. O `test_player_cross_animations.gd` confirma o lado e o alinhamento. Compara a pose média de
+cada folha com crucifixo com a da folha sem ele, tal como está e espelhada, e exige que a primeira
+diferença fique abaixo de 0,9 da segunda (mede 0,76 a andar e 0,48 parada; com 2 das 9 células
+viradas ao contrário, daria 0,91). E exige os corpos a menos de 2 px uns dos outros (0,4 px a
+andar, 1,8 px parada).
+
+O `PlayerAnimation` (`scenes/characters/player/player_animation.gd`) escolhe a animação a partir
+do estado e da velocidade, e só mostra: o estado continua a ser da personagem. A animação de andar
+dá uma volta a cada dois passos de 220 px, a qualquer velocidade, para os pés não escorregarem no
+chão.
+
+Com o crucifixo erguido, parada e a andar, a personagem segura-o: `cross_idle` (4 frames a 4 FPS)
+e `cross_walk` (9 frames a 13,5 FPS, a mesma duração por volta que a animação de andar, de 12
+frames a 18 FPS). Erguer ou baixar o crucifixo troca a animação no mesmo momento do passo, para as
+pernas não recomeçarem. Como as duas folhas têm números de frames diferentes, a troca converte a
+posição pela fração da volta e soma um desvio, o Cross Walk Lead, de 2 frames da animação de andar.
+O desvio vem dos frames em que cada folha assenta um pé: 3 e 9 na de andar, 1 e 5 na do crucifixo,
+que correspondem a 3,33 e 8,67 na de andar. A medição da abertura das pernas
+(`measure_cross_walk_phase.gd`) ajusta melhor um desvio de 2,5 frames (erro 0,19) do que o de meia
+volta depois, 8,5 (0,23). Pelos contactos, os desvios de 2 e de 8 dão o mesmo tempo, e a abertura
+das pernas não diz qual delas vai à frente. Com a folha espelhada, as silhuetas dos pares da troca
+diferem 3 % menos com o desvio de 2 do que com o de 8, o que favorece o 2 mas também não mostra
+que perna vai à frente: a escolha confirma-se a olho, no jogo. Sem a folha do crucifixo, cada
+animação cai para a equivalente sem ele. O
+`test_player_animation.gd` verifica, na cena, que cada troca recomeça a menos de 0,01 frames da
+posição certa.
+
+Os passos (`Footsteps`) soam no frame em que o pé assenta, na animação que estiver a tocar. Como
+as duas folhas assentam os pés com um terço de frame de diferença, uma troca logo a seguir a um
+passo fazia soar o mesmo pé duas vezes: sem correção, houve um passo duplo, a 0,03 a 0,27
+comprimentos de passo do anterior, em 8 de 24 percursos com uma subida e uma descida do crucifixo.
+Por isso os pés alternam: um passo só soa se for do pé contrário ao último ouvido. Preferiu-se esta
+regra a um intervalo mínimo entre passos, que teria de depender da velocidade, reduzida a um quarto
+pelo crucifixo. O `test_footsteps.gd` ergue e baixa o crucifixo em 24 momentos que cobrem todos os
+frames das duas folhas e verifica que cada passo fica entre metade e uma vez e meia o comprimento de
+um passo do anterior; mediu-se de 0,82 a 1,12.
 
 A personagem não lê o teclado diretamente. Um nó filho, `PlayerInput` (`scenes/characters/player/player_input.gd`), é
 o único que lê as ações da personagem no Input Map, e responde em cada passo de física a cinco
@@ -5109,6 +5186,11 @@ disponível começam no seu ponto. Se a sincronia está certa confirma-se a joga
   `NinePatchRect` na cena do balão, à escala do resto da roda), sem alterar o ficheiro (ver «Roda de
   três respostas»). A ponta, as primeiras 48 linhas da região, fica como foi desenhada; só o troço
   reto estica, 3,2 vezes.
+- `main_character_cross_idle.png` e `main_character_cross_walk.png`, em
+  `Projeto/assets/sprites/player/`: o homem com o crucifixo erguido, parado (4 frames) e a andar
+  (9 frames), desenhado pelo grupo. As folhas `_384` usadas no jogo saem destas pelo
+  `Projeto/tests/tools/make_player_cells.gd`, que reduz cada frame e o põe na sua célula; a folha
+  a andar é também espelhada, por estar desenhada virada para o lado contrário (#346).
 - Sons dos menus, em `Projeto/assets/audio/ui/` (#267), todos de domínio público (CC0), cortados,
   filtrados e misturados pelo `tools/audio/make_menu_sounds.py`, cada um à intensidade do seu evento
   (ver "Aspeto dos menus"):
