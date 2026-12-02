@@ -17,6 +17,11 @@ extends Node
 ## even to a level run on its own with F6. The menus read and change the options here, and never
 ## touch the audio, the window, the Input Map or the engine themselves.
 
+## An option's value changed, by its section and key in OPTIONS: from its setter, a reset or the
+## file. Most of the game reads an option at each use; what keeps the effect of one already drawn,
+## as the bars a moment holds, hears the change here.
+signal option_changed(section: String, key: String)
+
 ## What an option accepts, from the file or from its setter: a bool, a number put into 0 to 1, or
 ## one of the values in its row's "of".
 enum Accepts { BOOL, UNIT, ONE_OF }
@@ -390,7 +395,7 @@ func is_reduce_motion_on() -> bool:
 
 
 ## Nothing to apply: the conversation's camera, the menus' marks and the answers' mist read the option as
-## they move.
+## they move; bars already in or held hear option_changed.
 func set_reduce_motion(on: bool) -> void:
 	_choose(SECTION_EFFECTS, "reduce_motion", on)
 
@@ -399,7 +404,8 @@ func is_cinematic_bars_on() -> bool:
 	return _value(SECTION_EFFECTS, "cinematic_bars")
 
 
-## Nothing to apply: a conversation reads the option as it begins.
+## Nothing to apply: a conversation reads the option as it begins, and bars already in or held hear
+## option_changed.
 func set_cinematic_bars(on: bool) -> void:
 	_choose(SECTION_EFFECTS, "cinematic_bars", on)
 
@@ -751,10 +757,16 @@ func _value(section: String, key: String) -> Variant:
 	return _choices.get_value(section, key, OPTIONS[section][key]["default"])
 
 
-## Keeps value as the option's choice, or drops the choice when value is null or the default.
+## Keeps value as the option's choice, or drops the choice when value is null or the default; says
+## so through option_changed when that changes the option's value.
 func _set_choice(section: String, key: String, value: Variant) -> void:
+	var before: Variant = _value(section, key)
 	var chosen: bool = value != null and value != OPTIONS[section][key]["default"]
 	_choices.set_value(section, key, value if chosen else null)
+	var after: Variant = _value(section, key)
+	# A choice the file held wrongly may be of another type, which != cannot compare.
+	if typeof(after) != typeof(before) or after != before:
+		option_changed.emit(section, key)
 
 
 ## The same as _set_choice, then saves.

@@ -92,6 +92,7 @@ func _initialize() -> void:
 	results.append(await _without_the_sound_in_the_background_losing_the_focus_mutes_the_game())
 	results.append(await _the_gamepad_buttons_are_saved_read_back_and_put_right())
 	results.append(await _the_crucifix_toggle_is_off_saved_read_back_and_put_right())
+	results.append(await _a_change_of_value_says_which_option_once())
 	results.append(await _reset_brings_back_the_defaults_and_saves_them())
 	results.append(await _reset_brings_back_the_controls_too())
 	results.append(await _a_reset_of_some_options_leaves_the_rest_and_only_tries_the_window())
@@ -568,6 +569,29 @@ func _the_crucifix_toggle_is_off_saved_read_back_and_put_right() -> bool:
 			("Crucifix toggle: on by default %s (expected false); turned on, read back %s; after a "
 			+ "reset %s; 1 in the file reads as %s (expected false)")
 			% [by_default, read_back, after_reset, put_right])
+
+
+## option_changed says which option changed, by section and key, once for each change of value:
+## from a setter and from a reset, and not for a value set again as it was.
+func _a_change_of_value_says_which_option_once() -> bool:
+	_delete_test_file()
+	var settings: GameSettings = await _new_settings()
+	var heard: Array[String] = []
+	settings.option_changed.connect(func(section: String, key: String) -> void:
+			heard.append("%s/%s" % [section, key]))
+	settings.set_cinematic_bars(false)
+	settings.set_cinematic_bars(false)
+	settings.set_reduce_motion(GameSettings.DEFAULT_REDUCE_MOTION)
+	var from_setter: Array[String] = heard.duplicate()
+	heard.clear()
+	settings.reset_options({GameSettings.SECTION_EFFECTS: PackedStringArray(["cinematic_bars",
+			"reduce_motion"])})
+	var from_reset: Array[String] = heard.duplicate()
+	settings.queue_free()
+	var bars: String = "%s/cinematic_bars" % GameSettings.SECTION_EFFECTS
+	return report(from_setter == [bars] and from_reset == [bars],
+			("option_changed: twice off and Reduce motion set to its default gave %s; a reset of both"
+			+ " gave %s (expected [%s] each)") % [from_setter, from_reset, bars])
 
 
 ## The flashes, the five effects switches, mono, the sound in the background and the pause when the

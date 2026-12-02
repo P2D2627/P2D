@@ -23,7 +23,8 @@ extends Node
 ## the man before the talk. With Reduce Motion the camera stays with the man, with no zoom and no
 ## lean, and the bars fade in and out at full height; with Show Bars off there are no bars. The
 ## player's Reduce motion option (autoload Settings) does the same as Reduce Motion on, and the
-## Cinematic bars option off as Show Bars off; the two here force them on this framing. The balloon
+## Cinematic bars option off as Show Bars off; the two here force them on this framing. Changed in
+## the pause, the two options count at once for the bars already in or held. The balloon
 ## tells every node in its group TALK_WATCHERS, so a new talker gets all this with nothing to wire
 ## in the level. A talk while a CameraCutscene has the camera leaves the
 ## camera and the man's hurtbox to the cutscene and only shows the bars. The soul bar hides through the
@@ -40,6 +41,8 @@ const BARS_LAYER: int = 4
 ## Where the autoload Settings is in the tree. Looked up there instead of named in the code, as the
 ## options screen does, so this script compiles before the autoloads exist.
 const SETTINGS_PATH: NodePath = ^"/root/Settings"
+## The player's options, in the Effects section, that change the bars already in.
+const BARS_OPTIONS: Array[String] = ["cinematic_bars", "reduce_motion"]
 
 ## The camera it moves; its player is the man.
 @export var camera: GameCamera
@@ -145,6 +148,8 @@ func _enter_tree() -> void:
 	# in level 1, and holds the bars from its own _ready. The player's options are read here too, so
 	# they already count for that holder.
 	_settings = get_node_or_null(SETTINGS_PATH) as GameSettings
+	if _settings != null and not _settings.option_changed.is_connected(_on_option_changed):
+		_settings.option_changed.connect(_on_option_changed)
 	if _bars == null:
 		_bars = CanvasLayer.new()
 		_bars.name = "Bars"
@@ -521,6 +526,18 @@ func _tween_bars(to: float, time: float, easing: Tween.EaseType) -> void:
 	_bars_tween = create_tween()
 	_bars_tween.set_trans(Tween.TRANS_LINEAR if _reduces_motion() else Tween.TRANS_CUBIC).set_ease(easing)
 	_bars_tween.tween_method(_set_bars_in, _bars_in, to, time)
+
+
+## The player changed an option. Cinematic bars and Reduce motion count at once for the bars a holder
+## or a talk has in: they are all the way in or out in that frame, with no slide or fade, since the
+## options change in the pause, where a tween waits for the game to run.
+func _on_option_changed(section: String, key: String) -> void:
+	if section != GameSettings.SECTION_EFFECTS or key not in BARS_OPTIONS or not is_inside_tree():
+		return
+	if _bars_tween != null:
+		_bars_tween.kill()
+	var wanted: bool = not _bar_holders.is_empty() or is_instance_valid(_balloon)
+	_set_bars_in(1.0 if wanted and _shows_bars() else 0.0)
 
 
 ## Show Bars here, unless the player turned the Cinematic bars option off.

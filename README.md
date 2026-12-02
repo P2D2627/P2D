@@ -3610,7 +3610,11 @@ recomeço com uma tecla.
 O separador Effects reúne as opções sobre o que pisca e o que se move sozinho; o Audio e o Display
 têm mais três. Cada script guarda o `Settings` uma vez (`get_node_or_null("/root/Settings")`) e lê
 a opção sempre que a usa. Os que guardam estado, como o fundo dos menus e a poeira do nível, só o
-alteram quando o valor muda. Onde não há autoload, como no editor, onde o fundo dos menus também
+alteram quando o valor muda. As barras já seguradas ou já dentro não voltam a ler a opção; por
+isso o `Settings` emite `option_changed(secção, chave)` sempre que o valor de uma opção muda (por
+um setter, um reset ou o ficheiro), e o `TalkFraming` põe as barras de imediato no estado novo
+quando a Cinematic bars ou o Reduce motion mudam na pausa, sem deslizar, porque na pausa a animação
+ficava parada até o jogo continuar. Onde não há autoload, como no editor, onde o fundo dos menus também
 corre, ou num teste sem ele, tudo funciona como antes das opções.
 
 | Opção (separador) | Predefinido | Efeito |
@@ -3628,7 +3632,7 @@ corre, ou num teste sem ele, tudo funciona como antes das opções.
 Os testes mudam cada opção e repõem o valor predefinido no fim: `test_settings.gd` (metade das
 partículas, mono e silêncio sem foco), `test_thunder.gd`, `test_bramble_death.gd`,
 `test_camera_cutscene.gd`, `test_talk_framing.gd`, `test_talk_bars.gd` (barras seguradas sem
-conversa), `test_talk_close_shot.gd` (respostas do plano perto com o Reduce motion),
+conversa, e as duas opções mudadas na pausa com as barras seguradas), `test_talk_close_shot.gd` (respostas do plano perto com o Reduce motion),
 `test_options.gd`, `test_menu_backdrop.gd`, `test_wheel_legibility.gd` (névoa da roda),
 `test_wind_embers.gd`, `test_rising_embers.gd`,
 `test_level1_lit.gd` (poeira do nível 1) e `test_pause.gd`. O fundo dos menus e o nível 1 são testados também com as opções já escolhidas
