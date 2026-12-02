@@ -29,7 +29,8 @@
 # bus and getting it back brings the sound back. In the tests, a settings node on the player's file, the autoload
 # among them, keeps its options in memory: it neither reads nor writes that file. The tests use a
 # settings node of their own, with a file of their own, and never touch the player's file.
-# option_changed says which option changed, once for each change of value, from a setter or a reset.
+# option_changed says which option changed, once for each change of value, from a setter or a reset;
+# reading the file says only the options it held wrongly and put right.
 # Run from the repository root; the exit code is 0 on pass and 1 on fail:
 # godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_settings.gd
 extends "res://tests/support/player_test.gd"
@@ -94,6 +95,7 @@ func _initialize() -> void:
 	results.append(await _the_gamepad_buttons_are_saved_read_back_and_put_right())
 	results.append(await _the_crucifix_toggle_is_off_saved_read_back_and_put_right())
 	results.append(await _a_change_of_value_says_which_option_once())
+	results.append(await _reading_the_file_says_only_what_it_put_right())
 	results.append(await _reset_brings_back_the_defaults_and_saves_them())
 	results.append(await _reset_brings_back_the_controls_too())
 	results.append(await _a_reset_of_some_options_leaves_the_rest_and_only_tries_the_window())
@@ -593,6 +595,31 @@ func _a_change_of_value_says_which_option_once() -> bool:
 	return report(from_setter == [bars] and from_reset == [bars],
 			("option_changed: twice off and Reduce motion set to its default gave %s; a reset of both"
 			+ " gave %s (expected [%s] each)") % [from_setter, from_reset, bars])
+
+
+## Reading the file says, by option_changed, only the options it held wrongly and put right: a
+## switch of the wrong type ("yes") and a volume out of 0 to 1. One it holds well says nothing.
+func _reading_the_file_says_only_what_it_put_right() -> bool:
+	_delete_test_file()
+	var settings: GameSettings = await _new_settings()
+	var file: ConfigFile = ConfigFile.new()
+	file.set_value("meta", "version", GameSettings.FILE_VERSION)
+	file.set_value(GameSettings.SECTION_EFFECTS, "cinematic_bars", "yes")
+	file.set_value("audio", "Master", 3.0)
+	file.set_value(GameSettings.SECTION_EFFECTS, "reduce_motion", true)
+	file.save(TEST_PATH)
+	var heard: Array[String] = []
+	settings.option_changed.connect(func(section: String, key: String) -> void:
+			heard.append("%s/%s" % [section, key]))
+	settings.load_from_file()
+	settings.queue_free()
+	heard.sort()
+	var bars: String = "%s/cinematic_bars" % GameSettings.SECTION_EFFECTS
+	var expected: Array[String] = ["audio/Master", bars]
+	expected.sort()
+	return report(heard == expected,
+			("Reading a file with cinematic_bars \"yes\", Master 3.0 and reduce_motion true:"
+			+ " heard %s (expected %s)") % [heard, expected])
 
 
 ## The flashes, the five effects switches, mono, the sound in the background and the pause when the
