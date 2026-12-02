@@ -11,7 +11,8 @@
 # Crucifix held through the use and that raises nothing, a press just before it is full raises it
 # then, and the pause stops the use. Set to toggle, a tap raises it and the next lowers it for good,
 # one tap keeps it up for its whole charge and no more, and leaving the floor still lowers it; a
-# block lowers it and, unblocked, it waits for a tap; the man's death leaves it up, as held;
+# block lowers it and, unblocked, it waits for a tap; a tap while blocked is refused, unless the
+# block is silent, and is not kept; the man's death leaves it up, as held;
 # switched to hold while up, it goes down unless Crucifix is held. Lost, it goes down, says so once
 # and leaves the game, also while it is locked. It pushes a Repellable inside its
 # radius out of it while one outside stays put, and the Repellable scene is on the layer the
@@ -116,6 +117,8 @@ func _initialize() -> void:
 	results.append(await _toggled_it_comes_down_as_the_charge_runs_out_and_waits_for_a_tap())
 	results.append(await _toggled_leaving_the_floor_lowers_it())
 	results.append(await _toggled_a_block_lowers_it_and_unblocked_it_waits_for_a_tap())
+	results.append(await _toggled_a_tap_while_blocked_is_refused_and_not_kept())
+	results.append(await _toggled_a_tap_while_blocked_silently_is_not_refused())
 	results.append(await _toggled_the_man_s_death_leaves_it_up_as_held())
 	results.append(await _toggled_then_switched_to_hold_while_up_it_goes_down())
 	results.append(await _the_pause_stops_the_use_and_letting_go_in_it_lowers_it())
@@ -693,6 +696,44 @@ func _toggled_a_block_lowers_it_and_unblocked_it_waits_for_a_tap() -> bool:
 	return report(up_before and down_blocked and down_unblocked and up_after_a_tap,
 			("Toggle and a block: up before %s; down blocked %s; down once unblocked %s; up after a "
 			+ "tap %s") % [up_before, down_blocked, down_unblocked, up_after_a_tap])
+
+
+## Set to toggle, a tap while a block keeps the crucifix down, as the grab's, is refused once, as
+## when held, and is not kept: with the block let go at once, it stays down past Raise Buffer Time.
+func _toggled_a_tap_while_blocked_is_refused_and_not_kept() -> bool:
+	return await _a_toggled_tap_while_blocked(false, 1, "Toggle, a tap while blocked")
+
+
+## Set to toggle, a tap while a silent block keeps the crucifix down, as a talk's, is not refused:
+## nobody expects the key to do anything there. Nor is it kept.
+func _toggled_a_tap_while_blocked_silently_is_not_refused() -> bool:
+	return await _a_toggled_tap_while_blocked(true, 0, "Toggle, a tap while blocked silently")
+
+
+## Set to toggle, taps Crucifix while a block keeps it down, silent or not, lets go of the block
+## at once and waits past Raise Buffer Time: passes with expected refusals and the crucifix down.
+func _a_toggled_tap_while_blocked(silent: bool, expected: int, case_name: String) -> bool:
+	var settings: GameSettings = _autoload_settings()
+	if settings == null:
+		return report(false, "%s: the autoload Settings is missing" % case_name)
+	var player: Player = await spawn_on_floor(FLOOR_START)
+	if player == null:
+		return report(false, "%s: the player never landed" % case_name)
+	var crucifix: Crucifix = _crucifix_of(player)
+	var refusals: Array[int] = [0]
+	crucifix.refused.connect(func() -> void: refusals[0] += 1)
+	var stand_in: StandInInput = put_a_stand_in(player)
+	settings.set_crucifix_toggle(true)
+	crucifix.block(&"test", silent)
+	await _tap(stand_in)
+	crucifix.unblock(&"test")
+	await wait_frames(crucifix.stats.get_raise_buffer_frames() + BUFFER_MARGIN_FRAMES)
+	var down: bool = not crucifix.is_raised()
+	settings.set_crucifix_toggle(GameSettings.DEFAULT_CRUCIFIX_TOGGLE)
+	await remove_player(player)
+	return report(refusals[0] == expected and down,
+			"%s: refused %d time(s) (expected %d); still down once unblocked %s"
+			% [case_name, refusals[0], expected, down])
 
 
 ## Set to toggle, the man's death leaves the crucifix up until the room starts over, as held through

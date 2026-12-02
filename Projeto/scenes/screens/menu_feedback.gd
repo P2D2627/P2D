@@ -6,7 +6,7 @@ extends Node
 ## left, and the controller in use answering each with a pulse (through ControllerRumble, so the
 ## Vibration option scales it and only the controller in use vibrates). It only listens: it never
 ## handles the input. With Only Asked and no menu, it listens to nothing and plays only what it is
-## asked, as the dialogue wheel's answers (#284). It sounds while Menu shows; in the main scene the main menu and the pause have
+## asked, as the dialogue wheel's answers (#284) and the name screen's keys. It sounds while Menu shows; in the main scene the main menu and the pause have
 ## one each, and only one shows at a time. A selection the game moves itself, as a panel opens,
 ## makes no sound: a move counts only right after the player's own input. A switch clicks; a slider
 ## ticks at a pitch that follows its value. With no stream of their own, both are the selection's
@@ -187,6 +187,22 @@ func play_confirm() -> void:
 	_play_confirm()
 
 
+## A switch's click and the move pulse, with the gaps of any move, for a toggle or a character typed
+## where it cannot see, as on the name screen.
+func play_switch() -> void:
+	_play_move(_switch_player, 1.0 if switch_stream else switch_pitch, &"switch")
+
+
+## The way back's thud and pulse, for a step back where it cannot see, as a character deleted.
+func play_back() -> void:
+	_play_back()
+
+
+## The refusal's two thuds and the way back's pulse, for what is refused where it cannot see.
+func play_refuse() -> void:
+	_play_refuse()
+
+
 func _is_showing() -> bool:
 	return menu != null and menu.visible
 
@@ -309,9 +325,7 @@ func _on_rebound(_action: StringName) -> void:
 ## refusal, while its button says why. It pulses as the way back does.
 func _on_input_refused() -> void:
 	if _is_showing():
-		_refuse_player.play()
-		_rumble.play(back_pulse)
-		played.emit(&"refuse")
+		_play_refuse()
 
 
 ## The thud of the way back; the Esc that stopped the wait no longer counts as a way back for the
@@ -347,6 +361,12 @@ func _play_back() -> void:
 	_back_player.play()
 	_rumble.play(back_pulse)
 	played.emit(&"back")
+
+
+func _play_refuse() -> void:
+	_refuse_player.play()
+	_rumble.play(back_pulse)
+	played.emit(&"refuse")
 
 
 func _new_player(stream: AudioStream, volume_db: float, polyphony: int) -> AudioStreamPlayer:

@@ -15,8 +15,12 @@ signal upgrade_granted(id: StringName)
 
 const DEFAULT_PLAYER_NAME: String = "..."
 
-## The man's name in the lines. The name screen is to set it.
+## The man's name in the lines. The level's opening sets it, from the name screen Velvet opens.
 var player_name: String = DEFAULT_PLAYER_NAME
+## True from a new game, which Main sets, until the end of his lines in the level's opening. Kept in
+## the save, so Continue after a quit in the opening plays it again; false in a save from before it
+## existed.
+var opening_due: bool = false
 ## False once the crucifix is lost for good: the next levels start without it.
 var has_crucifix: bool = true
 ## The id of the ArrivalPoint where he comes into the phase, as after a shortcut; empty for the
@@ -67,6 +71,7 @@ func has_upgrade(id: StringName) -> bool:
 ## Back to the start of a new game, moral record included.
 func reset() -> void:
 	player_name = DEFAULT_PLAYER_NAME
+	opening_due = false
 	has_crucifix = true
 	arrival_point = &""
 	_events.clear()
@@ -84,6 +89,7 @@ func to_save() -> Dictionary:
 		upgrades.append(String(upgrade))
 	return {
 		"player_name": player_name,
+		"opening_due": opening_due,
 		"has_crucifix": has_crucifix,
 		"arrival_point": String(arrival_point),
 		"events": events,
@@ -99,6 +105,9 @@ func from_save(data: Dictionary) -> void:
 	var saved_name: Variant = data.get("player_name")
 	if saved_name is String:
 		player_name = saved_name
+	var saved_opening: Variant = data.get("opening_due")
+	if saved_opening is bool:
+		opening_due = saved_opening
 	var saved_crucifix: Variant = data.get("has_crucifix")
 	if saved_crucifix is bool:
 		has_crucifix = saved_crucifix

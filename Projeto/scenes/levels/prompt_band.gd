@@ -64,6 +64,11 @@ func set_held(held: bool) -> void:
 	_fade_to(not held and not _actions.is_empty())
 
 
+## Whether something holds the band hidden.
+func is_held() -> bool:
+	return _held
+
+
 ## Whether a hint shows, or is fading in, and the band is not held.
 func is_showing() -> bool:
 	return not _actions.is_empty() and not _held

@@ -32,8 +32,9 @@ signal lowered
 ## always heard; lowered follows on the same frame.
 signal ran_out
 ## A press of Crucifix came during the cooldown, too early for the kept press to raise the crucifix
-## when the cooldown ends. Every upgrade with a cooldown says so with a signal of this name, so they
-## can share the sound of a refused press.
+## when the cooldown ends, or while it is blocked and no blocker is silent (block()). Every upgrade
+## with a cooldown says so with a signal of this name, so they can share the sound of a refused
+## press.
 signal refused
 ## The charge ran out: the crucifix is locked for duration seconds, until the charge is full again.
 signal cooldown_started(duration: float)
@@ -93,6 +94,9 @@ var _down_frames_left: int = 0
 var _raise_buffer_frames_left: int = 0
 ## Who keeps the crucifix down, such as the grab: while anyone does, it can't go up.
 var _blockers: Array[StringName] = []
+## Those of the blockers that keep it down silently, such as a talk: while any does, no press is
+## refused, so neither the refusal's sound nor the HUD's pulse answers it.
+var _silent_blockers: Array[StringName] = []
 ## The crucifix's change to the player's movement while it is up: slower, and no jumping. The same
 ## one for the crucifix's whole life, so a new Speed Multiplier reaches the player at once, even
 ## while the crucifix is up.
@@ -143,11 +147,15 @@ func _physics_process(delta: float) -> void:
 	var toggles: bool = _toggles()
 	# Set to toggle, a press while it is up lowers it, and is not kept to raise it again.
 	var lowers: bool = toggles and pressed and _phase == Phase.RAISED
-	if pressed and not lowers and not is_blocked():
-		# One frame for the press itself, then Raise Buffer Time's frames.
-		_raise_buffer_frames_left = stats.get_raise_buffer_frames() + 1
-		if _phase == Phase.COOLDOWN and _cooldown_outlasts_a_press():
-			refused.emit()
+	if pressed and not lowers:
+		if is_blocked():
+			if _silent_blockers.is_empty():
+				refused.emit()
+		else:
+			# One frame for the press itself, then Raise Buffer Time's frames.
+			_raise_buffer_frames_left = stats.get_raise_buffer_frames() + 1
+			if _phase == Phase.COOLDOWN and _cooldown_outlasts_a_press():
+				refused.emit()
 	var held: bool = not lowers if toggles else player.input.is_crucifix_held()
 	match _phase:
 		Phase.READY:
@@ -174,13 +182,20 @@ func is_raised() -> bool:
 
 ## Keeps the crucifix down for source, such as the grab, until unblock() with the same source. If
 ## it is up, it goes down with the rest of its charge, as when Crucifix is let go. While any source
-## keeps it down, a press of Crucifix is not kept, so Crucifix held since then raises nothing until
-## it is pressed again. Blocking twice for the same source is the same as once. After lose(), it does nothing.
-func block(source: StringName) -> void:
+## keeps it down, a press of Crucifix is not kept but refused, so Crucifix held since then raises
+## nothing until it is pressed again. Silent, as a talk or a camera scene, no press is refused at
+## all, so neither the refusal's sound nor the HUD's pulse answers it: nobody expects the key to do
+## anything there. While any silent source keeps it down, no press is refused. Blocking twice for
+## the same source is the same as once, silent as the last says. After lose(), it does nothing.
+func block(source: StringName, silent: bool = false) -> void:
 	if is_queued_for_deletion():
 		return
 	if source not in _blockers:
 		_blockers.append(source)
+	if silent and source not in _silent_blockers:
+		_silent_blockers.append(source)
+	elif not silent:
+		_silent_blockers.erase(source)
 	_raise_buffer_frames_left = 0
 	if _phase == Phase.RAISED:
 		_lower()
@@ -190,6 +205,7 @@ func block(source: StringName) -> void:
 ## and nothing happens if source kept nothing down.
 func unblock(source: StringName) -> void:
 	_blockers.erase(source)
+	_silent_blockers.erase(source)
 
 
 ## True while any source keeps the crucifix down.

@@ -1,12 +1,13 @@
 # Checks Asmodeus as a node, with the man on a floor. She starts hidden. talk() shows her, says
-# talk_started with its cue, keeps the man from running and jumping and his crucifix down, and
-# opens the game's balloon; a second talk() meanwhile does nothing. Once her last line goes, on the
-# next physics frame, the man runs, jumps and can raise the crucifix again, she hides, and she says
-# talk_ended with the same cue. appear_at() puts her on the man's floor Appear Distance in front of
-# him, nearer down to Min Appear Distance on a small ledge, or behind him when the front has a pit,
-# a gap, a wall, brambles, a platform or no room for her, with her feet on rock (never a platform),
-# a step up too, and turns the two to face each other; with room on neither side, or the man on a
-# platform, find_spot() finds nothing and she stands in front of him at his height.
+# talk_started with its cue, keeps the man from running and jumping and his crucifix down, with no
+# refusal at a press, and opens the game's balloon; a second talk() meanwhile does nothing. Once
+# her last line goes, on the next physics frame, the man runs, jumps and can raise the crucifix
+# again, she hides, and she says talk_ended with the same cue. appear_at() puts her on the man's
+# floor Appear Distance in front of him, nearer down to Min Appear Distance on a small ledge, or
+# behind him when the front has a pit, a gap, a wall, brambles, a platform or no room for her, with
+# her feet on rock (never a platform), a step up too, and turns the two to face each other; with
+# room on neither side, or the man on a platform, find_spot() finds nothing and she stands in front
+# of him at his height.
 # Run from the repository root; the exit code is 0 on pass and 1 on fail:
 # godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_asmodeus.gd
 extends "res://tests/support/player_test.gd"
@@ -21,6 +22,9 @@ const CUE: String = "stairs"
 const LINE_FRAMES: int = 60
 ## Choices answered before giving up, in case a jump loops.
 const MAX_CHOICES: int = 8
+## Presses of Crucifix made in her talk, and the physics frames each is held, then let go.
+const PRESSES: int = 3
+const PRESS_FRAMES: int = 4
 
 
 func _initialize() -> void:
@@ -29,6 +33,7 @@ func _initialize() -> void:
 	make_platform(-2000.0, 2000.0)
 	var results: Array[bool] = []
 	results.append(await _a_talk_holds_the_man_and_lets_him_go_after())
+	results.append(await _a_press_in_her_talk_is_not_refused())
 	results.append(await _appear_at_puts_her_beside_a_point())
 	finish(results)
 
@@ -58,6 +63,35 @@ func _a_talk_holds_the_man_and_lets_him_go_after() -> bool:
 			("Talk: hidden at first %s; while talking shown, the man held, the crucifix down, one "
 			+ "balloon %s; after the last line it ended %s, the man let go and she hid %s; started %s, "
 			+ "ended %s") % [hidden_first, held, over, let_go, started, ended])
+
+
+## Her talk keeps the crucifix down silently: no press of Crucifix in it is refused.
+func _a_press_in_her_talk_is_not_refused() -> bool:
+	var player: Player = await spawn_on_floor(Vector2(0.0, -100.0))
+	var asmodeus: Asmodeus = _add_asmodeus(player)
+	var crucifix: Crucifix = player.get_node(^"Crucifix") as Crucifix
+	var refusals: Array[int] = [0]
+	crucifix.refused.connect(func() -> void: refusals[0] += 1)
+	var ended: Array[String] = []
+	asmodeus.talk_ended.connect(func(cue: String) -> void: ended.append(cue))
+	var stand_in: StandInInput = put_a_stand_in(player)
+	await wait_frames(2)
+	asmodeus.talk(CUE)
+	var balloon: DialogueBalloon = await _balloon_of(asmodeus)
+	var shown: bool = balloon != null
+	var down: bool = crucifix.is_blocked()
+	for _press: int in PRESSES:
+		stand_in.crucifix_held = true
+		await wait_frames(PRESS_FRAMES)
+		stand_in.crucifix_held = false
+		await wait_frames(PRESS_FRAMES)
+	var in_talk: int = refusals[0]
+	var over: bool = shown and await _talk_to_the_end(balloon, ended)
+	asmodeus.queue_free()
+	await remove_player(player)
+	return report(shown and down and in_talk == 0 and over,
+			("A press in her talk: balloon %s, the crucifix down %s, %d presses refused %d time(s)"
+			+ " (expected 0), the talk over %s") % [shown, down, PRESSES, in_talk, over])
 
 
 func _appear_at_puts_her_beside_a_point() -> bool:

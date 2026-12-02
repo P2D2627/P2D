@@ -21,6 +21,9 @@ extends Node
 ## opens the slot played last and Load the slot picked; a new game starts in slot 1 when no slot
 ## has a file, and otherwise in the slot picked. Every write goes to the slot being played.
 
+const Opening = preload("res://scenes/levels/opening/level_opening.gd")
+const Lesson = preload("res://scenes/levels/crucifix_lesson/crucifix_lesson.gd")
+
 ## The levels the main menu offers, in this order: each one a title and a scene. One left empty, or
 ## with no scene, stays out of the menu, with a warning; one with In Menu off, as the rooms made for
 ## development, stays out with none.
@@ -145,6 +148,7 @@ func _play_level(index: int, slot: int) -> void:
 	if _in_the_run:
 		_save_file = SaveSlots.file_of(slot)
 		_progress.reset()
+		_progress.opening_due = true
 		if _run_stats != null:
 			_run_stats.reset()
 	_progress.arrival_point = &""
@@ -202,8 +206,9 @@ func _on_level_jumped_to_phase(phase: int) -> void:
 	_save_the_phase(phase)
 
 
-## A cutscene that plays once in the game was seen: the save keeps it at once, so a death before the
-## next checkpoint does not show it again.
+## A cutscene that plays once in the game was seen, the level's opening is over, or Velvet's first
+## talk, where he gives his name: the save keeps it at once, so a death before the next checkpoint
+## does not show it again.
 func _on_cutscene_seen() -> void:
 	_save_the_current_phase()
 
@@ -412,8 +417,8 @@ func _on_main_menu_requested() -> void:
 	_main_menu.open()
 
 
-## Puts level in the slot and listens to the exits of its phases, to its save points and to its
-## cutscenes that play once.
+## Puts level in the slot and listens to the exits of its phases, to its save points, to its
+## cutscenes that play once, to its opening and to Velvet's first talk.
 func _add_level(level: Node) -> void:
 	_level_slot.add_child(level)
 	for node: Node in get_tree().get_nodes_in_group(PhaseExit.GROUP):
@@ -425,6 +430,15 @@ func _add_level(level: Node) -> void:
 	for node: Node in get_tree().get_nodes_in_group(CameraCutscene.GROUP):
 		if level.is_ancestor_of(node):
 			(node as CameraCutscene).event_marked.connect(_on_cutscene_seen)
+	for node: Node in get_tree().get_nodes_in_group(Opening.GROUP):
+		if level.is_ancestor_of(node):
+			(node as Opening).finished.connect(_on_cutscene_seen)
+	for node: Node in get_tree().get_nodes_in_group(Lesson.GROUP):
+		if level.is_ancestor_of(node):
+			(node as Lesson).finished.connect(_on_cutscene_seen)
+	for node: Node in get_tree().get_nodes_in_group(TutorialDemon.GROUP):
+		if level.is_ancestor_of(node):
+			(node as TutorialDemon).met.connect(_on_cutscene_seen)
 
 
 ## The level leaves the tree at once and is freed at the end of the frame, so the level that comes

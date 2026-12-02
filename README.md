@@ -6,8 +6,8 @@ Tema: *Destroy Yourself*. Título por decidir.
 
 Uma alma sem passado acorda no inferno apenas com o nome e tem de subir sete níveis, um por pecado
 capital, sem poder atacar. Cada demónio oferece-lhe um atalho, e o jogo regista o que o jogador
-aceita. A alma só diz o que o jogador escolhe, para que as escolhas sejam dele e não de uma
-personagem já definida.
+aceita. Quem a alma acha que é sai só das escolhas do jogador, para que sejam dele e não de uma
+personagem já definida; fora delas, a alma só reage ao que acontece.
 
 > **Estado:** a personagem jogável já anda, salta e tem controlo no ar, desliza nas paredes e salta
 > delas, e o salto tolera pedidos ligeiramente fora de tempo. O jogo abre num menu principal, que dá
@@ -800,7 +800,7 @@ tabela seguinte descreve a forma com as zonas.
 | Limite horizontal | com a opção Limit Horizontally desligada (por omissão), a zona limita o ecrã só em cima e em baixo, e na horizontal a câmara segue a personagem como fora das zonas; ligada, limita-o dos quatro lados, para uma sala em que a câmara deve ficar parada | numa zona de 1200 px de largura, com a personagem a 1100 px da borda esquerda, a câmara fica no centro da zona (x 600) com a opção ligada e acompanha a personagem (x 1036) com a opção desligada, com o mesmo enquadramento vertical |
 | Âncora vertical | numa zona mais baixa do que o ecrã, a âncora da zona escolhe onde fica o ecrã: em baixo (1), o fundo do ecrã coincide com o fundo da zona; em cima (0), o topo do ecrã coincide com o topo da zona; ao centro (0,5, o valor por omissão), o excesso divide-se pelos dois lados | numa zona de 400 px de altura, o ecrã mostra 680 px acima da zona com a âncora em baixo e 340 px de cada lado com a âncora ao centro; numa zona mais alta do que o ecrã, a âncora não altera a posição da câmara |
 | Cenas de câmara | uma cena de câmara (`CameraCutscene`) leva a câmara a mostrar, por ordem, os enquadramentos (`CameraShot`) que tem como filhos, cada um com uma Vista (um `ReferenceRect` filho), um tempo de viagem e um tempo de paragem, e volta depois à personagem; começa quando a personagem entra pela primeira vez na sua zona de câmara (Trigger Zone), quando outro elemento a pede, como um desbloqueador, ou quando acaba uma conversa com a deixa escolhida (Talk Cue), como a oferta da Asmodeu; o mundo continua a correr, mas a personagem fica parada, sem crucifixo e sem receber golpes; o que está no caminho da câmara acorda antes de ela lá chegar (ver "Atividade fora do ecrã"); a câmara desloca-se com aceleração e travagem suaves e muda o zoom em proporção constante; um enquadramento com Keep Zoom mantém o zoom que a câmara tinha e só a centra na Vista; entre dois sítios que não cabem no mesmo ecrã, pode afastar-se a meio caminho até os dois caberem (Zoom Out To Travel); com Motion Blur, a imagem arrasta-se na direção da deslocação, tanto mais quanto mais depressa, até Max Blur, num ecrã por cima do nível e por baixo dos menus (`MotionBlur`, na câmara); cada enquadramento avisa quando a câmara lá chega (arrived), para um portão fechar ou abrir à vista; com um evento (Event), só se vê uma vez em todo o jogo, e o jogo grava nesse momento, como com um upgrade aceite, para uma morte não a repetir; sem evento, vê-se sempre que é pedida, como a do desbloqueador B do nível 1, também depois de cada morte; com uma fase de repetição (Replay Phase) e um evento de repetição (Replay Event), uma cena já vista volta a ver-se uma única vez, quando o nível recomeça nessa fase depois da primeira morte nela, passado o tempo de Replay Delay (0,8 s, para o ecrã já ter voltado do negro); as mortes contam-se nas estatísticas da partida (`RunStats`), que uma morte não desfaz, e o evento de repetição grava-se no momento, para a segunda morte não a repetir; é o caso da cena da fase 2 do nível 1, que volta a mostrar o portão B a fechar; o salto termina-a, passado meio segundo; com a opção Reduce motion do jogador, cada viagem passa a um corte, sem rasto, e cada plano fica o mesmo tempo | uma viagem de 1 s chegou ao enquadramento em 59 passos de física (60 previstos); entre duas Vistas a 24 000 px uma da outra, com zooms de 1,2 e 0,6 nos extremos, a câmara afastou-se até ao zoom 0,070 a meio; com Keep Zoom, o zoom não mudou (diferença abaixo de 0,0001); com Motion Blur 0,5 e Max Blur 30 px, o arrastamento chegou a 30 px durante a viagem e foi 0 na paragem e no fim; um elemento adormecido junto da Vista acordou dois frames depois do início, antes de a câmara chegar; a cena da fase 2 do nível 1 durou 3,00 s; com o nível recomeçado na fase 2, não se repetiu sem mortes nessa fase, repetiu-se depois da primeira, 47 passos de física após o recomeço (48 previstos), e não se repetiu depois da segunda; a cena do desbloqueador B, de 3 s, viu-se nas três cópias seguidas do nível, sem mudar o zoom (diferença abaixo de 0,001); no fim, a câmara ficou exatamente onde estava antes de começar |
-| Conversas em cena | quando um balão de diálogo começa (#284), entram barras pretas em cima e em baixo, por cima do nível e por baixo do balão (camada 7), com a proporção dos filmes em ecrã largo, 2,39:1 (cada barra com 12,8 % da altura): deslizam com travagem ao entrar (0,8 s) e com aceleração ao sair (0,6 s); a barra de alma esconde-se, como já acontecia; a câmara deixa a personagem e enquadra-a com quem lhe fala (`TalkFraming`, na câmara), num movimento de 1,4 s que começa e acaba devagar, com os pés logo acima da barra de baixo e as cabeças abaixo da roda das respostas, até ao zoom 2,0; o zoom pára onde as cabeças passariam para trás da roda, medido a partir das figuras desenhadas das duas personagens (o retângulo de cada imagem); com as barras de 2,39:1 há 304 px livres entre a roda e a barra de baixo: a conversa com a Velvet fica no zoom 2,0 e a da Asmodeu, mais alta, abaixo dele; a Asmodeu aparece a 300 px da personagem, para as duas figuras se lerem como duas, à direita ou, se aí a figura dela ficar dentro da rocha, como no fundo do poço da fase 2, à esquerda e espelhada para olhar para a personagem (`appear_clear_of`); uma conversa que comece enquanto a câmara volta de outra parte de onde a câmara está e, no fim, volta à posição de antes da primeira, contando com o que a personagem andou entretanto; o plano mantém-se parado 2 s e só depois a câmara se desvia 10 % da largura do ecrã para quem tem a vez (o demónio enquanto fala, a personagem quando aparecem as respostas); durante a conversa a personagem não recebe golpes e nenhum cão começa um ataque; ao fechar o balão, as barras saem e a câmara volta em 1,2 s, com a mesma suavização, à posição e ao zoom que tinha sobre a personagem, contando com o que ela se tenha mexido, e só então é devolvida; uma cena de câmara que comece durante esse regresso toma a câmara no sítio onde está; uma cena de câmara que comece no fim da conversa, como a da fase 2 depois da oferta da Asmodeu, parte do plano da conversa e volta à posição e ao zoom que a câmara tinha sobre a personagem antes da conversa; com Reduce Motion a conversa não muda a câmara, que continua a seguir a personagem como fora dela, e as barras aparecem por fade (0,2 s), com a altura toda; com Show Bars desligado não há barras; os dois valores ficam no Inspector do nó `TalkFraming`, e as opções Reduce motion e Cinematic bars do jogador (separador Effects) ligam o primeiro e tiram as barras; numa conversa durante uma cena de câmara, a câmara e a proteção ficam com a cena, e uma proteção que já estava ligada antes da conversa (por exemplo, a personagem agarrada) continua ligada depois | barras de 138,2 px a 1080 px (12,8 % da altura); conversa com a Velvet ao zoom 2,0, com as duas figuras entre a roda e a barra; a câmara não se mexeu (0,000 px) nos primeiros 1,8 s do plano e depois desviou-se 96,0 px do nível para cada lado (192 px do ecrã ao zoom 2,0); no fim, 1,2 s depois de fechar o balão, a câmara estava a 0,002 px da posição de antes e no zoom 1,000 de antes; fundo da roda em y 613,6; com o zoom máximo subido para 4,0, o plano da Asmodeu parou em 1,971, os 304 px livres a dividir pelos 154 px das duas figuras; uma cena de câmara no fim da conversa terminou no zoom 1,249, o de antes da conversa (1,971 durante a conversa), e a 0,002 px da posição de antes; com Reduce Motion, a meio do fade as barras tinham a altura toda e opacidade 0,50, e a câmara nunca saiu da personagem |
+| Conversas em cena | quando um balão de diálogo começa (#284), entram barras pretas em cima e em baixo, por cima do nível e por baixo da interface e do balão (camada 4, abaixo da 5 da barra de alma e da faixa dos avisos, para a faixa se ver sobre as barras quando um momento as segura sem balão, como a espera da lição do crucifixo), com a proporção dos filmes em ecrã largo, 2,39:1 (cada barra com 12,8 % da altura): deslizam com travagem ao entrar (0,8 s) e com aceleração ao sair (0,6 s); a barra de alma esconde-se, como já acontecia; a câmara deixa a personagem e enquadra-a com quem lhe fala (`TalkFraming`, na câmara), num movimento de 1,4 s que começa e acaba devagar, com os pés logo acima da barra de baixo e as cabeças abaixo da roda das respostas, até ao zoom 2,0; o zoom pára onde as cabeças passariam para trás da roda, medido a partir das figuras desenhadas das duas personagens (o retângulo de cada imagem); com as barras de 2,39:1 e as respostas no tamanho que se lê (ver «Legibilidade das respostas»), há 221 px livres entre a roda e a barra de baixo: a conversa com a Velvet fica no zoom 2,0 e a da Asmodeu, mais alta, abaixo dele; quem fala pode pedir um plano mais perto para uma conversa (`get_talk_zoom()`), como a Asmodeu no primeiro encontro com a personagem (Close Cues, com a deixa `asmodeus_offer`, e Close Zoom, 2,0, no Inspector da Asmodeu): aí o zoom é o maior, até ao Close Zoom, em que as duas figuras cabem inteiras entre as barras, com os pés logo acima da barra de baixo e as cabeças livres para subir acima do fundo da roda; como as cabeças ficam então à altura da fila de baixo das respostas, nesse plano as respostas esperam que a câmara acabe de se inclinar para a personagem, o que começa logo que a fala com respostas acaba de se escrever e leva 0,7 s (Lean Time), para nunca aparecerem por cima das figuras (no `level1.tscn`, a terceira resposta tapava os cornos da Asmodeu durante a primeira metade da inclinação); com o Reduce Motion, a câmara não se inclina e as respostas aparecem logo; as outras conversas dela continuam no plano que as mostra inteiras; a Asmodeu aparece a 300 px da personagem, para as duas figuras se lerem como duas, à direita ou, se aí a figura dela ficar dentro da rocha, como no fundo do poço da fase 2, à esquerda e espelhada para olhar para a personagem (`appear_clear_of`); uma conversa que comece enquanto a câmara volta de outra parte de onde a câmara está e, no fim, volta à posição de antes da primeira, contando com o que a personagem andou entretanto; o primeiro plano mantém-se parado 2 s; depois, a câmara desvia-se 10 % da largura do ecrã para quem tem a vez, e de novo logo que a vez muda, depois de pelo menos 0,5 s no lado onde está (o demónio enquanto fala, também numa fala que acaba em respostas, enquanto está a ser escrita; a personagem quando fala e quando aparecem as respostas); durante a conversa a personagem não recebe golpes e nenhum cão começa um ataque; ao fechar o balão, as barras saem e a câmara volta em 1,2 s, com a mesma suavização, à posição e ao zoom que tinha sobre a personagem, contando com o que ela se tenha mexido, e só então é devolvida; uma cena de câmara que comece durante esse regresso toma a câmara no sítio onde está; uma cena de câmara que comece no fim da conversa, como a da fase 2 depois da oferta da Asmodeu, parte do plano da conversa e volta à posição e ao zoom que a câmara tinha sobre a personagem antes da conversa; com Reduce Motion a conversa não muda a câmara, que continua a seguir a personagem como fora dela, e as barras aparecem por fade (0,2 s), com a altura toda; com Show Bars desligado não há barras; os dois valores ficam no Inspector do nó `TalkFraming`, e as opções Reduce motion e Cinematic bars do jogador (separador Effects) ligam o primeiro e tiram as barras, também as que um momento segura sem conversa; numa conversa durante uma cena de câmara, a câmara e a proteção ficam com a cena, e uma proteção que já estava ligada antes da conversa (por exemplo, a personagem agarrada) continua ligada depois | barras de 138,2 px a 1080 px (12,8 % da altura); conversa com a Velvet ao zoom 2,0, com as duas figuras entre a roda e a barra; a câmara não se mexeu (0,000 px) nos primeiros 1,8 s do plano e depois desviou-se 96,0 px do nível para cada lado (192 px do ecrã ao zoom 2,0); no fim, 1,2 s depois de fechar o balão, a câmara estava a 0,002 px da posição de antes e no zoom 1,000 de antes; fundo da roda, as plataformas de baixo, em y 696,8; com o zoom máximo subido para 4,0, o plano da Asmodeu parou em 1,432, os 221 px livres a dividir pelos 154 px das duas figuras (era 1,971 com as respostas pequenas); no primeiro encontro com a Asmodeu, medido no nível 1 com os limites da câmara (`tests/measures/shoot_asmodeus_close.gd`), ao zoom 2,0, as duas figuras ficaram inteiras, de y 617,2 a 925,8, com os pés 16 px acima da barra de baixo, que começa em y 941,8 (antes, as cabeças ficavam em y 704,8 e os pés em y 1013,4, atrás da barra); a cabeça da personagem fica em y 719,8, abaixo do fundo da roda, e a da Asmodeu, mais alta, sobe à altura da roda ao lado das respostas, sem lhes tocar; noutra conversa dela, o zoom ficou em 1,432, com os pés em y 925,8; uma cena de câmara no fim da conversa terminou no zoom 1,249, o de antes da conversa (1,432 durante a conversa), e a 0,002 px da posição de antes; com Reduce Motion, a meio do fade as barras tinham a altura toda e opacidade 0,50, e a câmara nunca saiu da personagem; no primeiro encontro com a Asmodeu, as respostas apareceram 42 a 44 frames depois de devidas (uma inclinação são 42), tanto a meio da entrada como durante o primeiro plano ou a meio da inclinação para ela, sem nenhuma figura sobre uma resposta à vista; com Reduce Motion, no Inspector ou na opção do jogador, e nas outras conversas dela, apareceram no próprio frame (`test_talk_close_shot.gd`) |
 | Miradouros | antes de uma queda, de uma subida ou de um entroncamento, um miradouro (`CameraLookout`) afasta a câmara para mostrar esse troço: enquanto a personagem estiver no retângulo do miradouro, e depois durante o salto ou a queda até aterrar, o ecrã enche a Vista (um `ReferenceRect` filho) e nunca mostra nada fora dela, pelo que a Vista se desenha só sobre esse troço do caminho; tem prioridade sobre as zonas; no chão, deixa de valer quando o corpo fica a mais de um tile (48 px) do retângulo | numa Vista de 2400 × 1350 px, o zoom fica em 0,8 e o ecrã coincide com a Vista; numa Vista de 6000 × 5000 px, o zoom para em 0,7 e o ecrã segue a personagem sem sair dela; ao sair de um rebordo, o miradouro mantém-se durante toda a queda e acaba na aterragem |
 
 As zonas de câmara definem-se na cena de cada nível (ver "Câmara" em "Para quem programa"). Cada
@@ -1369,21 +1369,22 @@ Remote; os restantes valores são lidos sempre que são usados.
     ├── addons/        plugins de terceiros: o Dialogue Manager, que dá as falas
     ├── assets/        arte e som
     │   ├── audio/       som, por tipo: os efeitos sonoros em sfx/ e os ambientes em ambience/
-    │   ├── fonts/       tipos de letra: a Tinos, de reserva para a Times New Roman dos menus, e a Atkinson Hyperlegible Next e a Literata dos avisos do tutorial
+    │   ├── fonts/       tipos de letra: a Tinos, de reserva para a Times New Roman dos menus, a Atkinson Hyperlegible Next, das respostas das falas e dos avisos do tutorial, e a Literata dos avisos
     │   ├── sprites/     uma pasta por grupo: player/, demon_lust/, environment/, backgrounds/, ramps/ e menu/ (a arte dos menus)
     │   └── ui/          imagens da interface: os ícones dos botões do comando nos avisos (prompts/)
     ├── dialogue/      as falas, um ficheiro .dialogue por nível
     ├── scenes/        cenas, scripts e ficheiros de dados, por tipo e, dentro de cada tipo, por sistema
     │   ├── autoload/    serviços globais: as opções do jogador (Settings), o registo moral (Moral), o progresso do jogo (GameState), as estatísticas da partida (RunStats), as tentações (Offers, em offers/, com o ritmo das ofertas por mortes), o último aparelho usado, teclado ou comando (LastDevice), a gravação e os perfis de controlos
     │   ├── characters/  a personagem (player/), o crucifixo (crucifix/), os demónios (demon/, com os estados em states/, e os que falam, Velvet e Asmodeu) e os componentes que mais de um sistema usa (components/)
-    │   ├── levels/      uma pasta por nível: a sala de teste (test_room/), a sala de treino (gym/) e o nível 1 (lust/, com os construtores e os mapas em texto em builders/); na raiz, as peças e os scripts comuns e o fundo de que os níveis partem (background/)
+    │   ├── levels/      uma pasta por nível: a sala de teste (test_room/), a sala de treino (gym/) e o nível 1 (lust/, com os construtores e os mapas em texto em builders/); na raiz, as peças e os scripts comuns, o fundo de que os níveis partem (background/), a abertura de um nível (opening/), a lição do crucifixo (crucifix_lesson/) e o homem a falar sozinho, que as duas usam (solo_talk/)
     │   ├── objects/     peças com comportamento: portões (gates/), plataformas (platforms/) e armadilhas (traps/)
     │   ├── others/      câmara (camera/), atividade fora do ecrã (activity/, o ActivityTracker, que adormece o que está parado longe do ecrã), som ambiente (ambience/, as camadas de sons soltos, os fundos e as brasas que o vento leva), depuração (debug/), resposta aos impactos (feedback/), todos os shaders (shaders/) e conjuntos de tiles (tilesets/)
-    │   └── screens/     menus, ecrã das opções, o balão de diálogo, indicador de gravação e a barra de alma (soul_hud/)
+    │   └── screens/     menus, ecrã das opções, o balão de diálogo, o ecrã do nome (name_entry/), indicador de gravação e a barra de alma (soul_hud/)
     ├── tests/         testes automáticos (test_*.gd), que correm sem janela
     │   ├── launchers/ abrem o jogo num ponto escolhido, para ver à mão (por agora, o fim da fase 2)
     │   ├── measures/  medições, que imprimem números em vez de verificar resultados
-    │   └── support/   preparação comum aos testes
+    │   ├── support/   preparação comum aos testes
+    │   └── tools/     ferramentas que geram assets a partir dos originais (células da personagem)
     └── themes/        o tema comum da interface (ui_theme.tres)
 ```
 
@@ -1414,7 +1415,7 @@ Para que a organização se mantenha à medida que o jogo cresce, seguem-se oito
   o ciclo à raiz e os estalos em `crackles/`), e a música terá uma pasta sua ao lado destas.
 - O que não faz parte do jogo fica em pastas à parte: os construtores de um nível, com os mapas em
   texto de que partem, em `builders/`, dentro da pasta do nível; em `tests/`, as medições em
-  `measures/` e os lançadores em `launchers/`.
+  `measures/`, os lançadores em `launchers/` e as ferramentas que geram assets em `tools/`.
 - Os nomes de pastas e de ficheiros usam minúsculas e `_` (snake_case). O sistema de ficheiros do
   jogo exportado (o PCK) distingue maiúsculas, mesmo num jogo exportado em Windows, cujo editor não
   as distingue: um caminho que só difere nelas funciona no editor e falha no jogo exportado (secção
@@ -1475,6 +1476,12 @@ uma íris que fecha sobre o corpo e abre sobre a personagem. Testes: `test_level
 Na primeira abertura, o Godot gera a pasta `Projeto/.godot/` com a cache de importação. Esta pasta
 não é versionada e pode ser apagada sem perda de trabalho.
 
+Um ficheiro `.dialogue` alterado com o editor fechado, ou trazido por um pull, só chega ao jogo
+depois de o editor o importar outra vez: até lá, o jogo e os testes que o carregam leem as falas
+antigas. O `test_dialogue_imported.gd` compila o texto de cada ficheiro e compara-o com a
+importação, e falha com as linhas que diferem. Abrir o projeto no editor resolve, desde que o texto
+compile: com erros, o editor mantém a importação antiga (o `test_dialogue_compiles.gd` indica onde).
+
 ### Testes e medidas
 
 Os scripts de `Projeto/tests/` correm a partir da raiz do repositório e, exceto os lançadores, sem
@@ -1521,6 +1528,7 @@ godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_death_i
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_gate.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_camera_cutscene.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_talk_framing.gd
+godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_talk_turns.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_phase2_save_entry.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_fires_seated.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_menu_music_fade.gd
@@ -1573,6 +1581,8 @@ godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_run_rec
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_deaths_log.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_level_run_stats.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_dialogue_skip.gd
+godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_dialogue_imported.gd
+godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_wheel_overflow.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_death_offer_pacer.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_asmodeus_deaths.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_asmodeus.gd
@@ -1588,18 +1598,24 @@ godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_demon_a
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_parallax_activity.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_resources_load.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_soul_hud.gd
+godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_player_animation.gd
+godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_player_cross_animations.gd
+godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_footsteps.gd
 ```
 
 O `test_input_profiles.gd` escreve seis ERROR, das tentativas de atribuir teclas inválidas, todos
 esperados. O `test_soul_points.gd` escreve quatro ERROR, das quantidades de dano e de cura
-inválidas, também esperados. O `test_moral_record.gd` escreve seis WARNING, de uma tentação
-desconhecida (aceite e consultada), de um tom desconhecido e de três tempos de escuta inválidos,
-igualmente esperados. O `test_run_record.gd` escreve três WARNING, de mortes sem nível, sem zona e
+inválidas, também esperados. O `test_moral_record.gd` escreve sete WARNING, de uma tentação
+desconhecida (aceite e consultada), de um tom desconhecido, de três tempos de escuta inválidos e
+de uma recusa sem proposta, igualmente esperados. O `test_run_record.gd` escreve três WARNING, de mortes sem nível, sem zona e
 na fase 0, também esperados. O `test_save_game.gd`, o `test_save_slots.gd` e o
 `test_save_slots_menu.gd` criam de propósito gravações danificadas, de uma versão futura e com
 campos do tipo errado: cada leitura de um ficheiro danificado dá um ERROR de leitura do Godot, e
 cada leitura de uma gravação que o jogo não pode usar dá um WARNING. O `test_save_slots.gd`
-escreve ainda dois ERROR, de pedir os slots 0 e 4, que não existem.
+escreve ainda dois ERROR, de pedir os slots 0 e 4, que não existem. O `test_player_animation.gd` e o
+`test_footsteps.gd` terminam com avisos de instâncias e recursos por libertar (`AudioStreamWAV` e as
+suas reproduções): são sons da personagem que ainda tocam quando o teste termina, e não alteram o
+resultado.
 
 Todos os scripts de testes e de medidas estendem `tests/support/base_test.gd`, diretamente ou
 através de outro ficheiro de suporte. Antes de o autoload `Settings` estar pronto, esse ficheiro
@@ -1750,6 +1766,23 @@ comando.
 godot --path Projeto --script res://tests/measures/measure_joypads.gd
 ```
 
+O `measure_cross_walk_phase.gd` também não verifica resultados: compara a abertura das pernas em
+cada frame da animação de andar com a da animação de andar com o crucifixo, para alinhar as duas
+quando o crucifixo sobe ou desce. Os números estão em "A personagem por dentro".
+
+```
+godot --headless --path Projeto --script res://tests/measures/measure_cross_walk_phase.gd
+```
+
+O `tests/tools/make_player_cells.gd` faz as folhas de células de 384 × 384 px da personagem a
+partir das folhas originais. Sem argumentos, só confere: refaz cada folha em memória, compara-a com
+o ficheiro e sai com o código 1 se alguma faltar ou diferir. Com `-- --write <nome>`, escreve a
+folha `<nome>_384.png` ao lado do original.
+
+```
+godot --headless --path Projeto --script res://tests/tools/make_player_cells.gd
+```
+
 ### A personagem por dentro
 
 A cena é `scenes/characters/player/player.tscn`, com o script `scenes/characters/player/player.gd`: um `CharacterBody2D` com uma
@@ -1758,11 +1791,64 @@ chão. Está na camada `player` e colide com `world`, `one_way_platform` e `enem
 recurso `PlayerMovementStats` (`scenes/characters/player/player_movement_stats.gd`), guardado em
 `scenes/characters/player/player_movement_stats.tres`.
 
-O desenho é um `Sprite2D` com uma imagem provisória, feita a partir do desenho de conceito
-(`assets/sprites/player/player_concept.png`): uma célula de 192 × 192 px, com os pés na linha
-y = 184, ao centro, e o corpo do tamanho da caixa de colisão (43 × 96 px). O sprite fica em (0, −88),
-o que põe os pés na origem. As animações vão substituir esta imagem, com a mesma célula e a mesma
-linha dos pés.
+O desenho é um `AnimatedSprite2D` com as animações da personagem: parada, a andar, no salto, a
+deslizar na parede e a soltar-se de um demónio; atingida, ainda sem desenho próprio, mostra-se
+parada. Todas usam folhas de células de 384 × 384 px, reduzidas das folhas originais, com os pés
+na linha y = 368; o desvio do nó, (0, −176), põe essa linha na origem. O
+`tests/tools/make_player_cells.gd` refaz as quatro folhas de parada e a andar, com e sem o
+crucifixo, que diferem dele, em média, 0,00 a 0,64 no alfa (de 0 a 255), abaixo da tolerância de
+0,9; cada frame é cortado à sua célula. As folhas estão desenhadas viradas para a esquerda, e o
+`player.gd` vira o desenho quando a personagem anda para a direita, da mesma forma em todas as
+animações; a exceção é o deslizar na parede, guardado já virado, que o `PlayerAnimation` orienta
+pela parede. A folha original do homem a andar com o crucifixo está virada para a direita.
+Preferiu-se espelhá-la no script, ao reduzi-la, a abrir no código uma segunda exceção como a do
+deslizar: a convenção do desenho corrige-se onde a folha é feita, o original fica intacto e nenhum
+outro sistema que vire a personagem precisa de saber dela.
+
+Na horizontal, a folha espelhada alinha-se pelo corpo, e não pelos pés. As duas passadas são
+diferentes: nos 18 pares de frames que a troca do crucifixo pode mostrar, com qualquer desvio
+constante, o pior salto dos pés (média das 45 linhas acima da linha dos pés) é de 39 px ou mais.
+Com a folha alinhada pelos pés, como estava, o corpo ficava 18 px atrás do da animação de andar e
+saltava entre −27 e −5 px em cada troca. O script desloca-a agora 16 px para a esquerda da posição
+da animação de andar, o desvio que mais sobrepõe as silhuetas nesses pares (menos 45 % de píxeis
+diferentes): o corpo fica a 0,4 px do da animação de andar (média do ciclo, pesada por píxel) e
+salta entre −10 e +13 px; ao arrancar a andar com o crucifixo, salta 2,6 px, contra 2,3 px sem
+ele. O `test_player_cross_animations.gd` confirma o lado e o alinhamento. Compara a pose média de
+cada folha com crucifixo com a da folha sem ele, tal como está e espelhada, e exige que a primeira
+diferença fique abaixo de 0,9 da segunda (mede 0,76 a andar e 0,48 parada; com 2 das 9 células
+viradas ao contrário, daria 0,91). E exige os corpos a menos de 2 px uns dos outros (0,4 px a
+andar, 1,8 px parada).
+
+O `PlayerAnimation` (`scenes/characters/player/player_animation.gd`) escolhe a animação a partir
+do estado e da velocidade, e só mostra: o estado continua a ser da personagem. A animação de andar
+dá uma volta a cada dois passos de 220 px, a qualquer velocidade, para os pés não escorregarem no
+chão.
+
+Com o crucifixo erguido, parada e a andar, a personagem segura-o: `cross_idle` (4 frames a 4 FPS)
+e `cross_walk` (9 frames a 13,5 FPS, a mesma duração por volta que a animação de andar, de 12
+frames a 18 FPS). Erguer ou baixar o crucifixo troca a animação no mesmo momento do passo, para as
+pernas não recomeçarem. Como as duas folhas têm números de frames diferentes, a troca converte a
+posição pela fração da volta e soma um desvio, o Cross Walk Lead, de 2 frames da animação de andar.
+O desvio vem dos frames em que cada folha assenta um pé: 3 e 9 na de andar, 1 e 5 na do crucifixo,
+que correspondem a 3,33 e 8,67 na de andar. A medição da abertura das pernas
+(`measure_cross_walk_phase.gd`) ajusta melhor um desvio de 2,5 frames (erro 0,19) do que o de meia
+volta depois, 8,5 (0,23). Pelos contactos, os desvios de 2 e de 8 dão o mesmo tempo, e a abertura
+das pernas não diz qual delas vai à frente. Com a folha espelhada, as silhuetas dos pares da troca
+diferem 3 % menos com o desvio de 2 do que com o de 8, o que favorece o 2 mas também não mostra
+que perna vai à frente: a escolha confirma-se a olho, no jogo. Sem a folha do crucifixo, cada
+animação cai para a equivalente sem ele. O
+`test_player_animation.gd` verifica, na cena, que cada troca recomeça a menos de 0,01 frames da
+posição certa.
+
+Os passos (`Footsteps`) soam no frame em que o pé assenta, na animação que estiver a tocar. Como
+as duas folhas assentam os pés com um terço de frame de diferença, uma troca logo a seguir a um
+passo fazia soar o mesmo pé duas vezes: sem correção, houve um passo duplo, a 0,03 a 0,27
+comprimentos de passo do anterior, em 8 de 24 percursos com uma subida e uma descida do crucifixo.
+Por isso os pés alternam: um passo só soa se for do pé contrário ao último ouvido. Preferiu-se esta
+regra a um intervalo mínimo entre passos, que teria de depender da velocidade, reduzida a um quarto
+pelo crucifixo. O `test_footsteps.gd` ergue e baixa o crucifixo em 24 momentos que cobrem todos os
+frames das duas folhas e verifica que cada passo fica entre metade e uma vez e meia o comprimento de
+um passo do anterior; mediu-se de 0,82 a 1,12.
 
 A personagem não lê o teclado diretamente. Um nó filho, `PlayerInput` (`scenes/characters/player/player_input.gd`), é
 o único que lê as ações da personagem no Input Map, e responde em cada passo de física a cinco
@@ -3532,7 +3618,7 @@ corre, ou num teste sem ele, tudo funciona como antes das opções.
 | Flashes (Effects) | 100 % | multiplica a luz dos relâmpagos (`lightning_flash.gd`) e o branco da morte (`bramble_death.gd`); a 0 % nenhum acende, e a paragem do golpe mantém-se |
 | Motion blur (Effects) | ligado | o rasto das deslocações rápidas da câmara nas cenas de câmara (`GameCamera.set_motion_blur`) |
 | Reduce motion (Effects) | desligado | as cenas de câmara cortam para cada plano e de volta à personagem, sem viagem nem rasto, e cada plano fica o mesmo tempo (`camera_cutscene.gd`); na conversa, a câmara não se desloca e as barras entram por fade |
-| Cinematic bars (Effects) | ligado | as barras pretas das conversas |
+| Cinematic bars (Effects) | ligado | as barras pretas das conversas e as que um momento segura sem conversa, como a abertura do nível 1 e a espera da lição do crucifixo |
 | Background motion (Effects) | ligado | desligado, imobiliza o fumo, o brilho, os raios e a respiração da personagem no fundo dos menus e esconde as brasas; no nível, o vento e o fogo deixam de lançar brasas, as que estão no ar apagam-se e a poeira do ar esconde-se. A poeira de contacto mantém-se, porque responde à personagem e aos cães |
 | Fewer particles (Effects) | desligado | metade das partículas, arredondada e com pelo menos uma (`GameSettings.particle_amount`): poeira do ar e de contacto, brasas do vento e do fogo; as brasas do fundo dos menus não mudam |
 | Mono (Audio) | desligado | junta os dois canais no bus Master, para quem ouve de um só lado: um `AudioEffectStereoEnhance` chamado Mono, com Pan Pullout a 0, o valor que a [documentação do Godot](https://docs.godotengine.org/en/stable/classes/class_audioeffectstereoenhance.html) indica para passar o estéreo a mono |
@@ -3541,9 +3627,10 @@ corre, ou num teste sem ele, tudo funciona como antes das opções.
 
 Os testes mudam cada opção e repõem o valor predefinido no fim: `test_settings.gd` (metade das
 partículas, mono e silêncio sem foco), `test_thunder.gd`, `test_bramble_death.gd`,
-`test_camera_cutscene.gd`, `test_talk_framing.gd`, `test_options.gd`, `test_menu_backdrop.gd`,
-`test_wind_embers.gd`, `test_rising_embers.gd`, `test_level1_lit.gd` (poeira do nível 1) e
-`test_pause.gd`. O fundo dos menus e o nível 1 são testados também com as opções já escolhidas
+`test_camera_cutscene.gd`, `test_talk_framing.gd`, `test_talk_bars.gd` (barras seguradas sem
+conversa), `test_talk_close_shot.gd` (respostas do plano perto com o Reduce motion),
+`test_options.gd`, `test_menu_backdrop.gd`, `test_wind_embers.gd`, `test_rising_embers.gd`,
+`test_level1_lit.gd` (poeira do nível 1) e `test_pause.gd`. O fundo dos menus e o nível 1 são testados também com as opções já escolhidas
 quando entram, como acontece com as opções lidas do ficheiro.
 
 #### Aviso de fotossensibilidade
@@ -3723,6 +3810,77 @@ Cada separador repõe as linhas que mostra, todas da sua secção do ficheiro
   stick parado numa linha trocava de resposta a cada frame, e o destaque, o clique e o pulso com ele
   (no teste, 10 vezes em 20 oscilações na beira da zona morta; com ela, uma). Os pulsos estão
   gravados na cena, como os dos menus, e chegam ao jogo exportado.
+- **Ecrã do nome** (`test_name_entry.gd`): também com um `MenuFeedback` que só toca o que lhe pedem,
+  que ganhou o `play_switch()`, o `play_back()` e o `play_refuse()`. O que soa em cada tecla está na
+  secção «Abertura do nível 1 e ecrã do nome».
+- **Legibilidade das respostas** (`test_wheel_legibility.gd`): num playtest, os jogadores disseram
+  que as respostas se liam mal, sobretudo a apontada. Medido numa captura a 1920 × 1080: as respostas
+  tinham 24 px no ecrã (17,6 px quando o texto encolhia), em letra serifada, e a apontada invertia
+  as cores, texto preto com contorno branco, o que fechava o interior das letras e baixava o
+  contraste contra o nível para 3,0 a 3,3:1. As diretrizes de acessibilidade da Xbox (XAG 101) pedem
+  26 px de corpo a 1080p numa consola e 18 px num PC; as Game Accessibility Guidelines pedem 4,5:1.
+  As respostas passaram à Atkinson Hyperlegible Next, com 32 px no ecrã (27,2 px quando encolhem),
+  num só tamanho por roda, o maior a que todas cabem em duas linhas, e o texto fica sempre branco
+  com contorno preto, com 5,0 a 5,9:1 no pior fundo medido. Cada texto fica centrado por cima da
+  sua plataforma, nas duas filas, como na arte original, e, em repouso, nenhum toca noutra
+  plataforma, numa ligação ou noutro texto (`test_wheel_layout.gd`). Para isso, as plataformas de
+  cima afastaram-se 78 px e as de baixo 26 px, e a fila de baixo desceu 104 px (no palco); as
+  ligações não mudaram e já não chegam às plataformas. A
+  primeira versão empurrava o texto para fora das plataformas, até 81 px no ecrã, e as respostas
+  deixavam de se ler como da sua plataforma. A apontada distingue-se pela plataforma e pela ligação
+  invertidas, por uma sombra escura atrás do texto e por crescer 10 % em 0,08 s, à volta do centro.
+  A sombra é uma névoa escura, como fumo: sobre a placa (as linhas de texto com 18 × 6 px de folga) é
+  preta a 70 % no mínimo, e mais escura onde a névoa é densa; para fora espalha-se em grumos até 56 px,
+  com o contorno a inchar e a ondular, e desfaz-se suavemente, sem borda. O ruído soma três camadas
+  rodadas umas em relação às outras: com uma só, as manchas alinhavam-se numa grelha e liam-se como
+  formas geométricas. Os grumos têm cerca de 70 px de largura, são mais altos do que largos e sobem
+  para a esquerda, a cerca de 51° da horizontal e a 11,2 px/s com o Drift a 8 (calculado a partir do
+  shader, não medido), e cada resposta lê o ruído noutro sítio, para não serem iguais. Os cantos da
+  parte escura arredondam no máximo 38,7 px, o raio cuja curva passa pelos cantos das linhas de texto
+  (18 + 6 + √(2 × 18 × 6)); com o raio pedido, 64 px, sem este limite, os cantos do texto ficavam até
+  6,2 px fora da parte escura. A névoa só se move enquanto há uma resposta apontada e pára com a pausa, porque avança com o
+  tempo de jogo da roda e não com o relógio do shader, que continuava a correr na pausa. Desenha-a um
+  shader (`scenes/others/shaders/soft_shadow.gdshader`) num retângulo 56 px maior do que a placa de
+  cada lado. No playtest de 1/12, a caixa de borda dura lia-se como um botão, e a primeira sombra
+  esbatida, uniforme, ainda se lia como um retângulo. Numa captura do plano perto da Asmodeu, a
+  1280 × 720, o brilho sob a placa fica entre 0,07 e 0,13, e para fora sobe até ao do fundo, 0,44,
+  entre 26 e 32 px da borda da placa na janela, conforme a altura e o momento. Nos quatro cantos do
+  texto, o píxel mais escuro à volta de cada canto perde 75 % a 85 % do brilho do fundo; é uma leitura
+  por cima, e o que garante os 70 % é o teste geométrico do `test_wheel_legibility.gd`. A névoa não
+  escurece nenhum píxel das figuras (`tests/measures/shoot_mist_over_figures.gd`, cada resposta
+  apontada à vez). Nos planos normais, com a Asmodeu, a figura mais alta, e as quatro respostas mais
+  compridas do nível 1, a névoa da fila de baixo chega no máximo a 5,4 px da cabeça dela. No plano
+  perto do primeiro encontro, a cabeça dela sobe à altura da fila de baixo, mas fica 207 px à direita
+  da névoa da terceira resposta, e a cabeça da personagem fica 20 px abaixo dessa névoa. A mesma
+  leitura sobre a placa dá 0,86 a 0,88, pouco acima do máximo do shader (0,85) por causa do
+  arredondamento a 8 bits dos píxeis escuros, o que mostra que a medida encontra a névoa onde ela
+  existe. A névoa pára com o Drift a 0; a opção Reduce motion (#339) vai fazê-lo quando esse ramo e
+  este se juntarem no `dev`. Ficaram de lado: só aumentar a letra, que mantinha o contraste baixo da apontada;
+  placas de fundo em todas as respostas, que tapavam o nível durante a conversa; e esticar as
+  ligações de cima até às plataformas afastadas, que punha a ponta da ligação em cima do texto. As
+  respostas mais compridas do nível 1 cabem em duas linhas. Apontada, a placa pode tapar a ponta
+  da ligação da sua resposta, nunca a de outra, e as linhas de texto não tocam em nenhuma ligação
+  (medido nas 56 respostas dos três níveis; 63 das 112 apontadas da fila de cima tapam a ponta da
+  sua). A ligação aponta para essa resposta e acende-se com ela, por isso a ponta debaixo da placa
+  lê-se como a mesma peça. Esta medida é da placa, a parte escura por inteiro; a névoa que passa
+  dela ainda não foi medida contra as ligações das outras respostas. Encurtar a margem dos lados da placa não chegava: mesmo sem ela, os 6 px
+  de cima e de baixo tocavam na ligação em duas. O fundo da roda é o de antes da fila descer (y 871
+  no palco), e a apontada só passa dele 2,6 px no ecrã, o crescer da plataforma, o que dá o zoom da
+  conversa em cena (secção Câmara, Conversas em cena).
+- **Roda de três respostas** (`test_wheel_of_three.gd`): com três respostas, a terceira é a única da
+  fila de baixo. No playtest de 1/12, pediu-se a terceira ao meio, e não no lugar da esquerda, que
+  é o seu com quatro respostas. Fica agora ao meio da fila de baixo, centrada debaixo da sua
+  ligação, uma haste a direito que desce do ornamento da caixa; com quatro respostas, volta ao seu
+  lugar. O stick para baixo, sozinho ou com um dos lados, aponta-a, e passar entre essas três
+  direções não a larga; para a esquerda ou para a direita sozinhos apontam a fila de cima, e para
+  cima sozinho não aponta nada. A arte do grupo não tem uma ligação ao meio: a haste é recortada da
+  ligação da terceira (`option_link_3.png`) e virada na vertical (`Link3Alone`, no balão). O recorte
+  é mais curto do que a distância até à fila de baixo. Esticado por inteiro, afinava a ponta numa
+  agulha. Por isso, a haste é um `NinePatchRect`: só o troço reto estica, e a ponta mantém a forma e
+  a escala do desenho, como as outras ligações. Medido: a ponta tem 18 px na roda, o comprimento do
+  desenho à escala da roda (antes, 44 px); a terceira fica a 0,0 px do centro da ligação e a 1,0 px
+  do meio entre as duas de cima, e cada linha desenhada da haste fica, no máximo, a 0,5 px do
+  centro da resposta. Uma ligação desenhada para o meio, pelo grupo, substituirá o recorte.
 - **Cruzes** (`scenes/screens/menu_crosses.gd`): seguem o foco, de teclado, comando ou rato, e
   saltam para a opção selecionada; o rato por cima de um botão dá-lhe o foco, salvo no ecrã das
   opções, que escolhe sozinho a linha debaixo do ponteiro (grupo `menu_no_hover_focus`). Ficam só
@@ -3730,7 +3888,9 @@ Cada separador repõe as linhas que mostra, todas da sua secção do ficheiro
 - **Letra:** Times New Roman em todo o jogo (menus, tutorial, falas, indicador de gravação e overlay),
   como fonte por omissão do projeto (`gui/theme/custom_font`, `themes/main_font.tres`), pedida ao
   sistema (no Windows existe sempre). A sua licença não
-  permite incluí-la no jogo, por isso, onde não existir, entra a Tinos, com as mesmas medidas.
+  permite incluí-la no jogo, por isso, onde não existir, entra a Tinos, com as mesmas medidas. As
+  exceções são os avisos do tutorial (secção Avisos do tutorial) e as respostas das falas, em
+  Atkinson Hyperlegible Next (Answer Font, no nó `Wheel` do balão).
 - **Tamanhos:** a primeira opção visível é sempre a maior (110 px, a variação MenuFirstOption do
   tema): Continue quando há gravação, New Game quando não há, Resume na pausa. As outras têm 64 px
   (MenuOption). Os tamanhos vêm todos do tema, nunca de um nó, e os testes dos menus confirmam-no.
@@ -3798,8 +3958,10 @@ capturas das quatro zonas do tutorial no nível com luz.
   por baixo do chão, sem tapar o homem nem os buracos.
 - Um aviso de cada vez: o primeiro, da esquerda para a direita, que a câmara vê e que o homem ainda
   não passou. Cada aviso fica pelo menos 2 s (`min_show_time` do nó Tutorial), para não piscar
-  numa corrida. Este valor é uma estimativa, a confirmar num playtest. Enquanto a Velvet fala, a
-  faixa esconde-se, para não ficar por baixo do balão.
+  numa corrida. Este valor é uma estimativa, a confirmar num playtest. Enquanto a Velvet fala, e na
+  abertura do nível 1, do escuro até ao fim das falas do homem, a faixa esconde-se, para não ficar
+  por baixo do balão. Na lição do crucifixo, esconde-se durante as falas do homem e, enquanto a lição
+  espera, mostra só o aviso do crucifixo.
 - Leitura. A legenda usa a Literata (peso 600, 36 px) e o nome da tecla usa a Atkinson Hyperlegible
   Next (peso 700), uma letra desenhada para leitores com baixa visão. A placa é escura e
   semitransparente. O contraste da legenda medido nas capturas é de 16:1. Sobre um fundo branco
@@ -3857,29 +4019,51 @@ julgamento, mas não soma nem retira pontos.
 
 Tudo o que o homem faz soma pontos a um único total. Uma tentação aceite soma o valor indicado para
 ela, contando uma só vez, mesmo que volte a ser aceite. Cada portagem roubada no nível 3 vale menos
-do que um atalho, porque esse nível tem três. Uma resposta arrogante soma meio ponto e uma humilde tira meio ponto. Ouvir uma proposta
+do que um atalho, porque esse nível tem três. Uma resposta arrogante soma meio ponto e uma humilde tira meio ponto à soberba. Ouvir uma proposta
 só conta a partir de alguns segundos, e cada proposta tem um máximo; ouvida outra vez, por exemplo
-depois de recomeçar a fase, conta apenas a escuta mais longa. Dois limiares transformam o total no
+depois de recomeçar a fase, conta apenas a escuta mais longa. Por agora, ouvir não soma pontos
+(ver abaixo). Dois limiares transformam o total no
 estádio 0, 1 ou 2, que escolhe as respostas que a alma ainda pode dar: quanto mais alto, menos
 respostas humildes aparecem.
 Cada resposta conta sempre que é dada. Por isso, uma conversa com respostas não se repete quando a
 fase recomeça; essa regra pertence ao estado do jogo (`GameState`), que guarda as conversas já
 ouvidas, e não ao registo moral.
 
-Uma resposta humilde retira 0,5 pontos, e é a única coisa que retira pontos. O total nunca desce
-abaixo de 0. Assim, a humildade pode compensar a soberba, mas um homem sem nada a pesar não fica com
-pontos negativos. Antes, uma resposta humilde só ficava contada; o grupo decidiu que a humildade
-deve pesar tanto como a soberba. A soma única foi preferida a contar apenas as tentações, que
+Uma resposta humilde retira 0,5 pontos, e é a única coisa que retira pontos, mas só aos pontos das
+respostas arrogantes. Assim, a humildade compensa a soberba, mas nunca uma tentação aceite nem o
+tempo a ouvir uma proposta, e um homem sem nada a pesar não fica com pontos negativos. Antes, uma
+resposta humilde só ficava contada; o grupo decidiu que a humildade deve pesar tanto como a
+soberba. Depois, a humildade passou a abater apenas a soberba: no nível 1, as duas conversas com
+tom vêm antes da primeira oferta, e duas respostas humildes apagavam o atalho, o que deixava trocar
+palavras por uma tentação; nos níveis 2 e 3, uma portagem aceite com a resposta humilde chegava a
+baixar o total. O abate é um saldo e não depende da ordem: respostas humildes dadas antes abatem as
+arrogantes que vierem depois. Uma resposta humilde que leva o total abaixo de um limiar faz descer
+o estádio, e o registo avisa a descida (`stage_changed`) como avisa a subida. A soma única foi
+preferida a contar apenas as tentações, que
 ignoraria a soberba nas respostas, e a ter um limiar por categoria, que daria seis valores difíceis
 de afinar e de explicar.
 
-O tom também escolhe respostas diretamente. No presente da Asmodeu, a recusa humilde deixa de
-aparecer se o estádio já subiu ou se a alma deu mais respostas arrogantes do que humildes
+O tom regista-se em poucas escolhas de conversa e nunca nas ofertas, que só têm não e sim. No
+nível 1 são três: à porta, com a Velvet; na conversa da Asmodeu sobre as almas que cederam, antes da
+primeira oferta; e na pergunta do presente. Cada uma tem uma resposta sem tom. Com os valores
+atuais, duas respostas arrogantes chegam ao estádio 1, e as três juntas somam 1,5 pontos, longe
+do estádio 2: só as palavras não levam a alma ao pior estádio no nível 1.
+
+O tom também escolhe respostas diretamente. Na pergunta do presente da Asmodeu, a resposta humilde
+deixa de aparecer se o estádio já subiu ou se a alma deu mais respostas arrogantes do que humildes
 (`Moral.leans_arrogant()`). Assim, quem respondeu sempre com arrogância perde a resposta humilde,
-mesmo antes de os pontos chegarem ao estádio 1. Contar as respostas não soma pontos. Como a alma só
-diz o que o jogador escolhe (#277), a degradação vê-se no que ela já não consegue dizer, e nunca em
+mesmo antes de os pontos chegarem ao estádio 1. Contar as respostas não soma pontos. Como a alma,
+fora das escolhas, só reage (#277), a degradação vê-se no que ela já não consegue dizer, e nunca em
 falas que o jogador não escolheu. O estádio 2 pede 3 pontos e quase não é atingido no nível 1 (o
 atalho vale 1 e cada resposta arrogante 0,5), por isso o presente usa já o estádio 1.
+
+O tempo a ouvir uma proposta está desligado (Listening Points Per Second a 0). Conta desde que a
+proposta é feita, antes das falas que a explicam, e por isso media sobretudo a leitura: no registo
+das ofertas de 20/11, à hora do evento, as recusas chegaram 9,4 a 20,4 s depois da proposta, e
+cada recusa somava o máximo de 0,5 pontos. Quem recusasse o atalho e o presente sem responder com
+tom nenhum chegava ao estádio 1, e quem lê devagar era penalizado. O tempo continua guardado para o
+julgamento e no registo dos playtests, e o código e os testes da escuta mantêm-se. Volta a contar
+quando for medido só a partir do momento em que as respostas aparecem.
 
 | Valor | Referência |
 |---|---|
@@ -3888,11 +4072,11 @@ atalho vale 1 e cada resposta arrogante 0,5), por isso o presente usa já o est�
 | Cada portagem roubada (idem) | 0,4 pontos |
 | Tentação sem ficheiro de oferta (`scenes/autoload/moral_stats.tres`, tal como os seguintes) | 1 ponto |
 | Resposta arrogante | +0,5 pontos |
-| Resposta humilde | −0,5 pontos (o total nunca desce abaixo de 0) |
-| Ouvir uma proposta | 0,1 pontos por segundo além de 3 s, até 0,5 por proposta |
+| Resposta humilde | −0,5 pontos, só aos das respostas arrogantes |
+| Ouvir uma proposta | desligado: 0 pontos por segundo (antes 0,1 por segundo além de 3 s, até 0,5 por proposta) |
 | Estádio 1 / estádio 2 | a partir de 1 / de 3 pontos |
 
-São valores de referência, a afinar em jogo. Com eles, um atalho basta para a alma perder a resposta humilde do presente, o atalho
+São valores de referência, a afinar em jogo. Com eles, um atalho basta para a alma perder a resposta humilde do presente, quaisquer que sejam as respostas antes, o atalho
 e o dom juntos chegam ao estádio 2, e as três portagens juntas pesam pouco mais do que um atalho.
 As regras estão numa classe sem nós
 (`MoralRecord`), testada isoladamente; o autoload limita-se a disponibilizá-la. O `reset()` limpa o
@@ -3953,9 +4137,40 @@ por personagem, sem mudar código.
 Manter o Espaço premido durante 0,6 s (Skip Hold Time) salta as falas até à próxima com respostas,
 ou até ao fim da conversa. Uma barra fina enche-se enquanto se mantém a tecla. O salto nunca escolhe
 uma resposta pelo jogador e corre na mesma o que as falas saltadas fazem, como apresentar uma
-oferta. Um toque curto continua só a avançar uma fala. O Dialogue Manager não tem esta função: o seu
+oferta. Um toque curto continua só a avançar uma fala. Enquanto as falas esperam por uma ação que
+demora, como o ecrã do nome, a tecla mantida não conta, e a que estiver premida nessa altura só volta
+a contar depois de solta: sem isto, manter o Espaço com o ecrã do nome aberto voltava a pedir o nome,
+apagava o que estava escrito e saltava as falas seguintes. Conta também a tecla que desce com a
+própria resposta: no comando, o A é ao mesmo tempo o Jump e a tecla que carrega no Done, e mantido
+saltava a fala que diz o nome. Um salto que já ia a meio quando o ecrã abriu pára na fala a seguir,
+como pararia numa fala com respostas: o ecrã pediu uma coisa ao jogador, e a fala seguinte é a
+resposta ao que ele deu, que ele não decidiu saltar e que, de outro modo, contaria como saltada. O Dialogue Manager não tem esta função: o seu
 autor recomenda acrescentá-la no balão, que é o que se fez. O número de falas saltadas fica nas
 estatísticas da partida, para o julgamento final, e não conta para a moral.
+
+Respostas como intenção. No guião do nível 1, cada resposta diz o que o homem quer fazer, entre
+parênteses, como «(Ask who she is)», e as palavras dele vêm a seguir, numa fala normal dita pelo
+nome que o jogador lhe deu (`{{GameState.player_name}}`). O balão não escreve uma resposta toda entre
+parênteses (`DialogueBalloon.is_intent()`) e passa logo à fala seguinte; uma resposta com palavras,
+como as dos níveis 2 e 3, continua a ser escrita como fala do homem. Assim, o menu fica curto e a
+frase só se lê depois de escolhida. Os parênteses foram preferidos a uma etiqueta do Dialogue
+Manager porque já se leem no menu e no guião. A roda tem quatro lugares, e a Velvet chega a ter
+cinco respostas. Com mais de quatro, a roda mostra as três primeiras e a última, e a saída é a
+última resposta da Velvet: fica sempre na roda e sempre no último lugar, e as perguntas do meio
+entram à medida que as já feitas se escondem. Antes, a saída era a quarta e a roda cortava as
+respostas a mais com um aviso; a regra na roda serve qualquer conversa com uma saída no fim. Com as
+quatro perguntas feitas, o homem pede a saída sem escolher. O
+`test_dialogue_intents.gd` verifica as duas formas de resposta, o `test_dialogue_wheel.gd` a roda
+com cinco e seis respostas e o `test_dialogue_lines.gd` a roda com as respostas da Velvet. O
+`test_wheel_overflow.gd` garante que nenhuma resposta fica cortada: em cada bloco do nível 1 com
+mais de quatro respostas, enquanto houver respostas escondidas, cada resposta à vista, menos a
+saída, escolhida na roda, volta ao bloco sem ela; um bloco novo nestas condições faz o teste falhar
+até ser acrescentado. O
+`test_lust_script.gd` verifica o
+guião do nível 1: a saída sempre na roda, ninguém diz o nome da Asmodeus antes de o homem perguntar
+quem «ela» é, as ofertas só com recusar e aceitar, o tom registado só na conversa, o dom que só fala
+do crucifixo depois de aceite, a pista de que ali não se morre só com a primeira oferta depois das
+mortes, as falas do homem com o nome dele e as falas cortadas a 1 de dezembro, que já não existem.
 
 O `test_dialogue_skip.gd` verifica que o salto para nas respostas sem escolher nenhuma, que a oferta
 das falas saltadas é apresentada, que um toque curto não salta, que uma conversa sem respostas
@@ -3970,7 +4185,8 @@ em cada personagem e em cada nível, e foi posto de lado. A conversa também nã
 cenas de câmara, com o mesmo `direct()` e `release()`. As contas do plano estão numa classe sem nós
 (`TalkShot`), testada sozinha. O espaço livre por baixo da roda mede-se no ecrã, a partir dos lugares
 das respostas: o palco do balão, com a caixa e a roda, está desenhado a 80 % do tamanho, a partir do
-centro de cima, e o fundo da roda fica em y 613,6 num ecrã de 1080 px, e não em y 767, como as
+centro de cima, e o fundo da roda, as plataformas de baixo, fica em y 696,8 num ecrã de
+1080 px, e não em y 871, como as
 coordenadas da cena sugerem. Uma cena de câmara pede à câmara a posição a que deve voltar
 (`get_home_centre()`): enquanto volta do plano da conversa e durante dois frames de física depois de
 devolvida, a câmara dá a posição que tinha sobre a personagem antes da conversa, e não o plano da
@@ -3982,6 +4198,275 @@ verifica as contas, a conversa com a Velvet (barras, zoom, plano parado, desvio 
 proteção e regresso), o fundo da roda e o seu limite com a Asmodeu, o Reduce Motion, as barras
 desligadas, a conversa durante uma cena de câmara, a cena de câmara no fim da conversa e a proteção
 que já estava ligada.
+
+No playtest de 1/12, a câmara ficava às vezes na personagem enquanto a Velvet falava. Havia duas
+causas. A primeira: a vez passava para a personagem logo que a fala tinha respostas, mas a roda só
+aparece depois de a fala ser escrita, e muitas falas da Velvet e da Asmodeu acabam em respostas. A
+vez passa agora para a personagem quando a roda aparece. A segunda: depois de cada desvio, a câmara
+esperava 2 s antes do seguinte, e a resposta dela logo a seguir às palavras dele passava com a câmara
+nele. Agora só o primeiro plano espera; depois, a câmara segue a vez logo que ela muda, em 0,7 s. O
+`test_talk_turns.gd` monta uma conversa com essas falas e mede o desvio 0,7 s depois de cada mudança
+de vez, com a fala ainda a ser escrita. Antes de cada correção, o teste deu −96 px (na personagem)
+onde devia dar +96 px (na Velvet). Depois, deu +96 px enquanto ela pergunta, −96 px nas respostas e
++96 px na resposta dela. Seguir a vez logo que ela muda trouxe outro problema: com as falas saltadas
+depressa, a vez muda a cada fala, e a câmara ia de um lado para o outro sem parar. Medido com uma
+fala saltada a cada 10 frames: entre desvios, a câmara ficava parada 8 frames em cada lado. Agora fica
+pelo menos 0,5 s no lado onde chegou (Min Side Time, no `TalkFraming`) antes de se desviar outra vez,
+e uma resposta que chegue antes disso espera por esse tempo. A exceção são as respostas no plano perto
+da Asmodeu: só aparecem depois de a câmara se desviar para a personagem, por isso esse desvio começa
+logo, sem esperar pelo primeiro plano nem pelo Min Side Time, mesmo a meio de outro movimento (ver
+«Conversas em cena», na secção Câmara). O segundo caso do teste salta 24 falas
+assim: cada lado ficou 31 a 39 frames (o mínimo, 0,5 s, são 30; o teste aceita 29, a contar com o
+frame em que o desvio começa) e, quando o salto acaba, a câmara chega a quem
+tem a última fala (a 0,0 px do desvio).
+
+Um movimento que começa a meio de outro (o desvio para a personagem quando as respostas chegam, ou o
+regresso a ela quando a conversa acaba) parte da velocidade que a câmara leva e trava-a: à curva do seno
+soma-se o termo de Hermite `t(1 - t)²` (`TalkShot.carry_along`), que sai a essa velocidade e chega parado.
+Antes, a câmara parava num frame e invertia: a velocidade das figuras no ecrã mudava até 7,4 px por frame
+de um frame para o outro. No primeiro desvio muda agora no máximo 1,5 px, abaixo do limite do teste para ele
+(um quarto da sua velocidade máxima, 1,8 px), medido nos cantos das figuras em três momentos
+(`test_talk_close_shot`).
+Ao inverter, a câmara avança ainda no sentido antigo enquanto trava. O avanço cresce com a velocidade e com a
+duração do movimento novo. Medido perto do meio de cada desvio para a Asmodeu, entre 0,48 e 0,55 do seu
+tempo (`test_talk_close_shot`):
+
+| Desvio que se inverte | Porquê | Velocidade no ecrã | Maior mudança por frame | Avanço (px do nível) |
+|---|---|---|---|---|
+| Primeiro, do meio para ela | As respostas chegam | 7,1 px/frame | 1,50 px | 5,8 |
+| Primeiro, do meio para ela | A conversa acaba | 7,1 px/frame | 1,13 px | 17,4 |
+| De um lado para o outro | As respostas chegam | 14,3 px/frame | 1,81 px | 29,9 |
+| De um lado para o outro | A conversa acaba | 14,3 px/frame | 1,37 px | 52,2 |
+
+O desvio de um lado para o outro percorre o dobro no mesmo tempo, por isso vai ao dobro da velocidade. Com a
+mudança limitada a 1,8 px por frame, travá-lo exige pelo menos cerca de 25 px do nível (calculado com a
+velocidade medida, a 60 frames por segundo), acima dos 22,3 px que o teste aceita no primeiro desvio. Os
+limites do teste seguem, por isso, o desvio que se inverte e o movimento novo: a mudança fica abaixo de um
+quarto da velocidade máxima desse desvio (1,8 px por frame no primeiro, 3,6 no de um lado para o outro) e o
+avanço abaixo do pico do termo de Hermite a essa velocidade, no tempo do movimento novo (22,3 a 76,6 px). Este
+segundo limite é uma guarda contra regressões (uma velocidade ou um tempo errados), não um limiar de
+conforto, que se avalia a jogar. A curva ficou como
+está: travar em menos tempo reduz o avanço mas aumenta a mudança de velocidade, e cortar a velocidade herdada
+faria a câmara voltar a mudar de velocidade num só frame. Com o Reduce Motion não há desvios, e nada disto
+se aplica.
+
+Perto de um limite da câmara, como a parede de uma sala, esse avanço podia levar a câmara para lá do limite.
+O Camera2D prende a imagem ao limite, por isso a imagem parava de repente enquanto a câmara continuava.
+Mediu-se com o limite no px inteiro antes de onde acaba o desvio para a Asmodeu e a conversa a acabar perto
+do fim desse desvio: a velocidade das figuras chegou a mudar 2,99 px por frame no primeiro desvio (limite 1,8)
+e 6,74 no de um lado para o outro (limite 3,6), com a câmara até 41 px do ecrã para lá do limite. Agora,
+quando o avanço não cabe no espaço até ao limite, dura menos. O `TalkShot.carry_time_within` procura, em cada
+eixo, o tempo mais longo em que o avanço, somado ao caminho do movimento novo, fica dentro do limite em todos
+os frames. Uma parede num eixo não encurta o avanço no outro, e o zoom avança durante o regresso inteiro.
+Onde o caminho do movimento novo já passa o limite no primeiro frame, como numa sala mais estreita do que o
+ecrã, o avanço não encurta, porque o Camera2D segura a imagem de qualquer forma. O `TalkFraming` prende ainda
+a câmara aos limites a cada passo, para o que o primeiro frame não prevê, como o homem a andar durante o
+regresso: com o avanço forçado a durar o regresso inteiro, a imagem fica 33 frames no limite e a câmara nunca
+o passa (sem esta guarda, passa 12 px do ecrã). Longe dos limites, nada muda. Numa sonda fora do
+repositório, em 48 viragens entre 0,48 e 0,98 do desvio, a câmara nunca passou o limite e a maior mudança
+ficou em 1,63 px no primeiro desvio e 2,21 px no de um lado para o outro. Três destes casos, mais o do
+avanço forçado, estão no `test_talk_close_shot`. No nível 1 isto não acontece: os limites são as bordas do
+nível, e a Asmodeu está a cerca de 7000 px do limite direito. Conta em salas mais pequenas e junto às bordas
+de um nível. A GameCamera guarda o intervalo onde o centro do ecrã pode estar pelos dois cantos,
+e não por posição e tamanho. Com um limite deixado no valor do Godot (10 milhões de px), um
+tamanho tão grande só guarda px inteiros em float32, e a câmara ficava até 1 px para lá ou aquém
+do limite do outro lado (0,60 px do ecrã para lá, medidos ao zoom 1,3). Para lá, o Camera2D segura
+a imagem no limite; aquém, a imagem parava antes dele, até 0,6 px do ecrã (calculado ao zoom 1,7).
+Pelos dois cantos, a câmara fica a menos de 0,001 px do ecrã do limite (`test_game_camera`, nos
+quatro lados e a seguir o homem). Os quatro casos com uma parede do lado da Asmodeu, no
+`test_talk_close_shot`, correm por isso com o limite esquerdo no valor do Godot.
+
+#### Abertura do nível 1 e ecrã do nome
+
+Um jogo novo começa no escuro. O ecrã sai do preto em 3 s (Fade Time), já com as barras da conversa
+em cena, e o homem, parado onde acordou, fala sozinho (cue `opening` do `lust.dialogue`). As barras
+entram de uma vez enquanto o ecrã está preto, para não se verem a deslizar. A câmara não muda,
+porque não há ninguém para enquadrar com ele: o nó da abertura (`LevelOpening`, em
+`scenes/levels/opening/`, que é o nó `Tutorial/Opening` do `level1.tscn`) diz à câmara que trata
+das suas próprias conversas, como a Asmodeu já fazia, e pede-lhe só as barras. Enquanto a abertura
+dura, o homem não anda, não salta nem ergue o crucifixo, e a faixa dos avisos do tutorial
+esconde-se. A barra de alma também não aparece, do preto à última fala. Depois da última fala, as
+barras saem, ele fica livre, a barra de alma entra com um fade de 0,5 s (Fade In Time do `SoulHud`)
+e o jogo grava. O `SoulHud` esconde-se pela opacidade e por nome de quem o esconde (aqui, a
+abertura), e não pela visibilidade, que é do balão: se a visibilidade servisse aos dois, o fim de
+uma conversa mostrá-lo-ia de uma vez, a meio da abertura. O crucifixo
+continua em baixo até à lição do crucifixo (secção seguinte). A abertura só toca num New Game: o `GameState`
+regista que está por ver (`opening_due`) e a gravação guarda-o, por isso quem sai antes da última
+fala volta a vê-la no Continue. Um nível aberto de outra forma, com F6 ou pelos testes, começa com o
+homem livre.
+
+O nome dá-se na primeira conversa com a Velvet (cue `velvet_first`). Ela acorda-o (`waking`),
+pergunta-lhe o nome e o ecrã do nome abre-se no lugar do balão dela, que se esconde enquanto o ecrã
+espera; por isso o ecrã diz, num título, o que pede («Your name»). Com um nome, ela repete-o
+(`named`) e segue para o resto da conversa (`velvet`); sem nada, responde (`name_empty`) e volta a
+perguntar, as vezes que forem precisas. As falas abrem o ecrã através da abertura do nível
+(`$> ask_name()`), que a Velvet recebe na lista Game States do Inspector; assim, a Velvet não precisa
+de saber que o ecrã existe. O jogo grava no fim desta conversa (sinal `met` da Velvet): sem isso,
+uma morte na fase 1 perdia o nome e repetia a conversa.
+
+O ecrã do nome (`scenes/screens/name_entry/`, `NameEntry`) mostra o título, o nome escrito, uma linha que diz
+o que está errado e um teclado no ecrã, em grelha QWERTY, com as letras, o hífen, o apóstrofo,
+Shift, Space, Delete e Done. O teclado físico escreve a qualquer momento, seja qual for a tecla em
+foco; o Backspace apaga e o Enter confirma. No comando, o A carrega na tecla em foco e o B apaga;
+mantidos premidos, repetem ao fim de 0,4 s, de 0,08 em 0,08 s (grupo Gamepad repeat). O Shift
+liga-se sempre que o nome fica vazio e desliga-se depois de cada carácter, para a primeira letra
+sair maiúscula. Não há limite de tempo, e o Esc e o Start abrem a pausa, como no resto do jogo. A
+tecla que fechou a fala da Velvet pode ainda estar premida, por isso há duas esperas. A abertura só
+abre o ecrã quando o Jump, a ação que avança as falas, está solto, para a repetição da tecla mantida
+não escrever no nome. Já aberto, o ecrã só começa a ouvir quando as ações de confirmar e de voltar
+(`ui_accept` e `ui_cancel`) estão soltas, para o A do comando não carregar logo na tecla em foco, e
+volta a esperar por isso depois de uma pausa.
+
+O ecrã soa e vibra como os menus, com os mesmos sons e impulsos: mover o foco faz o clique da
+seleção; escrever um carácter, o espaço ou o Shift faz o clique mais agudo dos interruptores; apagar
+faz o som surdo de voltar; o Done faz o golpe de escolher; e uma recusa faz os dois sons surdos do
+ecrã dos controlos. Assim, o ecrã não precisou de sons novos. Os movimentos de foco que o próprio ecrã
+faz, como ao abrir, ficam calados, tal como apagar quando não há nada escrito. Uma recusa soa uma vez
+por cada toque: no comando, a tecla mantida deixa de repetir quando é recusada; no teclado físico, a
+repetição do sistema não se pode parar, por isso as repetições da mesma recusa ficam caladas. Sem
+isto, uma tecla mantida no limite dos 12 caracteres dava nove recusas só no primeiro segundo, cada uma com o som
+e a vibração. Nada depende do som: o campo, a linha da mensagem e o foco mostram o mesmo.
+
+O teclado é do jogo porque o jogo também se joga com comando (ADR 0063) e o Godot 4.7.2 só abre o
+teclado virtual do sistema em Android, iOS e Web: a versão para Windows não o tem (documentação do
+`DisplayServer`, `FEATURE_VIRTUAL_KEYBOARD` e `virtual_keyboard_show`). Um campo só para o teclado
+físico deixaria de fora quem usa comando, e um seletor que roda as letras uma a uma pediria muitos
+toques por letra e afastaria as letras acentuadas para o fim de listas longas. Fica um limite: o
+teclado do ecrã só tem as 26 letras sem acento, o hífen e o apóstrofo. As letras acentuadas que as
+regras aceitam, como em «João» ou «Zoë», só se escrevem com o teclado físico, e com o comando não há
+forma de as escrever. Uma tecla de acentos fica para uma tarefa à parte.
+
+As regras estão numa classe sem nós (`NameRules`). Os espaços das pontas saem, e o nome fica com
+até 12 caracteres: letras do alfabeto latino (até ao fim do bloco Latin Extended-B, U+024F, o que
+cobre as línguas escritas nesse alfabeto), espaços, hífenes e apóstrofos, com pelo menos uma letra.
+Os parênteses retos e as chavetas ficam de fora, porque abririam uma etiqueta de formatação ou uma
+expressão nas falas que dizem o nome. Recusa-se também o nome de qualquer personagem que fale nos
+níveis, em maiúsculas ou minúsculas (hoje Velvet, Asmodeus, Beelzebub, Mammon, Crumb, Chip e Tally,
+lidos dos próprios `.dialogue`): o balão reconhece as falas do homem pelo nome, e quem escrevesse
+«Velvet» veria as falas dela tratadas como dele. Um nome recusado mostra o motivo e o ecrã espera;
+um nome só de hífenes, apóstrofos e espaços tem um motivo próprio, a falta de uma letra, porque os
+seus caracteres são permitidos. O Done sem nada é aceite, e é a Velvet quem volta a perguntar.
+
+O ecrã segue o aspeto do balão das falas: uma placa preta com linha dupla clara e os ornamentos do
+`dialogue_box.png`, e teclas que são placas pequenas. A tecla em foco inverte-se, com a placa clara e
+a letra escura: distingue-se das outras pela claridade e não pela cor, o que também serve a quem não
+distingue cores. O Shift ligado ganha um contorno de 6 px. A letra é a do projeto (Times New Roman, com a Tinos de reserva), a mesma dos
+menus e das falas. Medido no teste: contraste de 16,6:1 entre a letra e a placa, também na tecla em
+foco com o Shift ligado; letra mais pequena com 36 px, num ecrã de 1080 px; os 456 caracteres que as
+regras aceitam estão todos desenhados. Os tamanhos das teclas ajustam-se no Inspector (grupo Keys).
+
+O `test_name_rules.gd` verifica as regras, carácter a carácter, o nome sem letras e os nomes das
+personagens. O `test_name_entry.gd` verifica o ecrã: abre vazio, ignora a tecla que vem da fala,
+escreve com qualquer tecla em foco, diz porque recusa, aceita o vazio, repete só no comando, o Shift,
+a pausa, o som de cada ação, a recusa que soa uma vez por toque, o título, a leitura e o desenho de
+todas as letras, e que conhece todos os `.dialogue`. O `test_level1_opening.gd` verifica a abertura
+com as barras desde o preto e a câmara no homem, e o homem livre no fim, com as barras já fora, a
+pergunta repetida enquanto não há nome, o nome guardado, dito e
+gravado, com a conversa a seguir, o Jump mantido no ecrã, que não salta falas nem apaga o nome, o A
+do comando mantido desde o Done, o salto que pára na fala depois do ecrã, e o Continue a meio das
+falas do homem, que repete a abertura.
+
+#### Lição do crucifixo
+
+No corredor do tutorial, um cão tapa o caminho, e o homem aprende ali a erguer o crucifixo contra
+ele. Ao chegar perto do cão, o homem pára e diz duas falas (cue `dog_blocking` do `lust.dialogue`).
+Depois, a faixa dos avisos mostra só a tecla do crucifixo, e o jogo espera, sem limite de tempo, com
+o homem parado. Um toque no crucifixo atira o cão 200 px para trás. Um segundo depois, o homem diz a última
+fala (`dog_cleared`) e fica livre. Como na abertura, a câmara não muda e a faixa esconde-se enquanto
+ele fala. As barras da conversa entram com a primeira fala e só saem quando ele fica livre, por isso
+ficam também durante a espera, e a tecla do crucifixo aparece por cima da barra de baixo. Antes, as
+barras ficavam por cima da interface, e a barra de baixo, com 138 px num ecrã de 1080 px, tapava a
+faixa, que fica a 40 px do fundo.
+
+O cão vê o homem a 360 px, e o crucifixo só o alcança a 200 px: sem mais nada, o cão atacava antes de
+a lição começar. Por isso, a lição impede o cão de reparar no homem até ao fim, e a zona onde o homem
+pára fica dentro do alcance do crucifixo. No teste, o homem pára a 197 px do cão. Ficaram de lado
+duas alternativas: baixar a visão do cão do tutorial, que prendia o sítio da zona a um valor de
+afinação e mudava o cão também fora da lição; e deixar o homem livre à espera de que o cão viesse ao
+crucifixo erguido, o que não garantia o momento, porque o crucifixo erguido gasta a carga antes de o
+cão chegar (ADR 0084).
+
+Antes da lição, desde o início do nível, o crucifixo fica em baixo e a faixa não mostra o seu
+aviso: o primeiro uso é o da lição, e nada o ensina antes. Na barra de alma, a cruz fica escurecida
+(a 40 % do brilho, Blocked Tint no `SoulHud`) sempre que alguma coisa mantém o crucifixo em baixo:
+a lição, mas também o agarrão ou uma cena de câmara. Escurecida, e não de outra cor, porque o azul já
+diz que a carga está a encher; a forma não muda, e a cruz escura lê-se como indisponível. Numa recarga
+bloqueada, a cruz azul escurece e os segundos ficam como estão. O `test_soul_hud.gd` verifica que a
+cruz bloqueada fica escura e não conta como pronta, e que volta a acender-se ao desbloquear. Premir o
+crucifixo bloqueado toca o som de recusa da recarga e dá um pulso à cruz escura: cresce 15 % à volta
+do centro e volta, em 0,18 s (Refuse Pulse Scale e Refuse Pulse Time, no `SoulHud`). Antes, a tecla
+não tinha resposta nenhuma, e o bloqueio dura do início do jogo até à lição. Nas conversas (as falas
+do homem sozinho, a Asmodeu e o demónio do tutorial) e nas cenas de câmara, o bloqueio é calado: a
+tecla não faz som nem pulso, porque aí ninguém espera nada dela, e a recusa ficaria como um erro no
+meio da fala. O bloqueio calado ganha a um bloqueio audível ao mesmo tempo, e o último bloqueio de
+cada fonte diz se ela é calada. O `test_crucifix_sounds.gd` verifica uma recusa por toque, também
+com a tecla mantida, nenhuma com um bloqueio calado, e as regras de cada fonte (calada e depois
+audível, calada duas vezes e solta uma); o `test_crucifix_lesson.gd` verifica uma recusa antes da
+lição e nenhuma em três toques durante as primeiras e as últimas falas dela; o `test_asmodeus.gd`, o
+`test_tutorial_room.gd` e o `test_camera_cutscene.gd` verificam que nenhum toque é recusado nas
+conversas da Asmodeu e do demónio do tutorial e numa cena de câmara (cada um fica vermelho se a
+chamada deixar de ser calada); o `test_tutorial_room.gd` verifica também que, com o crucifixo
+perdido, o demónio do tutorial abre a conversa na mesma; e o `test_soul_hud.gd` verifica o pulso,
+que só acontece com o crucifixo bloqueado (na recarga, os segundos já dizem porquê). Nenhum cão vem
+antes deste. Nas posições
+do `level1.tscn`, os cães a menos de 3000 px de altura do chão do tutorial começam em x 6792, depois
+do fim do tutorial (x 4440), e os 13 de x mais pequeno estão pelo menos 4080 px acima, noutras
+fases. A
+zona da lição sobe 400 px a partir do chão do corredor, e o salto mais
+alto do homem sobe 240 px, por isso não se passa por cima dela. O crucifixo fica em baixo também
+durante as falas e livre durante a espera. Uma
+tecla premida durante as falas, e mantida depois delas, não ergue nada: tem de ser solta e premida
+outra vez. Sem isto, a tecla segurada desde as falas atirava o cão logo que elas acabassem, antes de
+o aviso se ler. A lição toca uma vez por partida: no fim, o `GameState` regista o acontecimento
+`crucifix_lesson` e o jogo grava, como no fim da abertura, por isso uma morte ou um Continue depois
+dela não a repetem, e o crucifixo fica livre desde o início do nível. Não toca sem crucifixo nem sem
+o cão, e aí o crucifixo também fica livre. Se o cão desaparecer, ou o crucifixo se perder, enquanto a
+lição espera, ela acaba ali, sem registar nada: o crucifixo fica livre, o homem segue e o cão, se
+ainda existir, volta a reparar nele. Em qualquer fim, o cão deixa de estar impedido.
+
+A lição é o nó `Tutorial/CrucifixLesson` do `level1.tscn` (`scenes/levels/crucifix_lesson/`), uma
+área de 160 × 400 px. O intervalo entre o arremesso e a última fala é o Cleared Delay, de 1 s, uma
+estimativa a confirmar num playtest, para que o voo do cão se veja antes da fala. O código do homem
+a falar sozinho (prendê-lo, baixar o crucifixo, pôr as barras, abrir o balão, tirar as barras e
+soltá-lo) passou para uma peça que a abertura e a lição partilham (`SoloTalk`, em
+`scenes/levels/solo_talk/`). As barras pedem-se à câmara pelo mesmo grupo das conversas
+(`talk_watchers`): o `TalkFraming` aceita quem as segure sem balão (`hold_bars` e `release_bars`,
+com o nome de quem pede) e mantém-nas enquanto alguém as segurar ou houver conversa. Assim, a espera
+entre as duas falas da lição fica com barras, sem um balão aberto. O `test_talk_bars.gd` verifica
+estas regras sozinhas: seguras de uma vez, as barras entram nesse frame; de outra forma, deslizam;
+ficam enquanto houver quem as segure, e quem as segura duas vezes, ou quem as larga sem as ter
+seguras, não muda nada; seguras antes de a câmara estar pronta, como faz a abertura, já aparecem;
+uma conversa que acaba não as tira a quem as segura, e quem as larga durante uma conversa também
+não; sem barras (Show Bars desligado no Inspector) não aparece nenhuma, e com a opção Cinematic
+bars do jogador desligada também não, seguras de uma vez, a deslizar ou antes de a câmara estar
+pronta; com Reduce Motion, entram por fade, com a altura toda. O cão passou a poder ser
+impedido de reparar no homem (`Demon.keep_from_noticing`). Cada pedido tem um nome, e o cão só volta a
+reparar nele quando todos os pedidos acabam.
+
+Como a primeira conversa da Velvet, a lição arranca quando o homem chega a um sítio, possivelmente a
+meio de um salto, e o salto é a tecla que avança as falas. Por isso, o balão das falas passou a
+ignorar, para saltar falas, uma tecla que já estava em baixo quando ele abriu: só conta depois de
+solta e premida outra vez. Sem isto, quem entrasse na zona com o salto mantido perdia as duas falas,
+e o jogo contava-as como saltadas nos números da partida. A regra vale para todas as conversas,
+também para as da Velvet e da Asmodeu.
+
+A lição também conta como feita com o evento do ponto de gravação do tutorial (`tutorial_done`), que
+põe o homem 1880 px depois da zona: uma gravação feita antes de a lição existir, ou um salto de fase
+de depuração, não têm a marca da lição, e sem esta regra o crucifixo ficava em baixo o resto da
+partida. O aviso do crucifixo continua a contar como não passado (`get_shown()`); é a faixa que o
+salta até à lição.
+
+O `test_crucifix_lesson.gd` verifica que, antes da lição, o crucifixo não sobe, premido de 4 em 4
+frames debaixo do seu aviso e a caminho do cão, e que a faixa nunca mostra o aviso; que o homem pára
+junto ao cão, sem que o cão o persiga, e fala preso, com as barras e a câmara nele, a faixa escondida
+e o crucifixo em baixo; que a espera passa dos 10 s com as barras e a faixa só no crucifixo, por cima
+delas; que a tecla mantida desde as falas não ergue nada até ser premida outra vez; que um toque
+atira o cão e a última fala vem 1 s depois, com o crucifixo outra vez em baixo; que o homem segue
+livre no fim e as barras saem; que nada toca com a lição já feita, sem crucifixo, sem cão ou com o
+crucifixo perdido a caminho, e que o cão fica livre; que o salto mantido ao entrar não salta nenhuma
+fala; que o cão desaparecido ou o crucifixo perdido durante a espera soltam o homem; e, num jogo
+novo, que o crucifixo continua em baixo depois da abertura, que o fim da lição grava e que, depois de
+uma morte, ela não volta a tocar.
 
 #### Estatísticas da partida: mortes, zonas e tempo
 
@@ -4139,7 +4624,8 @@ e dali em diante a fase 1 começa nessa sala. O fluxo está no `main.gd`; cada s
 | Os upgrades aceites | Os dons dos demónios ficam para os níveis seguintes. |
 | O ponto de chegada na fase, se houver | Depois de um atalho, a morte e o Continue voltam lá, e não ao início da fase. |
 | Os acontecimentos únicos, como já ter falado com a Velvet | Não se repetem, nem contam duas vezes. |
-| O nome da alma | Só a fala da Velvet que o repete o usa (cue `named`); o ecrã do nome ainda não existe (#277). |
+| O nome da alma | As falas do homem são ditas por ele. Dá-se na primeira conversa com a Velvet, e o jogo grava logo no fim dela, para uma morte na fase 1 não o perder. |
+| Se a abertura do nível 1 ainda está por ver | Um New Game marca-a; quem sai antes do fim das falas do homem volta a vê-la no Continue. |
 
 As estatísticas da partida (`RunStats`: mortes e tempo por fase) são a exceção no sentido contrário:
 uma morte tem de ficar contada, por isso a morte nunca as repõe. Guardam-se num ficheiro próprio, ao
@@ -4161,7 +4647,8 @@ grava logo, porque é uma decisão: sair depois dela não faz repetir a conversa
 tiver efeito (um upgrade, ou o atalho), a gravação fica para quando o efeito se aplica, no fim das
 falas. Gravar o "sim" antes do efeito permitiria sair no intervalo e ficar com a oferta aceite sem o
 que ela dá. Sair antes de responder não guarda nada, nem as respostas de tom dadas antes, e a
-conversa repete-se no Continue. Um nível que não
+conversa repete-se no Continue. O fim da abertura do nível 1 e o fim da primeira conversa com a
+Velvet, onde o homem recebe o nome, também gravam logo. Um nível que não
 inicia o jogo, como o Test room, fica fora disto: não grava nem repõe nada.
 A gravação escreve primeiro uma cópia e só depois a coloca no lugar da anterior, para que um jogo
 fechado a meio não destrua a última gravação. Uma gravação danificada, de uma versão mais recente
@@ -4928,6 +5415,20 @@ disponível começam no seu ponto. Se a sincronia está certa confirma-se a joga
 - `soul_frame.png`, `soul_aura_1.png` a `soul_aura_8.png`, `cross_ready.png`, `cross_spent.png` e
   `power_arrow.png`, em `Projeto/assets/sprites/hud/`: a barra de alma (moldura, aura animada, as duas
   cruzes do crucifixo e a seta dos poderes), desenhadas pelo grupo, usadas tal como foram entregues.
+- `dialogue_box.png`, `option_platform.png`, `option_link_1.png`, `option_link_2.png`,
+  `option_link_3.png`, `option_link_3_with_4.png` e `option_link_4_with_3.png`, em
+  `Projeto/assets/ui/dialogue/`: a caixa do balão de diálogo e as plataformas e ligações da roda das
+  respostas, desenhadas pelo grupo, usadas tal como foram entregues. Com três respostas, a ligação
+  da terceira é a haste do `option_link_3.png` (a região de 44 × 144 px a partir de x 146, y 4),
+  recortada, virada na vertical e esticada até ao comprimento da ligação, no próprio Godot (um
+  `NinePatchRect` na cena do balão, à escala do resto da roda), sem alterar o ficheiro (ver «Roda de
+  três respostas»). A ponta, as primeiras 48 linhas da região, fica como foi desenhada; só o troço
+  reto estica, 3,2 vezes.
+- `main_character_cross_idle.png` e `main_character_cross_walk.png`, em
+  `Projeto/assets/sprites/player/`: o homem com o crucifixo erguido, parado (4 frames) e a andar
+  (9 frames), desenhado pelo grupo. As folhas `_384` usadas no jogo saem destas pelo
+  `Projeto/tests/tools/make_player_cells.gd`, que reduz cada frame e o põe na sua célula; a folha
+  a andar é também espelhada, por estar desenhada virada para o lado contrário (#346).
 - Sons dos menus, em `Projeto/assets/audio/ui/` (#267), todos de domínio público (CC0), cortados,
   filtrados e misturados pelo `tools/audio/make_menu_sounds.py`, cada um à intensidade do seu evento
   (ver "Aspeto dos menus"):

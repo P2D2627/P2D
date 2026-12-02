@@ -2,11 +2,13 @@
 # once the raise ends; letting go or leaving the floor cuts both off and plays the holster; running
 # out of Max Use Time plays the cooldown's sound instead, or nothing while it has no file. The end of
 # the cooldown plays the available sound, and a press during it plays the unavailable sound, except
-# a press close enough to the end that the kept press raises the crucifix once it is ready. The
-# scene holds the files of those three. The cases put the step sounds in those slots instead, so
-# they can tell which one played whatever the files are. The raise, the holster and the available
-# sound play from their own start into the file, where it is already loud. The timing cases use
-# short times on their own copy of Crucifix Stats, as test_crucifix.gd does.
+# a press close enough to the end that the kept press raises the crucifix once it is ready; so does a
+# press while something keeps the crucifix down, once a press, unless it keeps it down silently, as a
+# talk does, and the last block of each source says which. The scene holds the files of those
+# three. The cases put the step sounds in those slots instead, so they can tell which one played
+# whatever the files are. The raise, the holster and the available sound play from their own start
+# into the file, where it is already loud. The timing cases use short times on their own copy of
+# Crucifix Stats, as test_crucifix.gd does.
 # Run from the repository root; the exit code is 0 on pass and 1 on fail:
 # godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_crucifix_sounds.gd
 extends "res://tests/support/player_test.gd"
@@ -59,6 +61,9 @@ func _initialize() -> void:
 	results.append(await _the_end_of_the_cooldown_plays_the_available_sound())
 	results.append(await _a_press_in_the_cooldown_plays_the_unavailable_sound())
 	results.append(await _a_press_is_refused_exactly_when_it_does_not_raise_it())
+	results.append(await _a_press_while_blocked_plays_the_unavailable_sound())
+	results.append(await _a_press_while_blocked_silently_is_not_refused())
+	results.append(await _the_last_block_of_a_source_says_whether_it_is_silent())
 	results.append(_the_scene_holds_the_cooldown_sounds())
 	finish(results)
 
@@ -249,6 +254,104 @@ func _a_press_is_refused_exactly_when_it_does_not_raise_it() -> bool:
 			% [buffer_frames, kept[1], kept[2], buffer_frames + 1, early[1], early[2]])
 
 
+## A press while something keeps the crucifix down, as the lesson does until it is taught, is refused
+## once a press, held or not, and plays the unavailable sound; the crucifix stays down.
+func _a_press_while_blocked_plays_the_unavailable_sound() -> bool:
+	var player: Player = await spawn_on_floor(FLOOR_START)
+	if player == null:
+		return report(false, "A press while blocked: the player never landed")
+	var crucifix: Crucifix = _crucifix_of(player)
+	var sounds: CrucifixSounds = _sounds_of(crucifix)
+	sounds.unavailable_sound = UNAVAILABLE_STAND_IN
+	var refusals: Array[int] = [0]
+	crucifix.refused.connect(func() -> void: refusals[0] += 1)
+	crucifix.block(&"test")
+	var stand_in: StandInInput = put_a_stand_in(player)
+	stand_in.crucifix_held = true
+	await wait_frames(SETTLE_FRAMES)
+	var unavailable: bool = sounds.cue.playing and sounds.cue.stream == UNAVAILABLE_STAND_IN
+	await wait_frames(SHORT_HOLD_FRAMES)
+	var held_refusals: int = refusals[0]
+	stand_in.crucifix_held = false
+	await wait_frames(SETTLE_FRAMES)
+	stand_in.crucifix_held = true
+	await wait_frames(SETTLE_FRAMES)
+	var still_down: bool = not crucifix.is_raised()
+	crucifix.unblock(&"test")
+	await remove_player(player)
+	return report(held_refusals == 1 and refusals[0] == 2 and unavailable and still_down,
+			("A press while blocked: refused %d time(s) while held (expected 1), %d after a second press"
+			+ " (expected 2), unavailable sound playing %s, still down %s")
+			% [held_refusals, refusals[0], unavailable, still_down])
+
+
+## A press while a talk or a camera scene keeps the crucifix down, silently, is not refused, even with
+## another source keeping it down aloud, as the lesson does; once the silent one lets go, the next
+## press is refused again.
+func _a_press_while_blocked_silently_is_not_refused() -> bool:
+	var player: Player = await spawn_on_floor(FLOOR_START)
+	if player == null:
+		return report(false, "A press while blocked silently: the player never landed")
+	var crucifix: Crucifix = _crucifix_of(player)
+	var refusals: Array[int] = [0]
+	crucifix.refused.connect(func() -> void: refusals[0] += 1)
+	crucifix.block(&"lesson")
+	crucifix.block(&"talk", true)
+	var stand_in: StandInInput = put_a_stand_in(player)
+	stand_in.crucifix_held = true
+	await wait_frames(SETTLE_FRAMES)
+	var silent_refusals: int = refusals[0]
+	stand_in.crucifix_held = false
+	crucifix.unblock(&"talk")
+	await wait_frames(SETTLE_FRAMES)
+	stand_in.crucifix_held = true
+	await wait_frames(SETTLE_FRAMES)
+	var still_down: bool = not crucifix.is_raised()
+	crucifix.unblock(&"lesson")
+	await remove_player(player)
+	return report(silent_refusals == 0 and refusals[0] == 1 and still_down,
+			("A press while blocked silently, with a loud block too: refused %d time(s) (expected 0); once the"
+			+ " silent one lets go, %d (expected 1); still down %s") % [silent_refusals, refusals[0], still_down])
+
+
+## The last block() of a source says whether it is silent: blocked silently, then aloud, a press is
+## refused, and silently again, it is not. A source blocked silently twice and let go once keeps
+## nothing silent after. Crucifix held from a silent block into a loud one is no new press.
+func _the_last_block_of_a_source_says_whether_it_is_silent() -> bool:
+	var player: Player = await spawn_on_floor(FLOOR_START)
+	if player == null:
+		return report(false, "The last block of a source: the player never landed")
+	var crucifix: Crucifix = _crucifix_of(player)
+	var refusals: Array[int] = [0]
+	crucifix.refused.connect(func() -> void: refusals[0] += 1)
+	var stand_in: StandInInput = put_a_stand_in(player)
+	crucifix.block(&"lesson", true)
+	crucifix.block(&"lesson")
+	var aloud: int = await _refusals_of_a_press(stand_in, refusals)
+	crucifix.block(&"lesson", true)
+	var silent_again: int = await _refusals_of_a_press(stand_in, refusals)
+	crucifix.unblock(&"lesson")
+	crucifix.block(&"talk", true)
+	crucifix.block(&"talk", true)
+	crucifix.unblock(&"talk")
+	crucifix.block(&"lesson")
+	var after_twice: int = await _refusals_of_a_press(stand_in, refusals)
+	crucifix.block(&"talk", true)
+	stand_in.crucifix_held = true
+	await wait_frames(SETTLE_FRAMES)
+	crucifix.unblock(&"talk")
+	await wait_frames(SETTLE_FRAMES)
+	var held_across: int = refusals[0]
+	stand_in.crucifix_held = false
+	crucifix.unblock(&"lesson")
+	await remove_player(player)
+	return report(aloud == 1 and silent_again == 0 and after_twice == 1 and held_across == 2,
+			("The last block of a source: silent then aloud, refused %d (expected 1); silent again, %d"
+			+ " (expected 0); a silent source blocked twice and let go once, then a loud one, %d"
+			+ " (expected 1); held from silent into loud, %d in all (expected 2)")
+			% [aloud, silent_again, after_twice, held_across])
+
+
 ## The crucifix scene has the cooldown's, the available and the unavailable sounds in their slots,
 ## so none of those moments goes silent.
 func _the_scene_holds_the_cooldown_sounds() -> bool:
@@ -261,6 +364,16 @@ func _the_scene_holds_the_cooldown_sounds() -> bool:
 	probe.queue_free()
 	return report(files == ["crucifix_cd.wav", "crucifix_avail.wav", "upgrade_unavail.wav"],
 			"The crucifix scene's cooldown, available and unavailable sounds: %s" % [files])
+
+
+## Presses and lets go Crucifix once; how many refusals refusals[0] gained from it.
+func _refusals_of_a_press(stand_in: StandInInput, refusals: Array[int]) -> int:
+	var before: int = refusals[0]
+	stand_in.crucifix_held = true
+	await wait_frames(SETTLE_FRAMES)
+	stand_in.crucifix_held = false
+	await wait_frames(SETTLE_FRAMES)
+	return refusals[0] - before
 
 
 ## Runs the crucifix empty, presses and holds Crucifix with frames_left frames of cooldown left, and

@@ -130,8 +130,8 @@ func _ready() -> void:
 	_zone = _zone_of(_focus)
 	_lookout = _next_lookout(_focus)
 	zoom = Vector2.ONE * _zoom_target()
-	var centres: Rect2 = _centre_range()
-	global_position = _focus.clamp(centres.position, centres.end)
+	var centres: CentreRange = _centre_range()
+	global_position = _focus.clamp(centres.low, centres.high)
 	# Without the reset, physics interpolation would draw the jump to the start.
 	reset_physics_interpolation()
 	if start_framing == OWN_FRAMING_NAME:
@@ -166,9 +166,9 @@ func _physics_process(delta: float) -> void:
 	_lookout = lookout
 	_update_idle(delta)
 	_update_zoom(delta)
-	var centres: Rect2 = _centre_range()
-	var focus_target: Vector2 = _focus.clamp(centres.position, centres.end)
-	var screen_target: Vector2 = (_focus + _lead_target()).clamp(centres.position, centres.end)
+	var centres: CentreRange = _centre_range()
+	var focus_target: Vector2 = _focus.clamp(centres.low, centres.high)
+	var screen_target: Vector2 = (_focus + _lead_target()).clamp(centres.low, centres.high)
 	_swing_lead(screen_target - focus_target, delta)
 	followed += _follow_step(focus_target - followed, delta)
 	_keep_in_range(followed, centres)
@@ -308,8 +308,8 @@ func zoom_to_show(view: Rect2) -> float:
 ## Where the camera goes to show view at zoom level: its middle, moved in where the screen would
 ## pass the camera's own limits.
 func centre_to_show(view: Rect2, level: float) -> Vector2:
-	var centres: Rect2 = _range_in_box(_own_limits(), 0.5, 0.5, level)
-	return view.get_center().clamp(centres.position, centres.end)
+	var centres: CentreRange = _range_in_box(_own_limits(), 0.5, 0.5, level)
+	return view.get_center().clamp(centres.low, centres.high)
 
 
 ## How far the camera leads ahead of the focus, in px. For the tests and the debug overlay.
@@ -353,9 +353,10 @@ func get_lookout_view(lookout: CameraLookout) -> Dictionary:
 	return _preview(_range_in_box(_lookout_box(lookout), 0.5, 0.5, level), level)
 
 
-func _preview(centres: Rect2, level: float) -> Dictionary:
+func _preview(centres: CentreRange, level: float) -> Dictionary:
 	var half_screen: Vector2 = _screen_size() / (2.0 * level)
-	return {"view": Rect2(centres.position - half_screen, centres.size + 2.0 * half_screen),
+	var size: Vector2 = centres.high - centres.low + 2.0 * half_screen
+	return {"view": Rect2(centres.low - half_screen, size),
 			"zoom": level, "screen": 2.0 * half_screen}
 
 
@@ -418,7 +419,7 @@ func _hold_lead_to_zone_change_speed(followed: Vector2, delta: float) -> void:
 
 ## Moves the camera just enough to keep the player's body Edge Margin in from the screen's edges,
 ## within the zone's range. Only up and down while sliding into a new zone.
-func _push_off_the_edges(at: Vector2, centres: Rect2) -> Vector2:
+func _push_off_the_edges(at: Vector2, centres: CentreRange) -> Vector2:
 	if _body.size == Vector2.ZERO or is_zero_approx(stats.edge_margin):
 		return at
 	var half_screen: Vector2 = get_viewport_rect().size / (2.0 * zoom)
@@ -432,8 +433,8 @@ func _push_off_the_edges(at: Vector2, centres: Rect2) -> Vector2:
 			push[axis] = body.position[axis] - low_edge[axis]
 		elif body.end[axis] > high_edge[axis]:
 			push[axis] = body.end[axis] - high_edge[axis]
-	var lowest: Vector2 = centres.position.min(at)
-	var highest: Vector2 = centres.end.max(at)
+	var lowest: Vector2 = centres.low.min(at)
+	var highest: Vector2 = centres.high.max(at)
 	return (at + push).clamp(lowest, highest)
 
 
@@ -650,9 +651,9 @@ func _change_speed() -> float:
 
 ## Keeps the focus plus the lead inside the centre range, cutting the lead where they would pass it.
 ## The range widens to where the camera is while it slides into a new zone.
-func _keep_in_range(followed: Vector2, centres: Rect2) -> void:
-	var low: Vector2 = centres.position.min(followed)
-	var high: Vector2 = centres.end.max(followed)
+func _keep_in_range(followed: Vector2, centres: CentreRange) -> void:
+	var low: Vector2 = centres.low.min(followed)
+	var high: Vector2 = centres.high.max(followed)
 	if _changing_zone:
 		low = low.min(global_position)
 		high = high.max(global_position)
@@ -754,7 +755,7 @@ func _is_live(zone: Variant) -> bool:
 	return is_instance_valid(zone) and not (zone as Object).is_queued_for_deletion()
 
 
-func _centre_range() -> Rect2:
+func _centre_range() -> CentreRange:
 	if _is_live(_lookout):
 		return _range_in_box(_lookout_box(_lookout), 0.5, 0.5, zoom.x)
 	return _centre_range_in(_zone if _is_live(_zone) else null, zoom.x)
@@ -762,7 +763,7 @@ func _centre_range() -> Rect2:
 
 ## Where the screen's centre may go at zoom level in zone (null: no zone): the zone's box, lowered by
 ## Bottom Margin and only across with Limit Horizontally, inside the camera's own limits.
-func _centre_range_in(zone: CameraZone, level: float) -> Rect2:
+func _centre_range_in(zone: CameraZone, level: float) -> CentreRange:
 	var box: Rect2 = _own_limits()
 	var across: float = 0.5
 	var down: float = 0.5
@@ -787,7 +788,7 @@ func _lookout_box(lookout: CameraLookout) -> Rect2:
 ## Where the screen's centre may go at zoom level for the screen to stay inside box. On a box
 ## smaller than the screen, the anchors place it: 0 its left (top) edge on the box's, 1 its right
 ## (bottom) edge on the box's.
-func _range_in_box(box: Rect2, across: float, down: float, level: float) -> Rect2:
+func _range_in_box(box: Rect2, across: float, down: float, level: float) -> CentreRange:
 	var half_screen: Vector2 = _screen_size() / (2.0 * level)
 	var low: Vector2 = box.position + half_screen
 	var high: Vector2 = box.end - half_screen
@@ -797,7 +798,7 @@ func _range_in_box(box: Rect2, across: float, down: float, level: float) -> Rect
 	if low.y > high.y:
 		low.y = lerpf(low.y, high.y, down)
 		high.y = low.y
-	return Rect2(low, high - low)
+	return CentreRange.new(low, high)
 
 
 func _own_limits() -> Rect2:
@@ -811,3 +812,16 @@ func _screen_size() -> Vector2:
 		return Vector2(ProjectSettings.get_setting("display/window/size/viewport_width"),
 				ProjectSettings.get_setting("display/window/size/viewport_height"))
 	return get_viewport_rect().size
+
+
+## Where the screen's centre may go: from low to high on each axis. Kept as its two corners, not
+## as a Rect2, which keeps a size: with one limit left at Godot's 10 million px, a size that long
+## holds only whole px in float32, and the end it gave put the screen up to 1 px off the limit on
+## the other side. It costs one allocation a physics frame, about 1 µs (measured).
+class CentreRange:
+	var low: Vector2
+	var high: Vector2
+
+	func _init(from: Vector2, to: Vector2) -> void:
+		low = from
+		high = to

@@ -1,220 +1,234 @@
 # Chapter 1, Lust. One cue per encounter.
-# The soul only says what the player picks; it has no lines of its own.
+# An answer wholly in parentheses is what the man means or does; his words, if any, are the lines
+# under it, said by the name he was given. Outside the answers he only reacts.
+
+~ opening
+{{GameState.player_name}}: [i](gasping for air)[/i] Oh my God...
+{{GameState.player_name}}: Where am I? Oh my God, where am I?
+{{GameState.player_name}}: I was just... I was... God, I can't remember. Where am I?
+=> END
 
 ~ waking
-Velvet: [i](somewhere in the dark, sniffing)[/i] Mm. A new one. Still warm.
-Velvet: Don't go looking for your life. It stayed up there. Everybody keeps one thing on the way down.
-Velvet: Your name. Say it, before that goes too.
+Velvet: Mm... A new one... Still warm...
+Velvet: Hello, my friend, a little too lost, aren't you? Come closer... let me tell you where you are.
+Velvet: But first, your name... say it, so I can scream it later...
 => END
 
 ~ name_empty
-Velvet: Nothing? Everybody keeps the name, sinner. Try again.
+Velvet: Well, no need to be shy... give it to me, now! So we can start getting to know each other better...
 => END
 
 ~ named
-Velvet: {{GameState.player_name}}. [i](tasting it)[/i] That's all you brought? Good. Light ones are easier to carry.
+Velvet: [i](sniffing you)[/i] {{GameState.player_name}}... Oh, I like that.
 => END
 
+# Her first talk in level 1, which TutorialDemon starts when he reaches her: she wakes him, asks his
+# name and, once she has it, goes on into "velvet". ask_name() opens the name screen over her talk
+# and waits for it, and name_given says whether a name came: both are the level's opening's
+# (LevelOpening). Done with nothing has her ask again.
+~ velvet_first
+=>< waking
+=> velvet_naming
+
+~ velvet_naming
+$> ask_name()
+if not name_given
+	=>< name_empty
+	=> velvet_naming
+=>< named
+=> velvet
+
 ~ velvet
-Velvet: [i](sniffing the air)[/i] Fresh. You still smell of up there.
-Velvet: [i](sniffing at the cross in your hand)[/i] And a cross. My favorite kind. I can smell the wanting on it.
-Velvet: I'm Velvet. I keep the door.
+Velvet: [i](sniffing the air)[/i] So, {{GameState.player_name}}, oh, you still smell of up there.
+Velvet: Let's wrap this up fast so we can start to have some fun...
 => velvet_questions
 
+# The way out is the last answer, which the wheel always shows, in its last place: with more answers
+# than it has room for, it shows the first three and the last, and the questions between come in as
+# the ones before are asked.
 ~ velvet_questions
 if locals.asked_who and locals.asked_what_happened and locals.asked_dead and locals.asked_where
+	{{GameState.player_name}}: Please, just tell me how to get out.
 	=> velvet_argument
-- Who are you? [if not locals.asked_who /]
+- (Ask who she is) [if not locals.asked_who /]
 	$> locals.asked_who = true
-	Velvet: I meet the new ones. I sniff out what they want, and walk them to her.
-	Velvet: I belong to Asmodeus. She keeps the ones who give in, and I get the leftovers.
+	{{GameState.player_name}}: Who are you?
+	Velvet: My name is Velvet. I check on the new ones, I sniff them all, and introduce them to our never-ending party.
 	=> velvet_questions
-- What happened to me? [if not locals.asked_what_happened /]
+- (Ask what happened) [if not locals.asked_what_happened /]
 	$> locals.asked_what_happened = true
-	Velvet: You died. How, I couldn't say. You didn't bring that with you.
-	Velvet: You kept your name. The rest stayed up there. Don't ask me to fetch it.
+	{{GameState.player_name}}: What happened to me?
+	Velvet: Well, let's just say you don't need to pay taxes anymore...
 	=> velvet_questions
-- Am I dead? [if not locals.asked_dead /]
+- (Ask if you're dead) [if not locals.asked_dead /]
 	$> locals.asked_dead = true
-	Velvet: Sinner, you're the deadest thing I've sniffed all week. And I've sniffed plenty.
+	{{GameState.player_name}}: Am I dead?
+	Velvet: Oh, my poor sinner... you are the deadest thing I have sniffed all week, and I've sniffed plenty...
 	=> velvet_questions
-- Where am I? [if not locals.asked_where /]
+- (Ask where you are) [if not locals.asked_where /]
 	$> locals.asked_where = true
-	Velvet: [i](stretching, like a dog after a long nap)[/i] Hell. First floor: Lust. Here you get what you want. Again and again.
+	{{GameState.player_name}}: Where am I?
+	Velvet: [i](stretching, like a dog after a long nap)[/i] You, my salty soul, are in Hell, on the first floor, Lust.
+	Velvet: Here, you get what you want, when you want, with who you want... again and again.
 	=> velvet_questions
-- Just tell me how to get out.
+- (Skip to the way out)
+	{{GameState.player_name}}: Please, just tell me how to get out.
 	=> velvet_argument
 
 ~ velvet_argument
-Velvet: Out? [i](laughing)[/i] On your first day? Why should you get out?
-- I don't belong here. I was a good person.
+Velvet: Out? [i](laughing)[/i] Already? You just got here, sinner. We are just getting started.
+- (Insist you don't belong)
 	$> Moral.record_tone(&"arrogant")
-	Velvet: [i](sniffing you, slowly)[/i] Everybody here was a good person. Ask around.
-	Velvet: They get quieter on the way up.
-- Maybe I do belong here. I don't know.
+	{{GameState.player_name}}: I thought Hell was just for murderers and politicians! I don't deserve to be here!
+	Velvet: Oh, you're funny. She likes them even more that way...
+- (Admit you might belong)
 	$> Moral.record_tone(&"humble")
-	Velvet: [i](licking her chops)[/i] Honest. Honest ones go bad slower. Not much slower.
-- I don't have to tell you anything.
-	Velvet: [i](grinning)[/i] No. You'll tell her.
-Velvet: Asmodeus decides who leaves. She's at the top of the floor.
-Velvet: [i](her tail swaying)[/i] Climb. I'll tell her you're coming.
+	{{GameState.player_name}}: I never thought I would end up here. Maybe I deserve this, but still I have to find a way out.
+	Velvet: Oh, sinner, you can try, but you have to get past her first...
+- (Refuse to answer)
+	{{GameState.player_name}}: I don't have to tell you anything.
+	Velvet: Well, you are right, to me, you don't. But to her? [i](chuckles)[/i] To her, it's inevitable...
+{{GameState.player_name}}: She? Who is she?
+Velvet: She is Asmodeus, the one who rules this place. No one leaves without her permission.
+Velvet: You can go up. I will tell her that you are coming, if you can get there, of course.
+{{GameState.player_name}}: What do you mean by that?
+Velvet: [i](chuckles)[/i] You will see...
 => END
 
 ~ velvet_again
-Velvet: Still here? Asmodeus decides who leaves. Up you go.
+Velvet: [i](sniffing)[/i] Oh, you are still here? If you want, you can keep me company...
+{{GameState.player_name}}: No, I must go now.
 => END
 
-~ velvet_advance
-Velvet: [i](from inside the fog)[/i] Shh. Nobody up there is watching anymore. Let your body decide, for once.
-- Get away from me.
-	Velvet: Your mouth says go. The rest of you isn't so sure.
-- …and lead us not into temptation…
-	$> GameState.mark_event(&"prayed")
-	Velvet: [i](backing off a step)[/i] Ugh. Nobody prays on the first floor. It ruins the mood.
-- (Say nothing.)
-	Velvet: [i](purring)[/i] Good. Words only get in the way.
+# The crucifix's lesson (CrucifixLesson): a dog blocks the way. Between these cues, the band shows
+# only the crucifix's key, and the game waits for it to throw the dog off.
+~ dog_blocking
+{{GameState.player_name}}: Damn it, that dog is blocking the way. What do I do now?
+{{GameState.player_name}}: [i](starts looking at the crucifix, which starts shining more and more)[/i] Wait...
 => END
 
-~ velvet_burned
-Velvet: Ow! Ow, ow, ow! Put that thing away!
-Velvet: [i](staring at it)[/i] That's not supposed to work down here.
-- Then maybe I'm not supposed to be down here.
-	$> Moral.record_tone(&"arrogant")
-	Velvet: [i](growling, backing off)[/i] Keep telling yourself that. Everybody stays.
-- Sorry. I didn't know it would do that.
-	Velvet: [i](licking the burn)[/i] Sorry? To me? Oh, you won't last long.
+~ dog_cleared
+{{GameState.player_name}}: Well, that does the job, I guess.
 => END
 
+# The tone is asked in talk, about the souls that gave in, never with the offer: the offer is a plain
+# refuse or accept.
 ~ asmodeus_offer
-Asmodeus: There you are. I've known you for years. You just never said my name.
-Asmodeus: Asmodeus. This floor is mine. People see whatever they want when they look at me.
-Asmodeus: [i](glancing down at herself)[/i] So this is what you see. Interesting.
-if GameState.has_crucifix
-	Asmodeus: And put that little cross away. It's rude to bring a chaperone.
-	- It stays.
-		Asmodeus: Keep it, then. A chaperone never stopped anyone.
-	- (Lower the cross.)
-		Asmodeus: [i](smiling)[/i] Better. Now I can see you.
+Asmodeus: Hello, darling, we finally meet. We've known each other for years, you just never said my name...
+{{GameState.player_name}}: Wow, you look... you must be...
+Asmodeus: Asmodeus, yes, pleasure to meet you, really.
+Asmodeus: Yes, people see whatever they lust for when they look at me.
+Asmodeus: [i](glancing down at herself)[/i] So, this is what you see, interesting...
 if RunStats.deaths_in_level() >= 2
-	Asmodeus: {{RunStats.opening_words(RunStats.deaths_in_level())}} falls on the way to me. I felt every one.
+	Asmodeus: {{RunStats.opening_words(RunStats.deaths_in_level())}} falls just to get here... you must be very tired by now.
+Asmodeus: So many came this far before you, and they are all still here with me. Do you think you are like them?
+- (Admit you might be like them)
+	$> Moral.record_tone(&"humble")
+	{{GameState.player_name}}: Maybe I am. I bet they also thought they would get out of here.
+	Asmodeus: [i](a slow smile)[/i] Hm, maybe. We will see...
+- (Say you're not weak like them)
+	$> Moral.record_tone(&"arrogant")
+	{{GameState.player_name}}: No. I am not like the others. I am not weak.
+	Asmodeus: Oh, darling, you amuse me. You say "not like the others", just like the others said...
+- (Ask what happened to them)
+	{{GameState.player_name}}: What happened to them?
+	Asmodeus: Oh, nothing bad... they just got tired of climbing, so they stayed with me.
 $> Offers.present(&"lust_shortcut")
-Asmodeus: [i](a lazy wave at the floor)[/i] Spend the night with me. In the morning, I'll walk you to the stairs. No more running. No more of this.
-Asmodeus: Or walk. It's a long floor, darling.
-- I'm tired. But no.
+Asmodeus: You know, you don't need to go to all this trouble to leave here.
+Asmodeus: You can just spend the night with me, and then you are free to go, if you then want that, obviously.
+Asmodeus: Or you can just go. You will inevitably come back, just like the others...
+- (Refuse her offer)
 	$> Offers.refuse(&"lust_shortcut")
-	$> Moral.record_tone(&"humble")
-	Asmodeus: Tired, and still no. [i](a slow smile)[/i] I can wait, darling. I'm good at it.
-- Find someone weaker. I'm not like the others.
-	$> Offers.refuse(&"lust_shortcut")
-	$> Moral.record_tone(&"arrogant")
-	Asmodeus: [i](laughing)[/i] Not like the others. They all say that. Then the candles burn down.
-- I've earned a rest. One night.
-	$> Moral.record_tone(&"arrogant")
-	Asmodeus: “Earned.” What a lovely word. Everyone thinks they've earned me.
-	$> Offers.accept(&"lust_shortcut")
-- I'm so tired. Just one night.
-	$> Moral.record_tone(&"humble")
-	Asmodeus: [i](smiling)[/i] One night. Of course. Nobody ever asks for two.
+	Asmodeus: [i](unbothered)[/i] That is fine. Go on, then...
+- (Accept her offer)
+	Asmodeus:[i](smiling)[/i] Yes, of course, just one night... come here, darling.
 	$> Offers.accept(&"lust_shortcut")
 => END
 
 ~ asmodeus_second_offer
-Asmodeus: Out of breath? Every road here ends with me, darling. You took the long one.
+Asmodeus: Out of breath? Come, sit with me for a moment...
 if RunStats.deaths_in_phase(2) >= 2
-	Asmodeus: {{RunStats.opening_words(RunStats.deaths_in_phase(2))}} falls on that climb, and you keep getting up. Why?
+	Asmodeus: {{RunStats.opening_words(RunStats.deaths_in_phase(2))}} falls on that climb, and you still keep getting up...
 if Moral.leans_arrogant()
-	Asmodeus: You talk like you're better than this place. The others did too.
+	Asmodeus: Still talking like you're better than this place? I hear that a lot.
 else
-	Asmodeus: Still saying no. It makes the yes so much sweeter.
+	Asmodeus: It's okay. Most people need a few tries before they say yes...
 $> Offers.present(&"lust_shortcut")
-Asmodeus: My offer stands. One night. Then the stairs.
-- No. I got this far on my own.
+Asmodeus: My offer is the same. One night with me, and then the stairs.
+- (Refuse her offer)
 	$> Offers.refuse(&"lust_shortcut")
-	$> Moral.record_tone(&"arrogant")
-	Asmodeus: On your own. That's what makes it fun to watch.
-- I'm scared of what's up there. Still no.
-	$> Offers.refuse(&"lust_shortcut")
-	$> Moral.record_tone(&"humble")
-	Asmodeus: [i](for once, she doesn't smile)[/i] Hm. That's new. It won't last.
-- I can't keep climbing. Take me out.
-	$> Moral.record_tone(&"humble")
-	Asmodeus: [i](holding out her hand)[/i] There. Was that so hard?
-	$> Offers.accept(&"lust_shortcut")
-- Fine. It doesn't change who I am.
-	$> Moral.record_tone(&"arrogant")
-	Asmodeus: Of course not, darling. We'll talk in the morning.
+	Asmodeus: Tired and still no? I will patiently wait for you, darling.
+- (Accept her offer)
+	Asmodeus:[i](holding out her hand)[/i] Good... now come, you can finally rest.
 	$> Offers.accept(&"lust_shortcut")
 => END
 
+# The hint that he cannot really die comes with the first offer after his deaths only.
 ~ asmodeus_deaths
 if RunStats.offer_zone_minutes() >= 5
-	Asmodeus: {{RunStats.opening_words(RunStats.offer_zone_minutes())}} minutes on this one stretch, darling. I watched every one.
+	Asmodeus: {{RunStats.opening_words(RunStats.offer_zone_minutes())}} minutes on this same stretch. I have been watching you the whole time.
 elif RunStats.offer_zone_deaths() >= 3
-	Asmodeus: {{RunStats.opening_words(RunStats.offer_zone_deaths())}} times, right here. I counted. Try not to give me another.
+	Asmodeus: {{RunStats.opening_words(RunStats.offer_zone_deaths())}} falls in this same place. Yes, I was counting them...
 else
-	Asmodeus: This part was hard, wasn't it?
-Asmodeus: Nobody dies twice down here. You just start again.
-if RunStats.death_offers_made() > 1
-	Asmodeus: I did ask you before. The offer still stands.
+	Asmodeus: Oh, darling... this part was hard, wasn't it?
+if RunStats.death_offers_made() <= 1
+	Asmodeus: You can't really die down here, you know. You just wake up and start over...
+else
+	Asmodeus: I asked you before, remember? Well, I am asking you again.
 $> Offers.present(&"lust_shortcut")
-Asmodeus: Say yes, and you never climb this again.
-- I don't need you. I'll do it alone.
+Asmodeus: Just say yes, and you will never have to climb this part again.
+- (Refuse her offer)
 	$> Offers.refuse(&"lust_shortcut")
-	$> Moral.record_tone(&"arrogant")
-	Asmodeus: Alone, then. I'll watch.
-- Again. I'll get up again.
-	$> Offers.refuse(&"lust_shortcut")
-	$> Moral.record_tone(&"humble")
-	Asmodeus: Then go. I'll be right here.
-- I've earned a rest.
-	$> Moral.record_tone(&"arrogant")
-	Asmodeus: Of course you have.
-	$> Offers.accept(&"lust_shortcut")
-- I can't do this anymore.
-	$> Moral.record_tone(&"humble")
-	Asmodeus: [i](softly)[/i] Shh. I know.
+	Asmodeus: Alright, alright...
+- (Accept her offer)
+	Asmodeus:Yes, yes, there is no other way. Let's just all believe that.
 	$> Offers.accept(&"lust_shortcut")
 => END
 
+# The gift's question asks the tone: the second answer is arrogant, the third humble. The first has
+# none, so two answers stay when the third is gone.
 ~ asmodeus_gift
 if Moral.has_taken(&"lust_shortcut")
-	Asmodeus: You see? I keep my promises. Unlike some.
+	Asmodeus: You see? One night, just like I promised you...
 else
-	Asmodeus: You walked the whole floor without me. [i](a slow smile)[/i] That was rude, darling.
-Asmodeus: Every one of us gives a gift on the way out. It's how we make sure you come back.
-- What gift?
-- I don't want anything from you.
-	Asmodeus: You haven't seen it yet.
+	Asmodeus: [i](a slow smile)[/i] So you crossed my whole floor without me... I am a little offended, really.
+Asmodeus: Well, each one of us gives a little gift on the way out... so you will want to come back.
+- (Ask what gift)
+	{{GameState.player_name}}: What kind of gift?
+- (Say you've earned a reward)
+	$> Moral.record_tone(&"arrogant")
+	{{GameState.player_name}}: After everything, I think I deserve a reward.
+	Asmodeus: “Reward”, yes, keep thinking like that. It's easier.
+- (Admit you might need it) [if Moral.stage() < 1 and not Moral.leans_arrogant() /]
+	$> Moral.record_tone(&"humble")
+	{{GameState.player_name}}: I don't want to, but, but maybe I must.
+	Asmodeus: [i](softly)[/i] I know, darling. Take your time...
 $> Offers.present(&"charm")
-Asmodeus: Charm. Look at a demon, and it stops and stares at you.
-Asmodeus: It costs almost nothing. You'll just never know again if they want you, or the gift.
+Asmodeus: Charm. Look at a demon, and it stops to stare at you.
+Asmodeus: It costs almost nothing... only, you won't know anymore if they want you or the gift.
 if GameState.has_crucifix
-	Asmodeus: And your little cross won't like it. It burns near me. Keep one or the other.
-- No. I'd want it too much. [if Moral.stage() < 1 and not Moral.leans_arrogant() /]
+	Asmodeus: But then again, everything has a price, darling...
+- (Refuse the gift)
 	$> Offers.refuse(&"charm")
-	$> Moral.record_tone(&"humble")
-	Asmodeus: [i](coldly)[/i] The offer stays open. You'll be back for it.
-- Keep your tricks. I don't need them.
-	$> Offers.refuse(&"charm")
-	$> Moral.record_tone(&"arrogant")
-	Asmodeus: Proud. How sweet. The proud ones fall the furthest.
-- I can't do this alone. Give it to me.
-	$> Moral.record_tone(&"humble")
+	Asmodeus: [i](a little hurt)[/i] If you say so. I really thought you would like it...
+- (Accept the gift)
+	$> locals.had_crucifix = GameState.has_crucifix
 	$> Offers.accept(&"charm")
-	Asmodeus: [i](softly)[/i] Nobody can. That's the secret.
-- Give it here. I've earned it.
-	$> Moral.record_tone(&"arrogant")
-	$> Offers.accept(&"charm")
-	Asmodeus: There. Now nobody will look away from you again.
+	Asmodeus: [i](smiling)[/i] There you go... it's all yours now.
+	if locals.had_crucifix
+		{{GameState.player_name}}: [i](looking at his empty hand)[/i] Wait... my crucifix?
+		Asmodeus: I told you, darling. Everything has a price.
 => END
 
 ~ stairs
-Asmodeus: Run along, darling. The next floor is hungry, and they've read your file.
-- My file?
-	Asmodeus: [i](smiling)[/i] Every fall. Every word. Every yes and every no. Somebody keeps very good notes.
-- (Climb.)
-Asmodeus: Up, darling. Not down. Everyone expects down.
-- (Pray.) Do You know I'm here?
+Asmodeus: Go on, darling. The next floor is very hungry, and they have already read your file...
+- (Ask about the file)
+	{{GameState.player_name}}: What file? What are you talking about?
+	Asmodeus: [i](smiling)[/i] Oh, all of it, everything you did and said down here... somebody is keeping it.
+- (Say nothing)
+Asmodeus: And it's up from here, not down... I don't know why, people always look for the way down.
+- (Pray)
 	$> GameState.mark_event(&"prayed")
-- (Keep climbing.)
+	{{GameState.player_name}}: [i](Pray.)[/i] God, please... if You can hear me, do You know that I am here?
+- (Keep climbing)
 => END
