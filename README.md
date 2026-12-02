@@ -230,7 +230,11 @@ bloqueio e todos os tempos ficam iguais, e o crucifixo continua a baixar sozinho
 acaba ou quando a personagem sai do chão; para o erguer outra vez é preciso um toque novo. O toque
 que o baixa não fica guardado como pedido para o erguer, senão voltaria a subir passados os 0,35 s
 em baixo. A linha diz Hold ou Toggle, e não On ou Off, porque o nome da escolha explica o que faz.
-A alternativa segue as Game Accessibility Guidelines (s.d.-a), que pedem uma alternativa a manter
+Com Toggle, a dica do tutorial diz «Press to raise the crucifix.» em vez de «Hold to raise the
+crucifix.» (no nível 1 e na gruta): a legenda guarda o texto do Toggle no metadado `toggle_text`, o
+`TutorialHints` escolhe um dos dois e troca-o logo quando a opção muda na pausa, também na faixa. A
+dica não ensina a baixar o crucifixo: quem escolheu o Toggle leu na descrição da opção que o toque
+seguinte o baixa, e a dica fica só com a ação que a ameaça pede. A alternativa segue as Game Accessibility Guidelines (s.d.-a), que pedem uma alternativa a manter
 botões premidos.
 
 Erguido, o crucifixo:
