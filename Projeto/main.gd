@@ -6,13 +6,16 @@ extends Node
 ## while the game is paused (process mode Always), so Esc can resume it; the level slot is the part
 ## that pauses. When the player walks into a phase's exit, the next phase takes the level's place
 ## behind a fade to black, and so does the phase an accepted shortcut leads to, with the man at its
-## ArrivalPoint. An exit with no next phase ends the level, back to the main menu. Reaching the end of a phase is the game's checkpoint: a new game, each
-## phase change and each SavePoint save, the Save Indicator says so, and the menu's Continue comes
-## back there. Until the next save, what the man does is as if he had not done it: a death starts
-## the phase over from the save, not only the level but GameState too. An accepted upgrade is the
-## exception: it can never be taken back, so it saves at once; so does a camera cutscene that plays
-## once in the game, so a death does not show it again. A level that does not start the game
-## plays outside the run, with nothing saved and nothing put back.
+## ArrivalPoint. An exit with no next phase ends the level: the run goes on to its next level, the
+## next entry of Levels with Continues Run, behind a longer fade with a hold on black; past the
+## run's last level, or outside the run, it goes back to the main menu. Reaching the end of a phase
+## is the game's checkpoint: a new game, each phase change and each SavePoint save, the Save
+## Indicator says so, and the menu's Continue comes back there. Until the next save, what the man
+## does is as if he had not done it: a death starts the phase over from the save, not only the level
+## but GameState too. An accepted upgrade is the exception: it can never be taken back, so it saves
+## at once; so does a camera cutscene that plays once in the game, so a death does not show it
+## again. A level picked in the menu that does not start the game plays outside the run, with
+## nothing saved and nothing put back.
 ## The run's numbers (RunStats: deaths, time) are the other exception, the other way: a death must
 ## count, so they are never put back on a death. They are written beside the save on each save, on
 ## each death, and on leaving for the menu or quitting; Continue reads them, and a new game empties
@@ -23,16 +26,28 @@ extends Node
 
 const Opening = preload("res://scenes/levels/opening/level_opening.gd")
 const Lesson = preload("res://scenes/levels/crucifix_lesson/crucifix_lesson.gd")
+## The feature tag of a build that plays the run's first level alone, as the itch.io one of level
+## 1: in its export preset (Features, Custom), so the scene is the same in every build.
+const FIRST_LEVEL_ONLY_FEATURE: String = "first_level_only"
 
 ## The levels the main menu offers, in this order: each one a title and a scene. One left empty, or
 ## with no scene, stays out of the menu, with a warning; one with In Menu off, as the rooms made for
-## development, stays out with none.
+## development, stays out with none. The run climbs them in this order too (Continues Run), and a
+## level's end is found by the scene in the slot: the run's levels are each one scene in the list.
 @export var levels: Array[LevelEntry] = []
+## On, the run is its first level alone: its end goes back to the main menu, as if no level after
+## it had Continues Run. A build with the feature tag FIRST_LEVEL_ONLY_FEATURE turns it on.
+@export var first_level_only: bool = false
 ## Whether a level pauses when the game's window loses the focus, as with Alt+Tab. The player's
 ## Pause when unfocused, in the autoload Settings, can turn it off too.
 @export var pause_on_focus_loss: bool = true
 ## The time the screen takes to go black at a phase's exit, and again to come back in the next one.
 @export_range(0.0, 2.0, 0.05, "suffix:s") var fade_time: float = 0.25
+## The same between two levels, longer than a phase's: a new level is a new sin, not another room.
+@export_range(0.0, 3.0, 0.05, "suffix:s") var level_fade_time: float = 0.6
+## The time the screen stays black between two levels, with the save's word, before the next one
+## comes in. The next level waits frozen meanwhile, so nothing of it moves unseen.
+@export_range(0.0, 3.0, 0.05, "suffix:s") var level_hold_time: float = 0.8
 ## The time Quit takes to make the screen black before the game ends, its own, so a slower or faster
 ## phase fade leaves Quit as it is. It starts at 0.15 s, past the choice's longest blow, which Quit
 ## plays (140 ms, menu_confirm_2.wav), so the window never closes on it; test_main_flow checks it.
@@ -46,6 +61,9 @@ var _playable_levels: Array[LevelEntry] = []
 ## True from a phase's exit until the next phase has faded in. Meanwhile the level is frozen and the
 ## game does not pause.
 var _changing_phase: bool = false
+## True when the window lost the focus during a phase change and has not got it back: the game
+## pauses once the change is over, so the next phase never runs unseen.
+var _unfocused_on_the_way: bool = false
 ## The slot being played, as Continue, Load or a new game picked it; slot 1 before any did.
 var _save_file: SaveFile = SaveSlots.file_of(1)
 ## True while the level in the slot is part of the saved game: from a new game or from Continue.
@@ -66,6 +84,8 @@ var _quitting: bool = false
 
 
 func _ready() -> void:
+	if OS.has_feature(FIRST_LEVEL_ONLY_FEATURE):
+		first_level_only = true
 	var titles: PackedStringArray = []
 	for index: int in levels.size():
 		var level: LevelEntry = levels[index]
@@ -106,13 +126,20 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-## Closing the window keeps the run's numbers, as Quit does.
+## Closing the window keeps the run's numbers, as Quit does. Losing the focus during a phase change
+## pauses once it is over, unless the focus comes back first; Esc, which the player sees do nothing,
+## is not kept.
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		_save_the_run()
+	if what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		_unfocused_on_the_way = false
 	if (what == NOTIFICATION_APPLICATION_FOCUS_OUT and _pauses_when_unfocused() and _has_level()
-			and not _changing_phase and not get_tree().paused):
-		_pause()
+			and not get_tree().paused):
+		if _changing_phase:
+			_unfocused_on_the_way = true
+		else:
+			_pause()
 
 
 ## Pause On Focus Loss, and the player's Pause when unfocused where there is a Settings.
@@ -163,8 +190,9 @@ func _on_continue_requested() -> void:
 
 
 ## Back to slot, at its saved phase, with the state as it was saved; from then on the game saves to
-## that slot. A save that went bad since the menu opened leaves the menu on screen, told what the
-## slots hold now.
+## that slot. A save of a level done (its Done Event marked), as from a build where it was the run's
+## last, goes on to the run's next level, at its start, and saves there. A save that went bad since
+## the menu opened leaves the menu on screen, told what the slots hold now.
 func _continue_slot(slot: int) -> void:
 	var saved: Dictionary = SaveSlots.file_of(slot).read() if slot != 0 else {}
 	if saved.is_empty():
@@ -175,8 +203,15 @@ func _continue_slot(slot: int) -> void:
 	_progress.from_save(saved["state"])
 	if _run_stats != null:
 		_run_stats.from_save(_save_file.read_run())
-	_start_level(load(saved["scene"]) as PackedScene)
+	var scene_path: String = saved["scene"]
+	var next: LevelEntry = _next_level_past_done(scene_path)
+	if next != null:
+		scene_path = next.scene.resource_path
+		_progress.arrival_point = &""
+	_start_level(load(scene_path) as PackedScene)
 	_main_menu.hide()
+	if next != null and _save(scene_path, _current_phase()):
+		_save_indicator.show_saved()
 
 
 ## True once the phase at scene_path and the state are on disk. Outside the run, nothing is saved.
@@ -334,14 +369,30 @@ func _on_phase_exit_reached(next_scene_path: String) -> void:
 		_change_phase(next_scene_path, &"")
 
 
-## The level's last exit: behind the fade to black, the level goes and the main menu comes back. The
-## run's numbers are written first, and the save keeps what the end marked, as that the level is
-## done.
+## The level's last exit. With a next level in the run, it takes this one's place behind Level Fade
+## Time and Level Hold Time, and the save goes straight to it, with what the end marked: no save of
+## the level done, which Continue would bring back to a level with nowhere to go. A window closed
+## before the next level is in loses the end, and Continue plays it again from the last save. With
+## none, behind the fade to black, the level goes and the main menu comes back; the run's numbers
+## are written first, and the save keeps what the end marked, as that the level is done.
 func _finish_level() -> void:
-	# Ended while the phase still fades in, as when its lines are skipped at once: it ends after.
+	if not _has_level():
+		return
+	var level: Node = _level_slot.get_child(0)
+	# Ended while the phase still fades in, as when its lines are skipped at once: it ends after. A
+	# level the change took out, as by a second end on the same frame, has ended already.
 	while _changing_phase:
 		await get_tree().process_frame
-	if not _has_level():
+	if not is_instance_valid(level) or level.get_parent() != _level_slot:
+		return
+	var current: LevelEntry = _run_level_at(level.scene_file_path)
+	if _in_the_run and current == null:
+		push_warning(("Main: %s ends the level, but is not one of the run's levels in Levels, so "
+				+ "the run goes back to the menu: a level ends in its scene in the list.")
+				% level.scene_file_path)
+	var next: LevelEntry = _next_level_after(current) if current != null else null
+	if next != null:
+		await _change_phase(next.scene.resource_path, &"", level_fade_time, level_hold_time)
 		return
 	# What the level's end marked in GameState, as that it is done, is kept.
 	_save_the_current_phase()
@@ -354,7 +405,7 @@ func _finish_level() -> void:
 	_show_slots_in_menu()
 	_main_menu.open()
 	await _fade_to(0.0)
-	_changing_phase = false
+	_end_the_change()
 
 
 ## An accepted offer, as Lust's shortcut, takes him to the phase at scene_path, at its ArrivalPoint
@@ -363,9 +414,47 @@ func _on_offer_scene_requested(scene_path: String, arrival: StringName) -> void:
 	_change_phase(scene_path, arrival)
 
 
+## The entry of Levels with the scene at scene_path that is one of the run's levels: it starts the
+## game or has Continues Run on. Null for none, as a room for development or a phase in a scene of
+## its own.
+func _run_level_at(scene_path: String) -> LevelEntry:
+	for entry: LevelEntry in levels:
+		if (entry != null and entry.scene != null and entry.scene.resource_path == scene_path
+				and (entry.starts_game or entry.continues_run)):
+			return entry
+	return null
+
+
+## The run's level after current: the first entry of Levels after it with Continues Run on. Null
+## after the run's last level, and in a First Level Only build.
+func _next_level_after(current: LevelEntry) -> LevelEntry:
+	if first_level_only:
+		return null
+	var past_current: bool = false
+	for entry: LevelEntry in levels:
+		if entry == current:
+			past_current = true
+		elif past_current and entry != null and entry.scene != null and entry.continues_run:
+			return entry
+	return null
+
+
+## The run's level after the one at scene_path, when that one is done: its Done Event is marked in
+## GameState. Null when it is not done, has no Done Event, or has no level after it.
+func _next_level_past_done(scene_path: String) -> LevelEntry:
+	var current: LevelEntry = _run_level_at(scene_path)
+	if current == null or current.done_event.is_empty():
+		return null
+	if not _progress.has_event(current.done_event):
+		return null
+	return _next_level_after(current)
+
+
 ## The phase at next_scene_path takes the current one's place, with the man at its ArrivalPoint
-## arrival, or at its start if arrival is empty; the save then brings him back there.
-func _change_phase(next_scene_path: String, arrival: StringName) -> void:
+## arrival, or at its start if arrival is empty; the save then brings him back there. The screen
+## goes black in fade, stays black for hold, with the new phase frozen, and comes back in fade.
+func _change_phase(next_scene_path: String, arrival: StringName, fade: float = fade_time,
+		hold: float = 0.0) -> void:
 	if _changing_phase:
 		return
 	if ResourceLoader.load_threaded_request(next_scene_path) != OK:
@@ -373,7 +462,7 @@ func _change_phase(next_scene_path: String, arrival: StringName) -> void:
 		return
 	_changing_phase = true
 	_level_slot.set_deferred(&"process_mode", Node.PROCESS_MODE_DISABLED)
-	await _fade_to(1.0)
+	await _fade_to(1.0, fade)
 	var next: PackedScene = ResourceLoader.load_threaded_get(next_scene_path) as PackedScene
 	var saved: bool = false
 	if next == null:
@@ -383,11 +472,22 @@ func _change_phase(next_scene_path: String, arrival: StringName) -> void:
 		_progress.arrival_point = arrival
 		_start_level(next)
 		saved = _save(next_scene_path, _current_phase())
-	_level_slot.process_mode = Node.PROCESS_MODE_PAUSABLE
 	if saved:
 		_save_indicator.show_saved()
-	await _fade_to(0.0)
+	if hold > 0.0:
+		await get_tree().create_timer(hold).timeout
+	_level_slot.process_mode = Node.PROCESS_MODE_PAUSABLE
+	await _fade_to(0.0, fade)
+	_end_the_change()
+
+
+## The change is over. The window that lost the focus on the way, and has not got it back, pauses
+## the level now in the slot; with none, as with the menu back, it is forgotten.
+func _end_the_change() -> void:
 	_changing_phase = false
+	if _unfocused_on_the_way and _has_level() and not get_tree().paused:
+		_pause()
+	_unfocused_on_the_way = false
 
 
 ## The run's numbers are kept at once; then the screen goes black, in Quit Fade Time, so the choice's
