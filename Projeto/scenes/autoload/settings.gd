@@ -389,7 +389,8 @@ func is_reduce_motion_on() -> bool:
 	return _value(SECTION_EFFECTS, "reduce_motion")
 
 
-## Nothing to apply: the conversation's camera and the menus' marks read the option as they move.
+## Nothing to apply: the conversation's camera, the menus' marks and the answers' mist read the option as
+## they move.
 func set_reduce_motion(on: bool) -> void:
 	_choose(SECTION_EFFECTS, "reduce_motion", on)
 

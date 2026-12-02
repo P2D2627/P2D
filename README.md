@@ -3617,9 +3617,9 @@ corre, ou num teste sem ele, tudo funciona como antes das opções.
 |---|---|---|
 | Flashes (Effects) | 100 % | multiplica a luz dos relâmpagos (`lightning_flash.gd`) e o branco da morte (`bramble_death.gd`); a 0 % nenhum acende, e a paragem do golpe mantém-se |
 | Motion blur (Effects) | ligado | o rasto das deslocações rápidas da câmara nas cenas de câmara (`GameCamera.set_motion_blur`) |
-| Reduce motion (Effects) | desligado | as cenas de câmara cortam para cada plano e de volta à personagem, sem viagem nem rasto, e cada plano fica o mesmo tempo (`camera_cutscene.gd`); na conversa, a câmara não se desloca e as barras entram por fade |
+| Reduce motion (Effects) | desligado | as cenas de câmara cortam para cada plano e de volta à personagem, sem viagem nem rasto, e cada plano fica o mesmo tempo (`camera_cutscene.gd`); na conversa, a câmara não se desloca e as barras entram por fade; a névoa da resposta apontada na roda fica parada |
 | Cinematic bars (Effects) | ligado | as barras pretas das conversas e as que um momento segura sem conversa, como a abertura do nível 1 e a espera da lição do crucifixo |
-| Background motion (Effects) | ligado | desligado, imobiliza o fumo, o brilho, os raios e a respiração da personagem no fundo dos menus e esconde as brasas; no nível, o vento e o fogo deixam de lançar brasas, as que estão no ar apagam-se e a poeira do ar esconde-se. A poeira de contacto mantém-se, porque responde à personagem e aos cães |
+| Background motion (Effects) | ligado | desligado, imobiliza o fumo, o brilho, os raios e a respiração da personagem no fundo dos menus e esconde as brasas; no nível, o vento e o fogo deixam de lançar brasas, as que estão no ar apagam-se e a poeira do ar esconde-se. A poeira de contacto mantém-se, porque responde à personagem e aos cães. Na roda das respostas, a névoa da apontada fica parada |
 | Fewer particles (Effects) | desligado | metade das partículas, arredondada e com pelo menos uma (`GameSettings.particle_amount`): poeira do ar e de contacto, brasas do vento e do fogo; as brasas do fundo dos menus não mudam |
 | Mono (Audio) | desligado | junta os dois canais no bus Master, para quem ouve de um só lado: um `AudioEffectStereoEnhance` chamado Mono, com Pan Pullout a 0, o valor que a [documentação do Godot](https://docs.godotengine.org/en/stable/classes/class_audioeffectstereoenhance.html) indica para passar o estéreo a mono |
 | Sound in background (Audio) | ligado | desligado, o Master fica em silêncio enquanto a janela não tem o foco |
@@ -3629,7 +3629,8 @@ Os testes mudam cada opção e repõem o valor predefinido no fim: `test_setting
 partículas, mono e silêncio sem foco), `test_thunder.gd`, `test_bramble_death.gd`,
 `test_camera_cutscene.gd`, `test_talk_framing.gd`, `test_talk_bars.gd` (barras seguradas sem
 conversa), `test_talk_close_shot.gd` (respostas do plano perto com o Reduce motion),
-`test_options.gd`, `test_menu_backdrop.gd`, `test_wind_embers.gd`, `test_rising_embers.gd`,
+`test_options.gd`, `test_menu_backdrop.gd`, `test_wheel_legibility.gd` (névoa da roda),
+`test_wind_embers.gd`, `test_rising_embers.gd`,
 `test_level1_lit.gd` (poeira do nível 1) e `test_pause.gd`. O fundo dos menus e o nível 1 são testados também com as opções já escolhidas
 quando entram, como acontece com as opções lidas do ficheiro.
 
@@ -3854,8 +3855,10 @@ Cada separador repõe as linhas que mostra, todas da sua secção do ficheiro
   da névoa da terceira resposta, e a cabeça da personagem fica 20 px abaixo dessa névoa. A mesma
   leitura sobre a placa dá 0,86 a 0,88, pouco acima do máximo do shader (0,85) por causa do
   arredondamento a 8 bits dos píxeis escuros, o que mostra que a medida encontra a névoa onde ela
-  existe. A névoa pára com o Drift a 0; a opção Reduce motion (#339) vai fazê-lo quando esse ramo e
-  este se juntarem no `dev`. Ficaram de lado: só aumentar a letra, que mantinha o contraste baixo da apontada;
+  existe. A névoa pára com o Drift a 0 e também com as opções do jogador Reduce motion ligada ou
+  Background motion desligada, que lhe param o relógio: fica como está, com o mesmo escuro sob o
+  texto (ver «Efeitos e áudio»). O pulso da cruz do HUD fica fora destas opções, porque só responde
+  ao toque e é a pista visual da recusa para quem não ouve o som. Ficaram de lado: só aumentar a letra, que mantinha o contraste baixo da apontada;
   placas de fundo em todas as respostas, que tapavam o nível durante a conversa; e esticar as
   ligações de cima até às plataformas afastadas, que punha a ponta da ligação em cima do texto. As
   respostas mais compridas do nível 1 cabem em duas linhas. Apontada, a placa pode tapar a ponta
