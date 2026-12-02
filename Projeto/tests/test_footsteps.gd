@@ -87,7 +87,6 @@ func _initialize() -> void:
 	results.append(_a_step_frame_counts_once_even_when_skipped())
 	results.append(_feet_take_turns())
 	results.append(await _running_steps_play_on_the_step_frames_a_step_length_apart())
-	results.append(await _with_the_crucifix_up_steps_play_on_its_walk_step_frames())
 	results.append(await _standing_still_and_running_in_the_air_play_no_steps())
 	results.append(await _landing_while_running_plays_no_step_on_the_landing())
 	results.append(await _with_the_crucifix_up_cross_walk_steps_on_its_frames())
@@ -178,41 +177,6 @@ func _running_steps_play_on_the_step_frames_a_step_length_apart() -> bool:
 			and worst <= STEP_SPACING_TOLERANCE,
 			"Steps on Step Frames %s (expected %s): %d over the run, off them %s, spacing off Step Length by %.1f px at most"
 			% [step_frames, EXPECTED_STEP_FRAMES, step_x.size(), off_frames, worst])
-
-
-## Walking with the crucifix up, the steps play on crucifix_walk's Crucifix Step Frames, 1 and 5,
-## one Crucifix Step Length apart.
-func _with_the_crucifix_up_steps_play_on_its_walk_step_frames() -> bool:
-	var player: Player = await spawn_on_floor(RUN_START)
-	if player == null:
-		return report(false, "Steps with the crucifix: the player never landed")
-	var stand_in: StandInInput = put_a_stand_in(player)
-	var footsteps: Footsteps = _footsteps(player)
-	var animation: PlayerAnimation = player.get_node(^"PlayerAnimation") as PlayerAnimation
-	var sprite: AnimatedSprite2D = player.get_node(^"Sprite") as AnimatedSprite2D
-	var crucifix: Crucifix = player.get_node(^"Crucifix") as Crucifix
-	stand_in.crucifix_held = true
-	await wait_until(crucifix.is_raised, QUIET_FRAMES)
-	var step_x: Array[float] = []
-	var off_frames: Array[String] = []
-	footsteps.step_played.connect(func(_stream: AudioStream, _pitch: float) -> void:
-		step_x.append(player.position.x)
-		if sprite.animation != PlayerAnimation.CRUCIFIX_WALK \
-				or sprite.frame not in footsteps.crucifix_step_frames:
-			off_frames.append("%s %d" % [sprite.animation, sprite.frame]))
-	stand_in.run_direction = 1.0
-	await wait_frames(RUN_FRAMES)
-	stand_in.run_direction = 0.0
-	stand_in.crucifix_held = false
-	var worst: float = 0.0
-	for i: int in range(SPEED_UP_STEPS + 1, step_x.size()):
-		worst = maxf(worst, absf(step_x[i] - step_x[i - 1] - animation.crucifix_step_length))
-	var enough: bool = step_x.size() > SPEED_UP_STEPS + 2
-	var frames: Array[int] = footsteps.crucifix_step_frames
-	await remove_player(player)
-	return report(enough and off_frames.is_empty() and worst <= STEP_SPACING_TOLERANCE,
-			"Steps with the crucifix on %s: %d over the walk, off them %s, spacing off Crucifix Step Length by %.1f px at most"
-			% [frames, step_x.size(), off_frames, worst])
 
 
 func _standing_still_and_running_in_the_air_play_no_steps() -> bool:
