@@ -53,12 +53,8 @@ const BRAKING_REACH: float = 2.0 * PI / 27.0
 const TRACKED_BEFORE: int = 3
 ## How many leans' way a lean from one side to the other goes, in the same Lean Time.
 const SIDE_TO_SIDE_SPAN: float = 2.0
-## Camera2D's own limit_right with no limit set; its limit_left is the same, below 0.
+## Camera2D's own limit_right with no limit set.
 const NO_LIMIT: int = 10000000
-## The left wall of the room a late turn at her limit happens in, where the floor starts, in px: every
-## level sets all four limits, and one left at No Limit, 10 million px off, rounds the camera's range of
-## centres to whole px (float32), so the camera would snap up to 1 px at her limit.
-const ROOM_LEFT: int = -4000
 ## How far into a lean to her a late turn is asked, where the view came hardest on a limit at that
 ## lean's end with nothing braking for it, swept from 0.5 to 0.95: the talk ending a first lean, the talk
 ## ending a lean from side to side, and the answers due, the only turn to the man that reached it. That
@@ -418,7 +414,7 @@ func _a_late_turn_at_her_limit(player: Player, side_to_side: bool, ends: bool, t
 	var change: float = _largest_speed_change()
 	var limit: int = _camera.limit_right
 	await _end_talk(asmodeus)
-	await _open_the_walls()
+	await _open_the_wall()
 	var span: float = SIDE_TO_SIDE_SPAN if side_to_side else 1.0
 	var top: float = span * PI / 2.0 * _framing.lean_share * SCREEN.x / _framing.lean_time \
 			/ Engine.physics_ticks_per_second
@@ -460,7 +456,7 @@ func _a_carry_past_her_limit_is_held_inside_it(player: Player) -> bool:
 			at_limit += 1
 	var limit: int = _camera.limit_right
 	await _end_talk(asmodeus)
-	await _open_the_walls()
+	await _open_the_wall()
 	return report(inside and towards_her > 0.0 and leaning and returning and braked < _framing.return_time
 			and at_limit > 0 and past <= TOLERANCE,
 			("A first lean to her turned by the talk ending, her limit at x %d (inside it %s, leaning %s,"
@@ -470,18 +466,17 @@ func _a_carry_past_her_limit_is_held_inside_it(player: Player) -> bool:
 
 
 ## Puts the camera's right limit on the px where a lean to her ends, as a room's wall on her side would
-## be, and its left one at Room Left, and waits for the camera to be inside them. Whether it got there.
+## be, the others left at Godot's 10 million px, and waits for the camera to be inside it.
+## Whether it got there.
 func _wall_where_her_lean_ends(player: Player) -> bool:
 	var edge: float = await _where_her_lean_ends(player)
-	_camera.limit_left = ROOM_LEFT
 	_camera.limit_right = floori(edge)
 	# The camera eases in to a limit set where it already was past it, as no level's own limit is.
 	return await wait_until(_inside_the_right_limit)
 
 
-## Takes the room's walls away and waits for the camera to settle on the man again.
-func _open_the_walls() -> void:
-	_camera.limit_left = -NO_LIMIT
+## Takes the room's wall away and waits for the camera to settle on the man again.
+func _open_the_wall() -> void:
 	_camera.limit_right = NO_LIMIT
 	await wait_frames(_frames(_framing.return_time))
 

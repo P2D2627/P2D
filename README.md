@@ -3954,9 +3954,14 @@ repositório, em 48 viragens entre 0,48 e 0,98 do desvio, a câmara nunca passou
 ficou em 1,63 px no primeiro desvio e 2,21 px no de um lado para o outro. Três destes casos, mais o do
 avanço forçado, estão no `test_talk_close_shot`. No nível 1 isto não acontece: os limites são as bordas do
 nível, e a Asmodeu está a cerca de 7000 px do limite direito. Conta em salas mais pequenas e junto às bordas
-de um nível. Cada nível define os quatro limites da GameCamera: um limite deixado no valor do Godot
-(10 milhões de px) arredonda o intervalo da câmara ao px inteiro, e a câmara saltaria até 1 px junto ao
-limite do outro lado.
+de um nível. A GameCamera guarda o intervalo onde o centro do ecrã pode estar pelos dois cantos,
+e não por posição e tamanho. Com um limite deixado no valor do Godot (10 milhões de px), um
+tamanho tão grande só guarda px inteiros em float32, e a câmara ficava até 1 px para lá ou aquém
+do limite do outro lado (0,60 px do ecrã para lá, medidos ao zoom 1,3). Para lá, o Camera2D segura
+a imagem no limite; aquém, a imagem parava antes dele, até 0,6 px do ecrã (calculado ao zoom 1,7).
+Pelos dois cantos, a câmara fica a menos de 0,001 px do ecrã do limite (`test_game_camera`, nos
+quatro lados e a seguir o homem). Os quatro casos com uma parede do lado da Asmodeu, no
+`test_talk_close_shot`, correm por isso com o limite esquerdo no valor do Godot.
 
 #### Abertura do nível 1 e ecrã do nome
 
