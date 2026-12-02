@@ -1,10 +1,12 @@
 // The options screen's mark on the selected row: a still shadow of the menu's smoke behind the row,
 // near black where it is thickest. The same seamless noise as the menu's smoke (menu_smoke) cuts
 // its top and bottom edges and frays its ends, which fade out across, so the row sits in smoke
-// rather than in a box. A thin warm line along the row's foot, the fire's colour, marks the
-// selection where the dark alone would read too softly; it lies on the shadow, which keeps it at
-// least 3:1. Nothing moves in it: the menu's smoke already drifts behind. The screen draws it over
-// the band's rect and sets Size, that rect in px, as the band glides, and Margin, how far the band
+// rather than in a box. A thin line along the row's foot, in the bone of the interface's text,
+// can mark the selection where the dark alone would read too softly; it lies on the shadow, which
+// keeps it well past 3:1. The screen draws it only with its Band Line Shown on, off since
+// 2026-12-01 as the crosses mark the selection, and never under a tab (Line Shown). Nothing moves
+// in it: the menu's smoke already drifts behind. The screen draws it over the band's rect and sets
+// Size, that rect in px, as the band jumps to a new selection, and Margin, how far the band
 // reaches past its row each way, so the row itself is always covered.
 shader_type canvas_item;
 
@@ -37,9 +39,11 @@ uniform float ragged : hint_range(0.0, 40.0) = 5.0;
 uniform float softness : hint_range(0.5, 20.0) = 2.5;
 // How far the noise pushes each end in or out, as a share of Margin's x.
 uniform float frayed_ends : hint_range(0.0, 1.0) = 0.8;
-uniform vec4 line_color : source_color = vec4(0.96, 0.6, 0.32, 1.0);
+uniform vec4 line_color : source_color = vec4(0.93, 0.89, 0.84, 1.0);
 // How thick the line is, in px.
 uniform float line_width : hint_range(0.0, 8.0) = 2.0;
+// Whether the line shows; the screen sets it from its Band Line Shown, and turns it off under a tab.
+uniform bool line_shown = false;
 // Where the noise is read, so the shadow never matches the smoke behind it.
 uniform vec2 offset = vec2(0.37, 0.61);
 uniform vec2 size = vec2(800.0, 60.0);
@@ -59,7 +63,7 @@ void fragment() {
 	float from_edge = min(px.y, size.y - px.y);
 	float down = smoothstep(0.0, softness, from_edge - ragged * (1.0 - smoke));
 	float shadow = density * mix(thinnest, 1.0, smoke) * across * down;
-	float line = (1.0 - smoothstep(line_width * 0.5, line_width * 0.5 + LINE_SOFTNESS,
+	float line = float(line_shown) * (1.0 - smoothstep(line_width * 0.5, line_width * 0.5 + LINE_SOFTNESS,
 			abs(px.y - (size.y - margin.y))))
 			* smoothstep(0.0, margin.x, from_end);
 	COLOR = vec4(mix(shadow_color.rgb, line_color.rgb, line), max(shadow, line));

@@ -11,8 +11,15 @@ extends Node2D
 ## Each dog: a puff kicked back from the man when it warns of attack, unshaded so it shows in the dark
 ## too; a cloud to each side when it lands; dark smoke rising while the crucifix repels it. A dog's dust
 ## takes the dog's opacity, so it shows only while the dog does (#253).
+## The autoload Settings' Fewer particles thins every emitter; it answers the man and the dogs, so
+## Background motion leaves it.
 
 const SHAPE_PATH := ^"CollisionShape2D"
+## Where the autoload Settings is in the tree. Looked up there instead of named in the code, as the
+## options screen does, so this script compiles before the autoloads exist.
+const SETTINGS_PATH: NodePath = ^"/root/Settings"
+## The meta each emitter keeps its full amount in, so Fewer particles can thin it and give it back.
+const FULL_AMOUNT_META: StringName = &"full_amount"
 ## The floor's rim of stones (Art/StoneRim) is drawn over the man's feet and over this dust: the dust
 ## starts this many px above the feet, so it shows over the stones.
 const FEET_LIFT: float = 14.0
@@ -104,12 +111,18 @@ var _man_wall_jump: Roll
 var _man_slide: CPUParticles2D
 var _dog_dust: Dictionary[Demon, DogDust] = {}
 var _ink: bool = false
+## The autoload Settings, for Fewer particles; null where there is none.
+var _settings: GameSettings
+## Fewer particles, as last fitted to the emitters.
+var _fewer: bool = false
 
 
 ## Speck is the soft dot the falling specks are drawn with.
 func setup(player: Player, dogs: Array[Demon], speck: Texture2D) -> void:
 	_player = player
 	_speck = speck
+	_settings = get_node_or_null(SETTINGS_PATH) as GameSettings
+	_fewer = _settings != null and _settings.is_reduced_particles_on()
 	# The project interpolates physics (project.godot): an emitter moved to a new spot in a physics
 	# signal would be drawn sliding in from its last spot, so each cloud first showed where the one
 	# before it had been. These emitters are placed by hand, never moved by physics: nothing of this
@@ -161,6 +174,7 @@ func set_ink(on: bool) -> void:
 
 
 func _process(_delta: float) -> void:
+	_fit_the_amounts()
 	if _player == null:
 		return
 	var sliding: bool = _player.is_on_wall_only() and _player.velocity.y > SLIDE_MIN_SPEED
@@ -276,7 +290,7 @@ func _make_puff(parent: Node, amount: int, size_px: Vector2, alpha: float, look:
 	puff.emitting = false
 	puff.one_shot = true
 	puff.explosiveness = 0.85
-	puff.amount = amount
+	_give_amount(puff, amount)
 	puff.lifetime = PUFF_LIFETIME
 	puff.lifetime_randomness = 0.35
 	puff.local_coords = false
@@ -296,6 +310,24 @@ func _make_puff(parent: Node, amount: int, size_px: Vector2, alpha: float, look:
 	return puff
 
 
+## Gives emitter full particles, or fewer with the autoload Settings' Fewer particles on, and keeps
+## full on it, to fit a change of the option later.
+func _give_amount(emitter: CPUParticles2D, full: int) -> void:
+	emitter.set_meta(FULL_AMOUNT_META, full)
+	emitter.amount = _settings.particle_amount(full) if _settings != null else full
+
+
+## Fewer particles, read each frame from the Settings found once: a change gives every emitter, the
+## dogs' made so far too, its new amount.
+func _fit_the_amounts() -> void:
+	if _settings == null or _settings.is_reduced_particles_on() == _fewer:
+		return
+	_fewer = not _fewer
+	for node: Node in find_children("*", "CPUParticles2D", true, false):
+		var emitter: CPUParticles2D = node as CPUParticles2D
+		_give_amount(emitter, int(emitter.get_meta(FULL_AMOUNT_META, emitter.amount)))
+
+
 ## Specks of grit flung up by a hard landing, which fall back fast.
 func _make_debris(parent: Node) -> CPUParticles2D:
 	var debris := CPUParticles2D.new()
@@ -303,7 +335,7 @@ func _make_debris(parent: Node) -> CPUParticles2D:
 	debris.emitting = false
 	debris.one_shot = true
 	debris.explosiveness = 0.95
-	debris.amount = DEBRIS_AMOUNT
+	_give_amount(debris, DEBRIS_AMOUNT)
 	debris.lifetime = 0.6
 	debris.lifetime_randomness = 0.3
 	debris.local_coords = false
@@ -355,7 +387,7 @@ func _make_smoke(parent: Node, dog: Demon) -> CPUParticles2D:
 	smoke.angle_max = 30.0
 	smoke.anim_offset_max = 1.0
 	smoke.emitting = false
-	smoke.amount = SMOKE_AMOUNT
+	_give_amount(smoke, SMOKE_AMOUNT)
 	smoke.lifetime = SMOKE_LIFETIME
 	smoke.lifetime_randomness = 0.3
 	smoke.local_coords = false

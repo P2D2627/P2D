@@ -241,6 +241,8 @@ text = "Hold to raise the crucifix
 and drive it away"
 label_settings = SubResource("LabelSettings_caption")
 horizontal_alignment = 1
+metadata/toggle_text = "Press to raise the crucifix
+and drive it away"
 
 [node name="BlockerDemon" parent="Tutorial" unique_id=1367107466 instance=ExtResource("10_demon")]
 position = Vector2(3624, 960)

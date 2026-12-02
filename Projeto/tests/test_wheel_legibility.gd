@@ -4,7 +4,10 @@
 # others: inverted, black on the level's world, it read at 3.1:1 (measured 2026-11-30, under the
 # 4.5:1 the Game Accessibility Guidelines ask). It grows to Pointed Scale about its centre instead,
 # and shrinks back once let go, on a dark mist with no edge: at least Plate Darkness under the text's
-# lines, corners included, and puffs past the plate that drift only with play time. The mist takes the
+# lines, corners included, and puffs past the plate that drift only with play time, and not at all
+# with the Reduce motion option on or the Background motion option off; an answer pointed at
+# again then takes the clock's phase, so it runs on with no jump once the option is off. The mist
+# takes the
 # wheel's plate settings as the answers are laid out, and is a plain dark box with no shader for it.
 # The longest menu texts of level 1 show whole, in at most Max Text Lines lines.
 # Run from the repository root; the exit code is 0 on pass and 1 on fail:
@@ -43,6 +46,8 @@ func _initialize() -> void:
 	results.append(await _the_pointed_answer_sits_on_a_soft_shadow())
 	results.append(await _the_shadow_takes_its_settings_and_has_a_plain_fallback())
 	results.append(await _the_mist_drifts_only_while_the_game_runs())
+	results.append(await _the_mist_holds_still_with_the_motion_options())
+	results.append(await _a_mist_pointed_at_again_with_less_motion_runs_on_without_a_jump())
 	results.append(await _the_core_holds_the_corners_of_the_text())
 	finish(results)
 
@@ -224,6 +229,102 @@ func _the_mist_drifts_only_while_the_game_runs() -> bool:
 	return report(still_at_rest and drifts and holds and no_time, ("mist's clock: %s at rest %s; %s after"
 			+ " %d frames pointed at (0 to %.2f s) %s; %s after as many paused %s; the shader reads no TIME %s")
 			% [at_rest, still_at_rest, running, DRIFT_FRAMES, most, drifts, held, holds, no_time])
+
+
+## With the Reduce motion option on, or the Background motion option off, the mist holds as it is: turned
+## on with an answer pointed at, its clock stops where it was, past 0, so the dark under the text stays
+## the same; turned off again, it runs on from there. The option is read at each frame, as a change in the
+## pause menu would be. The options go back to their defaults.
+func _the_mist_holds_still_with_the_motion_options() -> bool:
+	var settings: GameSettings = root.get_node_or_null(^"Settings") as GameSettings
+	if settings == null:
+		return report(false, "Mist and the motion options: the autoload Settings is missing")
+	var reduce_motion: Array[float] = await _mist_clocks_around(func(less: bool) -> void:
+			settings.set_reduce_motion(less))
+	var background_motion: Array[float] = await _mist_clocks_around(func(less: bool) -> void:
+			settings.set_background_motion(not less))
+	settings.set_reduce_motion(GameSettings.DEFAULT_REDUCE_MOTION)
+	settings.set_background_motion(GameSettings.DEFAULT_BACKGROUND_MOTION)
+	return report(_held_and_ran_on(reduce_motion) and _held_and_ran_on(background_motion),
+			("Mist's clock, pointed at, after %d frames as it is, with the option, after it: Reduce motion"
+			+ " %s, Background motion off %s (past 0, the same, past that)")
+			% [DRIFT_FRAMES, reduce_motion, background_motion])
+
+
+## Points at the first answer of a new wheel and reads its mist's clock after Drift Frames as it is, after
+## as many with less_motion(true), and after as many with less_motion(false).
+func _mist_clocks_around(less_motion: Callable) -> Array[float]:
+	var balloon: DialogueBalloon = _add_balloon()
+	var wheel: DialogueWheel = balloon.get_node(^"%Wheel") as DialogueWheel
+	wheel.responses = _answers(["Answer 1", "Answer 2", "Answer 3"])
+	(balloon.get_node(^"%Balloon") as Control).show()
+	wheel.show()
+	await wait_frames(2)
+	var material: ShaderMaterial = (wheel.slots[0].get_node(^"Plate/Shadow") as ColorRect).material as ShaderMaterial
+	var clocks: Array[float] = []
+	Input.action_press(wheel.aim_left)
+	await wait_frames(DRIFT_FRAMES)
+	clocks.append(float(material.get_shader_parameter(&"phase")))
+	less_motion.call(true)
+	await wait_frames(DRIFT_FRAMES)
+	clocks.append(float(material.get_shader_parameter(&"phase")))
+	less_motion.call(false)
+	await wait_frames(DRIFT_FRAMES)
+	clocks.append(float(material.get_shader_parameter(&"phase")))
+	Input.action_release(wheel.aim_left)
+	balloon.queue_free()
+	await wait_frames(2)
+	return clocks
+
+
+## The clock is one for every answer, and an answer's mist keeps the phase it last had. Pointed at
+## again with Reduce motion on, after another answer ran the clock on, its mist takes the clock's
+## phase at once, while hidden, and holds it; turned off, it runs on from there by one frame, with
+## no jump. The option goes back to its default.
+func _a_mist_pointed_at_again_with_less_motion_runs_on_without_a_jump() -> bool:
+	var settings: GameSettings = root.get_node_or_null(^"Settings") as GameSettings
+	if settings == null:
+		return report(false, "Mist pointed at again: the autoload Settings is missing")
+	var balloon: DialogueBalloon = _add_balloon()
+	var wheel: DialogueWheel = balloon.get_node(^"%Wheel") as DialogueWheel
+	wheel.responses = _answers(["Answer 1", "Answer 2", "Answer 3"])
+	(balloon.get_node(^"%Balloon") as Control).show()
+	wheel.show()
+	await wait_frames(2)
+	var shadow: ColorRect = wheel.slots[0].get_node(^"Plate/Shadow") as ColorRect
+	var first: ShaderMaterial = shadow.material as ShaderMaterial
+	Input.action_press(wheel.aim_left)
+	await wait_frames(DRIFT_FRAMES)
+	var left_behind: float = float(first.get_shader_parameter(&"phase"))
+	Input.action_release(wheel.aim_left)
+	Input.action_press(wheel.aim_right)
+	await wait_frames(DRIFT_FRAMES)
+	Input.action_release(wheel.aim_right)
+	settings.set_reduce_motion(true)
+	Input.action_press(wheel.aim_left)
+	await wait_frames(2)
+	var pointed_again: float = float(first.get_shader_parameter(&"phase"))
+	await wait_frames(DRIFT_FRAMES)
+	var held: float = float(first.get_shader_parameter(&"phase"))
+	settings.set_reduce_motion(false)
+	await wait_frames(1)
+	var ran_on: float = float(first.get_shader_parameter(&"phase"))
+	Input.action_release(wheel.aim_left)
+	settings.set_reduce_motion(GameSettings.DEFAULT_REDUCE_MOTION)
+	balloon.queue_free()
+	await wait_frames(2)
+	var frame: float = 1.0 / Engine.physics_ticks_per_second
+	var took_the_clock: bool = pointed_again > left_behind and is_equal_approx(held, pointed_again)
+	var one_frame_on: bool = ran_on > held and ran_on - held <= frame + 0.0001
+	return report(took_the_clock and one_frame_on, ("Mist pointed at again with Reduce motion: %.3f s"
+			+ " when left, %.3f s pointed at again, %.3f s held (the clock's, held %s); turned off, %.3f s a"
+			+ " frame later (one frame on, %.3f s at most: %s)")
+			% [left_behind, pointed_again, held, took_the_clock, ran_on, frame, one_frame_on])
+
+
+## True if the clocks drifted, then held where they were, then ran on from there.
+func _held_and_ran_on(clocks: Array[float]) -> bool:
+	return clocks[0] > 0.0 and is_equal_approx(clocks[1], clocks[0]) and clocks[2] > clocks[1]
 
 
 ## Under the text's lines the mist is at least Plate Darkness: its core, the plate with its corners

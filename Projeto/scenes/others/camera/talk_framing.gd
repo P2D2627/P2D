@@ -21,9 +21,12 @@ extends Node
 ## the camera meanwhile
 ## (GameCamera.let_be_taken()): the way back stops, and the cutscene comes back to where the camera was on
 ## the man before the talk. With Reduce Motion the camera stays with the man, with no zoom and no
-## lean, and the bars fade in and out at full height; with Show Bars off there are no bars. Both are set here
-## until the options screen has them. The balloon tells every node in its group TALK_WATCHERS, so a new talker
-## gets all this with nothing to wire in the level. A talk while a CameraCutscene has the camera leaves the
+## lean, and the bars fade in and out at full height; with Show Bars off there are no bars. The
+## player's Reduce motion option (autoload Settings) does the same as Reduce Motion on, and the
+## Cinematic bars option off as Show Bars off; the two here force them on this framing. Changed in
+## the pause, the two options count at once for the bars already in or held. The balloon
+## tells every node in its group TALK_WATCHERS, so a new talker gets all this with nothing to wire
+## in the level. A talk while a CameraCutscene has the camera leaves the
 ## camera and the man's hurtbox to the cutscene and only shows the bars. The soul bar hides through the
 ## balloon's own group.
 ## A scripted moment may also hold the bars in with no talk, through the same group: hold_bars() and
@@ -35,6 +38,11 @@ extends Node
 ## that holds the bars with no balloon still shows the band's key and the soul bar over them (a talk
 ## hides both itself), and under the balloon (8) and the pause menu (10).
 const BARS_LAYER: int = 4
+## Where the autoload Settings is in the tree. Looked up there instead of named in the code, as the
+## options screen does, so this script compiles before the autoloads exist.
+const SETTINGS_PATH: NodePath = ^"/root/Settings"
+## The player's options, in the Effects section, that change the bars already in.
+const BARS_OPTIONS: Array[String] = ["cinematic_bars", "reduce_motion"]
 
 ## The camera it moves; its player is the man.
 @export var camera: GameCamera
@@ -129,12 +137,19 @@ var _top_bar: ColorRect
 var _bottom_bar: ColorRect
 ## Who holds the bars in with no talk, by name.
 var _bar_holders: Array[StringName] = []
+## The autoload Settings, with the player's Reduce motion and Cinematic bars options; null without
+## it, as in a scene run alone.
+var _settings: GameSettings
 
 
 func _enter_tree() -> void:
 	add_to_group(DialogueBalloon.TALK_WATCHERS)
 	# Made here, not in _ready, for a holder readied first: the level's opening comes before the camera
-	# in level 1, and holds the bars from its own _ready.
+	# in level 1, and holds the bars from its own _ready. The player's options are read here too, so
+	# they already count for that holder.
+	_settings = get_node_or_null(SETTINGS_PATH) as GameSettings
+	if _settings != null and not _settings.option_changed.is_connected(_on_option_changed):
+		_settings.option_changed.connect(_on_option_changed)
 	if _bars == null:
 		_bars = CanvasLayer.new()
 		_bars.name = "Bars"
@@ -210,7 +225,7 @@ func talk_began(balloon: DialogueBalloon, talker: Node) -> void:
 	if camera.is_directed():
 		return
 	_close_hurtbox()
-	if reduce_motion or _talker == null:
+	if _reduces_motion() or _talker == null:
 		if was_returning:
 			set_physics_process(false)
 			camera.release()
@@ -249,7 +264,7 @@ func hold_bars(holder: StringName, at_once: bool) -> void:
 	if holder in _bar_holders:
 		return
 	_bar_holders.append(holder)
-	if not show_bars:
+	if not _shows_bars():
 		return
 	if at_once:
 		if _bars_tween != null:
@@ -496,33 +511,57 @@ func _make_bar(preset: Control.LayoutPreset) -> ColorRect:
 
 
 func _bars_come_in() -> void:
-	if show_bars:
-		_tween_bars(1.0, bars_fade_time if reduce_motion else bars_in_time, Tween.EASE_OUT)
+	if _shows_bars():
+		_tween_bars(1.0, bars_fade_time if _reduces_motion() else bars_in_time, Tween.EASE_OUT)
 
 
 func _bars_go_out() -> void:
 	if _bars_in > 0.0:
-		_tween_bars(0.0, bars_fade_time if reduce_motion else bars_out_time, Tween.EASE_IN)
+		_tween_bars(0.0, bars_fade_time if _reduces_motion() else bars_out_time, Tween.EASE_IN)
 
 
 func _tween_bars(to: float, time: float, easing: Tween.EaseType) -> void:
 	if _bars_tween != null:
 		_bars_tween.kill()
 	_bars_tween = create_tween()
-	_bars_tween.set_trans(Tween.TRANS_LINEAR if reduce_motion else Tween.TRANS_CUBIC).set_ease(easing)
+	_bars_tween.set_trans(Tween.TRANS_LINEAR if _reduces_motion() else Tween.TRANS_CUBIC).set_ease(easing)
 	_bars_tween.tween_method(_set_bars_in, _bars_in, to, time)
+
+
+## The player changed an option. Cinematic bars and Reduce motion count at once for the bars a
+## holder or a talk has in: they are all the way in or out in that frame, with no slide or fade,
+## since the options change in the pause, where a tween waits for the game to run. The camera of a
+## talk under way keeps the Reduce motion it began with.
+func _on_option_changed(section: String, key: String) -> void:
+	if section != GameSettings.SECTION_EFFECTS or key not in BARS_OPTIONS or not is_inside_tree():
+		return
+	if _bars_tween != null:
+		_bars_tween.kill()
+	var wanted: bool = not _bar_holders.is_empty() or is_instance_valid(_balloon)
+	_set_bars_in(1.0 if wanted and _shows_bars() else 0.0)
+
+
+## Show Bars here, unless the player turned the Cinematic bars option off.
+func _shows_bars() -> bool:
+	return show_bars and (_settings == null or _settings.is_cinematic_bars_on())
+
+
+## Reduce Motion here, or the player's Reduce motion option.
+func _reduces_motion() -> bool:
+	return reduce_motion or (_settings != null and _settings.is_reduce_motion_on())
 
 
 ## Draws the bars amount of the way in: sliding, at that share of their height, or, with Reduce Motion, at
 ## their whole height and that opaque.
 func _set_bars_in(amount: float) -> void:
 	_bars_in = amount
-	var height: float = bar_share * _screen().y * (1.0 if reduce_motion else amount)
+	var reduced: bool = _reduces_motion()
+	var height: float = bar_share * _screen().y * (1.0 if reduced else amount)
 	_top_bar.offset_top = 0.0
 	_top_bar.offset_bottom = height
 	_bottom_bar.offset_top = -height
 	_bottom_bar.offset_bottom = 0.0
-	var alpha: float = amount if reduce_motion else 1.0
+	var alpha: float = amount if reduced else 1.0
 	_top_bar.modulate.a = alpha
 	_bottom_bar.modulate.a = alpha
 	_bars.visible = amount > 0.0

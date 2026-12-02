@@ -4,12 +4,13 @@
 # small world with the camera's TalkFraming: Asmodeus's talk from a Close Cue, her first meeting, shows both
 # whole between the bars, at the closest zoom up to her Close Zoom at which they fit there, and her answers
 # wait for the camera to lean to the man, so they never show on the figures. The wait is one Lean Time at
-# most, whether they come due mid-move or while the first shot holds; with Reduce Motion they do not wait,
-# and answers still waiting as the camera stops framing the talk show then. A move that starts mid-move, to
-# the man as the answers come due or back to him as the talk ends, starts at the camera's speed: the
-# figures' speed on the screen never jumps from one frame to the next, and the camera goes on the
-# way it went only as far as its own braking curve takes it, from a first lean or from one twice as
-# fast, side to side. With the camera's right limit where a lean to her ends, a room's wall, a turn late
+# most, whether they come due mid-move or while the first shot holds; with Reduce Motion, here or
+# the player's option, they do not wait, and answers still waiting as the camera stops framing the
+# talk show then. A move that starts mid-move, to the man as the answers come due or back to him
+# as the talk ends, starts at the camera's speed: the figures' speed on the screen never jumps
+# from one frame to the next, and the camera goes on the way it went only as far as its own
+# braking curve takes it, from a first lean or from one twice as fast, side to side.
+# With the camera's right limit where a lean to her ends, a room's wall, a turn late
 # in that lean, by the talk ending or by the answers, keeps that speed's change within the same bound
 # and the camera never passes the limit, not even with the brake undone and the speed carried all of
 # the way back. A talk from any other cue keeps the shot that fits both whole
@@ -117,6 +118,7 @@ func _initialize() -> void:
 	results.append(await _a_late_turn_at_her_limit(player, true, false, LATE_ANSWERS, "her answers due"))
 	results.append(await _a_carry_past_her_limit_is_held_inside_it(player))
 	results.append(await _with_reduce_motion_her_answers_show_at_once(player))
+	results.append(await _with_the_reduce_motion_option_her_answers_show_at_once(player))
 	results.append(await _answers_waiting_as_the_talk_ends_show(player))
 	results.append(await _her_other_talks_fit_both_whole(player))
 	results.append(await _her_other_talks_show_the_answers_at_once(player))
@@ -534,6 +536,23 @@ func _with_reduce_motion_her_answers_show_at_once(player: Player) -> bool:
 	_framing.reduce_motion = false
 	return report(frames == 0, ("With Reduce Motion, her first answers: shown %d frames after they came due"
 			+ " (0; -1 is never)") % frames)
+
+
+## The player's Reduce motion option (autoload Settings), with Reduce Motion here off, does the
+## same: in her first meeting the answers show on the frame they come due. The option goes back to
+## its default.
+func _with_the_reduce_motion_option_her_answers_show_at_once(player: Player) -> bool:
+	var settings: GameSettings = root.get_node_or_null(^"Settings") as GameSettings
+	if settings == null:
+		return report(false, "Reduce motion option, her answers: the autoload Settings is missing")
+	settings.set_reduce_motion(true)
+	var asmodeus: Asmodeus = _add_asmodeus(player, player.global_position.x + ASMODEUS_AT)
+	asmodeus.talk(FIRST_CUE)
+	var frames: int = await _frames_from_due_to_shown(_balloon_of(asmodeus))
+	await _end_talk(asmodeus)
+	settings.set_reduce_motion(GameSettings.DEFAULT_REDUCE_MOTION)
+	return report(frames == 0, ("With the Reduce motion option, her first answers: shown %d frames"
+			+ " after they came due (0; -1 is never)") % frames)
 
 
 ## Answers still waiting for room when the camera stops framing the talk show then, and the balloon holds

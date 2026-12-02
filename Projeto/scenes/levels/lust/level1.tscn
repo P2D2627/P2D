@@ -16892,6 +16892,7 @@ offset_bottom = 720.0
 text = "Hold to raise the crucifix."
 label_settings = SubResource("LabelSettings_caption")
 horizontal_alignment = 1
+metadata/toggle_text = "Press to raise the crucifix."
 
 [node name="BlockerDemon" parent="Tutorial" unique_id=1367107466 instance=ExtResource("8_s4sw8")]
 position = Vector2(3624, 960)

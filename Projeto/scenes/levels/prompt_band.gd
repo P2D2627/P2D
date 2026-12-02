@@ -52,6 +52,11 @@ func show_hint(actions: Array[StringName], caption: String) -> void:
 	_fade_to(not _held)
 
 
+## Gives the hint it shows a new caption and keeps its keys, as when an option changes the text.
+func set_caption(caption: String) -> void:
+	_caption.text = caption
+
+
 ## Fades the hint out.
 func clear() -> void:
 	_actions.clear()

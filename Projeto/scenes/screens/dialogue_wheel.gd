@@ -33,6 +33,8 @@ const SLOTS: int = 4
 const COLUMNS: int = 2
 ## How far apart, in the mist's noise, one place's plate reads from the next.
 const MIST_SEED_STEP: Vector2 = Vector2(37.1, 19.7)
+## The autoload with the player's options.
+const SETTINGS_PATH: NodePath = ^"/root/Settings"
 
 ## Confirms the answer pointed at.
 @export var next_action: StringName = &"ui_accept"
@@ -84,8 +86,8 @@ const MIST_SEED_STEP: Vector2 = Vector2(37.1, 19.7)
 ## the mist is thick and how much it wavers.
 @export_range(0.0, 1.0, 0.05) var plate_ragged: float = 1.0
 ## How fast the mist's puffs drift, curling as they rise up and to the left: at about 1.4 pixels per
-## second of play for each unit (11.2 at 8; the shader's RISE). 0 holds them still, as Reduce Motion
-## should once the options have it.
+## second of play for each unit (11.2 at 8; the shader's RISE). 0 holds them still, as the player's
+## Reduce motion option on or Background motion option off do.
 @export_range(0.0, 60.0, 1.0) var plate_drift: float = 8.0
 @export_group("Parts")
 ## The four places, in answer order; each holds a Platform and a Text.
@@ -126,9 +128,12 @@ var _mists: Array[ShaderMaterial] = []
 var _mist_time: float = 0.0
 ## Where each place sits in the scene, in the places' order: its own place, as with four answers.
 var _own_places: Array[Vector2] = []
+## The autoload Settings, with the player's motion options; null without it, as in a scene run alone.
+var _settings: GameSettings
 
 
 func _ready() -> void:
+	_settings = get_node_or_null(SETTINGS_PATH) as GameSettings
 	for part: CanvasItem in _drawings():
 		part.material = art_material.duplicate()
 	for slot: Control in slots:
@@ -147,7 +152,10 @@ func _process(delta: float) -> void:
 		return
 	point(Input.get_vector(aim_left, aim_right, aim_up, aim_down))
 	if selected >= 0 and _mists[selected] != null:
-		_mist_time += delta
+		if not _holds_mist_still():
+			_mist_time += delta
+		# Told even while the clock holds: an answer pointed at again takes the clock's phase, hidden
+		# until then, and so runs on from there once the clock runs again, with no jump.
 		_mists[selected].set_shader_parameter(&"phase", _mist_time)
 
 
@@ -437,3 +445,9 @@ func _grow(slot: Control, factor: float, at_once: bool = false) -> void:
 		var tween: Tween = create_tween()
 		tween.tween_property(slot, ^"scale", target, grow_time).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		_growths[slot] = tween
+
+
+## True if the player asked for less motion, with Reduce motion on or Background motion off: the mist then
+## holds as it is, still as dark under the text. Read at each use, so a change in the pause counts at once.
+func _holds_mist_still() -> bool:
+	return _settings != null and (_settings.is_reduce_motion_on() or not _settings.is_background_motion_on())

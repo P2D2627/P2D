@@ -5,7 +5,9 @@
 # stops running. A fire that is hidden throws none; the pause holds them; and a crackle of the
 # fire's sound throws 4 or 5 from its side, coloured with the fire's own colours and outlined in its
 # darkest, as the drawn flame is. Each burns with a bloom, added over it on a canvas of its own,
-# that flickers and dims as it cools.
+# that flickers and dims as it cools. With the autoload Settings' Background motion off, a crackle
+# throws none, and switching it off puts out those flying; with Fewer particles on, a crackle
+# throws half as many.
 # Run from the repository root; the exit code is 0 on pass and 1 on fail:
 # godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_rising_embers.gd
 extends "res://tests/support/base_test.gd"
@@ -52,6 +54,10 @@ const RELEASE_MSEC: int = 200
 ## of its brightest, and frames to watch an ember's whole life for.
 const MIN_BLOOM_SWING: float = 0.2
 const BLOOM_LIFE_FRAMES: int = 200
+## The embers a crackle throws in the Fewer particles case, and the half of them it throws with the
+## option on.
+const FULL_CRACKLE: int = 4
+const HALF_CRACKLE: int = 2
 
 var _embers_scene: PackedScene
 var _camera: Camera2D
@@ -84,6 +90,7 @@ func _initialize() -> void:
 	results.append(await _the_fire_sound_s_crackles_throw_them_from_their_side())
 	results.append(_the_fire_s_embers_take_the_fire_s_colours())
 	results.append(await _each_burns_with_a_bloom())
+	results.append(await _background_motion_off_throws_none_and_fewer_particles_halve_a_crackle())
 	_camera.queue_free()
 	await process_frame
 	_finish(results)
@@ -297,6 +304,55 @@ func _is_one_of(colour: Color, colours: PackedColorArray) -> bool:
 		if colour.is_equal_approx(other):
 			return true
 	return false
+
+
+## With the autoload Settings' Background motion off, a crackle throws no embers and the node stays
+## still; on, it throws some, and switching it off while they fly puts them all out, those still to
+## leave too, and stops the node. With Fewer particles on, a crackle of Full Crackle embers throws
+## Half Crackle. Both options go back to their defaults.
+func _background_motion_off_throws_none_and_fewer_particles_halve_a_crackle() -> bool:
+	var settings: GameSettings = root.get_node_or_null(^"Settings") as GameSettings
+	if settings == null:
+		return _report(false,
+				"Background motion and Fewer particles: the autoload Settings is missing")
+	var embers: RisingEmbers = _new_embers()
+	embers.count = Vector2i(FULL_CRACKLE, FULL_CRACKLE)
+	settings.set_background_motion(false)
+	embers.throw(FIRE_AT, 0.0)
+	await _wait_frames(LEAVE_FRAMES)
+	var none_thrown: bool = not embers.is_burning() and not embers.is_processing()
+	settings.set_background_motion(true)
+	embers.throw(FIRE_AT, 0.0)
+	await process_frame
+	var thrown: int = _burning(embers)
+	settings.set_background_motion(false)
+	await _wait_frames(2)
+	var put_out: bool = not embers.is_burning() and not embers.is_processing()
+	await _wait_frames(LEAVE_FRAMES)
+	var none_left: bool = not embers.is_burning()
+	settings.set_background_motion(GameSettings.DEFAULT_BACKGROUND_MOTION)
+	settings.set_reduced_particles(true)
+	embers.throw(FIRE_AT, 0.0)
+	await _wait_frames(LEAVE_FRAMES)
+	var halved: int = _burning(embers)
+	settings.set_reduced_particles(GameSettings.DEFAULT_REDUCED_PARTICLES)
+	embers.queue_free()
+	await process_frame
+	return _report(none_thrown and thrown > 0 and put_out and none_left
+			and halved == HALF_CRACKLE,
+			("Background motion off throws none (%s); on, a crackle throws %d, and switching it off "
+			+ "puts them out and stops the node (%s), with none left to leave (%s); with Fewer "
+			+ "particles on, a crackle of %d throws %d (expected %d)")
+			% [none_thrown, thrown, put_out, none_left, FULL_CRACKLE, halved, HALF_CRACKLE])
+
+
+## How many of embers burn now.
+func _burning(embers: RisingEmbers) -> int:
+	var burning: int = 0
+	for life: float in embers._lives:
+		if life > 0.0:
+			burning += 1
+	return burning
 
 
 func _new_embers() -> RisingEmbers:

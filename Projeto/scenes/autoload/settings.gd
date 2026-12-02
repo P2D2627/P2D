@@ -6,14 +6,23 @@ extends Node
 ## also vibrates while a state lasts, whether holding Jump breaks the man free of a grab, whether
 ## the hidden dangers are drawn, and the controls, a profile from InputProfiles and the bindings of
 ## the custom one, and how the prompts draw the gamepad's buttons. Each option applies as soon as
-## it changes and is saved at once to a file, read again when the game starts; the window's mode
-## and size are tried first, and saved only once kept (preview_window_mode, keep_window).
+## it changes (a conversation under way keeps the camera it began with) and is saved at once to a
+## file, read again when the game starts; the window's mode
+## and size are tried first, and saved only once kept (preview_window_mode, keep_window). Mono
+## mixes the Master bus into one channel, and without the sound in the background the Master bus
+## is muted while the window has lost the focus.
 ## The file, version 2 (ADR 0082), holds only the options that differ from their default, in one
 ## section per tab of the options menu. OPTIONS says where each option goes, its default and what
 ## it accepts, and drives reading, saving, resetting and moving a version 1 file on.
 ## The project loads this script as the autoload Settings, before any scene, so the options apply
 ## even to a level run on its own with F6. The menus read and change the options here, and never
 ## touch the audio, the window, the Input Map or the engine themselves.
+
+## An option's value changed, by its section and key in OPTIONS: from its setter or a reset.
+## Reading the file emits only for a value it held wrongly and put right, and runs before anything
+## listens. Most of the game reads an option at each use; what keeps the effect of one already
+## drawn, as the bars a moment holds, hears the change here.
+signal option_changed(section: String, key: String)
 
 ## What an option accepts, from the file or from its setter: a bool, a number put into 0 to 1, or
 ## one of the values in its row's "of".
@@ -22,6 +31,11 @@ enum Accepts { BOOL, UNIT, ONE_OF }
 ## The audio buses with a volume option, in the order the options show them. The project's bus
 ## layout, default_bus_layout.tres, has all of them.
 const BUSES: Array[StringName] = [&"Master", &"Music", &"SFX", &"Ambience", &"UI"]
+## The bus every sound reaches last, which mono and the sound in the background act on.
+const MASTER_BUS: StringName = &"Master"
+## The name of the mono effect on the Master bus, so a settings node finds the one an earlier one
+## put there instead of adding another.
+const MONO_EFFECT_NAME: String = "Mono"
 ## The frame rate caps on offer, by the id the file keeps, in the order the options list them: no
 ## cap; the display's rate, kept by its name so that the cap follows the screen the game is on; and
 ## fixed caps, in frames a second. The cap only limits drawing: the physics runs at 60 steps a second
@@ -69,6 +83,29 @@ const DEFAULT_VSYNC: bool = true
 const DEFAULT_FPS_CAP: StringName = FPS_CAP_NONE
 ## How strong the screen shake is: 0 turns it off and 1 is the full shake (CameraShake).
 const DEFAULT_SCREEN_SHAKE: float = 1.0
+## How bright the flashes are: the lightning's light on the sky and a death's white flash. 0 turns
+## them off and 1 is their full light.
+const DEFAULT_FLASHES: float = 1.0
+## Whether the camera's moves in the cutscenes blur.
+const DEFAULT_MOTION_BLUR: bool = true
+## Whether the camera keeps still in a conversation and the bars fade in instead of sliding. Off,
+## since the moves are the game as designed.
+const DEFAULT_REDUCE_MOTION: bool = false
+## Whether black bars frame a conversation.
+const DEFAULT_CINEMATIC_BARS: bool = true
+## Whether what moves on its own behind the play and the menus moves: the menus' figure, fire, rays
+## and smoke, and the embers, ash and dust.
+const DEFAULT_BACKGROUND_MOTION: bool = true
+## Whether the particles' emitters give half as many.
+const DEFAULT_REDUCED_PARTICLES: bool = false
+## The share of its particles an emitter keeps with Fewer particles on.
+const REDUCED_PARTICLES_SHARE: float = 0.5
+## Whether the sound plays in mono, every bus mixed to one channel in both ears.
+const DEFAULT_MONO: bool = false
+## Whether the sound goes on while the window has lost the focus.
+const DEFAULT_BACKGROUND_SOUND: bool = true
+## Whether the game pauses when the window loses the focus.
+const DEFAULT_PAUSE_ON_FOCUS_LOSS: bool = true
 ## How strong the controller's vibration is: 0 turns it off and 1 is the full vibration
 ## (ControllerRumble).
 const DEFAULT_VIBRATION: float = 1.0
@@ -78,6 +115,10 @@ const DEFAULT_CONSTANT_VIBRATION: bool = true
 ## Whether holding Jump breaks the man free of a grab, instead of pressing it again and again
 ## (GrabEscape). Off, since the presses are the grab as designed; on, for those who can't press fast.
 const DEFAULT_HOLD_TO_ESCAPE: bool = false
+## Whether a tap of Crucifix raises the crucifix and the next tap lowers it (Crucifix), instead of
+## holding it up. Off, since holding is the crucifix as designed; on, for those who can't hold a
+## button down. Its charge, cooldown and every time stay the same.
+const DEFAULT_CRUCIFIX_TOGGLE: bool = false
 ## Whether the demons and the spikes are drawn even where the man does not see them (SightReveal).
 ## Off, since not seeing them is the game as designed; on, for those who cannot play it that way.
 const DEFAULT_SHOW_HIDDEN: bool = false
@@ -109,9 +150,8 @@ const SECTION_BINDINGS: String = "bindings"
 const SECTION_META: String = "meta"
 ## Every option but the custom bindings, by section and key as the file keeps them, each with its
 ## default and what it accepts. A new option is a row here, plus its getter, its setter and, if it
-## has one, its apply. A section is a tab of the options menu, but its Accessibility tab also shows
-## the vibration, the constant vibration and Hold To Escape, kept here among the controls; each tab's
-## Reset names its options to reset_options.
+## has one, its apply. A section is a tab of the options menu; each tab's Reset names its options to
+## reset_options.
 const OPTIONS: Dictionary[String, Dictionary] = {
 	SECTION_AUDIO: {
 		"Master": {"default": DEFAULT_VOLUME, "accepts": Accepts.UNIT},
@@ -119,6 +159,8 @@ const OPTIONS: Dictionary[String, Dictionary] = {
 		"SFX": {"default": DEFAULT_VOLUME, "accepts": Accepts.UNIT},
 		"Ambience": {"default": DEFAULT_VOLUME, "accepts": Accepts.UNIT},
 		"UI": {"default": DEFAULT_VOLUME, "accepts": Accepts.UNIT},
+		"mono": {"default": DEFAULT_MONO, "accepts": Accepts.BOOL},
+		"background_sound": {"default": DEFAULT_BACKGROUND_SOUND, "accepts": Accepts.BOOL},
 	},
 	SECTION_DISPLAY: {
 		"window_mode": {"default": DEFAULT_WINDOW_MODE, "accepts": Accepts.ONE_OF,
@@ -127,9 +169,16 @@ const OPTIONS: Dictionary[String, Dictionary] = {
 				"of": WINDOW_SIZES},
 		"vsync": {"default": DEFAULT_VSYNC, "accepts": Accepts.BOOL},
 		"fps_cap": {"default": DEFAULT_FPS_CAP, "accepts": Accepts.ONE_OF, "of": FPS_CAPS},
+		"pause_on_focus_loss": {"default": DEFAULT_PAUSE_ON_FOCUS_LOSS, "accepts": Accepts.BOOL},
 	},
 	SECTION_EFFECTS: {
 		"screen_shake": {"default": DEFAULT_SCREEN_SHAKE, "accepts": Accepts.UNIT},
+		"flashes": {"default": DEFAULT_FLASHES, "accepts": Accepts.UNIT},
+		"motion_blur": {"default": DEFAULT_MOTION_BLUR, "accepts": Accepts.BOOL},
+		"reduce_motion": {"default": DEFAULT_REDUCE_MOTION, "accepts": Accepts.BOOL},
+		"cinematic_bars": {"default": DEFAULT_CINEMATIC_BARS, "accepts": Accepts.BOOL},
+		"background_motion": {"default": DEFAULT_BACKGROUND_MOTION, "accepts": Accepts.BOOL},
+		"reduced_particles": {"default": DEFAULT_REDUCED_PARTICLES, "accepts": Accepts.BOOL},
 	},
 	SECTION_CONTROLS: {
 		"profile": {"default": InputProfiles.DEFAULT_PROFILE, "accepts": Accepts.ONE_OF,
@@ -139,6 +188,7 @@ const OPTIONS: Dictionary[String, Dictionary] = {
 		"vibration": {"default": DEFAULT_VIBRATION, "accepts": Accepts.UNIT},
 		"constant_vibration": {"default": DEFAULT_CONSTANT_VIBRATION, "accepts": Accepts.BOOL},
 		"hold_to_escape": {"default": DEFAULT_HOLD_TO_ESCAPE, "accepts": Accepts.BOOL},
+		"crucifix_toggle": {"default": DEFAULT_CRUCIFIX_TOGGLE, "accepts": Accepts.BOOL},
 	},
 	SECTION_ACCESSIBILITY: {
 		"show_hidden": {"default": DEFAULT_SHOW_HIDDEN, "accepts": Accepts.BOOL},
@@ -181,6 +231,8 @@ var _file_version: int = FILE_VERSION
 ## keep_window or revert_window.
 var _window_mode: StringName = DEFAULT_WINDOW_MODE
 var _window_size: Vector2i = DEFAULT_WINDOW_SIZE
+## Whether the window has lost the focus, as the engine last said.
+var _unfocused: bool = false
 ## The default profile's bindings, by action: the custom profile's when the player has not
 ## changed them.
 var _default_bindings: Dictionary[StringName, PackedStringArray] = \
@@ -194,6 +246,13 @@ func _ready() -> void:
 	if ignore_player_file and path == DEFAULT_PATH:
 		path = ""
 	load_from_file()
+
+
+## The engine tells every node when the window loses the focus and gets it back.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		_unfocused = what == NOTIFICATION_APPLICATION_FOCUS_OUT
+		_apply_background_sound()
 
 
 func get_volume(bus: StringName) -> float:
@@ -315,6 +374,99 @@ func set_screen_shake(strength: float) -> void:
 	_choose(SECTION_EFFECTS, "screen_shake", _valid_strength(strength, DEFAULT_SCREEN_SHAKE))
 
 
+func get_flashes() -> float:
+	return _value(SECTION_EFFECTS, "flashes")
+
+
+## Nothing to apply: the lightning's light and a death's flash read the option as they light.
+func set_flashes(strength: float) -> void:
+	_choose(SECTION_EFFECTS, "flashes", _valid_strength(strength, DEFAULT_FLASHES))
+
+
+func is_motion_blur_on() -> bool:
+	return _value(SECTION_EFFECTS, "motion_blur")
+
+
+## Nothing to apply: the camera reads the option each time it blurs.
+func set_motion_blur(on: bool) -> void:
+	_choose(SECTION_EFFECTS, "motion_blur", on)
+
+
+func is_reduce_motion_on() -> bool:
+	return _value(SECTION_EFFECTS, "reduce_motion")
+
+
+## Nothing to apply: the menus' marks and the answers' mist read the option as they move, a
+## conversation's camera as the talk begins, and bars already in or held hear option_changed.
+func set_reduce_motion(on: bool) -> void:
+	_choose(SECTION_EFFECTS, "reduce_motion", on)
+
+
+func is_cinematic_bars_on() -> bool:
+	return _value(SECTION_EFFECTS, "cinematic_bars")
+
+
+## Nothing to apply: a conversation reads the option as it begins, and bars already in or held hear
+## option_changed.
+func set_cinematic_bars(on: bool) -> void:
+	_choose(SECTION_EFFECTS, "cinematic_bars", on)
+
+
+func is_background_motion_on() -> bool:
+	return _value(SECTION_EFFECTS, "background_motion")
+
+
+## Nothing to apply: what moves in the background reads the option as it moves, and fits a change
+## on its next frame.
+func set_background_motion(on: bool) -> void:
+	_choose(SECTION_EFFECTS, "background_motion", on)
+
+
+func is_reduced_particles_on() -> bool:
+	return _value(SECTION_EFFECTS, "reduced_particles")
+
+
+## Nothing to apply: the emitters ask particle_amount as they are made and as they emit, and those
+## that run all the time fit a change on their next frame.
+func set_reduced_particles(on: bool) -> void:
+	_choose(SECTION_EFFECTS, "reduced_particles", on)
+
+
+## How many particles an emitter of full gives: all of them, or with Fewer particles on, Reduced
+## Particles Share of them, rounded, and never fewer than one. An emitter of none gives none.
+func particle_amount(full: int) -> int:
+	if full <= 0 or not is_reduced_particles_on():
+		return full
+	return maxi(1, roundi(full * REDUCED_PARTICLES_SHARE))
+
+
+func is_mono_on() -> bool:
+	return _value(SECTION_AUDIO, "mono")
+
+
+func set_mono(on: bool) -> void:
+	_choose(SECTION_AUDIO, "mono", on)
+	_apply_mono()
+
+
+func is_background_sound_on() -> bool:
+	return _value(SECTION_AUDIO, "background_sound")
+
+
+func set_background_sound(on: bool) -> void:
+	_choose(SECTION_AUDIO, "background_sound", on)
+	_apply_background_sound()
+
+
+func is_pause_on_focus_loss_on() -> bool:
+	return _value(SECTION_DISPLAY, "pause_on_focus_loss")
+
+
+## Nothing to apply: the main scene reads the option when the window loses the focus.
+func set_pause_on_focus_loss(on: bool) -> void:
+	_choose(SECTION_DISPLAY, "pause_on_focus_loss", on)
+
+
 func get_vibration() -> float:
 	return _value(SECTION_CONTROLS, "vibration")
 
@@ -340,6 +492,15 @@ func is_hold_to_escape_on() -> bool:
 ## Nothing to apply: the grab reads the option on each frame it holds the man.
 func set_hold_to_escape(on: bool) -> void:
 	_choose(SECTION_CONTROLS, "hold_to_escape", on)
+
+
+func is_crucifix_toggle_on() -> bool:
+	return _value(SECTION_CONTROLS, "crucifix_toggle")
+
+
+## Nothing to apply: the crucifix reads the option on each physics frame.
+func set_crucifix_toggle(on: bool) -> void:
+	_choose(SECTION_CONTROLS, "crucifix_toggle", on)
 
 
 func is_show_hidden_on() -> bool:
@@ -407,7 +568,9 @@ func set_custom_binding(action: StringName, binding: String) -> void:
 	save_to_file()
 
 
-## The custom profile goes back to a copy of the default one.
+## The custom profile goes back to a copy of the default one, and nothing else changes. No menu
+## offers it on its own since the Controls tab's Reset also puts back the profile and the gamepad's
+## buttons (#340); the tests use it to undo their remaps.
 func reset_custom_bindings() -> void:
 	_erase_custom_bindings()
 	_apply_input()
@@ -596,10 +759,16 @@ func _value(section: String, key: String) -> Variant:
 	return _choices.get_value(section, key, OPTIONS[section][key]["default"])
 
 
-## Keeps value as the option's choice, or drops the choice when value is null or the default.
+## Keeps value as the option's choice, or drops the choice when value is null or the default; says
+## so through option_changed when that changes the option's value.
 func _set_choice(section: String, key: String, value: Variant) -> void:
+	var before: Variant = _value(section, key)
 	var chosen: bool = value != null and value != OPTIONS[section][key]["default"]
 	_choices.set_value(section, key, value if chosen else null)
+	var after: Variant = _value(section, key)
+	# A choice the file held wrongly may be of another type, which != cannot compare.
+	if typeof(after) != typeof(before) or after != before:
+		option_changed.emit(section, key)
 
 
 ## The same as _set_choice, then saves.
@@ -652,8 +821,8 @@ func _valid_volume(volume: float) -> float:
 	return clampf(volume, 0.0, 1.0) if is_finite(volume) else DEFAULT_VOLUME
 
 
-## A strength in 0 to 1, of the screen shake or the vibration. One that is not a number, or is
-## infinite, gives default, as a volume does.
+## A strength in 0 to 1, of the screen shake, the flashes or the vibration. One that is not a
+## number, or is infinite, gives default, as a volume does.
 func _valid_strength(strength: float, default: float) -> float:
 	return clampf(strength, 0.0, 1.0) if is_finite(strength) else default
 
@@ -685,6 +854,8 @@ func _refresh_rate() -> float:
 func _apply_options() -> void:
 	for bus: StringName in BUSES:
 		_apply_volume(bus)
+	_apply_mono()
+	_apply_background_sound()
 	_apply_window()
 	_apply_vsync()
 	_apply_fps_cap()
@@ -696,6 +867,31 @@ func _apply_volume(bus: StringName) -> void:
 		push_error("Settings: the bus layout has no %s bus." % bus)
 		return
 	AudioServer.set_bus_volume_db(index, _layout_db(bus) + linear_to_db(get_volume(bus)))
+
+
+## Mono puts a stereo enhance with no pan pullout on the Master bus, which mixes both channels into
+## one, the same in both ears; off, it takes it away, so stereo costs nothing. Only one is ever
+## there, by its name, whichever settings node put it.
+func _apply_mono() -> void:
+	var master: int = AudioServer.get_bus_index(MASTER_BUS)
+	var found: int = -1
+	for index: int in AudioServer.get_bus_effect_count(master):
+		if AudioServer.get_bus_effect(master, index).resource_name == MONO_EFFECT_NAME:
+			found = index
+			break
+	if is_mono_on() and found < 0:
+		var mono := AudioEffectStereoEnhance.new()
+		mono.resource_name = MONO_EFFECT_NAME
+		mono.pan_pullout = 0.0
+		AudioServer.add_bus_effect(master, mono)
+	elif not is_mono_on() and found >= 0:
+		AudioServer.remove_bus_effect(master, found)
+
+
+## Without the sound in the background, the Master bus is muted while the window has lost the focus.
+func _apply_background_sound() -> void:
+	AudioServer.set_bus_mute(AudioServer.get_bus_index(MASTER_BUS),
+			_unfocused and not is_background_sound_on())
 
 
 ## The bus's volume in the bus layout, in dB; 0 when the layout leaves it at the default.

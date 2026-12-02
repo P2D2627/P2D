@@ -73,7 +73,7 @@ quando se usa o outro aparelho, quando se liga um comando e quando se desliga o 
 | Saltar | Espaço | Espaço | A / Cross |
 | Deslizar numa parede | no ar, A / D ou setas contra a parede | no ar, setas contra a parede | stick esquerdo ou D-pad contra a parede |
 | Saltar de uma parede | no ar, Espaço encostado à parede | no ar, Espaço encostado à parede | A / Cross encostado à parede |
-| Erguer o crucifixo | premir Shift no chão; fica erguido enquanto premido | premir Q no chão; fica erguido enquanto premido | premir RT / R2 no chão; fica erguido enquanto premido |
+| Erguer o crucifixo | premir Shift no chão; fica erguido enquanto premido; com Crucifix em Toggle, até ao toque seguinte | premir Q no chão; fica erguido enquanto premido; com Crucifix em Toggle, até ao toque seguinte | premir RT / R2 no chão; fica erguido enquanto premido; com Crucifix em Toggle, até ao toque seguinte |
 | Soltar-se de um demónio | premir Espaço repetidamente; com Hold to escape, mantê-lo premido | premir Espaço repetidamente; com Hold to escape, mantê-lo premido | premir A / Cross repetidamente; com Hold to escape, mantê-lo premido |
 | Interagir | E | Ctrl | X / Square |
 
@@ -223,6 +223,22 @@ menu principal ou da pausa, não o ergue até ser largado e premido outra vez. A
 decide sempre o momento e, se puser o crucifixo no botão esquerdo do rato no perfil Custom, o clique
 nos menus, que passa a ser o mesmo botão, nunca o ergue por engano. Durante a pausa, o tempo de uso
 para.
+
+Para quem não consegue manter um botão premido, a linha Crucifix do separador Controls (#340)
+troca Hold, o predefinido, por Toggle: um toque ergue o crucifixo e o seguinte baixa-o. A carga, o
+bloqueio e todos os tempos ficam iguais, e o crucifixo continua a baixar sozinho quando a carga
+acaba ou quando a personagem sai do chão; para o erguer outra vez é preciso um toque novo. O toque
+que o baixa não fica guardado como pedido para o erguer, senão voltaria a subir passados os 0,35 s
+em baixo. A linha diz Hold ou Toggle, e não On ou Off, porque o nome da escolha explica o que faz.
+A alternativa segue as Game Accessibility Guidelines (s.d.-a), que pedem uma alternativa a manter
+botões premidos.
+
+Com Toggle, a dica do tutorial diz «Press» onde diz «Hold»: «Press to raise the crucifix.» no
+nível 1 e «Press to raise the crucifix / and drive it away» na gruta. A legenda guarda o texto do
+Toggle no metadado `toggle_text`; o `TutorialHints` escolhe um dos dois e troca-o logo quando a
+opção muda na pausa, também na faixa. A dica não ensina a baixar o crucifixo: quem escolheu o
+Toggle leu na descrição da opção que o toque seguinte o baixa, e a dica fica só com a ação que a
+ameaça pede.
 
 Erguido, o crucifixo:
 
@@ -491,8 +507,8 @@ separarem; enquanto se sobrepõem, o demónio não ataca.
 Os valores estão em `scenes/characters/player/grab_stats.tres` (o agarrão), no ficheiro de dados dos demónios (o dano
 e os arremessos) e na cena da personagem (a invulnerabilidade), e são provisórios.
 
-Para quem não consegue premir depressa, a opção Hold to escape (ecrã Options, por baixo de Constant
-vibration) troca os toques por manter o salto premido: 1,2 s com um demónio, mais 0,9 s com o
+Para quem não consegue premir depressa, a opção Hold to escape (separador Controls, por baixo de
+Crucifix) troca os toques por manter o salto premido: 1,2 s com um demónio, mais 0,9 s com o
 segundo, o que cabe nos 3 s do agarrão. Só conta a partir de um toque dado já durante o agarrão,
 para que um salto que vinha premido de antes não solte a personagem sozinho, e o texto passa de
 "Break free!" a "Hold to break free". O texto não escreve o nome da ação: ao lado aparece a tecla do
@@ -790,8 +806,8 @@ tabela seguinte descreve a forma com as zonas.
 | Corpo sempre no ecrã | na vertical, a câmara desloca-se sempre o necessário para o corpo inteiro da personagem ficar no ecrã, mesmo que isso passe o limite de uma zona: uma câmara atrasada numa subida rápida, ou uma zona com o topo baixo demais, nunca cortam a cabeça. Na horizontal, o mesmo acontece enquanto a câmara muda de zona, se a personagem estava no ecrã e se deslocou, mas não ao entrar num miradouro, cuja Vista pode ficar ao lado da personagem; uma personagem que avança mais de 200 px num só passo foi colocada, não se deslocou, e a câmara continua a chegar até ela de forma suave. Dentro de uma zona, o lado da zona pode cortar até metade do corpo, antes de a personagem passar para a zona seguinte | com os pés 20 px abaixo do topo de uma zona ancorada em cima, a cabeça fica 76 px acima da zona, e o topo do ecrã sobe exatamente até ela; a correr a 720 px/s para um poço com zoom 2 e a parar a 120 px do lado oposto, o corpo chegava a ficar 205 px fora do ecrã e passou a ficar sempre dentro |
 | Limite horizontal | com a opção Limit Horizontally desligada (por omissão), a zona limita o ecrã só em cima e em baixo, e na horizontal a câmara segue a personagem como fora das zonas; ligada, limita-o dos quatro lados, para uma sala em que a câmara deve ficar parada | numa zona de 1200 px de largura, com a personagem a 1100 px da borda esquerda, a câmara fica no centro da zona (x 600) com a opção ligada e acompanha a personagem (x 1036) com a opção desligada, com o mesmo enquadramento vertical |
 | Âncora vertical | numa zona mais baixa do que o ecrã, a âncora da zona escolhe onde fica o ecrã: em baixo (1), o fundo do ecrã coincide com o fundo da zona; em cima (0), o topo do ecrã coincide com o topo da zona; ao centro (0,5, o valor por omissão), o excesso divide-se pelos dois lados | numa zona de 400 px de altura, o ecrã mostra 680 px acima da zona com a âncora em baixo e 340 px de cada lado com a âncora ao centro; numa zona mais alta do que o ecrã, a âncora não altera a posição da câmara |
-| Cenas de câmara | uma cena de câmara (`CameraCutscene`) leva a câmara a mostrar, por ordem, os enquadramentos (`CameraShot`) que tem como filhos, cada um com uma Vista (um `ReferenceRect` filho), um tempo de viagem e um tempo de paragem, e volta depois à personagem; começa quando a personagem entra pela primeira vez na sua zona de câmara (Trigger Zone), quando outro elemento a pede, como um desbloqueador, ou quando acaba uma conversa com a deixa escolhida (Talk Cue), como a oferta da Asmodeu; o mundo continua a correr, mas a personagem fica parada, sem crucifixo e sem receber golpes; o que está no caminho da câmara acorda antes de ela lá chegar (ver "Atividade fora do ecrã"); a câmara desloca-se com aceleração e travagem suaves e muda o zoom em proporção constante; um enquadramento com Keep Zoom mantém o zoom que a câmara tinha e só a centra na Vista; entre dois sítios que não cabem no mesmo ecrã, pode afastar-se a meio caminho até os dois caberem (Zoom Out To Travel); com Motion Blur, a imagem arrasta-se na direção da deslocação, tanto mais quanto mais depressa, até Max Blur, num ecrã por cima do nível e por baixo dos menus (`MotionBlur`, na câmara); cada enquadramento avisa quando a câmara lá chega (arrived), para um portão fechar ou abrir à vista; com um evento (Event), só se vê uma vez em todo o jogo, e o jogo grava nesse momento, como com um upgrade aceite, para uma morte não a repetir; sem evento, vê-se sempre que é pedida, como a do desbloqueador B do nível 1, também depois de cada morte; com uma fase de repetição (Replay Phase) e um evento de repetição (Replay Event), uma cena já vista volta a ver-se uma única vez, quando o nível recomeça nessa fase depois da primeira morte nela, passado o tempo de Replay Delay (0,8 s, para o ecrã já ter voltado do negro); as mortes contam-se nas estatísticas da partida (`RunStats`), que uma morte não desfaz, e o evento de repetição grava-se no momento, para a segunda morte não a repetir; é o caso da cena da fase 2 do nível 1, que volta a mostrar o portão B a fechar; o salto termina-a, passado meio segundo | uma viagem de 1 s chegou ao enquadramento em 59 passos de física (60 previstos); entre duas Vistas a 24 000 px uma da outra, com zooms de 1,2 e 0,6 nos extremos, a câmara afastou-se até ao zoom 0,070 a meio; com Keep Zoom, o zoom não mudou (diferença abaixo de 0,0001); com Motion Blur 0,5 e Max Blur 30 px, o arrastamento chegou a 30 px durante a viagem e foi 0 na paragem e no fim; um elemento adormecido junto da Vista acordou dois frames depois do início, antes de a câmara chegar; a cena da fase 2 do nível 1 durou 3,00 s; com o nível recomeçado na fase 2, não se repetiu sem mortes nessa fase, repetiu-se depois da primeira, 47 passos de física após o recomeço (48 previstos), e não se repetiu depois da segunda; a cena do desbloqueador B, de 3 s, viu-se nas três cópias seguidas do nível, sem mudar o zoom (diferença abaixo de 0,001); no fim, a câmara ficou exatamente onde estava antes de começar |
-| Conversas em cena | quando um balão de diálogo começa (#284), entram barras pretas em cima e em baixo, por cima do nível e por baixo da interface e do balão (camada 4, abaixo da 5 da barra de alma e da faixa dos avisos, para a faixa se ver sobre as barras quando um momento as segura sem balão, como a espera da lição do crucifixo), com a proporção dos filmes em ecrã largo, 2,39:1 (cada barra com 12,8 % da altura): deslizam com travagem ao entrar (0,8 s) e com aceleração ao sair (0,6 s); a barra de alma esconde-se, como já acontecia; a câmara deixa a personagem e enquadra-a com quem lhe fala (`TalkFraming`, na câmara), num movimento de 1,4 s que começa e acaba devagar, com os pés logo acima da barra de baixo e as cabeças abaixo da roda das respostas, até ao zoom 2,0; o zoom pára onde as cabeças passariam para trás da roda, medido a partir das figuras desenhadas das duas personagens (o retângulo de cada imagem); com as barras de 2,39:1 e as respostas no tamanho que se lê (ver «Legibilidade das respostas»), há 221 px livres entre a roda e a barra de baixo: a conversa com a Velvet fica no zoom 2,0 e a da Asmodeu, mais alta, abaixo dele; quem fala pode pedir um plano mais perto para uma conversa (`get_talk_zoom()`), como a Asmodeu no primeiro encontro com a personagem (Close Cues, com a deixa `asmodeus_offer`, e Close Zoom, 2,0, no Inspector da Asmodeu): aí o zoom é o maior, até ao Close Zoom, em que as duas figuras cabem inteiras entre as barras, com os pés logo acima da barra de baixo e as cabeças livres para subir acima do fundo da roda; como as cabeças ficam então à altura da fila de baixo das respostas, nesse plano as respostas esperam que a câmara acabe de se inclinar para a personagem, o que começa logo que a fala com respostas acaba de se escrever e leva 0,7 s (Lean Time), para nunca aparecerem por cima das figuras (no `level1.tscn`, a terceira resposta tapava os cornos da Asmodeu durante a primeira metade da inclinação); com o Reduce Motion, a câmara não se inclina e as respostas aparecem logo; as outras conversas dela continuam no plano que as mostra inteiras; a Asmodeu aparece a 300 px da personagem, para as duas figuras se lerem como duas, à direita ou, se aí a figura dela ficar dentro da rocha, como no fundo do poço da fase 2, à esquerda e espelhada para olhar para a personagem (`appear_clear_of`); uma conversa que comece enquanto a câmara volta de outra parte de onde a câmara está e, no fim, volta à posição de antes da primeira, contando com o que a personagem andou entretanto; o primeiro plano mantém-se parado 2 s; depois, a câmara desvia-se 10 % da largura do ecrã para quem tem a vez, e de novo logo que a vez muda, depois de pelo menos 0,5 s no lado onde está (o demónio enquanto fala, também numa fala que acaba em respostas, enquanto está a ser escrita; a personagem quando fala e quando aparecem as respostas); durante a conversa a personagem não recebe golpes e nenhum cão começa um ataque; ao fechar o balão, as barras saem e a câmara volta em 1,2 s, com a mesma suavização, à posição e ao zoom que tinha sobre a personagem, contando com o que ela se tenha mexido, e só então é devolvida; uma cena de câmara que comece durante esse regresso toma a câmara no sítio onde está; uma cena de câmara que comece no fim da conversa, como a da fase 2 depois da oferta da Asmodeu, parte do plano da conversa e volta à posição e ao zoom que a câmara tinha sobre a personagem antes da conversa; com Reduce Motion a conversa não muda a câmara, que continua a seguir a personagem como fora dela, e as barras aparecem por fade (0,2 s), com a altura toda; com Show Bars desligado não há barras; até haver ecrã de opções, estes dois valores mudam-se no Inspector do nó `TalkFraming`; numa conversa durante uma cena de câmara, a câmara e a proteção ficam com a cena, e uma proteção que já estava ligada antes da conversa (por exemplo, a personagem agarrada) continua ligada depois | barras de 138,2 px a 1080 px (12,8 % da altura); conversa com a Velvet ao zoom 2,0, com as duas figuras entre a roda e a barra; a câmara não se mexeu (0,000 px) nos primeiros 1,8 s do plano e depois desviou-se 96,0 px do nível para cada lado (192 px do ecrã ao zoom 2,0); no fim, 1,2 s depois de fechar o balão, a câmara estava a 0,002 px da posição de antes e no zoom 1,000 de antes; fundo da roda, as plataformas de baixo, em y 696,8; com o zoom máximo subido para 4,0, o plano da Asmodeu parou em 1,432, os 221 px livres a dividir pelos 154 px das duas figuras (era 1,971 com as respostas pequenas); no primeiro encontro com a Asmodeu, medido no nível 1 com os limites da câmara (`tests/measures/shoot_asmodeus_close.gd`), ao zoom 2,0, as duas figuras ficaram inteiras, de y 617,2 a 925,8, com os pés 16 px acima da barra de baixo, que começa em y 941,8 (antes, as cabeças ficavam em y 704,8 e os pés em y 1013,4, atrás da barra); a cabeça da personagem fica em y 719,8, abaixo do fundo da roda, e a da Asmodeu, mais alta, sobe à altura da roda ao lado das respostas, sem lhes tocar; noutra conversa dela, o zoom ficou em 1,432, com os pés em y 925,8; uma cena de câmara no fim da conversa terminou no zoom 1,249, o de antes da conversa (1,432 durante a conversa), e a 0,002 px da posição de antes; com Reduce Motion, a meio do fade as barras tinham a altura toda e opacidade 0,50, e a câmara nunca saiu da personagem; no primeiro encontro com a Asmodeu, as respostas apareceram 42 a 44 frames depois de devidas (uma inclinação são 42), tanto a meio da entrada como durante o primeiro plano ou a meio da inclinação para ela, sem nenhuma figura sobre uma resposta à vista; com Reduce Motion e nas outras conversas dela, apareceram no próprio frame (`test_talk_close_shot.gd`) |
+| Cenas de câmara | uma cena de câmara (`CameraCutscene`) leva a câmara a mostrar, por ordem, os enquadramentos (`CameraShot`) que tem como filhos, cada um com uma Vista (um `ReferenceRect` filho), um tempo de viagem e um tempo de paragem, e volta depois à personagem; começa quando a personagem entra pela primeira vez na sua zona de câmara (Trigger Zone), quando outro elemento a pede, como um desbloqueador, ou quando acaba uma conversa com a deixa escolhida (Talk Cue), como a oferta da Asmodeu; o mundo continua a correr, mas a personagem fica parada, sem crucifixo e sem receber golpes; o que está no caminho da câmara acorda antes de ela lá chegar (ver "Atividade fora do ecrã"); a câmara desloca-se com aceleração e travagem suaves e muda o zoom em proporção constante; um enquadramento com Keep Zoom mantém o zoom que a câmara tinha e só a centra na Vista; entre dois sítios que não cabem no mesmo ecrã, pode afastar-se a meio caminho até os dois caberem (Zoom Out To Travel); com Motion Blur, a imagem arrasta-se na direção da deslocação, tanto mais quanto mais depressa, até Max Blur, num ecrã por cima do nível e por baixo dos menus (`MotionBlur`, na câmara); cada enquadramento avisa quando a câmara lá chega (arrived), para um portão fechar ou abrir à vista; com um evento (Event), só se vê uma vez em todo o jogo, e o jogo grava nesse momento, como com um upgrade aceite, para uma morte não a repetir; sem evento, vê-se sempre que é pedida, como a do desbloqueador B do nível 1, também depois de cada morte; com uma fase de repetição (Replay Phase) e um evento de repetição (Replay Event), uma cena já vista volta a ver-se uma única vez, quando o nível recomeça nessa fase depois da primeira morte nela, passado o tempo de Replay Delay (0,8 s, para o ecrã já ter voltado do negro); as mortes contam-se nas estatísticas da partida (`RunStats`), que uma morte não desfaz, e o evento de repetição grava-se no momento, para a segunda morte não a repetir; é o caso da cena da fase 2 do nível 1, que volta a mostrar o portão B a fechar; o salto termina-a, passado meio segundo; com a opção Reduce motion do jogador, cada viagem passa a um corte, sem rasto, e cada plano fica o mesmo tempo | uma viagem de 1 s chegou ao enquadramento em 59 passos de física (60 previstos); entre duas Vistas a 24 000 px uma da outra, com zooms de 1,2 e 0,6 nos extremos, a câmara afastou-se até ao zoom 0,070 a meio; com Keep Zoom, o zoom não mudou (diferença abaixo de 0,0001); com Motion Blur 0,5 e Max Blur 30 px, o arrastamento chegou a 30 px durante a viagem e foi 0 na paragem e no fim; um elemento adormecido junto da Vista acordou dois frames depois do início, antes de a câmara chegar; a cena da fase 2 do nível 1 durou 3,00 s; com o nível recomeçado na fase 2, não se repetiu sem mortes nessa fase, repetiu-se depois da primeira, 47 passos de física após o recomeço (48 previstos), e não se repetiu depois da segunda; a cena do desbloqueador B, de 3 s, viu-se nas três cópias seguidas do nível, sem mudar o zoom (diferença abaixo de 0,001); no fim, a câmara ficou exatamente onde estava antes de começar |
+| Conversas em cena | quando um balão de diálogo começa (#284), entram barras pretas em cima e em baixo, por cima do nível e por baixo da interface e do balão (camada 4, abaixo da 5 da barra de alma e da faixa dos avisos, para a faixa se ver sobre as barras quando um momento as segura sem balão, como a espera da lição do crucifixo), com a proporção dos filmes em ecrã largo, 2,39:1 (cada barra com 12,8 % da altura): deslizam com travagem ao entrar (0,8 s) e com aceleração ao sair (0,6 s); a barra de alma esconde-se, como já acontecia; a câmara deixa a personagem e enquadra-a com quem lhe fala (`TalkFraming`, na câmara), num movimento de 1,4 s que começa e acaba devagar, com os pés logo acima da barra de baixo e as cabeças abaixo da roda das respostas, até ao zoom 2,0; o zoom pára onde as cabeças passariam para trás da roda, medido a partir das figuras desenhadas das duas personagens (o retângulo de cada imagem); com as barras de 2,39:1 e as respostas no tamanho que se lê (ver «Legibilidade das respostas»), há 221 px livres entre a roda e a barra de baixo: a conversa com a Velvet fica no zoom 2,0 e a da Asmodeu, mais alta, abaixo dele; quem fala pode pedir um plano mais perto para uma conversa (`get_talk_zoom()`), como a Asmodeu no primeiro encontro com a personagem (Close Cues, com a deixa `asmodeus_offer`, e Close Zoom, 2,0, no Inspector da Asmodeu): aí o zoom é o maior, até ao Close Zoom, em que as duas figuras cabem inteiras entre as barras, com os pés logo acima da barra de baixo e as cabeças livres para subir acima do fundo da roda; como as cabeças ficam então à altura da fila de baixo das respostas, nesse plano as respostas esperam que a câmara acabe de se inclinar para a personagem, o que começa logo que a fala com respostas acaba de se escrever e leva 0,7 s (Lean Time), para nunca aparecerem por cima das figuras (no `level1.tscn`, a terceira resposta tapava os cornos da Asmodeu durante a primeira metade da inclinação); com o Reduce Motion, a câmara não se inclina e as respostas aparecem logo; as outras conversas dela continuam no plano que as mostra inteiras; a Asmodeu aparece a 300 px da personagem, para as duas figuras se lerem como duas, à direita ou, se aí a figura dela ficar dentro da rocha, como no fundo do poço da fase 2, à esquerda e espelhada para olhar para a personagem (`appear_clear_of`); uma conversa que comece enquanto a câmara volta de outra parte de onde a câmara está e, no fim, volta à posição de antes da primeira, contando com o que a personagem andou entretanto; o primeiro plano mantém-se parado 2 s; depois, a câmara desvia-se 10 % da largura do ecrã para quem tem a vez, e de novo logo que a vez muda, depois de pelo menos 0,5 s no lado onde está (o demónio enquanto fala, também numa fala que acaba em respostas, enquanto está a ser escrita; a personagem quando fala e quando aparecem as respostas); durante a conversa a personagem não recebe golpes e nenhum cão começa um ataque; ao fechar o balão, as barras saem e a câmara volta em 1,2 s, com a mesma suavização, à posição e ao zoom que tinha sobre a personagem, contando com o que ela se tenha mexido, e só então é devolvida; uma cena de câmara que comece durante esse regresso toma a câmara no sítio onde está; uma cena de câmara que comece no fim da conversa, como a da fase 2 depois da oferta da Asmodeu, parte do plano da conversa e volta à posição e ao zoom que a câmara tinha sobre a personagem antes da conversa; com Reduce Motion a conversa não muda a câmara, que continua a seguir a personagem como fora dela, e as barras aparecem por fade (0,2 s), com a altura toda; com Show Bars desligado não há barras; os dois valores ficam no Inspector do nó `TalkFraming`, e as opções Reduce motion e Cinematic bars do jogador (separador Effects) ligam o primeiro e tiram as barras, também as que um momento segura sem conversa; numa conversa durante uma cena de câmara, a câmara e a proteção ficam com a cena, e uma proteção que já estava ligada antes da conversa (por exemplo, a personagem agarrada) continua ligada depois | barras de 138,2 px a 1080 px (12,8 % da altura); conversa com a Velvet ao zoom 2,0, com as duas figuras entre a roda e a barra; a câmara não se mexeu (0,000 px) nos primeiros 1,8 s do plano e depois desviou-se 96,0 px do nível para cada lado (192 px do ecrã ao zoom 2,0); no fim, 1,2 s depois de fechar o balão, a câmara estava a 0,002 px da posição de antes e no zoom 1,000 de antes; fundo da roda, as plataformas de baixo, em y 696,8; com o zoom máximo subido para 4,0, o plano da Asmodeu parou em 1,432, os 221 px livres a dividir pelos 154 px das duas figuras (era 1,971 com as respostas pequenas); no primeiro encontro com a Asmodeu, medido no nível 1 com os limites da câmara (`tests/measures/shoot_asmodeus_close.gd`), ao zoom 2,0, as duas figuras ficaram inteiras, de y 617,2 a 925,8, com os pés 16 px acima da barra de baixo, que começa em y 941,8 (antes, as cabeças ficavam em y 704,8 e os pés em y 1013,4, atrás da barra); a cabeça da personagem fica em y 719,8, abaixo do fundo da roda, e a da Asmodeu, mais alta, sobe à altura da roda ao lado das respostas, sem lhes tocar; noutra conversa dela, o zoom ficou em 1,432, com os pés em y 925,8; uma cena de câmara no fim da conversa terminou no zoom 1,249, o de antes da conversa (1,432 durante a conversa), e a 0,002 px da posição de antes; com Reduce Motion, a meio do fade as barras tinham a altura toda e opacidade 0,50, e a câmara nunca saiu da personagem; no primeiro encontro com a Asmodeu, as respostas apareceram 42 a 44 frames depois de devidas (uma inclinação são 42), tanto a meio da entrada como durante o primeiro plano ou a meio da inclinação para ela, sem nenhuma figura sobre uma resposta à vista; com Reduce Motion, no Inspector ou na opção do jogador, e nas outras conversas dela, apareceram no próprio frame (`test_talk_close_shot.gd`) |
 | Miradouros | antes de uma queda, de uma subida ou de um entroncamento, um miradouro (`CameraLookout`) afasta a câmara para mostrar esse troço: enquanto a personagem estiver no retângulo do miradouro, e depois durante o salto ou a queda até aterrar, o ecrã enche a Vista (um `ReferenceRect` filho) e nunca mostra nada fora dela, pelo que a Vista se desenha só sobre esse troço do caminho; tem prioridade sobre as zonas; no chão, deixa de valer quando o corpo fica a mais de um tile (48 px) do retângulo | numa Vista de 2400 × 1350 px, o zoom fica em 0,8 e o ecrã coincide com a Vista; numa Vista de 6000 × 5000 px, o zoom para em 0,7 e o ecrã segue a personagem sem sair dela; ao sair de um rebordo, o miradouro mantém-se durante toda a queda e acaba na aterragem |
 
 As zonas de câmara definem-se na cena de cada nível (ver "Câmara" em "Para quem programa"). Cada
@@ -1728,6 +1744,26 @@ godot --path Projeto --script res://tests/measures/measure_brambles.gd
 godot --path Projeto --script res://tests/measures/measure_restart.gd
 ```
 
+O `measure_options_highlight.gd` também corre com janela e não verifica resultados. Abre as opções
+do menu principal e fotografa a seleção nos separadores Audio e Effects, na primeira linha de cada
+separador, no Reset e no Back, três vezes com um segundo de intervalo, em janelas de 1600 × 900 e
+de 1280 × 720, e ainda a pergunta da reposição. Durante a medição ignora o rato real, para o
+ponteiro não tirar a seleção às teclas. Em cada imagem, o traço de cada cruz são os píxeis cujo
+centro cai num píxel quase opaco da imagem da cruz, e o fundo são os píxeis que a imagem deixa
+limpos, cada um e os seus 8 vizinhos, para a borda suave da cruz não contar como fundo. A zona com
+menos contraste é o menor dos contrastes contra os percentis 10 e 90 da luminância do fundo, o que
+deixa de fora as faíscas soltas do fumo. Dá dois contrastes: o da cor da própria cruz, que é o que
+o critério 1.4.11 mede, e o do traço tal como sai desenhado, a mediana dos seus píxeis. Para cada
+cruz, escreve as luminâncias lidas e o número de píxeis do traço. Uma cruz em falta conta como
+0:1. Com a linha ligada (`band_line_shown`), mede também a linha, coluna a coluna, contra a sombra
+3 px abaixo dela, num valor à parte. Dá o pior de cada ronda e de cada janela, e corre-se três
+vezes, para dar a variação entre corridas. As imagens vão para a pasta indicada depois do `--`. Os
+números estão em "Aspeto dos menus".
+
+```
+godot --path Projeto --script res://tests/measures/measure_options_highlight.gd -- <pasta>
+```
+
 O `measure_joypads.gd` precisa de um comando ligado e também corre sem `--headless`, porque
 sem janela o Godot não lê comandos. Lista os comandos que o motor vê, faz vibrar cada motor e, durante
 20 s, escreve cada ação e cada botão premidos, com a janela em foco. Sai com o código 1 se não houver
@@ -1992,6 +2028,7 @@ teclado, e não pela letra impressa, pelo que o WASD se mantém num teclado AZER
 | `ui_accept` | Enter, Espaço | A / Cross |
 | `ui_cancel` | Escape | B / Circle |
 | `menu_previous_tab` / `menu_next_tab` | — | LB / L1, RB / R1 (separadores das opções) |
+| `menu_reset` | R | Y / Triangle (repor o separador das opções) |
 
 O `ui_accept` e o `ui_cancel` são ações que o Godot já traz para os menus; acrescentou-se-lhes o A e o
 B do comando, que não tinham.
@@ -3447,9 +3484,10 @@ falas da Asmodeu).
 
 A pausa usa `get_tree().paused`. O Main corre sempre (Process Mode Always) e só o `LevelSlot` é
 Pausable: o nível para e o Main continua a receber o Esc. O overlay de depuração continua ativo, e o
-mesmo acontece a qualquer nó de um nível com Process Mode Always. Perder o foco da janela também pausa
-(Main › Pause On Focus Loss), opção que convém desligar quando se afinam valores pelo separador
-Remote do editor.
+mesmo acontece a qualquer nó de um nível com Process Mode Always. Perder o foco da janela também pausa,
+se a opção Pause when unfocused do jogador (separador Display) e o Main › Pause On Focus Loss
+estiverem ligados. O segundo convém desligar quando se afinam valores pelo separador Remote do editor
+(`test_pause.gd`).
 
 Na pausa, um véu preto a 90 % (`MenuBackdrop` › Background Alpha) cobre o nível, que continua a
 ver-se por baixo (#284; era 60 %, depois 80 %). A música dos menus (`MenuMusic`) entra quando a pausa abre e sai
@@ -3467,9 +3505,10 @@ acabada de carregar durante todo esse frame. Por isso o jogo retoma no frame seg
 o retomou. Os testes confirmam que retomar com o Espaço, o A ou o B, também num toque rápido, não faz
 saltar nem interagir; com o jogo a retomar no próprio frame, a personagem saltava.
 
-As opções (volume dos buses Master, Music, SFX, Ambience e UI, modo e tamanho da janela, V-Sync,
-limite de FPS, força do tremor do ecrã, força da vibração do comando, vibração contínua, manter o
-salto para se soltar do agarrão, mostrar o que a personagem não vê e controlos) estão no autoload
+As opções (volume dos buses Master, Music, SFX, Ambience e UI, som mono, som em segundo plano, modo
+e tamanho da janela, V-Sync, limite de FPS, pausa ao perder o foco, os efeitos descritos em "Efeitos
+e áudio", força da vibração do comando, vibração contínua, manter o salto para se soltar do agarrão,
+mostrar o que a personagem não vê e controlos) estão no autoload
 `Settings`, porque têm de estar aplicadas antes de qualquer cena. Gravam-se em
 `user://settings.cfg` (no Windows, `%APPDATA%\Godot\app_userdata\P2D\`), um ficheiro de texto
 legível, com número de versão, no formato descrito em "Formato do ficheiro das opções". Um ficheiro
@@ -3491,16 +3530,16 @@ o jogo numa janela à parte ou numa exportação.
 O `settings.cfg`, na versão 2 (ADR 0082), guarda apenas as opções cujo valor escolhido difere do
 predefinido, como o `project.godot`. Uma tabela no `settings.gd` (`OPTIONS`) indica, para cada
 opção, a secção, a chave, o valor predefinido e os valores aceites, e conduz a leitura, a gravação,
-a reposição e a migração. Cada secção corresponde a um separador do menu de opções, exceto três
-chaves de `controls` (`vibration`, `constant_vibration` e `hold_to_escape`), que aparecem no
-separador Accessibility:
+a reposição e a migração. Cada secção corresponde a um separador do menu de opções (desde a #340,
+sem exceções: a vibração, a vibração contínua e o Hold to escape passaram do Accessibility para o
+Controls, que já os guardava):
 
 | Secção | Chaves |
 |---|---|
-| `audio` | o volume de cada bus (`Master`, `Music`, `SFX`, `Ambience`, `UI`), de 0 a 1 |
-| `display` | `window_mode` (`exclusive`, `borderless` ou `windowed`), `window_size`, `vsync`, `fps_cap` (`none`, `display_rate`, `30`, `60`, `120` ou `240`) |
-| `effects` | `screen_shake` |
-| `controls` | `profile`, `pad_buttons`, `vibration`, `constant_vibration`, `hold_to_escape` |
+| `audio` | o volume de cada bus (`Master`, `Music`, `SFX`, `Ambience`, `UI`), de 0 a 1; `mono`, `background_sound` |
+| `display` | `window_mode` (`exclusive`, `borderless` ou `windowed`), `window_size`, `vsync`, `fps_cap` (`none`, `display_rate`, `30`, `60`, `120` ou `240`), `pause_on_focus_loss` |
+| `effects` | `screen_shake` e `flashes`, de 0 a 1; `motion_blur`, `reduce_motion`, `cinematic_bars`, `background_motion`, `reduced_particles` |
+| `controls` | `profile`, `pad_buttons`, `vibration`, `constant_vibration`, `hold_to_escape`, `crucifix_toggle` |
 | `accessibility` | `show_hidden` |
 | `bindings` | as teclas do perfil Custom, por ação |
 | `meta` | `version` |
@@ -3573,6 +3612,58 @@ três modos, os tamanhos oferecidos e desativados em ecrã inteiro, a pergunta c
 selecionado, o Esc, o B e o Keep, a pergunta depois de um tamanho novo, e os 10 s sem teclas e o
 recomeço com uma tecla.
 
+#### Efeitos e áudio
+
+O separador Effects reúne as opções sobre o que pisca e o que se move sozinho; o Audio e o Display
+têm mais três. Cada script guarda o `Settings` uma vez (`get_node_or_null("/root/Settings")`) e lê
+a opção sempre que a usa. Os que guardam estado, como o fundo dos menus e a poeira do nível, só o
+alteram quando o valor muda. As barras já seguradas ou já dentro não voltam a ler a opção; por
+isso o `Settings` emite `option_changed(secção, chave)` sempre que o valor de uma opção muda por
+um setter ou por um reset, e o `TalkFraming` põe as barras de imediato no estado novo quando a
+Cinematic bars ou o Reduce motion mudam na pausa, sem deslizar, porque na pausa a animação ficava
+parada até o jogo continuar. A câmara de uma conversa já a decorrer fica com o Reduce motion com
+que a conversa começou; a opção conta na conversa seguinte. Onde não há autoload, como no editor,
+onde o fundo dos menus também corre, ou num teste sem ele, tudo funciona como antes das opções.
+
+| Opção (separador) | Predefinido | Efeito |
+|---|---|---|
+| Flashes (Effects) | 100 % | multiplica a luz dos relâmpagos (`lightning_flash.gd`) e o branco da morte (`bramble_death.gd`); a 0 % nenhum acende, e a paragem do golpe mantém-se |
+| Motion blur (Effects) | ligado | o rasto das deslocações rápidas da câmara nas cenas de câmara (`GameCamera.set_motion_blur`) |
+| Reduce motion (Effects) | desligado | as cenas de câmara cortam para cada plano e de volta à personagem, sem viagem nem rasto, e cada plano fica o mesmo tempo (`camera_cutscene.gd`); na conversa, a câmara não se desloca (a partir da conversa seguinte, se mudar a meio de uma) e as barras entram por fade; a névoa da resposta apontada na roda fica parada |
+| Cinematic bars (Effects) | ligado | as barras pretas das conversas e as que um momento segura sem conversa, como a abertura do nível 1 e a espera da lição do crucifixo |
+| Background motion (Effects) | ligado | desligado, imobiliza o fumo, o brilho, os raios e a respiração da personagem no fundo dos menus e esconde as brasas; no nível, o vento e o fogo deixam de lançar brasas, as que estão no ar apagam-se e a poeira do ar esconde-se. A poeira de contacto mantém-se, porque responde à personagem e aos cães. Na roda das respostas, a névoa da apontada fica parada |
+| Fewer particles (Effects) | desligado | metade das partículas, arredondada e com pelo menos uma (`GameSettings.particle_amount`): poeira do ar e de contacto, brasas do vento e do fogo; as brasas do fundo dos menus não mudam |
+| Mono (Audio) | desligado | junta os dois canais no bus Master, para quem ouve de um só lado: um `AudioEffectStereoEnhance` chamado Mono, com Pan Pullout a 0, o valor que a [documentação do Godot](https://docs.godotengine.org/en/stable/classes/class_audioeffectstereoenhance.html) indica para passar o estéreo a mono |
+| Sound in background (Audio) | ligado | desligado, o Master fica em silêncio enquanto a janela não tem o foco |
+| Pause when unfocused (Display) | ligado | perder o foco pausa o jogo (ver "Menus, pausa e opções") |
+
+Os testes mudam cada opção e repõem o valor predefinido no fim: `test_settings.gd` (metade das
+partículas, mono e silêncio sem foco), `test_thunder.gd`, `test_bramble_death.gd`,
+`test_camera_cutscene.gd`, `test_talk_framing.gd`, `test_talk_bars.gd` (barras seguradas sem
+conversa, e as duas opções mudadas na pausa com as barras seguradas ou numa conversa),
+`test_talk_close_shot.gd` (respostas do plano perto com o Reduce motion),
+`test_options.gd`, `test_menu_backdrop.gd`, `test_wheel_legibility.gd` (névoa da roda),
+`test_wind_embers.gd`, `test_rising_embers.gd`,
+`test_level1_lit.gd` (poeira do nível 1) e `test_pause.gd`. O fundo dos menus e o nível 1 são testados também com as opções já escolhidas
+quando entram, como acontece com as opções lidas do ficheiro.
+
+#### Aviso de fotossensibilidade
+
+O jogo já evita o problema na origem, que é o que as
+[Xbox Accessibility Guidelines 118](https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/118)
+preferem a um aviso: os relâmpagos e o piscar da personagem quando é atingida não passam de três
+clarões por segundo (ver "Trovões e relâmpagos"), e a opção Flashes baixa ou desliga os relâmpagos
+e o branco da morte. O aviso completa estas medidas. Os sintomas e o conselho seguem os avisos da
+[Xbox](https://support.xbox.com/help/family-online-safety/online-safety/photosensitive-seizure-warning)
+e da [PlayStation](https://www.playstation.com/en-us/legal/health-warning/). O texto, em inglês como
+o jogo, servirá o ecrã do primeiro arranque (#341) e a página do jogo (#337):
+
+> **Photosensitivity warning.** This game has lightning flashes and a white flash when your
+> character dies. A very small number of people may have a seizure when they see flashing lights,
+> even with no history of seizures or epilepsy. If you feel dizzy or confused, your vision changes,
+> your eyes, face, arms or legs twitch or shake, or you lose awareness for a moment, stop playing
+> at once and see a doctor. You can dim or turn off these flashes in Options > Effects > Flashes.
+
 #### Aspeto dos menus
 
 O menu principal e a pausa seguem a maqueta do grupo: fundo preto, a personagem principal à
@@ -3583,37 +3674,93 @@ abrem na mesma coluna, com o mesmo estilo. As opções abrem num ecrã com cinco
 (Audio, Display, Effects, Controls e Accessibility), com o primeiro já escolhido, para o jogador nunca ver
 todas as opções de uma vez. As setas ou o D-pad percorrem os separadores, que dão a volta do último
 ao primeiro, e a página muda de imediato; a seta para baixo, ou o Enter, entra na página. O
-separador escolhido fica a branco e sublinhado, e a área das páginas tem a altura da maior, para o
-ecrã não saltar ao trocar de separador. A seleção é marcada por uma faixa atrás da linha, do
-separador ou do botão, que desliza para a nova seleção: uma sombra parada do fumo do menu, quase
-preta, com as margens recortadas pelo mesmo ruído do `menu_smoke.gdshader` e as pontas a esbater, e
-uma linha quente de 2 px ao fundo da linha (`scenes/others/shaders/menu_row_shadow.gdshader`). A
-sombra só se nota onde o fundo tem luz; sobre o preto, a marca é a linha. O contraste da linha
-calcula-se com a luminância relativa das WCAG contra a sombra que a rodeia. No pior caso, sobre branco
-puro e onde o fumo é mais ralo (68 % de opacidade), dá 3,3:1. Medido em seis capturas do menu
-principal a 1600 × 900 (uma linha de cada separador, um separador e o Reset), em três gravações, o
-pior píxel da sombra logo abaixo da linha deu 7,8:1; o valor varia porque o fumo do fundo se move. A linha cumpre assim o contraste de 3:1 que o critério 1.4.11 das
-WCAG 2.2 (nível AA) pede aos indicadores de foco. O critério 2.4.13 (nível AAA), que pede também uma
-área mínima à volta do elemento, não foi o objetivo. Neste ecrã a faixa substitui as cruzes do
-menu principal, para haver uma só marca de seleção, também nas linhas de três colunas. O rato por
-cima de um separador não o escolhe, para não trocar de página a caminho de uma opção; o separador
-escolhe-se com um clique. Por baixo das
-páginas, uma linha explica a opção selecionada. Os dois botões de reposição e o Back ficam numa barra
-à parte, em baixo e em letra mais pequena, com a tecla do Back à frente, a do aparelho usado por último
-(Escape no teclado, B no comando; `test_options_back_key.gd`). O Escape é uma tecla reservada, que
+separador escolhido distingue-se só pelo texto, branco entre separadores cinzentos, com um
+contraste de 3,6:1 entre os dois, calculado com a luminância relativa das WCAG a partir das cores do
+`themes/ui_theme.tres` (`test_options.gd`). O rato por cima de outro separador clareia-o para um
+cinzento intermédio, a 1,9:1 do branco, para não parecer escolhido. A área das páginas tem a altura
+da maior, para o ecrã não saltar ao trocar de separador. A seleção é marcada por uma faixa atrás da
+linha, do separador ou do botão, e por duas cruzes iguais às do menu principal, uma de cada lado da
+linha.
+Num separador, as cruzes ficam de cada lado da linha de separadores, porque o separador com o foco é
+sempre o escolhido, o branco; no Reset e no Back, ficam de cada lado da tecla e da palavra, para
+nenhuma cruz tapar a tecla. A faixa e as cruzes desaparecem da seleção antiga e aparecem na nova,
+sem deslizar. A faixa é uma sombra parada do fumo do menu, quase preta, com as margens recortadas
+pelo mesmo ruído do `menu_smoke.gdshader` e as pontas a esbater
+(`scenes/others/shaders/menu_row_shadow.gdshader`). As cruzes têm 24 px de altura, três quartos do
+texto das linhas, a proporção do menu principal, e ficam a 8 px da linha. Até 1 de dezembro de 2026,
+a marca era uma linha de 2 px ao fundo da faixa, na cor de osso do texto, e o separador escolhido
+tinha um sublinhado branco, que engrossava com o foco. As duas linhas brancas pesavam demasiado no
+ecrã e saíram, mas ficaram desligadas, e não apagadas, nas propriedades `band_line_shown` e
+`tab_underline_shown` do `OptionsMenu`; os testes continuam a verificá-las ligadas. O contraste das
+cruzes mediu-se com o `tests/measures/measure_options_highlight.gd` em janelas de 1600 × 900 e de
+1280 × 720, em seis corridas, contra a zona do fundo de cada cruz com menos contraste, como o W3C
+indica para fundos com várias cores
+([Understanding SC 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html)).
+Pela cor da própria cruz, a que o critério 1.4.11 das WCAG 2.2 (nível AA) mede, o pior caso de
+cada corrida ficou entre 7,69:1 e 8,90:1 em 1600 × 900 e entre 8,28:1 e 9,93:1 em 1280 × 720,
+quase sempre no Reset, acima dos 3:1 pedidos aos indicadores de foco. O traço, tal como sai
+desenhado, fica mais fraco: entre 2,98:1 e 3,34:1 em 1600 × 900 e entre 3,03:1 e 3,58:1 em
+1280 × 720, por isso nem sempre chega aos 3:1. As cruzes têm 24 px de altura no ecrã de
+1920 × 1080, 20 px na janela de 1600 × 900 e 16 px na de 1280 × 720, e a filigrana tem traços
+com menos de um píxel de largura, que se misturam com o fundo: a mediana é de 0,64 px a 24 px,
+0,54 px a 20 px e 0,43 px a 16 px. Esta mediana conta, em todas as linhas e colunas da imagem da
+cruz, as sequências seguidas de píxeis não transparentes, com a borda suave incluída (6 píxeis
+numa imagem de 224 de altura), e é por isso a largura máxima do traço. Cruzes maiores ajudariam
+pouco: a 32 px, a mediana continua abaixo de um píxel (0,86 px), e só chegaria a 1 px com cruzes
+de cerca de 37 px, mais altas do que o texto das linhas. O W3C aconselha, sem o exigir, a evitar
+linhas tão finas ou a usar cores com contraste acima do mínimo; o ecrã segue a segunda via, com
+a cor da cruz a 7,69:1 ou mais. A imagem da cruz (383 × 224 px) usa mipmaps desde 1 de dezembro
+de 2026: sem eles, reduzida a 24 px, o traço saía partido em pontos soltos. A cruz é de uma
+só cor, por isso todos os píxeis da imagem são brancos e a forma está só no alfa. Cada
+nível dos mipmaps é a média dos píxeis do anterior, e os píxeis transparentes, que vinham
+pretos, acinzentavam o traço. A opção Fix Alpha Border do import, já ligada, não bastava:
+com ela, o teste encontrava píxeis cinzentos a partir do nível 3 (o nível 0 é a imagem). O
+alfa pré-multiplicado também resolvia, mas obrigava a mudar o import e o material de cada
+cruz. O `test_options.gd` verifica que nenhum píxel de nenhum nível, visível ou transparente,
+deixa de ser branco, e que todas as cruzes do ecrã, as das opções e as do menu principal,
+leem a imagem com mipmaps. Os valores variam porque o fumo e os raios de luz do fundo se movem. O
+critério 2.4.13 (nível AAA), que pede também uma área mínima à volta do elemento, não foi o
+objetivo. Neste ecrã, as cruzes do menu principal não aparecem: o ecrã desenha as suas, presas
+à faixa, também nas linhas de três colunas. O rato por cima de um separador não o escolhe,
+para não trocar de página a caminho de uma opção. Um clique escolhe-o e deixa a seleção no
+separador, como as setas; o Enter ou o A entram depois na página.
+Com o rato, a faixa marca a linha que está debaixo do ponteiro, em qualquer ponto dela (o título, o
+controlo ou o valor), na largura da faixa e até 10 px acima e abaixo da linha, metade do maior
+intervalo entre linhas de uma página (20 px, no separador Controls), para a faixa não desaparecer
+entre duas linhas; os separadores, o Reset e o Back, lado a lado, contam só com a sua largura. Essa
+linha recebe o foco sem o mostrar (`grab_focus(true)`, que a referência da classe `Control` do
+Godot traz desde a versão 4.6), e as teclas continuam a partir dela. O rato só tira a faixa às
+teclas depois de andar 8 px, para um toque na mesa não mudar a seleção de quem joga com o comando;
+um clique tira-a logo. Com o ponteiro fora das linhas, ou fora da janela, a faixa e a explicação
+desaparecem. A primeira seta, Enter, A ou direção do D-pad que vier depois só volta a mostrar a
+faixa onde está o foco, para nenhuma tecla mudar uma opção que o jogador não vê; a seguinte já atua.
+Um botão do rato premido segura a faixa, para um slider arrastado para fora da sua linha não a
+perder. Um clique no nome ou na palavra de um interruptor (‹ On ›) muda-o, como um clique no próprio
+interruptor e com o mesmo som; um clique que começa no nome e acaba fora dele, ou que cai entre
+duas linhas, não muda nada (`test_options.gd`).
+Antes, só os botões recebiam o foco com o rato, e os sliders não; e cada slider tinha 16 px de
+altura numa linha de 36 px, pelo que mais de metade da linha não apanhava o clique. Agora o slider
+tem a altura da linha (`test_options.gd`), e o Godot continua a desenhá-lo ao meio, como mostram as
+capturas da medida. Por
+baixo das páginas, uma linha explica a opção selecionada. O Reset e o Back ficam numa barra à parte,
+em baixo e em letra mais pequena, o Reset à esquerda e o Back à direita, cada um com a sua tecla à
+frente, a do aparelho usado por último (R e Escape no teclado, Y e B no comando; `test_options.gd`,
+`test_options_back_key.gd`). O Escape é uma tecla reservada, que
 o ecrã dos controlos não oferece, e por isso a tecla mostra-o pelo nome dele. O Esc ou o B fecham as
 opções a partir de qualquer separador.
 
-Reposição. O primeiro botão da barra repõe o separador aberto e diz qual (RESET AUDIO, RESET
-DISPLAY…), sempre com a largura do nome mais longo, para o RESET ALL e o Back, ao lado, não mudarem
-de sítio ao trocar de separador. O RESET ALL repõe todos os separadores, incluindo o perfil de
-controlos, a família de botões do comando e as teclas do perfil Custom. Cada reposição pergunta
-primeiro (`MenuDialog`), com CANCEL selecionado e sem limite de tempo, para que um toque a mais não
-apague escolhas; o Esc e o B cancelam. Quando a reposição muda o modo ou o tamanho da janela,
-segue-se a pergunta sobre manter o ecrã, com os mesmos 10 s da escolha na lista, porque o modo
-predefinido pode não se ver no monitor do jogador. Respondidas as perguntas, a seleção volta ao botão
-que perguntou. Cada separador repõe as linhas que mostra: o Reset do Accessibility repõe também as
-três chaves de `controls` que lá aparecem, e o do Controls deixa-as como estão
+Reposição. O Reset da barra diz qual é o separador aberto (RESET AUDIO, RESET DISPLAY…); o R ou o
+Y fazem o mesmo a partir de qualquer ponto do ecrã. Antes de repor, pergunta (`MenuDialog`), com
+CANCEL selecionado e sem limite de tempo, para que um toque a mais não apague escolhas, e oferece
+duas respostas, por esta ordem a partir do CANCEL: a do separador (RESET AUDIO) e o RESET ALL, que
+repõe todos os separadores, incluindo o perfil de controlos, a família de botões do comando e as
+teclas do perfil Custom. Quanto mais longe do CANCEL, mais a resposta repõe. O CANCEL fica do lado
+que cada sistema lhe dá (à direita no Windows). O Esc e o B cancelam. A pergunta tem pelo menos
+1360 px de largura, para que as cruzes ao lado da resposta selecionada não tapem a do lado, mesmo
+com o nome de separador mais longo. Quando a reposição muda o modo ou o tamanho da janela, segue-se
+a pergunta sobre manter o ecrã, com os mesmos 10 s da escolha na lista, porque o modo predefinido
+pode não se ver no monitor do jogador. Respondidas as perguntas, a seleção volta para onde estava.
+Cada separador repõe as linhas que mostra, todas da sua secção do ficheiro
 (`test_options.gd`, `test_settings.gd`).
 
 - **Fundo partilhado** (`scenes/screens/menu_backdrop.tscn`): o preto (Background Alpha), os raios
@@ -3622,8 +3769,9 @@ três chaves de `controls` que lá aparecem, e o do Controls deixa-as como estã
   junto à origem afinam-se no material do nó Rays.
 - **Personagem:** desenhada pelo grupo já com a luz e as sombras pintadas
   (`assets/sprites/menu/menu_character.png`). O
-  `scenes/screens/builders/build_menu_art.gd` traz a personagem e a cruz para o projeto, recortadas.
-  O ecrã nunca está parado: a personagem respira (cresce 0,6 % a partir dos pés, a cada 4,2 s) e
+  `scenes/screens/builders/build_menu_art.gd` traz a personagem e a cruz para o projeto, recortadas,
+  cada uma em separado ou as duas; a cruz sai com todos os píxeis brancos (ver acima).
+  Com a opção Background motion ligada, como vem predefinida, o ecrã nunca está parado: a personagem respira (cresce 0,6 % a partir dos pés, a cada 4,2 s) e
   afunda até 8 px a cada 6,5 s; os dois períodos não são múltiplos um do outro, para o olho não
   apanhar a repetição. Um fogo por baixo, à esquerda, ilumina-a de baixo e solta fumo em três camadas
   e brasas em quatro (`scenes/screens/menu_embers.gd`: faíscas, cinza e discos desfocados junto à
@@ -3720,8 +3868,13 @@ três chaves de `controls` que lá aparecem, e o do Controls deixa-as como estã
   da névoa da terceira resposta, e a cabeça da personagem fica 20 px abaixo dessa névoa. A mesma
   leitura sobre a placa dá 0,86 a 0,88, pouco acima do máximo do shader (0,85) por causa do
   arredondamento a 8 bits dos píxeis escuros, o que mostra que a medida encontra a névoa onde ela
-  existe. A névoa pára com o Drift a 0; a opção Reduce motion (#339) vai fazê-lo quando esse ramo e
-  este se juntarem no `dev`. Ficaram de lado: só aumentar a letra, que mantinha o contraste baixo da apontada;
+  existe. A névoa pára com o Drift a 0 e também com as opções do jogador Reduce motion ligada ou
+  Background motion desligada, que lhe param o relógio: fica como está, com o mesmo escuro sob o
+  texto (ver «Efeitos e áudio»). O relógio é um só para as quatro respostas; uma resposta apontada
+  de novo com a opção ligada recebe logo a fase do relógio, por isso, quando a opção se desliga,
+  avança um frame e não salta (antes, saltava 0,5 s no teste). O pulso da cruz do HUD fica fora
+  destas opções, porque só responde ao toque e é a pista visual da recusa para quem não ouve
+  o som. Ficaram de lado: só aumentar a letra, que mantinha o contraste baixo da apontada;
   placas de fundo em todas as respostas, que tapavam o nível durante a conversa; e esticar as
   ligações de cima até às plataformas afastadas, que punha a ponta da ligação em cima do texto. As
   respostas mais compridas do nível 1 cabem em duas linhas. Apontada, a placa pode tapar a ponta
@@ -3748,8 +3901,9 @@ três chaves de `controls` que lá aparecem, e o do Controls deixa-as como estã
   do meio entre as duas de cima, e cada linha desenhada da haste fica, no máximo, a 0,5 px do
   centro da resposta. Uma ligação desenhada para o meio, pelo grupo, substituirá o recorte.
 - **Cruzes** (`scenes/screens/menu_crosses.gd`): seguem o foco, de teclado, comando ou rato, e
-  deslizam para a opção selecionada; o rato por cima de um botão dá-lhe o foco. Ficam só nos botões:
-  um slider mostra a sua própria seleção.
+  saltam para a opção selecionada; o rato por cima de um botão dá-lhe o foco, salvo no ecrã das
+  opções, que escolhe sozinho a linha debaixo do ponteiro (grupo `menu_no_hover_focus`). Ficam só
+  nos botões: um slider mostra a sua própria seleção.
 - **Letra:** Times New Roman em todo o jogo (menus, tutorial, falas, indicador de gravação e overlay),
   como fonte por omissão do projeto (`gui/theme/custom_font`, `themes/main_font.tres`), pedida ao
   sistema (no Windows existe sempre). A sua licença não
@@ -3803,8 +3957,7 @@ e remapeamento por captura da tecla seguinte.
   à mão, acrescentar ou reordenar perfis não troca o perfil de quem já o tinha escolhido, e um
   ficheiro alterado à mão não cria objetos arbitrários. Um perfil ou uma tecla inválidos dão os
   valores predefinidos. O Reset do separador Controls e o RESET ALL das opções repõem o perfil, a
-  família de botões do comando e as teclas do perfil Custom; o Reset dentro do separador Controls
-  repõe só as teclas do perfil Custom.
+  família de botões do comando e as teclas do perfil Custom.
 - O `Settings` só altera uma ação no Input Map quando as teclas mudam: retirar uma tecla a uma ação
   solta essa ação, o que largaria uma tecla que o jogador estivesse a premir.
 - Nos testes, o `Settings` guarda as opções só em memória e não lê nem escreve o ficheiro do
@@ -4303,7 +4456,9 @@ estas regras sozinhas: seguras de uma vez, as barras entram nesse frame; de outr
 ficam enquanto houver quem as segure, e quem as segura duas vezes, ou quem as larga sem as ter
 seguras, não muda nada; seguras antes de a câmara estar pronta, como faz a abertura, já aparecem;
 uma conversa que acaba não as tira a quem as segura, e quem as larga durante uma conversa também
-não; sem barras não aparece nenhuma, e com Reduce Motion entram por fade, com a altura toda. O cão passou a poder ser
+não; sem barras (Show Bars desligado no Inspector) não aparece nenhuma, e com a opção Cinematic
+bars do jogador desligada também não, seguras de uma vez, a deslizar ou antes de a câmara estar
+pronta; com Reduce Motion, entram por fade, com a altura toda. O cão passou a poder ser
 impedido de reparar no homem (`Demon.keep_from_noticing`). Cada pedido tem um nome, e o cão só volta a
 reparar nele quando todos os pedidos acabam.
 

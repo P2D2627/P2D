@@ -9,8 +9,12 @@
 # charge is Max Use Time: a use spends only its own time of it and fills back in its share of
 # Cooldown Time, the time from empty to full. Run empty, it stays down the whole Cooldown Time,
 # Crucifix held through the use and that raises nothing, a press just before it is full raises it
-# then, and the pause stops the use. Lost, it goes down, says so once and leaves the game, also
-# while it is locked. It pushes a Repellable inside its
+# then, and the pause stops the use. Set to toggle, a tap raises it and the next lowers it for good,
+# one tap keeps it up for its whole charge and no more, and leaving the floor still lowers it; a
+# block lowers it and, unblocked, it waits for a tap; a tap while blocked is refused, unless the
+# block is silent, and is not kept; the man's death leaves it up, as held;
+# switched to hold while up, it goes down unless Crucifix is held. Lost, it goes down, says so once
+# and leaves the game, also while it is locked. It pushes a Repellable inside its
 # radius out of it while one outside stays put, and the Repellable scene is on the layer the
 # crucifix looks on. A new radius or slowdown in Stats takes effect at once. No demon exists yet, so
 # a bare CharacterBody2D with a Repellable stands in for one. The timing cases use short times on
@@ -109,6 +113,14 @@ func _initialize() -> void:
 	results.append(await _quick_taps_raise_it_fewer_than_three_times_a_second())
 	results.append(await _held_through_the_cooldown_it_waits_for_a_fresh_press())
 	results.append(await _a_press_just_before_the_cooldown_ends_raises_it_then())
+	results.append(await _toggled_a_tap_raises_it_and_the_next_tap_lowers_it())
+	results.append(await _toggled_it_comes_down_as_the_charge_runs_out_and_waits_for_a_tap())
+	results.append(await _toggled_leaving_the_floor_lowers_it())
+	results.append(await _toggled_a_block_lowers_it_and_unblocked_it_waits_for_a_tap())
+	results.append(await _toggled_a_tap_while_blocked_is_refused_and_not_kept())
+	results.append(await _toggled_a_tap_while_blocked_silently_is_not_refused())
+	results.append(await _toggled_the_man_s_death_leaves_it_up_as_held())
+	results.append(await _toggled_then_switched_to_hold_while_up_it_goes_down())
 	results.append(await _the_pause_stops_the_use_and_letting_go_in_it_lowers_it())
 	results.append(await _lost_it_goes_down_says_so_once_and_leaves_the_game())
 	results.append(await _lost_during_the_cooldown_it_also_leaves_the_game())
@@ -551,6 +563,230 @@ func _quick_taps_raise_it_fewer_than_three_times_a_second() -> bool:
 			% [TAP_FRAMES, raise_frames.size(), shortest_gap, a_third])
 
 
+## Set to toggle (#340), a tap raises the crucifix and it stays up once let go; the next tap lowers
+## it, and that tap raises nothing once Min Down Time is over.
+func _toggled_a_tap_raises_it_and_the_next_tap_lowers_it() -> bool:
+	var settings: GameSettings = _autoload_settings()
+	if settings == null:
+		return report(false, "Toggle: the autoload Settings is missing")
+	var player: Player = await spawn_on_floor(FLOOR_START)
+	if player == null:
+		return report(false, "Toggle: the player never landed")
+	var crucifix: Crucifix = _crucifix_of(player)
+	var stand_in: StandInInput = put_a_stand_in(player)
+	settings.set_crucifix_toggle(true)
+	await _tap(stand_in)
+	await wait_frames(FRAMES_TO_WATCH)
+	var up_once_let_go: bool = crucifix.is_raised()
+	await _tap(stand_in)
+	var down_after_the_next_tap: bool = not crucifix.is_raised()
+	await wait_frames(crucifix.stats.get_min_down_frames() + crucifix.stats.get_raise_buffer_frames()
+			+ BUFFER_MARGIN_FRAMES)
+	var still_down: bool = not crucifix.is_raised()
+	settings.set_crucifix_toggle(GameSettings.DEFAULT_CRUCIFIX_TOGGLE)
+	await remove_player(player)
+	return report(up_once_let_go and down_after_the_next_tap and still_down,
+			("Toggle: up %d frames after a tap was let go %s; down after the next tap %s; still "
+			+ "down after Min Down Time %s") % [FRAMES_TO_WATCH, up_once_let_go,
+			down_after_the_next_tap, still_down])
+
+
+## Set to toggle, a single tap keeps the crucifix up for its whole charge, Max Use Time, as held;
+## then it comes down locked, and stays down once the cooldown is over, until the next tap.
+func _toggled_it_comes_down_as_the_charge_runs_out_and_waits_for_a_tap() -> bool:
+	var settings: GameSettings = _autoload_settings()
+	if settings == null:
+		return report(false, "Toggle run empty: the autoload Settings is missing")
+	var player: Player = await spawn_on_floor(FLOOR_START)
+	if player == null:
+		return report(false, "Toggle run empty: the player never landed")
+	var crucifix: Crucifix = _crucifix_of(player)
+	_use_short_times(crucifix)
+	var raised_frames: Array[int] = []
+	var lowered_frames: Array[int] = []
+	crucifix.raised.connect(func() -> void: raised_frames.append(Engine.get_physics_frames()))
+	crucifix.lowered.connect(func() -> void: lowered_frames.append(Engine.get_physics_frames()))
+	var stand_in: StandInInput = put_a_stand_in(player)
+	settings.set_crucifix_toggle(true)
+	await _tap(stand_in)
+	await wait_until(func() -> bool: return crucifix.get_phase() == Crucifix.Phase.COOLDOWN,
+			crucifix.stats.get_max_use_frames() + SETTLE_FRAMES)
+	var frames_up: int = (lowered_frames[0] - raised_frames[0]
+			if raised_frames.size() == 1 and lowered_frames.size() == 1 else -1)
+	var phase: Crucifix.Phase = crucifix.get_phase()
+	await wait_frames(crucifix.stats.get_cooldown_frames() + SETTLE_FRAMES)
+	var phase_after: Crucifix.Phase = crucifix.get_phase()
+	var up_after_the_cooldown: bool = crucifix.is_raised()
+	await _tap(stand_in)
+	await wait_frames(SETTLE_FRAMES)
+	var up_after_a_tap: bool = crucifix.is_raised()
+	var expected: int = crucifix.stats.get_max_use_frames()
+	settings.set_crucifix_toggle(GameSettings.DEFAULT_CRUCIFIX_TOGGLE)
+	await remove_player(player)
+	return report(frames_up == expected and phase == Crucifix.Phase.COOLDOWN
+			and phase_after == Crucifix.Phase.READY and not up_after_the_cooldown and up_after_a_tap,
+			("Toggle run empty: up %d frames after one tap (Max Use Time %d), then %s; after the "
+			+ "cooldown %s, up %s; up after a tap %s") % [frames_up, expected,
+			Crucifix.Phase.find_key(phase), Crucifix.Phase.find_key(phase_after),
+			up_after_the_cooldown, up_after_a_tap])
+
+
+## Set to toggle, walking off a ledge lowers the crucifix with the rest of its charge, as held.
+func _toggled_leaving_the_floor_lowers_it() -> bool:
+	var settings: GameSettings = _autoload_settings()
+	if settings == null:
+		return report(false, "Toggle off a ledge: the autoload Settings is missing")
+	var player: Player = await spawn_on_floor(LEDGE_START)
+	if player == null:
+		return report(false, "Toggle off a ledge: the player never landed")
+	var crucifix: Crucifix = _crucifix_of(player)
+	var stand_in: StandInInput = put_a_stand_in(player)
+	settings.set_crucifix_toggle(true)
+	await _tap(stand_in)
+	await wait_frames(SETTLE_FRAMES)
+	var up_before: bool = crucifix.is_raised()
+	stand_in.run_direction = 1.0
+	var left_floor: bool = false
+	var frames_up_in_the_air: int = 0
+	for _frame: int in MAX_FRAMES:
+		await physics_frame
+		if not player.is_on_floor():
+			left_floor = true
+			if crucifix.is_raised():
+				frames_up_in_the_air += 1
+			else:
+				break
+	var phase: Crucifix.Phase = crucifix.get_phase()
+	settings.set_crucifix_toggle(GameSettings.DEFAULT_CRUCIFIX_TOGGLE)
+	await remove_player(player)
+	return report(up_before and left_floor and frames_up_in_the_air <= 1
+			and phase == Crucifix.Phase.READY,
+			"Toggle off a ledge: up before %s, frames up in the air %d, phase then %s%s"
+			% [up_before, frames_up_in_the_air, Crucifix.Phase.find_key(phase),
+			"" if left_floor else " (never left the floor)"])
+
+
+## Set to toggle, a block, as the grab's, lowers the crucifix at once; unblocked, it stays down, as
+## the tap that raised it is long gone, until the next tap.
+func _toggled_a_block_lowers_it_and_unblocked_it_waits_for_a_tap() -> bool:
+	var settings: GameSettings = _autoload_settings()
+	if settings == null:
+		return report(false, "Toggle and a block: the autoload Settings is missing")
+	var player: Player = await spawn_on_floor(FLOOR_START)
+	if player == null:
+		return report(false, "Toggle and a block: the player never landed")
+	var crucifix: Crucifix = _crucifix_of(player)
+	var stand_in: StandInInput = put_a_stand_in(player)
+	settings.set_crucifix_toggle(true)
+	await _tap(stand_in)
+	await wait_frames(SETTLE_FRAMES)
+	var up_before: bool = crucifix.is_raised()
+	crucifix.block(&"test")
+	await wait_frames(SETTLE_FRAMES)
+	var down_blocked: bool = not crucifix.is_raised()
+	crucifix.unblock(&"test")
+	await wait_frames(crucifix.stats.get_min_down_frames() + crucifix.stats.get_raise_buffer_frames()
+			+ BUFFER_MARGIN_FRAMES)
+	var down_unblocked: bool = not crucifix.is_raised()
+	await _tap(stand_in)
+	await wait_frames(SETTLE_FRAMES)
+	var up_after_a_tap: bool = crucifix.is_raised()
+	settings.set_crucifix_toggle(GameSettings.DEFAULT_CRUCIFIX_TOGGLE)
+	await remove_player(player)
+	return report(up_before and down_blocked and down_unblocked and up_after_a_tap,
+			("Toggle and a block: up before %s; down blocked %s; down once unblocked %s; up after a "
+			+ "tap %s") % [up_before, down_blocked, down_unblocked, up_after_a_tap])
+
+
+## Set to toggle, a tap while a block keeps the crucifix down, as the grab's, is refused once, as
+## when held, and is not kept: with the block let go at once, it stays down past Raise Buffer Time.
+func _toggled_a_tap_while_blocked_is_refused_and_not_kept() -> bool:
+	return await _a_toggled_tap_while_blocked(false, 1, "Toggle, a tap while blocked")
+
+
+## Set to toggle, a tap while a silent block keeps the crucifix down, as a talk's, is not refused:
+## nobody expects the key to do anything there. Nor is it kept.
+func _toggled_a_tap_while_blocked_silently_is_not_refused() -> bool:
+	return await _a_toggled_tap_while_blocked(true, 0, "Toggle, a tap while blocked silently")
+
+
+## Set to toggle, taps Crucifix while a block keeps it down, silent or not, lets go of the block
+## at once and waits past Raise Buffer Time: passes with expected refusals and the crucifix down.
+func _a_toggled_tap_while_blocked(silent: bool, expected: int, case_name: String) -> bool:
+	var settings: GameSettings = _autoload_settings()
+	if settings == null:
+		return report(false, "%s: the autoload Settings is missing" % case_name)
+	var player: Player = await spawn_on_floor(FLOOR_START)
+	if player == null:
+		return report(false, "%s: the player never landed" % case_name)
+	var crucifix: Crucifix = _crucifix_of(player)
+	var refusals: Array[int] = [0]
+	crucifix.refused.connect(func() -> void: refusals[0] += 1)
+	var stand_in: StandInInput = put_a_stand_in(player)
+	settings.set_crucifix_toggle(true)
+	crucifix.block(&"test", silent)
+	await _tap(stand_in)
+	crucifix.unblock(&"test")
+	await wait_frames(crucifix.stats.get_raise_buffer_frames() + BUFFER_MARGIN_FRAMES)
+	var down: bool = not crucifix.is_raised()
+	settings.set_crucifix_toggle(GameSettings.DEFAULT_CRUCIFIX_TOGGLE)
+	await remove_player(player)
+	return report(refusals[0] == expected and down,
+			"%s: refused %d time(s) (expected %d); still down once unblocked %s"
+			% [case_name, refusals[0], expected, down])
+
+
+## Set to toggle, the man's death leaves the crucifix up until the room starts over, as held through
+## it (test_rumble_moments.gd checks that nothing it says vibrates then); a tap then lowers it.
+func _toggled_the_man_s_death_leaves_it_up_as_held() -> bool:
+	var settings: GameSettings = _autoload_settings()
+	if settings == null:
+		return report(false, "Toggle and death: the autoload Settings is missing")
+	var player: Player = await spawn_on_floor(FLOOR_START)
+	if player == null:
+		return report(false, "Toggle and death: the player never landed")
+	var crucifix: Crucifix = _crucifix_of(player)
+	var stand_in: StandInInput = put_a_stand_in(player)
+	settings.set_crucifix_toggle(true)
+	await _tap(stand_in)
+	await wait_frames(SETTLE_FRAMES)
+	var up_before: bool = crucifix.is_raised()
+	player.die()
+	await wait_frames(SETTLE_FRAMES)
+	var up_dead: bool = crucifix.is_raised()
+	await _tap(stand_in)
+	await wait_frames(SETTLE_FRAMES)
+	var down_after_a_tap: bool = not crucifix.is_raised()
+	settings.set_crucifix_toggle(GameSettings.DEFAULT_CRUCIFIX_TOGGLE)
+	await remove_player(player)
+	return report(up_before and up_dead and down_after_a_tap,
+			"Toggle and death: up before %s; up once dead %s; down after a tap %s"
+			% [up_before, up_dead, down_after_a_tap])
+
+
+## Raised set to toggle, then switched to hold with Crucifix not held: it goes down, as when let go.
+func _toggled_then_switched_to_hold_while_up_it_goes_down() -> bool:
+	var settings: GameSettings = _autoload_settings()
+	if settings == null:
+		return report(false, "Toggle to hold: the autoload Settings is missing")
+	var player: Player = await spawn_on_floor(FLOOR_START)
+	if player == null:
+		return report(false, "Toggle to hold: the player never landed")
+	var crucifix: Crucifix = _crucifix_of(player)
+	var stand_in: StandInInput = put_a_stand_in(player)
+	settings.set_crucifix_toggle(true)
+	await _tap(stand_in)
+	await wait_frames(SETTLE_FRAMES)
+	var up_before: bool = crucifix.is_raised()
+	settings.set_crucifix_toggle(false)
+	await wait_frames(SETTLE_FRAMES)
+	var down_in_hold: bool = not crucifix.is_raised()
+	settings.set_crucifix_toggle(GameSettings.DEFAULT_CRUCIFIX_TOGGLE)
+	await remove_player(player)
+	return report(up_before and down_in_hold,
+			"Toggle to hold: up before %s; down once switched to hold %s" % [up_before, down_in_hold])
+
+
 ## Run empty, then Crucifix let go and pressed a little less than Raise Buffer Time before the
 ## charge is full, and held, raises the crucifix as soon as it is ready.
 func _a_press_just_before_the_cooldown_ends_raises_it_then() -> bool:
@@ -802,6 +1038,19 @@ func _make_demon(at: Vector2) -> CharacterBody2D:
 
 func _crucifix_of(player: Player) -> Crucifix:
 	return player.get_node(^"Crucifix") as Crucifix
+
+
+## The autoload Settings, which keeps its options in memory in the tests; null if it is missing.
+func _autoload_settings() -> GameSettings:
+	return root.get_node_or_null(^"Settings") as GameSettings
+
+
+## Presses Crucifix on one physics frame and lets it go on the next.
+func _tap(stand_in: StandInInput) -> void:
+	stand_in.crucifix_held = true
+	await physics_frame
+	stand_in.crucifix_held = false
+	await physics_frame
 
 
 ## Raises the crucifix with the stand-in, keeps it up for frames physics frames, the one that lets go

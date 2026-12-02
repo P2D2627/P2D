@@ -17,9 +17,14 @@ extends CanvasLayer
 ## the level. Fade With, if set, is the fire: the embers take its opacity, so a fire the man cannot
 ## see throws none that show. A fixed pool drawn in one pass: nothing is made while they fly, and
 ## nothing runs between crackles. It runs in its frame, so the pause holds it.
+## The autoload Settings' Background motion off throws none and puts out those flying, and Fewer
+## particles halves each crackle's.
 
 ## The longest step the air takes, in s: a slow frame does not fling them.
 const MAX_STEP: float = 0.1
+## Where the autoload Settings is in the tree. Looked up there instead of named in the code, as the
+## options screen does, so this script compiles before the autoloads exist.
+const SETTINGS_PATH: NodePath = ^"/root/Settings"
 ## How long one takes to appear as it leaves: almost at once, as a spark does.
 const APPEAR_TIME: float = 0.06
 ## Below this heat an ember is out and leaves the pool.
@@ -133,6 +138,8 @@ static var _material: CanvasItemMaterial
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 ## The flicker's own randomness, apart from the flight's, so the look never changes how they fly.
 var _flicker_rng: RandomNumberGenerator = RandomNumberGenerator.new()
+## The autoload Settings, for Background motion and Fewer particles; null where there is none.
+var _settings: GameSettings
 ## What the embers are drawn on, in the world's coordinates: the layer follows the camera. Their
 ## bloom is drawn after them, added, on a canvas of its own.
 var _canvas: Node2D
@@ -165,6 +172,7 @@ var _rates: PackedFloat32Array = PackedFloat32Array()
 
 
 func _ready() -> void:
+	_settings = get_node_or_null(SETTINGS_PATH) as GameSettings
 	if _material == null:
 		_material = CanvasItemMaterial.new()
 		_material.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
@@ -211,6 +219,9 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if not _moves():
+		_put_out()
+		return
 	_step(minf(delta, MAX_STEP))
 	_canvas.queue_redraw()
 	_glow.queue_redraw()
@@ -289,11 +300,12 @@ func _flicker(index: int, heat: float) -> float:
 
 
 ## Throws one burst from origin, the emitter's place, from side of the flame: -1 its left, 1 its
-## right, 0 its middle. Nothing while Fade With is hidden.
+## right, 0 its middle. Nothing while Fade With is hidden or Background motion is off.
 func throw(origin: Vector2, side: float) -> void:
-	if _opacity() < MIN_OPACITY:
+	if not _moves() or _opacity() < MIN_OPACITY:
 		return
-	var embers: int = _rng.randi_range(mini(count.x, count.y), maxi(count.x, count.y))
+	var embers: int = _rng.randi_range(_amount(mini(count.x, count.y)),
+			_amount(maxi(count.x, count.y)))
 	for k: int in embers:
 		_waits.append(0.0 if k == 0 else _rng.randf() * stagger)
 		_origins.append(origin)
@@ -396,6 +408,28 @@ func _curl(at: Vector2) -> Vector2:
 	var right: float = _noise.get_noise_3d(at.x + step, at.y, depth)
 	var below: float = _noise.get_noise_3d(at.x, at.y + step, depth)
 	return Vector2(below - here, here - right) * (curl_size / step)
+
+
+## Whether the autoload Settings' Background motion is on; on without Settings.
+func _moves() -> bool:
+	return _settings == null or _settings.is_background_motion_on()
+
+
+## How many embers of full a crackle throws with the autoload Settings' Fewer particles; full
+## without Settings.
+func _amount(full: int) -> int:
+	return _settings.particle_amount(full) if _settings != null else full
+
+
+## Every ember goes out at once and none is still to leave, and the node stops.
+func _put_out() -> void:
+	_waits.clear()
+	_origins.clear()
+	_sides.clear()
+	_lives.fill(0.0)
+	_canvas.queue_redraw()
+	_glow.queue_redraw()
+	set_process(false)
 
 
 ## A free place in the pool, or -1 when every ember flies.

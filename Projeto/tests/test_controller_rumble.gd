@@ -34,6 +34,8 @@
 extends "res://tests/support/player_test.gd"
 
 const OPTIONS_SCENE: PackedScene = preload("res://scenes/screens/options_menu.tscn")
+## The options screen's Controls tab's grid of options, which holds the vibration's rows (#340).
+const CONTROL_OPTIONS: NodePath = ^"%ControlsMenu/%ControlOptions"
 const SETTINGS_SCRIPT: GDScript = preload("res://scenes/autoload/settings.gd")
 const RUMBLE_STATS: RumbleStats = preload("res://scenes/others/feedback/rumble_stats.tres")
 const TEST_PATH: String = "user://test_controller_rumble.cfg"
@@ -789,10 +791,11 @@ func _the_constant_option_is_on_by_default_saved_and_read_back() -> bool:
 			% [with_no_file, default_on, vibration_alone, read_back, after_reset, wrong_values])
 
 
-## The options screen on its own, opened with Vibration at 0.3: its slider is the accessibility
-## grid's only one, its first row, with its title before it; it goes from 0 to 1 in steps of the
-## screen's own step and shows 0.3 and "30%"; moving it to 0.6 hands 0.6 to Settings, shows "60%"
-## and leaves the screen shake alone; Accessibility's Reset asks first, changing nothing yet, and
+## The options screen on its own, opened with Vibration at 0.3: its slider is the only one of the
+## Controls tab's options (#340), in their third row, with its title before it; it goes from 0 to 1
+## in steps of the screen's own step and shows 0.3 and "30%"; moving it to 0.6 hands 0.6 to
+## Settings, shows "60%" and leaves the screen shake alone; Controls' Reset asks first, changing
+## nothing yet, and
 ## once said yes to brings back the default on both.
 func _the_options_screen_shows_and_changes_the_option() -> bool:
 	var settings: GameSettings = root.get_node_or_null(^"Settings") as GameSettings
@@ -802,22 +805,23 @@ func _the_options_screen_shows_and_changes_the_option() -> bool:
 	var options: OptionsMenu = OPTIONS_SCENE.instantiate() as OptionsMenu
 	root.add_child(options)
 	options.open()
-	var sliders: Array[HSlider] = _accessibility_sliders(options)
+	var sliders: Array[HSlider] = _control_sliders(options)
 	var dialog: ConfirmationDialog = options.get_node_or_null(^"%ResetDialog") as ConfirmationDialog
 	var passed: bool = sliders.size() == 1 and dialog != null
-	var what: String = ("the accessibility grid has %d sliders (1), a reset question %s"
+	var what: String = ("the controls' options have %d sliders (1), a reset question %s"
 			% [sliders.size(), dialog != null])
 	if passed:
 		var slider: HSlider = sliders[0]
+		# Three cells a row: the third row's slider is the eighth cell.
 		var titled: bool = (_text_before(slider) == OptionsMenu.VIBRATION_TITLE
-				and slider.get_index() == 1)
+				and slider.get_index() == 7)
 		var steps_right: bool = (slider.min_value == 0.0 and slider.max_value == 1.0
 				and is_equal_approx(slider.step, OptionsMenu.VIBRATION_STEP))
 		var shown: bool = is_equal_approx(slider.value, 0.3) and _text_after(slider) == "30%"
 		slider.value = 0.6
 		var changed: bool = (is_equal_approx(settings.get_vibration(), 0.6) and _text_after(slider) == "60%"
 				and settings.get_screen_shake() == GameSettings.DEFAULT_SCREEN_SHAKE)
-		await _show_accessibility(options)
+		await _show_controls(options)
 		(options.get_node(^"%ResetButton") as Button).pressed.emit()
 		var asked: bool = dialog.visible and is_equal_approx(settings.get_vibration(), 0.6)
 		dialog.get_ok_button().pressed.emit()
@@ -837,8 +841,8 @@ func _the_options_screen_shows_and_changes_the_option() -> bool:
 	return report(passed, what)
 
 
-## The options screen on its own, opened with Constant Vibration off: the accessibility grid's switch
-## sits under the Vibration slider, with its title before it, and shows the option off; pressed, it
+## The options screen on its own, opened with Constant Vibration off: its switch, in the Controls
+## tab's options, sits under the Vibration slider, with its title before it, and shows the option off; pressed, it
 ## hands the option on to Settings. With PAD in use, moving the Vibration slider as a controller does
 ## plays a hit's pulse at the new strength on PAD at once. The mouse then drags it, with real mouse
 ## events, which also take the game off the controller: nothing plays while it drags, and as the drag
@@ -852,11 +856,11 @@ func _the_options_screen_switches_constant_vibration_and_plays_a_sample() -> boo
 	var options: OptionsMenu = OPTIONS_SCENE.instantiate() as OptionsMenu
 	root.add_child(options)
 	options.open()
-	await _show_accessibility(options)
-	var toggle: CheckButton = _accessibility_switch(options)
-	var sliders: Array[HSlider] = _accessibility_sliders(options)
+	await _show_controls(options)
+	var toggle: CheckButton = _constant_vibration_switch(options)
+	var sliders: Array[HSlider] = _control_sliders(options)
 	var passed: bool = toggle != null and sliders.size() == 1
-	var what: String = ("the accessibility grid has a switch: %s, and %d sliders (1)"
+	var what: String = ("the controls' options have Constant vibration's switch: %s, and %d sliders (1)"
 			% [toggle != null, sliders.size()])
 	if passed:
 		var slider: HSlider = sliders[0]
@@ -905,10 +909,10 @@ func _the_options_closed_mid_drag_still_play_the_sample() -> bool:
 	var options: OptionsMenu = OPTIONS_SCENE.instantiate() as OptionsMenu
 	root.add_child(options)
 	options.open()
-	await _show_accessibility(options)
-	var sliders: Array[HSlider] = _accessibility_sliders(options)
+	await _show_controls(options)
+	var sliders: Array[HSlider] = _control_sliders(options)
 	var passed: bool = sliders.size() == 1
-	var what: String = "the accessibility grid has %d sliders (1)" % sliders.size()
+	var what: String = "the controls' options have %d sliders (1)" % sliders.size()
 	if passed:
 		var slider: HSlider = sliders[0]
 		_press_on(PAD)
@@ -917,7 +921,7 @@ func _the_options_closed_mid_drag_still_play_the_sample() -> bool:
 		(options.get_node(^"%BackButton") as Button).pressed.emit()
 		_mouse_release_on(slider, start)
 		options.open()
-		await _show_accessibility(options)
+		await _show_controls(options)
 		_press_on(PAD)
 		Input.stop_joy_vibration(PAD)
 		slider.value = SAMPLE_STEPPED
@@ -1039,16 +1043,17 @@ func _frames(count: int) -> void:
 		await process_frame
 
 
-## Selects the options screen's Accessibility tab, as the arrows do, so its page shows, and waits a
-## frame for the page's layout: the mouse can only reach a slider that shows, where it is drawn.
-func _show_accessibility(options: OptionsMenu) -> void:
-	(options.get_node(^"%AccessibilityTab") as Button).grab_focus()
+## Selects the options screen's Controls tab, as the arrows do, so its page shows, and waits a frame
+## for the page's layout: the mouse can only reach a slider that shows, where it is drawn.
+func _show_controls(options: OptionsMenu) -> void:
+	(options.get_node(^"%ControlsTab") as Button).grab_focus()
 	await process_frame
 
 
-func _accessibility_sliders(options: OptionsMenu) -> Array[HSlider]:
+## The sliders of the Controls tab's options (#340), over the profile and the bindings.
+func _control_sliders(options: OptionsMenu) -> Array[HSlider]:
 	var sliders: Array[HSlider] = []
-	var grid: Node = options.get_node_or_null(^"%Accessibility")
+	var grid: Node = options.get_node_or_null(CONTROL_OPTIONS)
 	if grid != null:
 		for child: Node in grid.get_children():
 			if child is HSlider:
@@ -1056,13 +1061,13 @@ func _accessibility_sliders(options: OptionsMenu) -> Array[HSlider]:
 	return sliders
 
 
-## The accessibility grid's switch, or null.
-func _accessibility_switch(options: OptionsMenu) -> CheckButton:
-	var grid: Node = options.get_node_or_null(^"%Accessibility")
+## The Controls tab's Constant Vibration switch, the one after its title, or null.
+func _constant_vibration_switch(options: OptionsMenu) -> CheckButton:
+	var grid: Node = options.get_node_or_null(CONTROL_OPTIONS)
 	if grid != null:
 		for child: Node in grid.get_children():
-			if child is CheckButton:
-				return child as CheckButton
+			if child is Label and (child as Label).text == OptionsMenu.CONSTANT_VIBRATION_TITLE:
+				return grid.get_child(child.get_index() + 1) as CheckButton
 	return null
 
 

@@ -5,7 +5,8 @@
 # he settles down to the floor it grows from; the freeze ends on time with the game paused, and if he
 # leaves the tree while frozen; on a wall hedge he stays where it caught him, in the air, and leans
 # into it by Wall Tilt, without sinking; a death by something else neither freezes nor poses him;
-# and the brambles are drawn in front of him.
+# the Flashes option dims his white, and at 0 he does not flash, frozen just the same; and the
+# brambles are drawn in front of him.
 # Run from the repository root; the exit code is 0 on pass and 1 on fail:
 # godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_bramble_death.gd
 extends "res://tests/support/player_test.gd"
@@ -34,6 +35,8 @@ const POSE_FRAMES: int = 60
 ## How far apart two values may be and still count as the same.
 const SAME: float = 0.01
 const DEGREE: float = PI / 180.0
+## The Flashes option's strength a case dims his white to.
+const DIMMED_FLASHES: float = 0.4
 
 
 func _initialize() -> void:
@@ -51,6 +54,7 @@ func _initialize() -> void:
 	results.append(await _on_a_wall_hedge_he_stays_where_it_caught_him_and_leans_into_it())
 	results.append(await _a_death_by_something_else_neither_freezes_nor_poses())
 	results.append(await _the_freeze_slows_time_but_never_stops_it())
+	results.append(await _the_flashes_option_dims_his_white_and_zero_leaves_none())
 	results.append(await _a_man_already_dead_is_not_caught_by_brambles())
 	results.append(await _a_catch_out_of_the_tree_does_nothing())
 	floor_strip.free()
@@ -241,6 +245,34 @@ func _the_freeze_slows_time_but_never_stops_it() -> bool:
 	return report(scale > 0.0 and scale < 1.0 and smallest_physics > 0.0 and smallest_process > 0.0,
 			"Slow time: scale %.3f in the freeze; the smallest delta, physics %.6f s, process %.6f s"
 			% [scale, smallest_physics, smallest_process])
+
+
+## The Flashes option of the autoload Settings dims his white: at Dimmed Flashes he flashes that
+## much of it, and at 0 not at all, the game frozen for the hitstop either way. The option goes back
+## to its default.
+func _the_flashes_option_dims_his_white_and_zero_leaves_none() -> bool:
+	var settings: GameSettings = root.get_node_or_null(^"Settings") as GameSettings
+	if settings == null:
+		return report(false, "Flashes: the autoload Settings is missing")
+	var flashes: Array[float] = []
+	var frozen: Array[bool] = []
+	for strength: float in [DIMMED_FLASHES, 0.0]:
+		settings.set_flashes(strength)
+		var player: Player = await spawn_on_floor(ELSEWHERE)
+		if player == null:
+			settings.set_flashes(GameSettings.DEFAULT_FLASHES)
+			return report(false, "Flashes: the player never landed")
+		var death: Node = player.get_node(^"BrambleDeath")
+		player.die(LethalSpikes.CAUSE)
+		death.catch(Vector2.UP)
+		frozen.append(death.is_frozen())
+		flashes.append(_flash(player.get_node(^"Sprite") as CanvasItem))
+		await remove_player(player)
+	settings.set_flashes(GameSettings.DEFAULT_FLASHES)
+	return report(frozen == [true, true] and is_equal_approx(flashes[0], DIMMED_FLASHES)
+			and flashes[1] == 0.0,
+			"Flashes at %.0f%% and at 0: frozen %s, his white %.2f and %.2f"
+			% [DIMMED_FLASHES * 100.0, frozen, flashes[0], flashes[1]])
 
 
 ## A man something else killed, who then falls into brambles, is not caught by them: no second

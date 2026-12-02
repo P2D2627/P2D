@@ -12,7 +12,8 @@
 # lines, pointed at in a bottom place and grown, ends at most Head Gap under the wheel's rect, so the figures'
 # heads never go behind the answer pointed at. With Reduce Motion the camera
 # is never taken, the bars fade in at full height and the hurtbox still closes; with Show Bars off no bar shows,
-# the camera still frames them and the hurtbox closes. A talk while a cutscene has the camera leaves the camera
+# the camera still frames them and the hurtbox closes. The player's Reduce motion and Cinematic bars options
+# do the same as Reduce Motion on and Show Bars off. A talk while a cutscene has the camera leaves the camera
 # and the hurtbox to it; a cutscene that starts as a talk ends comes back to where the camera was on the man
 # before the talk, not to the talk's shot; a cutscene that starts during a talk keeps the hurtbox closed after
 # the talk ends; and a hurtbox already closed by something else stays closed after a talk.
@@ -105,6 +106,8 @@ func _initialize() -> void:
 	results.append(await _asmodeus_s_shot_stops_at_the_wheel(player))
 	results.append(await _reduce_motion_leaves_the_camera_and_fades_the_bars(player))
 	results.append(await _without_bars_the_camera_still_frames(player))
+	results.append(await _the_reduce_motion_option_leaves_the_camera_and_fades_the_bars(player))
+	results.append(await _the_cinematic_bars_option_off_shows_no_bars(player))
 	results.append(await _a_cutscene_keeps_the_camera_and_the_hurtbox(player))
 	results.append(await _a_cutscene_after_a_talk_comes_back_to_the_man(player))
 	results.append(await _a_cutscene_during_a_talk_keeps_the_hurtbox_closed(player))
@@ -358,6 +361,55 @@ func _without_bars_the_camera_still_frames(player: Player) -> bool:
 	return report(tallest_bar[0] == 0.0 and directed and closed,
 			"Show Bars off: tallest bar %.1f px (0), camera framing %s, hurtbox closed %s"
 			% [tallest_bar[0], directed, closed])
+
+
+## The Reduce motion option of the autoload Settings, with Reduce Motion here off: the camera is never taken
+## and the bars come in at full height, fading. The option goes back to its default.
+func _the_reduce_motion_option_leaves_the_camera_and_fades_the_bars(player: Player) -> bool:
+	var settings: GameSettings = root.get_node_or_null(^"Settings") as GameSettings
+	if settings == null:
+		return report(false, "Reduce motion option: the autoload Settings is missing")
+	settings.set_reduce_motion(true)
+	var asmodeus: Asmodeus = _add_asmodeus(player, player.global_position.x + ASMODEUS_AT)
+	asmodeus.talk(ASMODEUS_CUE)
+	var ever_taken: Array[bool] = [false]
+	var watch: Callable = func() -> void:
+			ever_taken[0] = ever_taken[0] or _camera.is_directed() or _framing.is_framing()
+	physics_frame.connect(watch)
+	# Half the fade, with no slack: the bars are on their way in.
+	await wait_frames(ceili(_framing.bars_fade_time / 2.0 * Engine.physics_ticks_per_second))
+	var mid_height: float = _framing.get_bar_height()
+	var mid_alpha: float = _framing.get_bar_alpha()
+	await wait_frames(_frames(maxf(_framing.enter_time, _framing.bars_fade_time)))
+	await _end_talk(asmodeus)
+	physics_frame.disconnect(watch)
+	settings.set_reduce_motion(GameSettings.DEFAULT_REDUCE_MOTION)
+	var full: float = _framing.bar_share * SCREEN.y
+	return report(not ever_taken[0] and absf(mid_height - full) < TOLERANCE and mid_alpha > 0.0
+			and mid_alpha < 1.0,
+			"Reduce motion option: camera taken %s; half way the bars %.1f px (%.1f) at alpha %.2f"
+			% [ever_taken[0], mid_height, full, mid_alpha])
+
+
+## The Cinematic bars option of the autoload Settings off, with Show Bars here on: no bar shows, and the
+## camera still frames them. The option goes back to its default.
+func _the_cinematic_bars_option_off_shows_no_bars(player: Player) -> bool:
+	var settings: GameSettings = root.get_node_or_null(^"Settings") as GameSettings
+	if settings == null:
+		return report(false, "Cinematic bars option: the autoload Settings is missing")
+	settings.set_cinematic_bars(false)
+	var asmodeus: Asmodeus = _add_asmodeus(player, player.global_position.x + ASMODEUS_AT)
+	asmodeus.talk(ASMODEUS_CUE)
+	var tallest_bar: Array[float] = [0.0]
+	var watch: Callable = func() -> void: tallest_bar[0] = maxf(tallest_bar[0], _framing.get_bar_height())
+	physics_frame.connect(watch)
+	await wait_frames(_frames(_framing.enter_time))
+	var directed: bool = _camera.is_directed()
+	await _end_talk(asmodeus)
+	physics_frame.disconnect(watch)
+	settings.set_cinematic_bars(GameSettings.DEFAULT_CINEMATIC_BARS)
+	return report(tallest_bar[0] == 0.0 and directed,
+			"Cinematic bars option off: tallest bar %.1f px (0), camera framing %s" % [tallest_bar[0], directed])
 
 
 func _a_cutscene_keeps_the_camera_and_the_hurtbox(player: Player) -> bool:

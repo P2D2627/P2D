@@ -28,7 +28,8 @@ const Lesson = preload("res://scenes/levels/crucifix_lesson/crucifix_lesson.gd")
 ## with no scene, stays out of the menu, with a warning; one with In Menu off, as the rooms made for
 ## development, stays out with none.
 @export var levels: Array[LevelEntry] = []
-## Whether a level pauses when the game's window loses the focus, as with Alt+Tab.
+## Whether a level pauses when the game's window loses the focus, as with Alt+Tab. The player's
+## Pause when unfocused, in the autoload Settings, can turn it off too.
 @export var pause_on_focus_loss: bool = true
 ## The time the screen takes to go black at a phase's exit, and again to come back in the next one.
 @export_range(0.0, 2.0, 0.05, "suffix:s") var fade_time: float = 0.25
@@ -60,6 +61,8 @@ var _quitting: bool = false
 @onready var _progress: GameProgress = get_node(^"/root/GameState") as GameProgress
 @onready var _offers: GameOffers = get_node_or_null(^"/root/Offers") as GameOffers
 @onready var _run_stats: GameRunStats = get_node_or_null(^"/root/RunStats") as GameRunStats
+## The autoload Settings, for the player's Pause when unfocused; null where there is none.
+@onready var _settings: GameSettings = get_node_or_null(^"/root/Settings") as GameSettings
 
 
 func _ready() -> void:
@@ -107,9 +110,14 @@ func _unhandled_input(event: InputEvent) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		_save_the_run()
-	if (what == NOTIFICATION_APPLICATION_FOCUS_OUT and pause_on_focus_loss and _has_level()
+	if (what == NOTIFICATION_APPLICATION_FOCUS_OUT and _pauses_when_unfocused() and _has_level()
 			and not _changing_phase and not get_tree().paused):
 		_pause()
+
+
+## Pause On Focus Loss, and the player's Pause when unfocused where there is a Settings.
+func _pauses_when_unfocused() -> bool:
+	return pause_on_focus_loss and (_settings == null or _settings.is_pause_on_focus_loss_on())
 
 
 ## A level outside the run just starts. A new game starts in slot 1 when no slot has a file, and

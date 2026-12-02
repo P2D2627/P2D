@@ -7,7 +7,8 @@
 # coordinates, and go back to their own layer when it is switched off, while they fly; in level 1
 # they fly in its backdrop. A sound of Layer blows a gust the way
 # the sound travels, the pause holds the embers, and in level 1 the passing gusts' layer blows
-# them.
+# them. With the autoload Settings' Background motion off, a gust blows none, and switching it off
+# puts out those flying; with Fewer particles on, a gust carries half its embers.
 # Run from the repository root; the exit code is 0 on pass and 1 on fail:
 # godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_wind_embers.gd
 extends "res://tests/support/base_test.gd"
@@ -55,6 +56,10 @@ const PAUSED_FRAMES: int = 30
 ## The silent sound the layer plays: its sample rate, in Hz, and its length, in s.
 const SHORT_SOUND_RATE: int = 22050
 const SHORT_SOUND_LENGTH: float = 0.1
+## The embers a gust carries in the Fewer particles case, and the half of them it carries with the
+## option on.
+const FULL_GUST: int = 10
+const HALF_GUST: int = 5
 
 var _embers_scene: PackedScene
 var _camera: Camera2D
@@ -87,6 +92,7 @@ func _initialize() -> void:
 	results.append(_level1_passing_gusts_blow_the_embers())
 	results.append(await _in_backdrop_they_fly_behind_the_level())
 	results.append(await _in_level1_they_fly_in_its_backdrop())
+	results.append(await _background_motion_off_blows_none_and_fewer_particles_halve_a_gust())
 	_camera.queue_free()
 	await process_frame
 	_finish(results)
@@ -251,6 +257,45 @@ func _in_level1_they_fly_in_its_backdrop() -> bool:
 	level.queue_free()
 	await _wait_frames(2)
 	return _report(inside, "in level 1, the gust embers fly in its backdrop")
+
+
+## With the autoload Settings' Background motion off, a gust blows no embers and the node stays
+## still; on, it blows some, and switching it off while they fly puts them all out, those still to
+## come too, and stops the node. With Fewer particles on, a gust of Full Gust embers carries Half
+## Gust. Both options go back to their defaults.
+func _background_motion_off_blows_none_and_fewer_particles_halve_a_gust() -> bool:
+	var settings: GameSettings = root.get_node_or_null(^"Settings") as GameSettings
+	if settings == null:
+		return _report(false,
+				"Background motion and Fewer particles: the autoload Settings is missing")
+	var embers: WindEmbers = _new_embers()
+	embers.count = Vector2i(FULL_GUST, FULL_GUST)
+	settings.set_background_motion(false)
+	embers.blow(1)
+	await _wait_frames(ONTO_SCREEN_FRAMES)
+	var none_blown: bool = _flying(embers).is_empty() and not embers.is_processing()
+	settings.set_background_motion(true)
+	embers.blow(1)
+	await _wait_frames(ONTO_SCREEN_FRAMES)
+	var blown: int = _flying(embers).size()
+	settings.set_background_motion(false)
+	await _wait_frames(2)
+	var put_out: bool = _flying(embers).is_empty() and not embers.is_processing()
+	await _wait_frames(ONTO_SCREEN_FRAMES * 2)
+	var none_came: bool = _flying(embers).is_empty()
+	settings.set_background_motion(GameSettings.DEFAULT_BACKGROUND_MOTION)
+	settings.set_reduced_particles(true)
+	embers.blow(1)
+	var tracks: Array = await _watch(embers, GUST_FRAMES)
+	settings.set_reduced_particles(GameSettings.DEFAULT_REDUCED_PARTICLES)
+	embers.queue_free()
+	await process_frame
+	return _report(none_blown and blown > 0 and put_out and none_came
+			and tracks.size() == HALF_GUST,
+			("Background motion off blows none (%s); on, a gust blows %d, and switching it off puts "
+			+ "them out and stops the node (%s), with none still to come (%s); with Fewer particles "
+			+ "on, a gust of %d carries %d (expected %d)")
+			% [none_blown, blown, put_out, none_came, FULL_GUST, tracks.size(), HALF_GUST])
 
 
 ## Embers in the tree, listening to layer if given, with their randomness seeded.

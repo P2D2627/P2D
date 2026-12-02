@@ -5,7 +5,10 @@
 # one lets go. A hold made as the camera enters the tree, before its ready, as the level's opening does,
 # already shows them. With a talk, the bars stay in after the talk ends while a holder holds them, and stay
 # in after the holder lets go while the talk shows them. With Show Bars off no hold shows a bar, and with
-# Reduce Motion a hold fades them in at their whole height.
+# Reduce Motion a hold fades them in at their whole height. The player's Cinematic bars option off
+# does the same as Show Bars off, also for a hold made before the camera's ready. Cinematic bars and
+# Reduce motion changed in the pause count at once for bars already held, in the pause; with nothing
+# held, a change brings in no bar, and bars sliding out are out at once.
 # Run from the repository root; the exit code is 0 on pass and 1 on fail:
 # godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_talk_bars.gd
 extends "res://tests/support/player_test.gd"
@@ -38,6 +41,11 @@ func _initialize() -> void:
 	results.append(await _a_second_hold_or_a_stranger_s_release_changes_nothing())
 	results.append(await _a_hold_before_the_camera_is_ready_shows_them())
 	results.append(await _without_bars_or_with_reduce_motion())
+	results.append(await _the_cinematic_bars_option_off_shows_no_held_bars())
+	results.append(await _the_cinematic_bars_option_off_counts_before_the_camera_is_ready())
+	results.append(await _the_cinematic_bars_option_changed_in_the_pause_counts_at_once())
+	results.append(await _reduce_motion_turned_on_in_the_pause_counts_at_once())
+	results.append(await _an_option_changed_with_nothing_held_leaves_them_out())
 	var dialogue: DialogueResource = root.get_node(^"DialogueManager").call(&"create_resource_from_text", LINES)
 	make_platform(-4000.0, 4000.0)
 	var player: Player = await spawn_on_floor(Vector2(0.0, -2.0))
@@ -45,6 +53,7 @@ func _initialize() -> void:
 		results.append(report(false, "The man never landed"))
 	else:
 		results.append(await _a_talk_and_a_holder_keep_them_in_for_each_other(player, dialogue))
+		results.append(await _options_changed_in_the_pause_count_for_a_talk_s_bars(player, dialogue))
 		await remove_player(player)
 	finish(results)
 
@@ -160,6 +169,163 @@ func _without_bars_or_with_reduce_motion() -> bool:
 			% [hidden, fading_height, full, fading_alpha])
 
 
+## The player's Cinematic bars option off (autoload Settings), with Show Bars here on: no hold shows
+## a bar, at once or sliding. The option goes back to its default.
+func _the_cinematic_bars_option_off_shows_no_held_bars() -> bool:
+	var settings: GameSettings = root.get_node_or_null(^"Settings") as GameSettings
+	if settings == null:
+		return report(false, "Cinematic bars option off, held: the autoload Settings is missing")
+	settings.set_cinematic_bars(false)
+	var camera: GameCamera = _add_camera(null)
+	await physics_frame
+	var framing: TalkFraming = _framing_of(camera)
+	framing.hold_bars(HOLDER, true)
+	var at_once: float = framing.get_bar_height()
+	framing.hold_bars(OTHER, false)
+	await wait_frames(_frames(framing.bars_in_time))
+	var after_sliding: float = framing.get_bar_height()
+	await _drop(camera)
+	settings.set_cinematic_bars(GameSettings.DEFAULT_CINEMATIC_BARS)
+	return report(at_once == 0.0 and after_sliding == 0.0,
+			("Cinematic bars option off: held at once %.1f px (0); held sliding, after Bars In Time"
+			+ " %.1f (0)") % [at_once, after_sliding])
+
+
+## The same, with the hold made as the camera enters the tree, before its ready, as the level's
+## opening does: the option already counts there. The option goes back to its default.
+func _the_cinematic_bars_option_off_counts_before_the_camera_is_ready() -> bool:
+	var settings: GameSettings = root.get_node_or_null(^"Settings") as GameSettings
+	if settings == null:
+		return report(false, "Cinematic bars off, early hold: the autoload Settings is missing")
+	settings.set_cinematic_bars(false)
+	var camera: GameCamera = CAMERA_SCENE.instantiate() as GameCamera
+	var framing: TalkFraming = _framing_of(camera)
+	var held_before_ready: Array[bool] = [false]
+	var hold: Callable = func() -> void:
+			held_before_ready[0] = not framing.is_node_ready()
+			framing.hold_bars(HOLDER, true)
+	framing.tree_entered.connect(hold, CONNECT_ONE_SHOT)
+	root.add_child(camera)
+	var height: float = framing.get_bar_height()
+	await physics_frame
+	var after_a_frame: float = framing.get_bar_height()
+	await _drop(camera)
+	settings.set_cinematic_bars(GameSettings.DEFAULT_CINEMATIC_BARS)
+	return report(held_before_ready[0] and height == 0.0 and after_a_frame == 0.0,
+			("Cinematic bars option off, held before the camera's ready (%s): %.1f px once in the"
+			+ " tree, %.1f a frame later (0)") % [held_before_ready[0], height, after_a_frame])
+
+
+## The player's Cinematic bars option changed in the pause, with the bars held, counts at once, in
+## the pause, as Settings says each option does: off, the bars go; on again, they are back in. A
+## hold made with the option off shows them as soon as it is turned on. The option goes back to its
+## default.
+func _the_cinematic_bars_option_changed_in_the_pause_counts_at_once() -> bool:
+	var settings: GameSettings = root.get_node_or_null(^"Settings") as GameSettings
+	if settings == null:
+		return report(false, "Cinematic bars changed in the pause: the autoload Settings is missing")
+	var camera: GameCamera = _add_camera(null)
+	await physics_frame
+	var framing: TalkFraming = _framing_of(camera)
+	var full: float = _full(framing)
+	framing.hold_bars(HOLDER, true)
+	paused = true
+	settings.set_cinematic_bars(false)
+	await process_frame
+	var turned_off: float = framing.get_bar_height()
+	settings.set_cinematic_bars(true)
+	await process_frame
+	var turned_on: float = framing.get_bar_height()
+	paused = false
+	framing.release_bars(HOLDER)
+	await wait_frames(_frames(framing.bars_out_time))
+	settings.set_cinematic_bars(false)
+	framing.hold_bars(HOLDER, true)
+	paused = true
+	settings.set_cinematic_bars(true)
+	await process_frame
+	var held_off_then_on: float = framing.get_bar_height()
+	paused = false
+	await _drop(camera)
+	settings.set_cinematic_bars(GameSettings.DEFAULT_CINEMATIC_BARS)
+	return report(turned_off == 0.0 and absf(turned_on - full) < TOLERANCE
+			and absf(held_off_then_on - full) < TOLERANCE,
+			("Cinematic bars changed in the pause, bars held: off, %.1f px (0); on again, %.1f (%.1f);"
+			+ " held with it off, then turned on, %.1f") % [turned_off, turned_on, full, held_off_then_on])
+
+
+## The player's Reduce motion turned on in the pause while held bars slide in: they are in at once,
+## at their whole height and opaque, as a fade would end, where the slide's tween waits for the
+## pause to end. Let go after it, they fade out at their whole height. The option goes back to its
+## default.
+func _reduce_motion_turned_on_in_the_pause_counts_at_once() -> bool:
+	var settings: GameSettings = root.get_node_or_null(^"Settings") as GameSettings
+	if settings == null:
+		return report(false, "Reduce motion turned on in the pause: the autoload Settings is missing")
+	var camera: GameCamera = _add_camera(null)
+	await physics_frame
+	var framing: TalkFraming = _framing_of(camera)
+	var full: float = _full(framing)
+	framing.hold_bars(HOLDER, false)
+	await wait_frames(ceili(framing.bars_in_time / 4.0 * Engine.physics_ticks_per_second))
+	var sliding: float = framing.get_bar_height()
+	paused = true
+	settings.set_reduce_motion(true)
+	await process_frame
+	var height: float = framing.get_bar_height()
+	var alpha: float = framing.get_bar_alpha()
+	paused = false
+	framing.release_bars(HOLDER)
+	await wait_frames(ceili(framing.bars_fade_time / 2.0 * Engine.physics_ticks_per_second))
+	var fading_height: float = framing.get_bar_height()
+	var fading_alpha: float = framing.get_bar_alpha()
+	await _drop(camera)
+	settings.set_reduce_motion(GameSettings.DEFAULT_REDUCE_MOTION)
+	var sliding_then: bool = sliding > 0.0 and sliding < full
+	var at_once: bool = absf(height - full) < TOLERANCE and is_equal_approx(alpha, 1.0)
+	var fades_out: bool = (absf(fading_height - full) < TOLERANCE and fading_alpha > 0.0
+			and fading_alpha < 1.0)
+	return report(sliding_then and at_once and fades_out,
+			("Reduce motion turned on in the pause, bars sliding in at %.1f px: %.1f (%.1f) at alpha"
+			+ " %.2f; let go, half way out %.1f px at alpha %.2f")
+			% [sliding, height, full, alpha, fading_height, fading_alpha])
+
+
+## An option changed in the pause with nothing held and no talk brings in no bar: Cinematic bars
+## turned off and on, and Reduce motion turned on, leave them out. Bars let go and sliding out are
+## all the way out at once when an option changes. The options go back to their defaults.
+func _an_option_changed_with_nothing_held_leaves_them_out() -> bool:
+	var settings: GameSettings = root.get_node_or_null(^"Settings") as GameSettings
+	if settings == null:
+		return report(false, "Options changed, nothing held: the autoload Settings is missing")
+	var camera: GameCamera = _add_camera(null)
+	await physics_frame
+	var framing: TalkFraming = _framing_of(camera)
+	var full: float = _full(framing)
+	paused = true
+	settings.set_cinematic_bars(false)
+	settings.set_cinematic_bars(true)
+	settings.set_reduce_motion(true)
+	await process_frame
+	var idle: float = framing.get_bar_height()
+	paused = false
+	settings.set_reduce_motion(GameSettings.DEFAULT_REDUCE_MOTION)
+	framing.hold_bars(HOLDER, true)
+	framing.release_bars(HOLDER)
+	await wait_frames(ceili(framing.bars_out_time / 4.0 * Engine.physics_ticks_per_second))
+	var sliding_out: float = framing.get_bar_height()
+	paused = true
+	settings.set_cinematic_bars(false)
+	await process_frame
+	var out: float = framing.get_bar_height()
+	paused = false
+	await _drop(camera)
+	settings.set_cinematic_bars(GameSettings.DEFAULT_CINEMATIC_BARS)
+	return report(idle == 0.0 and sliding_out > 0.0 and sliding_out < full and out == 0.0,
+			("Options changed in the pause, nothing held: %.1f px (0); let go, sliding out at"
+			+ " %.1f (of %.1f), a change puts them at %.1f (0)") % [idle, sliding_out, full, out])
+
+
 func _a_talk_and_a_holder_keep_them_in_for_each_other(player: Player, dialogue: DialogueResource) -> bool:
 	var camera: GameCamera = _add_camera(player)
 	await physics_frame
@@ -187,6 +353,43 @@ func _a_talk_and_a_holder_keep_them_in_for_each_other(player: Player, dialogue: 
 			("With a talk (%.1f px in): held through it, %.1f after it and %.1f once let go;"
 			+ " let go during it, %.1f while it shows and %.1f after it")
 			% [full, after_the_talk, after_the_holder, during_the_talk, after_both])
+
+
+## A talk with no holder, paused: Cinematic bars turned off takes its bars away at once, turned on
+## again brings them back, and Reduce motion turned on leaves them in, whole and opaque. Once the
+## talk ends, they go. The options go back to their defaults.
+func _options_changed_in_the_pause_count_for_a_talk_s_bars(player: Player,
+		dialogue: DialogueResource) -> bool:
+	var settings: GameSettings = root.get_node_or_null(^"Settings") as GameSettings
+	if settings == null:
+		return report(false, "Options changed in a talk: the autoload Settings is missing")
+	var camera: GameCamera = _add_camera(player)
+	await physics_frame
+	var framing: TalkFraming = _framing_of(camera)
+	var full: float = _full(framing)
+	var talk: DialogueBalloon = await _start_talk(player, dialogue, framing)
+	paused = true
+	settings.set_cinematic_bars(false)
+	await process_frame
+	var turned_off: float = framing.get_bar_height()
+	settings.set_cinematic_bars(true)
+	await process_frame
+	var turned_on: float = framing.get_bar_height()
+	settings.set_reduce_motion(true)
+	await process_frame
+	var reduced: float = framing.get_bar_height()
+	var alpha: float = framing.get_bar_alpha()
+	paused = false
+	settings.set_reduce_motion(GameSettings.DEFAULT_REDUCE_MOTION)
+	await _end_talk(talk, framing)
+	var after: float = framing.get_bar_height()
+	await _drop(camera)
+	settings.set_cinematic_bars(GameSettings.DEFAULT_CINEMATIC_BARS)
+	return report(turned_off == 0.0 and absf(turned_on - full) < TOLERANCE
+			and absf(reduced - full) < TOLERANCE and is_equal_approx(alpha, 1.0) and after == 0.0,
+			("A talk's bars, options changed in the pause: Cinematic bars off %.1f px (0), on again"
+			+ " %.1f (%.1f); Reduce motion on %.1f at alpha %.2f; after the talk %.1f (0)")
+			% [turned_off, turned_on, full, reduced, alpha, after])
 
 
 func _add_camera(player: Player) -> GameCamera:

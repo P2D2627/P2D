@@ -4,7 +4,7 @@
 # takes the level out at once and shows the main menu on Play, and a new choice leaves one level in
 # the slot. Start on the gamepad pauses and resumes like Esc. In the main menu, Esc and Start do not
 # pause. Losing the window's focus pauses, only in a level and only with Pause On Focus Loss on, and
-# while paused it changes nothing. All the pause's text takes its size from the UI theme (its own,
+# while paused it changes nothing; with the player's Pause when unfocused off, it does not pause. All the pause's text takes its size from the UI theme (its own,
 # or a variation the theme sizes, as Resume's), with no
 # size set on a single node. Leaving the pause never makes the player jump: not with Space or A on
 # Resume, both also Jump, nor with Space held through the pause and Esc to resume. In the game, B
@@ -32,6 +32,7 @@ func _initialize() -> void:
 	results.append(await _start_on_the_gamepad_pauses_and_resumes())
 	results.append(await _in_the_main_menu_esc_and_start_do_not_pause())
 	results.append(await _losing_the_window_focus_pauses_only_in_a_level())
+	results.append(await _with_pause_when_unfocused_off_losing_the_focus_does_not_pause())
 	results.append(await _the_pause_text_takes_its_size_from_the_ui_theme())
 	results.append(await _resuming_with_space_or_a_does_not_jump())
 	results.append(await _space_held_through_the_pause_and_esc_to_resume_does_not_jump())
@@ -171,6 +172,23 @@ func _losing_the_window_focus_pauses_only_in_a_level() -> bool:
 			("Losing the focus pauses: in the main menu %s, in a level %s, already paused it keeps "
 			+ "the selection %s, with the option off %s")
 			% [in_the_menu, in_a_level, kept, with_the_option_off])
+
+
+## With the autoload Settings' Pause when unfocused off, losing the focus in a level does not pause;
+## on again, it does. The option goes back to its default.
+func _with_pause_when_unfocused_off_losing_the_focus_does_not_pause() -> bool:
+	var main: Node = await new_main_in_a_level()
+	settings.set_pause_on_focus_loss(false)
+	_lose_focus()
+	var with_the_option_off: bool = paused
+	settings.set_pause_on_focus_loss(true)
+	_lose_focus()
+	var with_the_option_on: bool = paused
+	settings.set_pause_on_focus_loss(GameSettings.DEFAULT_PAUSE_ON_FOCUS_LOSS)
+	await remove_main(main)
+	return report(not with_the_option_off and with_the_option_on,
+			"Pause when unfocused: losing the focus in a level pauses with it off %s, on %s"
+			% [with_the_option_off, with_the_option_on])
 
 
 func _the_pause_text_takes_its_size_from_the_ui_theme() -> bool:
