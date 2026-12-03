@@ -4,6 +4,7 @@ extends Sprite2D
 const SETTINGS_PATH: NodePath = ^"/root/Settings"
 const MIN_SCALE: float = 0.001
 const PROCESS_PRIORITY_AFTER_ANIMATION: int = 1
+const MIN_DISSOLVE_SPAN: float = 0.001
 
 
 class Wisp:
@@ -17,6 +18,7 @@ class Wisp:
 
 
 @export var demon: DemonBase
+@export var body_material: ShaderMaterial
 
 @export_group("Colors")
 @export var body_color: Color = Color(0.35, 0.08, 0.25)
@@ -57,11 +59,13 @@ class Wisp:
 var _settings: GameSettings
 var _sprite: AnimatedSprite2D
 var _body_material: ShaderMaterial
+var _wisp_material: ShaderMaterial
 var _wisps: Array[Wisp] = []
 var _calm: bool = false
 var _brightness: float = 1.0
 var _band_time: float = 0.0
 var _dissolve: float = 0.0
+var _dissolve_span: float = 1.0
 var _wisp_wait: float = 0.0
 var _px: float = 1.0
 
@@ -70,17 +74,16 @@ var _px: float = 1.0
 
 func _ready() -> void:
 	_sprite = get_parent() as AnimatedSprite2D
-	_body_material = material as ShaderMaterial
 	assert(demon != null, "CharmedLook: assign the demon it shows to Demon.")
 	assert(_sprite != null, "CharmedLook: make it a child of the demon's AnimatedSprite2D.")
-	assert(_body_material != null, "CharmedLook: give it a ShaderMaterial with charmed_look.gdshader.")
+	assert(body_material != null, "CharmedLook: assign a ShaderMaterial with charmed_look.gdshader to Body Material.")
 	assert(wisp_material != null, "CharmedLook: assign the wisps' ShaderMaterial to Wisp Material.")
 	assert(wisp_texture != null, "CharmedLook: assign the wisps' quad to Wisp Texture.")
 	_settings = get_node_or_null(SETTINGS_PATH) as GameSettings
+	_body_material = body_material.duplicate() as ShaderMaterial
+	_wisp_material = wisp_material.duplicate() as ShaderMaterial
 	process_priority = PROCESS_PRIORITY_AFTER_ANIMATION
 	_wisp_layer.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	for k: int in wisp_amount:
-		_wisps.append(_make_wisp())
 	demon.charm_started.connect(_start)
 	_hide()
 	set_process(false)
@@ -89,7 +92,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_copy_frame()
 	if demon.is_charmed():
-		_dissolve = maxf(_dissolve, 1.0 - demon.get_charm_left() / dissolve_time)
+		_dissolve = maxf(_dissolve, 1.0 - demon.get_charm_left() / _dissolve_span)
 	else:
 		_dissolve = minf(_dissolve + delta / cut_time, 1.0)
 	if not _calm:
@@ -105,15 +108,19 @@ func _process(delta: float) -> void:
 		_hide()
 		set_process(false)
 		return
-	set_instance_shader_parameter(&"dissolve", _dissolve)
-	set_instance_shader_parameter(&"band_time", _band_time)
+	_body_material.set_shader_parameter(&"dissolve", _dissolve)
+	_body_material.set_shader_parameter(&"band_time", _band_time)
 
 
 func _start() -> void:
+	while _wisps.size() < wisp_amount:
+		_wisps.append(_make_wisp())
+	material = _body_material
 	_calm = _settings != null and _settings.is_reduce_motion_on()
 	var flashes: float = _settings.get_flashes() if _settings != null else 1.0
 	_brightness = lerpf(still_brightness, 1.0, flashes)
 	_px = 1.0 / maxf(absf(global_scale.y), MIN_SCALE)
+	_dissolve_span = maxf(minf(dissolve_time, demon.get_charm_left()), MIN_DISSOLVE_SPAN)
 	_dissolve = 0.0
 	_band_time = 0.0
 	_wisp_wait = 0.0
@@ -123,10 +130,10 @@ func _start() -> void:
 	_copy_frame()
 	_apply_look()
 	var rect: Rect2 = get_rect()
-	set_instance_shader_parameter(&"span_px", Vector2(rect.position.y, rect.size.y) / _px)
-	set_instance_shader_parameter(&"seed", randf())
-	set_instance_shader_parameter(&"dissolve", _dissolve)
-	set_instance_shader_parameter(&"band_time", _band_time)
+	_body_material.set_shader_parameter(&"span_px", Vector2(rect.position.y, rect.size.y) / _px)
+	_body_material.set_shader_parameter(&"seed", randf())
+	_body_material.set_shader_parameter(&"dissolve", _dissolve)
+	_body_material.set_shader_parameter(&"band_time", _band_time)
 	visible = true
 	set_process(true)
 
@@ -146,7 +153,7 @@ func _apply_look() -> void:
 	_body_material.set_shader_parameter(&"cut_noise", cut_noise)
 	_body_material.set_shader_parameter(&"edge_width", edge_width)
 	_body_material.set_shader_parameter(&"brightness", _brightness)
-	wisp_material.set_shader_parameter(&"ink_color", halo_color)
+	_wisp_material.set_shader_parameter(&"ink_color", halo_color)
 
 
 func _copy_frame() -> void:
@@ -158,8 +165,8 @@ func _copy_frame() -> void:
 func _hide() -> void:
 	visible = false
 	for wisp: Wisp in _wisps:
-		wisp.age = -1.0
-		wisp.sprite.visible = false
+		wisp.sprite.queue_free()
+	_wisps.clear()
 
 
 func _spawn_wisp(delta: float) -> void:
@@ -208,7 +215,7 @@ func _make_wisp() -> Wisp:
 	var wisp: Wisp = Wisp.new()
 	wisp.sprite = Sprite2D.new()
 	wisp.sprite.texture = wisp_texture
-	wisp.sprite.material = wisp_material
+	wisp.sprite.material = _wisp_material
 	wisp.sprite.visible = false
 	_wisp_layer.add_child(wisp.sprite)
 	return wisp

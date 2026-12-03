@@ -1785,6 +1785,18 @@ godot --path Projeto --script res://tests/measures/measure_brambles.gd
 godot --path Projeto --script res://tests/measures/measure_restart.gd
 ```
 
+O `measure_charm.gd`, o `measure_charm_slots.gd` e o `measure_charm_level1.gd` também correm com
+janela, mas verificam resultados. O primeiro mede o custo da onda e dos sete paralisados e confirma
+o aquecimento dos shaders; o segundo conta os erros de encantar e soltar 60 cães; o terceiro mede o
+frame das duas primeiras pressões no nível 1 iluminado. Os números e o que faz cada um falhar estão
+em "Encanto: componente, regras puras e estado próprio nos demónios".
+
+```
+godot --path Projeto --script res://tests/measures/measure_charm.gd
+godot --path Projeto --script res://tests/measures/measure_charm_slots.gd
+godot --path Projeto --script res://tests/measures/measure_charm_level1.gd
+```
+
 O `measure_options_highlight.gd` também corre com janela e não verifica resultados. Abre as opções
 do menu principal e fotografa a seleção nos separadores Audio e Effects, na primeira linha de cada
 separador, no Reset e no Back, três vezes com um segundo de intervalo, em janelas de 1600 × 900 e
@@ -2327,29 +2339,79 @@ do crucifixo:
   candidatos vêm de uma `Area2D` circular que deteta a camada dos inimigos. O anel tem a orla em
   tinta e o centro claro, deforma o cenário por trás numa faixa de 60 px, acende uma luz que cresce
   com ele e gasta-se com ruído ao desaparecer; nove estilhaços saem da personagem ao mesmo tempo. A luz e o
-  brilho seguem a opção Flashes; a deformação e a separação de cor desaparecem com Reduce Motion.
+  brilho seguem a opção Flashes; a deformação, a separação de cor e os estilhaços desaparecem com
+  Reduce Motion. No nível iluminado, a luz da onda acende também a rocha, o fundo e a personagem, como
+  a do crucifixo: o rig de iluminação dá às duas as mesmas máscaras (`LIGHTS_ON_EVERYTHING`), para a
+  onda se ler como luz no espaço e não como um desenho por cima do ecrã.
+- **Shader dos estilhaços e dos fiapos.** O `charm_shard.gdshader` foi escrito para o encanto a
+  partir do protótipo de partículas da iluminação (#261), só com o que o encanto usa: o losango
+  roído pelo ruído e o traço a tinta. O encanto deixa assim de usar o shader do protótipo, que a
+  #261 ainda pode mudar. Numa verificação pontual a 3/12, comparado com o protótipo em capturas com
+  as mesmas sementes e idades, deu a mesma imagem (14 062 píxeis desenhados, nenhum diferente); o
+  script dessa comparação não ficou no repositório.
 - **Aspeto dos paralisados.** Cada demónio tem um nó `CharmedLook`, filho do seu sprite, que só se
   desenha enquanto o demónio está paralisado. Copia o frame do sprite e pinta-o por cima: o corpo
   passa a um tom escuro de tinta, atravessado por faixas claras que sobem, e soltam-se dele fiapos
-  de tinta. A animação do demónio para no frame em que foi apanhado. No último 1,5 s, a pintura
-  desfaz-se dos pés para a cabeça ao ritmo do tempo que falta e o demónio reaparece por baixo; se o
+  de tinta. A animação do demónio para no frame em que foi apanhado. No último 1,5 s (ou durante
+  todo o encanto, se durar menos), a pintura desfaz-se dos pés para a cabeça ao ritmo do tempo que falta e o demónio reaparece por baixo; se o
   encanto acabar mais cedo, o corte faz-se em 0,3 s. Substitui o tom cor-de-rosa e o anel sobre a
   cabeça da primeira versão. Com Reduce Motion, as faixas param e não há fiapos; o brilho das faixas
   segue a opção Flashes. É um nó por cima do sprite, e não um material novo no próprio sprite,
   porque esse material já pertence ao `SinkingDrawing` (o afundar no chão), que o rig de iluminação
-  reconhece para lhe pôr o contorno. Por cima, não entra em conflito com nenhum dos dois, todos os
-  demónios partilham um só material e o demónio original volta a ver-se quando a pintura se desfaz.
+  reconhece para lhe pôr o contorno. Por cima, não entra em conflito com nenhum dos dois e o
+  demónio original volta a ver-se quando a pintura se desfaz.
   O custo é desenhar o demónio duas vezes enquanto está paralisado.
 - **Custo.** Medido com o `tests/measures/measure_charm.gd` (seis cães e um guloso ao alcance,
-  janela de 1920 × 1080, sem sincronização vertical, duas execuções): 1,0 a 1,1 ms por frame durante
-  a onda e 0,9 ms com os sete demónios paralisados, dos quais 0,2 a 0,3 ms de CPU e menos de 0,1 ms
-  de GPU no desenho; o `CharmedLook` gasta cerca de 7 µs por demónio e por frame. Na primeira vez
+  sobre uma camada de rocha na máscara 2 que a onda acende, como no nível; janela de 1920 × 1080,
+  sem sincronização vertical, três execuções a 3/12): 0,38 a 0,44 ms por frame durante a onda (0,16
+  a 0,17 ms de CPU e cerca de 0,08 ms de GPU no desenho) e 0,44 a 0,47 ms com os sete demónios
+  paralisados (cerca de 0,15 ms de CPU e 0,05 ms de GPU); o `CharmedLook` gasta cerca de 7 µs por
+  demónio e por frame. Acender a rocha não mudou o GPU da onda (0,076 a 0,078 ms sem ela acesa). No
+  nível 1 iluminado (`measure_charm_level1.gd`, ao lado do primeiro cão, cinco execuções), a onda
+  apanhou três cães e o frame médio ficou em 6,08 a 6,62 ms, contra 6,06 a 6,47 ms antes de
+  carregar no botão; o pior frame da onda, na primeira vez que o encanto se usa, ficou em 7,5 a
+  9,5 ms, contra 8,3 a 9,4 ms antes, pelo que acender também os tiles, a orla de pedra e o fundo
+  não para o jogo.
+- **Parâmetros por instância.** Os parâmetros por instância dos shaders (`instance uniform`)
+  guardam-se num buffer global do renderer. Cada nó que recebe um material com eles reserva 16
+  lugares nesse buffer (lido em `drivers/gles3/storage/material_storage.cpp` do Godot 4.7.2, tal
+  como o tamanho do buffer) e, pelo que se mediu, só os devolve quando é libertado: tirar-lhe o
+  material não chega. O buffer tem o tamanho
+  máximo de um uniform buffer da placa gráfica a dividir por 16 bytes: no computador onde se mediu,
+  4096 lugares, ou seja, 256 nós; o `buffer_size` das Project Settings não o aumenta no renderer
+  Compatibility. Com o corpo e os seis fiapos de cada cão sempre postos, os 98 cães do nível 1
+  pediam 686 nós: cada carregamento do nível dava 448 erros «Too many instances» (cada um seguido de
+  outro da mesma causa) e o primeiro frame levava 1641 a 1810 ms. Por isso, o corpo dos paralisados
+  deixou de usar parâmetros por instância: cada demónio tem uma cópia do material, com parâmetros
+  normais, que não ocupam lugares, e as afinações de um `CharmedLook` valem só para o seu demónio.
+  Os fiapos continuam no shader dos estilhaços, com parâmetros por instância, mas criam-se em cada
+  encanto e libertam-se quando a pintura se esconde, pelo que só ocupam lugares enquanto se
+  desenham: seis nós por paralisado. Com os nove estilhaços da onda sempre postos, os 256 nós deixam,
+  pela conta, cerca de 41 paralisados ao mesmo tempo; numa placa com o mínimo que o OpenGL garante
+  para um uniform buffer, 16 KB, seriam 64 nós e nove paralisados. Os fiapos e os estilhaços podiam
+  não ocupar lugar nenhum: os dois valores de cada um (a idade e a semente) cabem no `modulate`, como
+  o fumo dos cães já faz com um valor (`proto_smoke_stamp.gdshader`). Não se fez porque obrigava a
+  mudar o shader que a onda partilha, e o limite fica seis vezes acima do máximo medido (três cães
+  por encanto no nível 1, sete na cena de medição); passa a compensar se o encanto crescer nos
+  níveis 2 e 3. Uma
+  primeira correção só tirava o material ao esconder a pintura: os carregamentos deixavam de dar
+  erros, mas, com os cães a ser encantados e soltos, os erros voltavam ao quarto lote de dez cães. O
+  `measure_charm_slots.gd` encanta e solta 60 cães e conta os erros: 24, 70 e 70 nos lotes 4 a 6
+  com o código anterior, 0 agora. Os 24 batem com lugares nunca devolvidos: ao quarto lote, 40 cães
+  de sete nós pedem 280 nós para 256. Com os sete paralisados, o frame ficou 0,03 a 0,05 ms mais caro do
+  que antes desta troca (0,41 ms); a causa provável é haver um material por demónio em vez de um
+  só, o que não foi medido à parte. O
+  carregamento dá 0 erros e o primeiro frame do recomeço leva 460 a 509 ms (`measure_restart.gd`,
+  duas execuções de cinco recomeços).
+- **Aquecimento dos shaders.** Na primeira vez
   que o jogo corre num computador, sem a cache de shaders do Godot, compilar o shader dos paralisados
   parava o primeiro encanto cerca de 100 ms. Por isso, a onda desenha esse shader uma vez, invisível,
   quando a personagem entra em cena, com e sem luz, as duas variantes que o renderer Compatibility
   compila para um sprite (lido no código do Godot 4.7.2, `drivers/gles3/rasterizer_canvas_gles3.cpp`
   e `shader_gles3.h`). A compilação passa para a entrada da personagem (cerca de 110 ms nesse
   frame, só nessa primeira execução) e o pior frame da onda desce de 103 a 122 ms para 2 a 5 ms.
+  O shader dos estilhaços e dos fiapos aquece com o primeiro estilhaço: a frio, a entrada da
+  personagem levou 81 a 99 ms e a fase dos paralisados não parou (pior frame de 1,4 ms).
   Duas condições faziam o aquecimento falhar sem aviso. Com a interpolação de física, que o projeto
   tem ligada, o frame em que o nó entra em cena não compilava o shader (observado na medição; a causa
   dentro do motor não foi confirmada); desligá-la nesse nó, como já se fazia no anel e nos
@@ -2368,8 +2430,12 @@ do crucifixo:
   com a mesma invulnerabilidade de uma fuga normal. Vale também para um cão que a agarre a meio da
   onda e seja alcançado depois.
 
-A duração, o raio e a recarga estão no `charm_stats.tres`; as cores, a espessura e a deformação do
-anel, a luz e os estilhaços, no nó `Wave` (`charm_wave.tscn`); as cores, as faixas, o desfazer e os
+A duração, o raio e a recarga estão no `charm_stats.tres`; os valores por omissão (8 s de duração,
+480 px de raio e 12 s de recarga) são valores de partida, a afinar a jogar, e não decorrem de uma
+regra de design. A duração não se explica pela fuga: os cães do nível 1 perdem a personagem a
+1600 px (o maior a 1630 px, o que guarda o tutorial a 600 px), e ela, à velocidade máxima de
+600 px/s, precisa de pelo menos 2,7 s para os percorrer, mais o tempo de arrancar. As cores, a espessura e a deformação do
+anel, a luz e os estilhaços estão no nó `Wave` (`charm_wave.tscn`); as cores, as faixas, o desfazer e os
 fiapos dos paralisados, no `CharmedLook` (`charmed_look.tscn`). Os bosses não usam `DemonBase` e
 não são afetados. O
 `test_charm_rules.gd` verifica a recusa sem o upgrade, o toque ignorado, a onda, a recarga ao passo
@@ -2377,8 +2443,18 @@ exato e o alcance da frente. O `test_charm.gd` usa a personagem e demónios reai
 som, o botão deixado ao crucifixo, um cão paralisado durante a duração e de volta à perseguição, a
 ordem da onda, o guloso a parar o jorro, o agarrão desfeito no toque e a meio da onda, a mordida
 nas costas contida, o cão apanhado no ar, a recarga ao passo exato, o desenho parado no fim, a
-conversa e a personagem morta. A medição corre com janela, porque sem ela o Godot não desenha, e
-falha se o aquecimento não chegar a ser desenhado.
+conversa e a personagem morta. O `test_charm_looks.gd` verifica o aspeto: os fiapos ausentes até
+ao primeiro encanto, libertados quando a pintura se esconde e criados de novo no encanto seguinte, o
+material de cada demónio só seu e sem parâmetros por instância, o espelho com o demónio, o desfazer a meio do último 1,5 s, a pausa
+a meio do desfazer, que o suspende, o segundo encanto, que repõe a pintura inteira, o Reduce Motion
+nas faixas, nos fiapos e nos estilhaços, o corte quando o encanto acaba mais cedo e o encanto mais
+curto do que o desfazer. O `test_charm_wave_light.gd` carrega o nível 1 iluminado e verifica que
+as luzes do crucifixo e da onda acendem a rocha; que, sem a luz da onda, o rig escreve um erro e a
+do crucifixo continua a acender tudo; e que, com a opção Flashes a zero, a luz da onda não acende.
+As três medições correm com janela, porque sem ela o Godot não desenha. O `measure_charm.gd` falha
+se o aquecimento não chegar a ser desenhado ou se desenhar com outro shader que não o dos
+paralisados e dos fiapos; o `measure_charm_slots.gd` falha se encantar e soltar 60 cães der algum
+erro; o `measure_charm_level1.gd` falha se as duas pressões não usarem o encanto.
 
 #### SP: componente e dados
 
@@ -3768,7 +3844,7 @@ onde o fundo dos menus também corre, ou num teste sem ele, tudo funciona como a
 |---|---|---|
 | Flashes (Effects) | 100 % | multiplica a luz dos relâmpagos (`lightning_flash.gd`) e o branco da morte (`bramble_death.gd`); a 0 % nenhum acende, e a paragem do golpe mantém-se; no encanto, multiplica a luz da onda e baixa o brilho do anel e das faixas dos paralisados até 85 % (`charm_wave.gd`, `charmed_look.gd`) |
 | Motion blur (Effects) | ligado | o rasto das deslocações rápidas da câmara nas cenas de câmara (`GameCamera.set_motion_blur`) |
-| Reduce motion (Effects) | desligado | as cenas de câmara cortam para cada plano e de volta à personagem, sem viagem nem rasto, e cada plano fica o mesmo tempo (`camera_cutscene.gd`); no encanto, o anel deixa de deformar o cenário e de separar a cor, e as faixas dos paralisados param, sem fiapos (`charm_wave.gd`, `charmed_look.gd`); na conversa, a câmara não se desloca (a partir da conversa seguinte, se mudar a meio de uma) e as barras entram por fade; a névoa da resposta apontada na roda fica parada |
+| Reduce motion (Effects) | desligado | as cenas de câmara cortam para cada plano e de volta à personagem, sem viagem nem rasto, e cada plano fica o mesmo tempo (`camera_cutscene.gd`); no encanto, o anel deixa de deformar o cenário e de separar a cor, não há estilhaços, e as faixas dos paralisados param, sem fiapos (`charm_wave.gd`, `charmed_look.gd`); na conversa, a câmara não se desloca (a partir da conversa seguinte, se mudar a meio de uma) e as barras entram por fade; a névoa da resposta apontada na roda fica parada |
 | Cinematic bars (Effects) | ligado | as barras pretas das conversas e as que um momento segura sem conversa, como a abertura do nível 1 e a espera da lição do crucifixo |
 | Background motion (Effects) | ligado | desligado, imobiliza o fumo, o brilho, os raios e a respiração da personagem no fundo dos menus e esconde as brasas; no nível, o vento e o fogo deixam de lançar brasas, as que estão no ar apagam-se e a poeira do ar esconde-se. A poeira de contacto mantém-se, porque responde à personagem e aos cães. Na roda das respostas, a névoa da apontada fica parada |
 | Fewer particles (Effects) | desligado | metade das partículas, arredondada e com pelo menos uma (`GameSettings.particle_amount`): poeira do ar e de contacto, brasas do vento e do fogo; as brasas do fundo dos menus não mudam |

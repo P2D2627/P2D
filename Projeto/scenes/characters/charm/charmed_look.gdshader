@@ -24,10 +24,10 @@ uniform float cut_noise : hint_range(0.0, 1.0) = 0.35;
 uniform float edge_width : hint_range(0.0, 0.5) = 0.06;
 uniform float brightness = 1.0;
 
-instance uniform float dissolve = 1.0;
-instance uniform float seed = 0.0;
-instance uniform float band_time = 0.0;
-instance uniform vec2 span_px = vec2(-100.0, 100.0);
+uniform float dissolve = 1.0;
+uniform float seed = 0.0;
+uniform float band_time = 0.0;
+uniform vec2 span_px = vec2(-100.0, 100.0);
 
 varying vec2 body_px;
 

@@ -4,8 +4,14 @@ const DOG_SCENE: PackedScene = preload("res://scenes/characters/demon/demon.tscn
 const GLUTTON_SCENE: PackedScene = preload("res://scenes/characters/demon/glutton/glutton.tscn")
 const CHARM_NODE: NodePath = ^"Charm"
 const CRUCIFIX_NODE: NodePath = ^"Crucifix"
+const LightingRig := preload("res://scenes/levels/prototypes/lighting/lighting_rig.gd")
 const LOOK_NODE: NodePath = ^"Sprite/CharmedLook"
+const WAVE_NODE: NodePath = ^"Charm/Wave"
+const WAVE_LIGHT_NODE: NodePath = ^"Light"
 const WARM_UP_NODE: String = "LookWarmUp"
+const ROCK_COLOR: Color = Color(0.22, 0.2, 0.24)
+const ROCK_QUAD: Vector2i = Vector2i(2, 2)
+const ROCK_Z: int = -1
 const DOG_XS: Array[float] = [-420.0, -300.0, -180.0, 180.0, 300.0, 420.0]
 const GLUTTON_X: float = 240.0
 const FLOOR_HALF_WIDTH: float = 2000.0
@@ -37,6 +43,7 @@ func _initialize() -> void:
 	_viewport = root.get_viewport_rid()
 	RenderingServer.viewport_set_measure_render_time(_viewport, true)
 	var ground: StaticBody2D = make_platform(-FLOOR_HALF_WIDTH, FLOOR_HALF_WIDTH)
+	var rock: Sprite2D = _make_rock()
 	for _frame: int in SETTLE_FRAMES:
 		await process_frame
 	await physics_frame
@@ -57,6 +64,9 @@ func _initialize() -> void:
 		demons.append(await _spawn_dog(x))
 	demons.append(await _spawn_glutton(GLUTTON_X))
 	var charm: Charm = man.get_node(CHARM_NODE) as Charm
+	var wave: Node2D = man.get_node(WAVE_NODE) as Node2D
+	var same_shaders: bool = _warm_ups_match(wave, demons[0].get_node(LOOK_NODE) as CharmedLook)
+	(wave.get_node(WAVE_LIGHT_NODE) as PointLight2D).range_item_cull_mask = LightingRig.MASK_EVERYTHING
 	var stand_in: StandInInput = put_a_stand_in(man)
 	var uses: Array[int] = [0]
 	charm.used.connect(func() -> void: uses[0] += 1)
@@ -80,8 +90,9 @@ func _initialize() -> void:
 			% [charmed, demons.size(), look_us])
 	var warm_up_ok: bool = _warm_up_drawn or not windowed
 	print("The looks' warm-up drawn while the man spawned: %s" % (str(_warm_up_drawn) if windowed else "headless"))
+	print("The warm-ups draw with the shaders of the looks and the wisps: %s" % same_shaders)
 	var used: bool = uses[0] == 1
-	for node: Node in [ground, camera] + demons:
+	for node: Node in [ground, rock, camera] + demons:
 		node.queue_free()
 	await remove_player(man)
 	await process_frame
@@ -89,7 +100,32 @@ func _initialize() -> void:
 		printerr("The press never used the charm.")
 	if not warm_up_ok:
 		printerr("The looks' warm-up never reached a draw.")
-	quit(0 if used and warm_up_ok else 1)
+	if not same_shaders:
+		printerr("A warm-up draws with another shader than the one it warms up.")
+	quit(0 if used and warm_up_ok and same_shaders else 1)
+
+
+func _make_rock() -> Sprite2D:
+	var image: Image = Image.create_empty(ROCK_QUAD.x, ROCK_QUAD.y, false, Image.FORMAT_RGBA8)
+	image.fill(ROCK_COLOR)
+	var rock: Sprite2D = Sprite2D.new()
+	rock.texture = ImageTexture.create_from_image(image)
+	rock.scale = Vector2(FLOOR_HALF_WIDTH, FLOOR_HALF_WIDTH)
+	rock.light_mask = LightingRig.MASK_ROCK
+	rock.z_index = ROCK_Z
+	root.add_child(rock)
+	return rock
+
+
+func _warm_ups_match(wave: Node2D, look: CharmedLook) -> bool:
+	var shard_material: ShaderMaterial = wave.get(&"shard_material") as ShaderMaterial
+	if shard_material == null or shard_material.shader != look.wisp_material.shader:
+		return false
+	for warm_up: Node in wave.get_node(WARM_UP_NODE).get_children():
+		var material: ShaderMaterial = (warm_up as CanvasItem).material as ShaderMaterial
+		if material == null or material.shader != look.body_material.shader:
+			return false
+	return true
 
 
 func _measure(label: String, seconds: float) -> void:

@@ -49,7 +49,7 @@ class Shard:
 
 @export_group("Shards")
 @export var shard_material: ShaderMaterial
-@export_range(0, 16, 1) var shard_amount: int = 9
+@export_range(1, 16, 1) var shard_amount: int = 9
 @export var shard_quad: Vector2i = Vector2i(16, 64)
 @export var shard_length: Vector2 = Vector2(36.0, 64.0)
 @export var shard_speed: Vector2 = Vector2(520.0, 820.0)
@@ -78,6 +78,7 @@ func _ready() -> void:
 	_ring_material = _ring.material as ShaderMaterial
 	assert(_ring_material != null, "CharmWave: give Ring a ShaderMaterial with charm_wave.gdshader.")
 	assert(shard_material != null, "CharmWave: assign the shards' ShaderMaterial to Shard Material.")
+	assert(shard_amount > 0, "CharmWave: Shard Amount must be at least 1, for the first shard warms up the shards' shader.")
 	assert(_light.texture != null, "CharmWave: give Light a texture.")
 	_settings = get_node_or_null(SETTINGS_PATH) as GameSettings
 	_ring.texture = _make_quad(RING_QUAD)
@@ -85,7 +86,7 @@ func _ready() -> void:
 	for warm_up: Node in _look_warm_up.get_children():
 		var sprite: Sprite2D = warm_up as Sprite2D
 		sprite.texture = _ring.texture
-		sprite.set_instance_shader_parameter(&"dissolve", WARM_UP_DISSOLVE)
+		(sprite.material as ShaderMaterial).set_shader_parameter(&"dissolve", WARM_UP_DISSOLVE)
 	_ring.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_shard_layer.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_look_warm_up.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
@@ -99,14 +100,17 @@ func _ready() -> void:
 
 func start(radius: float, max_radius: float) -> void:
 	_warming = false
+	var calm: bool = _settings != null and _settings.is_reduce_motion_on()
 	_flashes = _settings.get_flashes() if _settings != null else 1.0
 	_brightness = lerpf(still_brightness, 1.0, _flashes)
 	_after_spread = 0.0
-	_apply_look(max_radius, _settings != null and _settings.is_reduce_motion_on())
+	_apply_look(max_radius, calm)
 	_light.color = halo_color
 	_light.enabled = true
 	_ring.visible = true
-	_burst()
+	_hide_shards()
+	if not calm:
+		_burst()
 	_show(radius, 0.0)
 
 
@@ -180,6 +184,10 @@ func _hide() -> void:
 	_ring.visible = false
 	_look_warm_up.visible = false
 	_light.enabled = false
+	_hide_shards()
+
+
+func _hide_shards() -> void:
 	for shard: Shard in _shards:
 		shard.age = -1.0
 		shard.sprite.visible = false
