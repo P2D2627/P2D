@@ -26,6 +26,8 @@ const EMPTY_SLOT_TEXT: String = "Empty"
 const DAMAGED_SLOT_TEXT: String = "Unreadable save"
 ## A save's level when its scene is no level's in the menu.
 const UNNAMED_LEVEL: String = "Saved game"
+const VERSION_SETTING: String = "application/config/version"
+const VERSION_TEXT: String = "v%s"
 const REPLACE_TEXT: String = "Starting a new game in slot %d replaces its saved game."
 const REPLACE_DAMAGED_TEXT: String = "Slot %d can't be read. A new game there replaces it."
 
@@ -40,6 +42,7 @@ var _slots_for: SlotsFor = SlotsFor.LOAD
 var _slots_opener: Button = null
 
 @onready var _title: Label = %Title
+@onready var _version_label: Label = %VersionLabel
 @onready var _main_panel: Control = %MainPanel
 @onready var _continue_button: Button = %ContinueButton
 @onready var _load_button: Button = %LoadButton
@@ -62,6 +65,8 @@ var _slots_opener: Button = null
 
 func _ready() -> void:
 	_title.text = ProjectSettings.get_setting("application/config/name") as String
+	_version_label.text = VERSION_TEXT % _version()
+	_version_label.visible = not _version().is_empty()
 	_continue_button.pressed.connect(continue_requested.emit)
 	_load_button.pressed.connect(_open_slots.bind(SlotsFor.LOAD))
 	_slot_back_button.pressed.connect(_close_slots)
@@ -269,6 +274,7 @@ func _show_main_panel(selected: Button) -> void:
 	_slot_panel.hide()
 	_backdrop.recede(false)
 	_main_panel.show()
+	_version_label.visible = not _version().is_empty()
 	selected.grab_focus()
 
 
@@ -285,8 +291,13 @@ func _show_level_panel() -> void:
 ## The character steps back while the options show, so the two do not fight for the eye.
 func _show_options() -> void:
 	_main_panel.hide()
+	_version_label.hide()
 	_backdrop.recede(true)
 	_options_menu.open()
+
+
+func _version() -> String:
+	return str(ProjectSettings.get_setting(VERSION_SETTING, ""))
 
 
 ## seconds as hours and minutes, as 1h 02m, or minutes alone under an hour, as 45m.

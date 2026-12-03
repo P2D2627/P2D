@@ -105,6 +105,24 @@ layout_mode = 2
 theme_type_variation = &"MenuOption"
 text = "BACK"
 
+[node name="VersionLabel" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -320.0
+offset_top = -88.0
+offset_right = -32.0
+offset_bottom = -24.0
+grow_horizontal = 0
+grow_vertical = 0
+theme = ExtResource("2_theme")
+horizontal_alignment = 2
+vertical_alignment = 2
+
 [node name="ReplaceSaveDialog" parent="." node_paths=PackedStringArray("blur") instance=ExtResource("9_dialog")]
 unique_name_in_owner = true
 title = "NEW GAME"

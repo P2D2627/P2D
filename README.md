@@ -3575,7 +3575,8 @@ e tamanho da janela, V-Sync, limite de FPS, pausa ao perder o foco, os efeitos d
 e áudio", força da vibração do comando, vibração contínua, manter o salto para se soltar do agarrão,
 mostrar o que a personagem não vê e controlos) estão no autoload
 `Settings`, porque têm de estar aplicadas antes de qualquer cena. Gravam-se em
-`user://settings.cfg` (no Windows, `%APPDATA%\Godot\app_userdata\P2D\`), um ficheiro de texto
+`user://settings.cfg` (no Windows, `%APPDATA%\P2D\`: a pasta tem um nome fixo, definido no
+`project.godot`, para que mudar o título do jogo não deixe as opções e os saves para trás), um ficheiro de texto
 legível, com número de versão, no formato descrito em "Formato do ficheiro das opções". Um ficheiro
 em falta ou ilegível, ou com valores de tipo errado ou que não são números, dá os valores
 predefinidos; um volume, ou uma força do tremor ou da vibração, fora do intervalo fica no limite
