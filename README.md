@@ -1550,6 +1550,16 @@ outra, também sem compilar. Sem janela, como nos testes, nada se desenha, e o n
 pré-aquecimento desliga-se no Inspector do Main (Warm Shaders). Testes: `test_shader_warmup.gd` e
 `test_level_entry.gd`.
 
+Cada shader novo tem de ficar classificado, ou o `test_shader_coverage.gd` falha. Dos 32 ficheiros
+`.gdshader`, 22 compilam antes de o jogador os ver: estão na lista de efeitos ou são desenhados pelo
+menu ou pelo nível 1. Os outros 10 ficam frios de propósito, cada um com o motivo escrito no teste.
+O `background_fire_blur` está desligado de vez. O `sink` é substituído pelo `proto_rim` no modo de
+luz do jogo. Seis só ligam na página de iluminação da depuração, que não existe no jogo exportado
+sem debug. O `bramble_cut_piece` só aparece se as silvas cortarem o homem (`cut_apart`), e no jogo
+puxam-no. O `depth_fade` não é usado por nenhuma cena nem script. Se alguém ligar um destes, um teste
+falha: este ou o `test_level1_lit.gd`, que fixa as opções da luz. O teste verifica cada ficheiro, mas não cada variante (com luz ou sem ela, retângulo
+ou polígono); para as variantes, a prova continua a ser a medida.
+
 Na primeira abertura, o Godot gera a pasta `Projeto/.godot/` com a cache de importação. Esta pasta
 não é versionada e pode ser apagada sem perda de trabalho.
 
