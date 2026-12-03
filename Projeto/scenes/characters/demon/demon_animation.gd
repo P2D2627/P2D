@@ -12,7 +12,8 @@ const RUN: StringName = &"run"
 const LEAP_FRAME: int = 5
 ## States in which the demon stands, whatever moves it, such as a pack's push.
 const STANDING_STATES: Array[Demon.State] = [Demon.State.IDLE, Demon.State.ALERT,
-		Demon.State.WARNING, Demon.State.REPELLED, Demon.State.STUNNED, Demon.State.GRAB]
+		Demon.State.WARNING, Demon.State.REPELLED, Demon.State.STUNNED, Demon.State.GRAB,
+		Demon.State.CHARMED]
 ## States in which it leaps or is thrown, on the floor or not.
 const LEAPING_STATES: Array[Demon.State] = [Demon.State.LUNGE, Demon.State.THROWN,
 		Demon.State.JUMP, Demon.State.DROP]
@@ -36,6 +37,10 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	sprite.flip_h = demon.get_facing() < 0.0
+	if demon.get_state() == Demon.State.CHARMED:
+		if sprite.is_playing():
+			sprite.pause()
+		return
 	var speed: float = demon.velocity.x
 	match pose_for(demon.get_state(), demon.is_on_floor(), speed, run_min_speed, walk_max_speed):
 		Pose.RUN:
