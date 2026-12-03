@@ -5,11 +5,9 @@ signal used
 signal refused
 signal recharged
 
+const CharmWave := preload("res://scenes/characters/charm/charm_wave.gd")
 const UPGRADE: StringName = &"charm"
 const PROGRESS_PATH: NodePath = ^"/root/GameState"
-const SETTINGS_PATH: NodePath = ^"/root/Settings"
-const ARC_POINTS: int = 64
-const MARKER_POINTS: int = 24
 
 @export var stats: CharmStats:
 	set(value):
@@ -24,26 +22,11 @@ const MARKER_POINTS: int = 24
 @export var body: CollisionShape2D
 @export var grab_escape: GrabEscape
 
-@export_group("Wave")
-@export var wave_color: Color = Color(1.0, 0.45, 0.75)
-@export_range(1.0, 32.0, 1.0, "suffix:px") var wave_width: float = 8.0
-@export_range(0.0, 1.0, 0.05) var wave_fill_alpha: float = 0.2
-
-@export_group("Marker")
-@export var marker_color: Color = Color(1.0, 0.82, 0.93)
-@export_range(2.0, 64.0, 1.0, "suffix:px") var marker_radius: float = 14.0
-@export_range(1.0, 16.0, 1.0, "suffix:px") var marker_width: float = 4.0
-@export_range(0.0, 128.0, 1.0, "suffix:px") var marker_gap: float = 24.0
-@export_range(0.0, 2.0, 0.05, "suffix:s") var end_warning_time: float = 0.5
-@export_range(0.5, 3.0, 0.5, "suffix:Hz") var end_blink_rate: float = 2.0
-@export_range(0.0, 1.0, 0.05) var end_blink_alpha: float = 0.2
-
 var _rules: CharmRules
 var _progress: GameProgress
-var _settings: GameSettings
 var _reached: Array[DemonBase] = []
-var _charmed: Array[DemonBase] = []
 
+@onready var _wave: CharmWave = %Wave
 @onready var _shape: CollisionShape2D = %CharmShape
 @onready var _area: Area2D = %CharmArea
 @onready var _use_sound: AudioStreamPlayer = %UseSound
@@ -56,16 +39,16 @@ func _ready() -> void:
 	assert(player != null, "Charm: assign the player that charms to Player.")
 	assert(body != null, "Charm: assign the player's CollisionShape2D to Body.")
 	_progress = get_node_or_null(PROGRESS_PATH) as GameProgress
-	_settings = get_node_or_null(SETTINGS_PATH) as GameSettings
 	position = body.position
 	_rules = CharmRules.new(stats, (body.shape.get_rect().size / 2.0).length())
 	_apply_stats()
 	set_process(false)
 
 
-func _process(_delta: float) -> void:
-	queue_redraw()
-	if not _rules.is_spreading() and not _keeps_any_charmed():
+func _process(delta: float) -> void:
+	var spreading: bool = _rules.is_spreading()
+	var radius: float = _rules.get_wave_radius() if spreading else stats.radius
+	if not _wave.update(delta, radius, spreading):
 		set_process(false)
 
 
@@ -80,14 +63,6 @@ func _physics_process(_delta: float) -> void:
 	if recharged_now:
 		_play(_ready_sound)
 		recharged.emit()
-
-
-func _draw() -> void:
-	if _rules.is_spreading():
-		_draw_wave()
-	for demon: DemonBase in _charmed:
-		if is_instance_valid(demon) and demon.is_charmed():
-			_draw_marker(demon)
 
 
 func has_charm() -> bool:
@@ -111,6 +86,7 @@ func _press() -> void:
 	match _rules.press(has_charm(), blocked):
 		CharmRules.Press.USED:
 			_reached.clear()
+			_wave.start(_rules.get_wave_radius(), stats.radius)
 			set_process(true)
 			_play(_use_sound)
 			used.emit()
@@ -125,8 +101,6 @@ func _reach_demons() -> void:
 		if demon != null and demon not in _reached and _rules.reaches(_distance_to(demon)):
 			_reached.append(demon)
 			demon.charm(stats.charm_time, player)
-			if demon.is_charmed() and demon not in _charmed:
-				_charmed.append(demon)
 
 
 func _are_holders_charmed() -> bool:
@@ -138,41 +112,6 @@ func _are_holders_charmed() -> bool:
 		if demon == null or not demon.is_charmed():
 			return false
 	return true
-
-
-func _keeps_any_charmed() -> bool:
-	for index: int in range(_charmed.size() - 1, -1, -1):
-		var demon: DemonBase = _charmed[index]
-		if not is_instance_valid(demon) or not demon.is_charmed():
-			_charmed.remove_at(index)
-	return not _charmed.is_empty()
-
-
-func _draw_wave() -> void:
-	var radius: float = _rules.get_wave_radius()
-	if not _is_reduce_motion_on():
-		var fill: Color = wave_color
-		fill.a = wave_fill_alpha * _get_flashes() * (1.0 - _rules.get_wave_share())
-		draw_circle(Vector2.ZERO, radius, fill)
-	draw_arc(Vector2.ZERO, radius, 0.0, TAU, ARC_POINTS, wave_color, wave_width, true)
-
-
-func _draw_marker(demon: DemonBase) -> void:
-	var above: float = demon.get_half_size().y + marker_gap + marker_radius
-	var center: Vector2 = to_local(demon.get_box_center() - Vector2(0.0, above))
-	var color: Color = marker_color
-	var left: float = demon.get_charm_left()
-	if left <= end_warning_time and fposmod(left * end_blink_rate, 1.0) < 0.5:
-		color.a = lerpf(1.0, end_blink_alpha, _get_flashes())
-	draw_arc(center, marker_radius, 0.0, TAU, MARKER_POINTS, color, marker_width, true)
-
-
-func _get_flashes() -> float:
-	return _settings.get_flashes() if _settings != null else 1.0
-
-
-func _is_reduce_motion_on() -> bool:
-	return _settings != null and _settings.is_reduce_motion_on()
 
 
 func _distance_to(demon: DemonBase) -> float:

@@ -3,6 +3,8 @@ extends CharacterBody2D
 
 ## What every common demon of the levels has, whatever its sin: the level-1 dog.
 
+signal charm_started
+
 ## Which way the demon faces at its post: where the level puts it looking.
 @export var faces_left: bool = false
 
@@ -37,6 +39,8 @@ func charm(seconds: float, by: Node2D) -> void:
 	_charmed_by = by
 	_hold_still_on_floor()
 	_start_charm()
+	if is_charmed():
+		charm_started.emit()
 
 
 func is_charmed() -> bool:

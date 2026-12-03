@@ -3,7 +3,7 @@ extends Resource
 
 
 @export_group("Charm")
-@export_range(0.5, 15.0, 0.5, "suffix:s") var charm_time: float = 3.0
+@export_range(0.5, 15.0, 0.5, "suffix:s") var charm_time: float = 8.0
 @export_range(40.0, 1500.0, 10.0, "suffix:px") var radius: float = 480.0:
 	set(value):
 		radius = value

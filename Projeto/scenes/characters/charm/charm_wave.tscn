@@ -1,0 +1,75 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/characters/charm/charm_wave.gd" id="1_script"]
+[ext_resource type="Shader" path="res://scenes/characters/charm/charm_wave.gdshader" id="2_ring"]
+[ext_resource type="Shader" path="res://scenes/levels/prototypes/lighting/proto_shard.gdshader" id="3_shard"]
+[ext_resource type="Shader" path="res://scenes/characters/charm/charmed_look.gdshader" id="4_look"]
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_ink"]
+frequency = 0.05
+fractal_octaves = 3
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_ink"]
+width = 64
+height = 64
+seamless = true
+noise = SubResource("FastNoiseLite_ink")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ring"]
+shader = ExtResource("2_ring")
+shader_parameter/noise_texture = SubResource("NoiseTexture2D_ink")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_shard"]
+shader = ExtResource("3_shard")
+shader_parameter/noise_texture = SubResource("NoiseTexture2D_ink")
+shader_parameter/erosion = 1.5
+shader_parameter/shard = true
+shader_parameter/ink_style = true
+shader_parameter/ink_width = 0.08
+shader_parameter/core_tone = 1.0
+shader_parameter/body_tone = 0.82
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_look"]
+shader = ExtResource("4_look")
+
+[sub_resource type="Gradient" id="Gradient_light"]
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_light"]
+gradient = SubResource("Gradient_light")
+width = 256
+height = 256
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.5, 0)
+
+[node name="CharmWave" type="Node2D"]
+z_index = 3
+script = ExtResource("1_script")
+shard_material = SubResource("ShaderMaterial_shard")
+
+[node name="Ring" type="Sprite2D" parent="."]
+unique_name_in_owner = true
+visible = false
+material = SubResource("ShaderMaterial_ring")
+
+[node name="Light" type="PointLight2D" parent="."]
+unique_name_in_owner = true
+enabled = false
+color = Color(0.62, 0.42, 1, 1)
+texture = SubResource("GradientTexture2D_light")
+
+[node name="Shards" type="Node2D" parent="."]
+unique_name_in_owner = true
+top_level = true
+
+[node name="LookWarmUp" type="Node2D" parent="."]
+unique_name_in_owner = true
+visible = false
+
+[node name="Lit" type="Sprite2D" parent="LookWarmUp"]
+material = SubResource("ShaderMaterial_look")
+
+[node name="Unlit" type="Sprite2D" parent="LookWarmUp"]
+light_mask = 0
+material = SubResource("ShaderMaterial_look")

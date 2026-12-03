@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://scenes/characters/components/repellable.tscn" id="4_repellable"]
 [ext_resource type="Script" uid="uid://bib8asbfdwnnp" path="res://scenes/characters/demon/glutton/bounce_pad.gd" id="5_bounce"]
 [ext_resource type="Texture2D" uid="uid://dwca1bnjhhs2j" path="res://assets/sprites/demon_gluttony/glutton_walk_sheet.png" id="6_walk"]
+[ext_resource type="PackedScene" path="res://scenes/characters/charm/charmed_look.tscn" id="7_charmed_look"]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_g4v7s"]
 radius = 47.0
@@ -109,6 +110,9 @@ frame_progress = 0.12066989
 offset = Vector2(0, -138)
 script = ExtResource("3_animation")
 glutton = NodePath("..")
+
+[node name="CharmedLook" parent="Sprite" node_paths=PackedStringArray("demon") instance=ExtResource("7_charmed_look")]
+demon = NodePath("../..")
 
 [node name="LedgeCheck" type="RayCast2D" parent="." unique_id=1561242141]
 unique_name_in_owner = true

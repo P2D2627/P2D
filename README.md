@@ -2321,19 +2321,45 @@ do crucifixo:
 - **Regras sem nós.** A recarga e a onda estão na classe `CharmRules`, que não usa nós nem a árvore
   de cena, contadas em passos de física inteiros, como as do agarrão, para os testes as verificarem
   ao passo exato. A recarga conta a partir do uso.
-- **Onda.** Ao usar, um anel cresce do círculo que envolve o corpo da personagem até ao raio (por
-  omissão, 480 px em 0,25 s). Cada demónio é paralisado quando o anel chega ao ponto mais próximo da
-  sua caixa, e não todos no mesmo passo, para o efeito se ler como vindo da personagem. Os candidatos
-  vêm de uma `Area2D` circular que deteta a camada dos inimigos. O disco por trás do anel segue a
-  opção Flashes e desaparece com Reduce Motion.
-- **Sinal de forma.** Cada demónio paralisado tem um pequeno anel claro sobre a cabeça, que pisca
-  duas vezes por segundo no último meio segundo. Sem ele, um demónio paralisado e um prestes a
-  atacar só se distinguiam pela cor, porque os dois ficam parados e virados para a personagem.
+- **Onda.** Ao usar, um anel de luz cresce do círculo que envolve o corpo da personagem até ao raio
+  (por omissão, 480 px em 0,25 s). Cada demónio é paralisado quando o anel chega ao ponto mais
+  próximo da sua caixa, e não todos no mesmo passo, para o efeito se ler como vindo da personagem. Os
+  candidatos vêm de uma `Area2D` circular que deteta a camada dos inimigos. O anel tem a orla em
+  tinta e o centro claro, deforma o cenário por trás numa faixa de 60 px, acende uma luz que cresce
+  com ele e gasta-se com ruído ao desaparecer; nove estilhaços saem da personagem ao mesmo tempo. A luz e o
+  brilho seguem a opção Flashes; a deformação e a separação de cor desaparecem com Reduce Motion.
+- **Aspeto dos paralisados.** Cada demónio tem um nó `CharmedLook`, filho do seu sprite, que só se
+  desenha enquanto o demónio está paralisado. Copia o frame do sprite e pinta-o por cima: o corpo
+  passa a um tom escuro de tinta, atravessado por faixas claras que sobem, e soltam-se dele fiapos
+  de tinta. A animação do demónio para no frame em que foi apanhado. No último 1,5 s, a pintura
+  desfaz-se dos pés para a cabeça ao ritmo do tempo que falta e o demónio reaparece por baixo; se o
+  encanto acabar mais cedo, o corte faz-se em 0,3 s. Substitui o tom cor-de-rosa e o anel sobre a
+  cabeça da primeira versão. Com Reduce Motion, as faixas param e não há fiapos; o brilho das faixas
+  segue a opção Flashes. É um nó por cima do sprite, e não um material novo no próprio sprite,
+  porque esse material já pertence ao `SinkingDrawing` (o afundar no chão), que o rig de iluminação
+  reconhece para lhe pôr o contorno. Por cima, não entra em conflito com nenhum dos dois, todos os
+  demónios partilham um só material e o demónio original volta a ver-se quando a pintura se desfaz.
+  O custo é desenhar o demónio duas vezes enquanto está paralisado.
+- **Custo.** Medido com o `tests/measures/measure_charm.gd` (seis cães e um guloso ao alcance,
+  janela de 1920 × 1080, sem sincronização vertical, duas execuções): 1,0 a 1,1 ms por frame durante
+  a onda e 0,9 ms com os sete demónios paralisados, dos quais 0,2 a 0,3 ms de CPU e menos de 0,1 ms
+  de GPU no desenho; o `CharmedLook` gasta cerca de 7 µs por demónio e por frame. Na primeira vez
+  que o jogo corre num computador, sem a cache de shaders do Godot, compilar o shader dos paralisados
+  parava o primeiro encanto cerca de 100 ms. Por isso, a onda desenha esse shader uma vez, invisível,
+  quando a personagem entra em cena, com e sem luz, as duas variantes que o renderer Compatibility
+  compila para um sprite (lido no código do Godot 4.7.2, `drivers/gles3/rasterizer_canvas_gles3.cpp`
+  e `shader_gles3.h`). A compilação passa para a entrada da personagem (cerca de 110 ms nesse
+  frame, só nessa primeira execução) e o pior frame da onda desce de 103 a 122 ms para 2 a 5 ms.
+  Duas condições faziam o aquecimento falhar sem aviso. Com a interpolação de física, que o projeto
+  tem ligada, o frame em que o nó entra em cena não compilava o shader (observado na medição; a causa
+  dentro do motor não foi confirmada); desligá-la nesse nó, como já se fazia no anel e nos
+  estilhaços, resolveu. E, quando a personagem entrava num passo de física, o
+  aquecimento escondia-se antes do primeiro desenho; agora só se esconde depois de um desenho.
 - **Estado próprio nos demónios.** O cão e o guloso ganharam um estado `CHARMED` nas suas máquinas
   de estados. A entrada passa pelo método `charm()` da classe comum `DemonBase`, que conta o tempo;
   cada família decide o que larga ao entrar. O cão solta a mordida e não volta a armar a mordida nas
   costas; o guloso, ao sair do vómito, corta o jorro (o cuspo já lançado e as poças continuam).
-  Paralisado no chão, o demónio fica parado, virado para a personagem e cor-de-rosa; apanhado no ar,
+  Paralisado no chão, o demónio fica parado e virado para a personagem; apanhado no ar,
   segue o salto até aterrar, para não cair a pique num buraco. No fim volta a perseguir ou ao seu
   caminho.
   Preferiu-se um estado novo ao `STUNNED` que já existia, que deita o cão e o põe a recuperar, porque
@@ -2342,14 +2368,17 @@ do crucifixo:
   com a mesma invulnerabilidade de uma fuga normal. Vale também para um cão que a agarre a meio da
   onda e seja alcançado depois.
 
-A duração, o raio e a recarga estão no `charm_stats.tres`; a cor e a espessura do anel e o sinal
-sobre a cabeça, no nó `Charm`. Os bosses não usam `DemonBase` e não são afetados. O
+A duração, o raio e a recarga estão no `charm_stats.tres`; as cores, a espessura e a deformação do
+anel, a luz e os estilhaços, no nó `Wave` (`charm_wave.tscn`); as cores, as faixas, o desfazer e os
+fiapos dos paralisados, no `CharmedLook` (`charmed_look.tscn`). Os bosses não usam `DemonBase` e
+não são afetados. O
 `test_charm_rules.gd` verifica a recusa sem o upgrade, o toque ignorado, a onda, a recarga ao passo
 exato e o alcance da frente. O `test_charm.gd` usa a personagem e demónios reais: a recusa com o
 som, o botão deixado ao crucifixo, um cão paralisado durante a duração e de volta à perseguição, a
 ordem da onda, o guloso a parar o jorro, o agarrão desfeito no toque e a meio da onda, a mordida
 nas costas contida, o cão apanhado no ar, a recarga ao passo exato, o desenho parado no fim, a
-conversa e a personagem morta.
+conversa e a personagem morta. A medição corre com janela, porque sem ela o Godot não desenha, e
+falha se o aquecimento não chegar a ser desenhado.
 
 #### SP: componente e dados
 
@@ -3737,9 +3766,9 @@ onde o fundo dos menus também corre, ou num teste sem ele, tudo funciona como a
 
 | Opção (separador) | Predefinido | Efeito |
 |---|---|---|
-| Flashes (Effects) | 100 % | multiplica a luz dos relâmpagos (`lightning_flash.gd`) e o branco da morte (`bramble_death.gd`); a 0 % nenhum acende, e a paragem do golpe mantém-se |
+| Flashes (Effects) | 100 % | multiplica a luz dos relâmpagos (`lightning_flash.gd`) e o branco da morte (`bramble_death.gd`); a 0 % nenhum acende, e a paragem do golpe mantém-se; no encanto, multiplica a luz da onda e baixa o brilho do anel e das faixas dos paralisados até 85 % (`charm_wave.gd`, `charmed_look.gd`) |
 | Motion blur (Effects) | ligado | o rasto das deslocações rápidas da câmara nas cenas de câmara (`GameCamera.set_motion_blur`) |
-| Reduce motion (Effects) | desligado | as cenas de câmara cortam para cada plano e de volta à personagem, sem viagem nem rasto, e cada plano fica o mesmo tempo (`camera_cutscene.gd`); na conversa, a câmara não se desloca (a partir da conversa seguinte, se mudar a meio de uma) e as barras entram por fade; a névoa da resposta apontada na roda fica parada |
+| Reduce motion (Effects) | desligado | as cenas de câmara cortam para cada plano e de volta à personagem, sem viagem nem rasto, e cada plano fica o mesmo tempo (`camera_cutscene.gd`); no encanto, o anel deixa de deformar o cenário e de separar a cor, e as faixas dos paralisados param, sem fiapos (`charm_wave.gd`, `charmed_look.gd`); na conversa, a câmara não se desloca (a partir da conversa seguinte, se mudar a meio de uma) e as barras entram por fade; a névoa da resposta apontada na roda fica parada |
 | Cinematic bars (Effects) | ligado | as barras pretas das conversas e as que um momento segura sem conversa, como a abertura do nível 1 e a espera da lição do crucifixo |
 | Background motion (Effects) | ligado | desligado, imobiliza o fumo, o brilho, os raios e a respiração da personagem no fundo dos menus e esconde as brasas; no nível, o vento e o fogo deixam de lançar brasas, as que estão no ar apagam-se e a poeira do ar esconde-se. A poeira de contacto mantém-se, porque responde à personagem e aos cães. Na roda das respostas, a névoa da apontada fica parada |
 | Fewer particles (Effects) | desligado | metade das partículas, arredondada e com pelo menos uma (`GameSettings.particle_amount`): poeira do ar e de contacto, brasas do vento e do fogo; as brasas do fundo dos menus não mudam |
