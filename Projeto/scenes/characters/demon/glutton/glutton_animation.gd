@@ -10,6 +10,7 @@ const WALK: StringName = &"walk"
 ## Tints, over the art's own colours, while it warns and vomits.
 @export var warning_tint: Color = Color(1.35, 1.25, 1.0)
 @export var vomit_tint: Color = Color(0.75, 1.15, 0.55)
+@export var charmed_tint: Color = Color(1.35, 0.8, 1.15)
 
 
 func _ready() -> void:
@@ -40,5 +41,7 @@ func _on_glutton_state_changed(_previous: Glutton.State, current: Glutton.State)
 			self_modulate = warning_tint
 		Glutton.State.SPIT, Glutton.State.POUR:
 			self_modulate = vomit_tint
+		Glutton.State.CHARMED:
+			self_modulate = charmed_tint
 		_:
 			self_modulate = Color.WHITE

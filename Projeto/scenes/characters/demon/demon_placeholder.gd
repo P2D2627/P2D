@@ -18,6 +18,7 @@ extends Polygon2D
 @export var stunned_scale: Vector2 = Vector2(1.4, 0.45)
 ## The colour while the demon lies stunned: darker than the rectangle's own.
 @export var stunned_color: Color = Color(0.32, 0.08, 0.11)
+@export var charmed_color: Color = Color(1.0, 0.45, 0.75)
 ## The rectangle's Z Index while the demon warns of an attack and while it lunges.
 @export var attack_z_index: int = 1
 ## The rectangle's Z Index while the demon holds the man: above his.
@@ -40,6 +41,7 @@ extends Polygon2D
 @export var warning_tint: Color = Color(1.35, 1.25, 1.1)
 @export var bite_warning_tint: Color = Color(1.4, 1.35, 1.0)
 @export var stunned_tint: Color = Color(0.45, 0.45, 0.5)
+@export var charmed_tint: Color = Color(1.35, 0.8, 1.15)
 
 @onready var _rest_color: Color = color
 @onready var _rest_z_index: int = z_index
@@ -75,6 +77,10 @@ func _on_demon_state_changed(_previous: Demon.State, current: Demon.State) -> vo
 		color = stunned_color
 		modulate = stunned_tint
 		scale = stunned_scale
+	elif current == Demon.State.CHARMED:
+		color = charmed_color
+		modulate = charmed_tint
+		scale = Vector2.ONE
 	elif current != Demon.State.WARNING:
 		color = _rest_color
 		modulate = Color.WHITE

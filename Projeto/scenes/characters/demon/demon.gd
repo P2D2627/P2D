@@ -21,7 +21,7 @@ signal repelled
 ## What the demon is doing, as the art, the sounds and the tests read it.
 enum State {
 	IDLE, CHASE, WARNING, LUNGE, REPELLED, RETREAT, GRAB, THROWN, STUNNED, RETURN, OUT_OF_REACH,
-	PATROL, ALERT, SEARCH, JUMP, DROP,
+	PATROL, ALERT, SEARCH, JUMP, DROP, CHARMED,
 }
 
 ## How far apart, in px, the floor is looked for along a lunge: half a tile, so no hole is missed.
@@ -238,6 +238,7 @@ func _make_states() -> void:
 	_states[State.SEARCH] = DemonSearchState.new(self)
 	_states[State.JUMP] = DemonJumpState.new(self)
 	_states[State.DROP] = DemonDropState.new(self)
+	_states[State.CHARMED] = DemonCharmedState.new(self)
 	assert(not _states.has(null), "Demon: every State needs its object in _make_states.")
 	_current = _states[_state]
 
@@ -391,6 +392,10 @@ func should_back_off_after_bite() -> bool:
 func end_bite() -> void:
 	_bite_frames_left = 0
 	_retreat_after_bite = false
+
+
+func hold_back_bite(held: bool) -> void:
+	_back_bite.hold_back(held)
 
 
 ## For its states: true while the demon, with Waits At Retreat Distance in Stats.
@@ -1344,7 +1349,7 @@ func _update_hitbox() -> void:
 ## With Pack Spacing, on its floor, steps away at Pack Push Speed from the nearest other demon on.
 func _keep_apart_from_packmates() -> void:
 	if stats.pack_spacing <= 0.0 or not is_on_floor() or _state in STATES_THAT_CARRY_IT \
-			or (velocity.x != 0.0 and _hunts()):
+			or _state == State.CHARMED or (velocity.x != 0.0 and _hunts()):
 		return
 	var nearest: Demon = null
 	var most_inside: float = PACK_TOLERANCE
@@ -1444,6 +1449,12 @@ func _on_hitbox_hold_ended(hurtbox: Hurtbox) -> void:
 	if _state != State.GRAB:
 		return
 	_throw_off(hurtbox.global_position, false)
+
+
+func _start_charm() -> void:
+	end_bite()
+	if _state != State.CHARMED:
+		change_state(State.CHARMED)
 
 
 ## Throws the demon off along the floor, away from from; right on it, the way it faces away from.

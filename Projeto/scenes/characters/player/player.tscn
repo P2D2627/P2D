@@ -5,6 +5,7 @@
 [ext_resource type="Script" uid="uid://bb8cwv6qx3yd" path="res://scenes/characters/player/player_input.gd" id="3_input"]
 [ext_resource type="Texture2D" uid="uid://buykbvvvcom6q" path="res://assets/sprites/player/main_character_idle_384.png" id="3_qjkh3"]
 [ext_resource type="PackedScene" path="res://scenes/characters/crucifix/crucifix.tscn" id="4_crucifix"]
+[ext_resource type="PackedScene" path="res://scenes/characters/charm/charm.tscn" id="40_charm"]
 [ext_resource type="Texture2D" uid="uid://b84xsy61ce4m8" path="res://assets/sprites/player/main_character_walk_384.png" id="4_g4c7l"]
 [ext_resource type="Script" uid="uid://dtnwqfa32hq5t" path="res://scenes/characters/player/player_sounds.gd" id="4_sounds"]
 [ext_resource type="Script" uid="uid://d1mgqus83b7n0" path="res://scenes/characters/player/soul_points.gd" id="5_soul_points"]
@@ -485,6 +486,11 @@ stats = ExtResource("20_bramble_death_stats")
 [node name="Eyes" type="Marker2D" parent="." unique_id=1192278499]
 position = Vector2(0, -84)
 script = ExtResource("17_sight_eyes")
+
+[node name="Charm" parent="." node_paths=PackedStringArray("player", "body", "grab_escape") instance=ExtResource("40_charm")]
+player = NodePath("..")
+body = NodePath("../CollisionShape2D")
+grab_escape = NodePath("../GrabEscape")
 
 [connection signal="died" from="." to="Hurtbox" method="set_closed" binds= [true]]
 [connection signal="broke_free" from="GrabEscape" to="Crucifix" method="unblock" binds= [&"grab"]]

@@ -7,7 +7,7 @@ extends DemonBase
 signal state_changed(previous: State, current: State)
 
 ## What the glutton is doing.
-enum State { IDLE, PATROL, WARNING, SPIT, POUR }
+enum State { IDLE, PATROL, WARNING, SPIT, POUR, CHARMED }
 ## The two ways the glutton vomits.
 enum Vomit { SPIT, POUR }
 
@@ -192,8 +192,14 @@ func _make_states() -> void:
 	_states[State.WARNING] = GluttonWarningState.new(self)
 	_states[State.SPIT] = GluttonSpitState.new(self)
 	_states[State.POUR] = GluttonPourState.new(self)
+	_states[State.CHARMED] = GluttonCharmedState.new(self)
 	assert(not _states.has(null), "Glutton: every State needs its object in _make_states.")
 	_current = _states[_state]
+
+
+func _start_charm() -> void:
+	if _state != State.CHARMED:
+		change_state(State.CHARMED)
 
 
 ## When the glutton may spit next: for now, a wait drawn between Spit Interval Min and Max.

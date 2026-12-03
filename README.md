@@ -74,6 +74,7 @@ quando se usa o outro aparelho, quando se liga um comando e quando se desliga o 
 | Deslizar numa parede | no ar, A / D ou setas contra a parede | no ar, setas contra a parede | stick esquerdo ou D-pad contra a parede |
 | Saltar de uma parede | no ar, Espaço encostado à parede | no ar, Espaço encostado à parede | A / Cross encostado à parede |
 | Erguer o crucifixo | premir Shift no chão; fica erguido enquanto premido; com Crucifix em Toggle, até ao toque seguinte | premir Q no chão; fica erguido enquanto premido; com Crucifix em Toggle, até ao toque seguinte | premir RT / R2 no chão; fica erguido enquanto premido; com Crucifix em Toggle, até ao toque seguinte |
+| Usar o encanto, depois de perder o crucifixo | premir Shift | premir Q | premir RT / R2 |
 | Soltar-se de um demónio | premir Espaço repetidamente; com Hold to escape, mantê-lo premido | premir Espaço repetidamente; com Hold to escape, mantê-lo premido | premir A / Cross repetidamente; com Hold to escape, mantê-lo premido |
 | Interagir | E | Ctrl | X / Square |
 
@@ -2082,11 +2083,11 @@ para o X, ao lado do A, e o B serve, por agora, só para voltar nos menus. O D-p
 quem prefere o movimento digital ao stick. No perfil predefinido, nenhuma tecla, botão ou direção
 serve duas ações de jogo; o Espaço e o A também confirmam nos menus, de propósito.
 
-Os poderes dos upgrades vão usar o botão do crucifixo: o crucifixo perde-se no primeiro upgrade
+Os poderes dos upgrades usam o botão do crucifixo: o crucifixo perde-se no primeiro upgrade
 aceite, pelo que os dois nunca coexistem, e o Shift e o RT (o Q, no perfil das setas) passam a usar
-o poder ativo. Trocar de poder fica no LB e no RB e, no perfil WASD, no Q e no R; o Y, o B e o LT
-ficam livres para a espada do nível 5. Estas ações entram no Input Map quando o primeiro upgrade
-for implementado.
+o poder ativo. O primeiro poder, o encanto (#290), já o usa, sem ação própria no Input Map. Trocar de
+poder fica no LB e no RB e, no perfil WASD, no Q e no R; o Y, o B e o LT ficam livres para a espada
+do nível 5. As ações de troca entram no Input Map com o segundo poder.
 
 Limitações conhecidas. No Windows, cinco toques seguidos no Shift abrem o aviso das Teclas Fixas
 (Sticky Keys); quem se incomodar pode mudar o crucifixo para outra tecla no perfil Custom. As teclas
@@ -2305,6 +2306,50 @@ sem passar a frequência; de volta ao brilho todo ao baixar, também quando o bo
 do aviso; o volume do som a seguir a luz e de volta ao normal ao baixar; o aviso a 0 no instante
 em que baixa; e o `_process` do crucifixo e dos seus sons só com ele erguido. Verifica
 também que os valores do jogo pulsam três vezes por segundo ou menos.
+
+#### Encanto: componente, regras puras e estado próprio nos demónios
+
+O encanto (#290) é um upgrade: com ele, o botão do crucifixo paralisa durante alguns segundos os
+demónios num raio à volta da personagem, e depois o encanto tem de recarregar. Segue a organização
+do crucifixo:
+
+- **Componente.** O encanto é uma cena própria (`scenes/characters/charm/charm.tscn`), filha da
+  personagem, que lê o botão do crucifixo pelo mesmo `PlayerInput` (ADR 0063: os poderes herdam
+  esse botão). A personagem não sabe que ele existe. O toque é ignorado enquanto houver crucifixo,
+  que é quem usa o botão, com a personagem morta e numa conversa. Sem crucifixo e sem o upgrade, o
+  toque é recusado e ouve-se o som de indisponível.
+- **Regras sem nós.** A recarga e a onda estão na classe `CharmRules`, que não usa nós nem a árvore
+  de cena, contadas em passos de física inteiros, como as do agarrão, para os testes as verificarem
+  ao passo exato. A recarga conta a partir do uso.
+- **Onda.** Ao usar, um anel cresce do círculo que envolve o corpo da personagem até ao raio (por
+  omissão, 480 px em 0,25 s). Cada demónio é paralisado quando o anel chega ao ponto mais próximo da
+  sua caixa, e não todos no mesmo passo, para o efeito se ler como vindo da personagem. Os candidatos
+  vêm de uma `Area2D` circular que deteta a camada dos inimigos. O disco por trás do anel segue a
+  opção Flashes e desaparece com Reduce Motion.
+- **Sinal de forma.** Cada demónio paralisado tem um pequeno anel claro sobre a cabeça, que pisca
+  duas vezes por segundo no último meio segundo. Sem ele, um demónio paralisado e um prestes a
+  atacar só se distinguiam pela cor, porque os dois ficam parados e virados para a personagem.
+- **Estado próprio nos demónios.** O cão e o guloso ganharam um estado `CHARMED` nas suas máquinas
+  de estados. A entrada passa pelo método `charm()` da classe comum `DemonBase`, que conta o tempo;
+  cada família decide o que larga ao entrar. O cão solta a mordida e não volta a armar a mordida nas
+  costas; o guloso, ao sair do vómito, corta o jorro (o cuspo já lançado e as poças continuam).
+  Paralisado no chão, o demónio fica parado, virado para a personagem e cor-de-rosa; apanhado no ar,
+  segue o salto até aterrar, para não cair a pique num buraco. No fim volta a perseguir ou ao seu
+  caminho.
+  Preferiu-se um estado novo ao `STUNNED` que já existia, que deita o cão e o põe a recuperar, porque
+  o encanto deve ler-se como um feitiço e não como um golpe.
+- **Agarrão.** Quando todos os demónios que agarram a personagem ficam paralisados, ela solta-se,
+  com a mesma invulnerabilidade de uma fuga normal. Vale também para um cão que a agarre a meio da
+  onda e seja alcançado depois.
+
+A duração, o raio e a recarga estão no `charm_stats.tres`; a cor e a espessura do anel e o sinal
+sobre a cabeça, no nó `Charm`. Os bosses não usam `DemonBase` e não são afetados. O
+`test_charm_rules.gd` verifica a recusa sem o upgrade, o toque ignorado, a onda, a recarga ao passo
+exato e o alcance da frente. O `test_charm.gd` usa a personagem e demónios reais: a recusa com o
+som, o botão deixado ao crucifixo, um cão paralisado durante a duração e de volta à perseguição, a
+ordem da onda, o guloso a parar o jorro, o agarrão desfeito no toque e a meio da onda, a mordida
+nas costas contida, o cão apanhado no ar, a recarga ao passo exato, o desenho parado no fim, a
+conversa e a personagem morta.
 
 #### SP: componente e dados
 

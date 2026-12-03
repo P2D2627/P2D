@@ -12,7 +12,8 @@ const RUN: StringName = &"run"
 const LEAP_FRAME: int = 5
 ## States in which the demon stands, whatever moves it, such as a pack's push.
 const STANDING_STATES: Array[Demon.State] = [Demon.State.IDLE, Demon.State.ALERT,
-		Demon.State.WARNING, Demon.State.REPELLED, Demon.State.STUNNED, Demon.State.GRAB]
+		Demon.State.WARNING, Demon.State.REPELLED, Demon.State.STUNNED, Demon.State.GRAB,
+		Demon.State.CHARMED]
 ## States in which it leaps or is thrown, on the floor or not.
 const LEAPING_STATES: Array[Demon.State] = [Demon.State.LUNGE, Demon.State.THROWN,
 		Demon.State.JUMP, Demon.State.DROP]

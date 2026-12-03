@@ -8,6 +8,8 @@ extends CharacterBody2D
 
 ## 1 when the demon goes right, -1 when left.
 var _facing: float = 1.0
+var _charm_frames_left: int = 0
+var _charmed_by: Node2D = null
 
 ## Looks down just ahead of the demon's front.
 @onready var _ledge_check: RayCast2D = %LedgeCheck
@@ -28,8 +30,38 @@ func get_half_size() -> Vector2:
 
 
 ## For the Charm (S3.13), the upgrade that freezes the demons near the man for some seconds.
-func charm(_seconds: float) -> void:
-	pass
+func charm(seconds: float, by: Node2D) -> void:
+	if seconds <= 0.0:
+		return
+	_charm_frames_left = maxi(_charm_frames_left, roundi(seconds * Engine.physics_ticks_per_second))
+	_charmed_by = by
+	_hold_still_on_floor()
+	_start_charm()
+
+
+func is_charmed() -> bool:
+	return _charm_frames_left > 0
+
+
+func get_charm_left() -> float:
+	return float(_charm_frames_left) / Engine.physics_ticks_per_second
+
+
+func get_box_center() -> Vector2:
+	return _box.global_position
+
+
+func stay_charmed() -> bool:
+	_hold_still_on_floor()
+	if is_instance_valid(_charmed_by):
+		turn_to(_charmed_by.global_position.x - global_position.x)
+	_charm_frames_left = maxi(_charm_frames_left - 1, 0)
+	return _charm_frames_left > 0
+
+
+func end_charm() -> void:
+	_charm_frames_left = 0
+	_charmed_by = null
 
 
 ## For its states: true when the last move left the demon against a wall of the world.
@@ -59,6 +91,16 @@ func turn_to(gap: float) -> void:
 ## For its states: true when the floor ends just ahead of the demon's front, going in direction.
 func is_edge_ahead(direction: float) -> bool:
 	return not _has_floor_at(_ledge_reach * direction)
+
+
+func _start_charm() -> void:
+	push_error("%s: no charmed state, so the charm is ignored." % name)
+	end_charm()
+
+
+func _hold_still_on_floor() -> void:
+	if is_on_floor():
+		velocity.x = 0.0
 
 
 ## True when LedgeCheck finds floor offset_x px from the demon's middle, + to the right.
