@@ -4,22 +4,26 @@ extends Node
 
 const Opening = preload("res://scenes/levels/opening/level_opening.gd")
 const Lesson = preload("res://scenes/levels/crucifix_lesson/crucifix_lesson.gd")
+const Warmup = preload("res://scenes/others/shader_warmup/shader_warmup.gd")
 
 ## The levels the main menu offers, in this order: each one a title and a scene.
 @export var levels: Array[LevelEntry] = []
 ## Whether a level pauses when the game's window loses the focus, as with Alt+Tab.
 @export var pause_on_focus_loss: bool = true
-## The time the screen takes to go black at a phase's exit, and again to come back in the next one.
+## The time the screen takes to go black and back, between phases and into a level from the menu.
 @export_range(0.0, 2.0, 0.05, "suffix:s") var fade_time: float = 0.25
 ## The time Quit takes to make the screen black before the game ends, its own.
 @export_range(0.15, 1.0, 0.05, "suffix:s") var quit_fade_time: float = 0.25
+@export var warm_shaders: bool = true
 
 ## What ends the game once Quit has faded the screen out; a test puts its own, so it never closes.
 var quit_game: Callable = _end_the_game
+var drawn_frame: Signal = RenderingServer.frame_post_draw if Warmup.can_run() else Signal()
 
 ## The levels the menu shows, in its order: those in levels that have a scene and In Menu on.
 var _playable_levels: Array[LevelEntry] = []
-## True from a phase's exit until the next phase has faded in.
+## True from a phase's exit until the next phase has faded in, from the level's last exit until the
+## menu is back, and from a pick in the menu until its level has faded in.
 var _changing_phase: bool = false
 ## The slot being played, as Continue, Load or a new game picked it; slot 1 before any did.
 var _save_file: SaveFile = SaveSlots.file_of(1)
@@ -27,6 +31,7 @@ var _save_file: SaveFile = SaveSlots.file_of(1)
 var _in_the_run: bool = false
 ## True from Quit until the game ends, so a second Quit is ignored.
 var _quitting: bool = false
+var _unfocused: bool = false
 
 @onready var _level_slot: Node = %LevelSlot
 @onready var _main_menu: MainMenu = %MainMenu
@@ -38,6 +43,7 @@ var _quitting: bool = false
 @onready var _run_stats: GameRunStats = get_node_or_null(^"/root/RunStats") as GameRunStats
 ## The autoload Settings, for the player's Pause when unfocused; null where there is none.
 @onready var _settings: GameSettings = get_node_or_null(^"/root/Settings") as GameSettings
+@onready var _shader_warmup: Warmup = _add_shader_warmup()
 
 
 func _ready() -> void:
@@ -85,9 +91,11 @@ func _unhandled_input(event: InputEvent) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		_save_the_run()
-	if (what == NOTIFICATION_APPLICATION_FOCUS_OUT and _pauses_when_unfocused() and _has_level()
-			and not _changing_phase and not get_tree().paused):
-		_pause()
+	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_unfocused = true
+		_pause_if_unfocused()
+	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		_unfocused = false
 
 
 ## Pause On Focus Loss, and the player's Pause when unfocused where there is a Settings.
@@ -95,8 +103,20 @@ func _pauses_when_unfocused() -> bool:
 	return pause_on_focus_loss and (_settings == null or _settings.is_pause_on_focus_loss_on())
 
 
+func _pause_if_unfocused() -> void:
+	if (_unfocused and _pauses_when_unfocused() and _has_level() and not _changing_phase
+			and not get_tree().paused):
+		_pause()
+
+
+func _can_start_a_level() -> bool:
+	return not _changing_phase and not _has_level()
+
+
 ## A level outside the run just starts.
 func _on_level_chosen(index: int) -> void:
+	if not _can_start_a_level():
+		return
 	if not _playable_levels[index].starts_game:
 		_play_level(index, 0)
 	elif SaveSlots.has_any():
@@ -107,6 +127,8 @@ func _on_level_chosen(index: int) -> void:
 
 ## A slot with a file in it, even one that can't be read, is replaced only once the player agrees.
 func _on_new_game_slot_chosen(index: int, slot: int) -> void:
+	if not _can_start_a_level():
+		return
 	if SaveSlots.summary_of(slot).state == SaveSlots.State.EMPTY:
 		_play_level(index, slot)
 	else:
@@ -115,19 +137,24 @@ func _on_new_game_slot_chosen(index: int, slot: int) -> void:
 
 ## A level that starts the game is a new run, saved in slot: the state starts over.
 func _play_level(index: int, slot: int) -> void:
+	if not _can_start_a_level():
+		return
 	var entry: LevelEntry = _playable_levels[index]
-	_in_the_run = entry.starts_game
-	if _in_the_run:
+	_in_the_run = false
+	if entry.starts_game:
 		_save_file = SaveSlots.file_of(slot)
 		_progress.reset()
 		_progress.opening_due = true
 		if _run_stats != null:
 			_run_stats.reset()
 	_progress.arrival_point = &""
-	_start_level(entry.scene)
-	_main_menu.hide()
-	if _save(entry.scene.resource_path, _current_phase()):
+	await _enter_level(entry.scene)
+	_in_the_run = entry.starts_game
+	var saved: bool = _save(entry.scene.resource_path, _current_phase())
+	await _wake_the_level()
+	if saved:
 		_save_indicator.show_saved()
+	await _come_in()
 
 
 func _on_continue_requested() -> void:
@@ -136,8 +163,11 @@ func _on_continue_requested() -> void:
 
 ## Back to slot, at its saved phase, with the state as it was saved.
 func _continue_slot(slot: int) -> void:
+	if not _can_start_a_level():
+		return
 	var saved: Dictionary = SaveSlots.file_of(slot).read() if slot != 0 else {}
-	if saved.is_empty():
+	var scene: PackedScene = load(saved["scene"]) as PackedScene if not saved.is_empty() else null
+	if scene == null:
 		_show_slots_in_menu()
 		return
 	_save_file = SaveSlots.file_of(slot)
@@ -145,8 +175,9 @@ func _continue_slot(slot: int) -> void:
 	_progress.from_save(saved["state"])
 	if _run_stats != null:
 		_run_stats.from_save(_save_file.read_run())
-	_start_level(load(saved["scene"]) as PackedScene)
-	_main_menu.hide()
+	await _enter_level(scene)
+	await _wake_the_level()
+	await _come_in()
 
 
 ## True once the phase at scene_path and the state are on disk.
@@ -240,6 +271,61 @@ func _start_level(scene: PackedScene) -> void:
 	_add_level(level)
 
 
+func _enter_level(scene: PackedScene) -> void:
+	if drawn_frame.is_null():
+		_start_level(scene)
+		_main_menu.hide()
+		return
+	_changing_phase = true
+	_shut_the_menu()
+	await _go_black()
+	_main_menu.hide()
+	_level_slot.process_mode = Node.PROCESS_MODE_DISABLED
+	_start_level(scene)
+
+
+func _shut_the_menu() -> void:
+	get_viewport().gui_release_focus()
+	_main_menu.set_process_unhandled_input(false)
+	_fade.mouse_filter = Control.MOUSE_FILTER_STOP
+
+
+func _go_black() -> void:
+	await _fade_to(1.0)
+	if not drawn_frame.is_null():
+		await drawn_frame
+
+
+func _wake_the_level() -> void:
+	await _warm_up()
+	_level_slot.process_mode = Node.PROCESS_MODE_PAUSABLE
+	if not drawn_frame.is_null():
+		await drawn_frame
+
+
+func _come_in() -> void:
+	if not _changing_phase:
+		return
+	await _fade_to(0.0)
+	_changing_phase = false
+	_main_menu.set_process_unhandled_input(true)
+	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pause_if_unfocused()
+
+
+func _warm_up() -> void:
+	if not warm_shaders or not Warmup.can_run() or not _has_level():
+		return
+	await _shader_warmup.run(_level_slot.get_child(0))
+	await drawn_frame
+
+
+func _add_shader_warmup() -> Warmup:
+	var warmup := Warmup.new()
+	add_child(warmup)
+	return warmup
+
+
 ## Before level joins the tree, puts its player on the ArrivalPoint GameState names.
 func _place_at_the_arrival(level: Node) -> void:
 	var arrival: StringName = _progress.arrival_point
@@ -303,8 +389,8 @@ func _finish_level() -> void:
 	_level_slot.process_mode = Node.PROCESS_MODE_PAUSABLE
 	_show_slots_in_menu()
 	_main_menu.open()
-	await _fade_to(0.0)
 	_changing_phase = false
+	await _fade_to(0.0)
 
 
 ## An accepted offer, as Lust's shortcut, takes him to the phase at scene_path.
@@ -321,7 +407,7 @@ func _change_phase(next_scene_path: String, arrival: StringName) -> void:
 		return
 	_changing_phase = true
 	_level_slot.set_deferred(&"process_mode", Node.PROCESS_MODE_DISABLED)
-	await _fade_to(1.0)
+	await _go_black()
 	var next: PackedScene = ResourceLoader.load_threaded_get(next_scene_path) as PackedScene
 	var saved: bool = false
 	if next == null:
@@ -331,11 +417,10 @@ func _change_phase(next_scene_path: String, arrival: StringName) -> void:
 		_progress.arrival_point = arrival
 		_start_level(next)
 		saved = _save(next_scene_path, _current_phase())
-	_level_slot.process_mode = Node.PROCESS_MODE_PAUSABLE
+	await _wake_the_level()
 	if saved:
 		_save_indicator.show_saved()
-	await _fade_to(0.0)
-	_changing_phase = false
+	await _come_in()
 
 
 ## The run's numbers are kept at once; then the screen goes black, in Quit Fade Time.

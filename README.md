@@ -1425,7 +1425,7 @@ Remote; os restantes valores são lidos sempre que são usados.
     │   ├── characters/  a personagem (player/), o crucifixo (crucifix/), os demónios (demon/, com os estados em states/, e os que falam, Velvet e Asmodeu) e os componentes que mais de um sistema usa (components/)
     │   ├── levels/      uma pasta por nível: a sala de teste (test_room/), a sala de treino (gym/) e o nível 1 (lust/, com os construtores e os mapas em texto em builders/); na raiz, as peças e os scripts comuns, o fundo de que os níveis partem (background/), a abertura de um nível (opening/), a lição do crucifixo (crucifix_lesson/) e o homem a falar sozinho, que as duas usam (solo_talk/)
     │   ├── objects/     peças com comportamento: portões (gates/), plataformas (platforms/) e armadilhas (traps/)
-    │   ├── others/      câmara (camera/), atividade fora do ecrã (activity/, o ActivityTracker, que adormece o que está parado longe do ecrã), som ambiente (ambience/, as camadas de sons soltos, os fundos e as brasas que o vento leva), depuração (debug/), resposta aos impactos (feedback/), todos os shaders (shaders/) e conjuntos de tiles (tilesets/)
+    │   ├── others/      câmara (camera/), atividade fora do ecrã (activity/, o ActivityTracker, que adormece o que está parado longe do ecrã), som ambiente (ambience/, as camadas de sons soltos, os fundos e as brasas que o vento leva), depuração (debug/), resposta aos impactos (feedback/), o pré-aquecimento dos shaders (shader_warmup/), todos os shaders (shaders/) e conjuntos de tiles (tilesets/)
     │   └── screens/     menus, ecrã das opções, o balão de diálogo, o ecrã do nome (name_entry/), indicador de gravação e a barra de alma (soul_hud/)
     ├── tests/         testes automáticos (test_*.gd), que correm sem janela
     │   ├── launchers/ abrem o jogo num ponto escolhido, para ver à mão (por agora, o fim da fase 2)
@@ -1519,6 +1519,36 @@ tempos estão no Inspector do nível (Restart Delay, Skip After) e em
 `scenes/levels/death_iris_stats.tres` (o escurecer). Fica no código, desligada por omissão (Iris),
 uma íris que fecha sobre o corpo e abre sobre a personagem. Testes: `test_level_restart.gd` e
 `test_death_iris.gd`.
+
+A entrada num nível a partir do menu (New Game, Continue ou Load) e cada troca de fase fazem-se
+atrás do preto. O renderer Compatibility compila cada shader no primeiro frame em que o desenha, e
+esse frame fica parado enquanto compila. Por isso, o ecrã escurece primeiro, e o nível só é criado
+depois de um frame já desenhado a preto. A seguir, o nó `ShaderWarmup`
+(`scenes/others/shader_warmup/`) desenha uma vez o nível inteiro, fora do ecrã e em ponto pequeno,
+e, ao lado, os efeitos que só aparecem em certos momentos (o relâmpago, o pó onde a personagem e os
+cães tocam no chão, a luz do crucifixo, a íris da morte, entre outros), cada um como o jogo o
+desenha, com luz ou sem ela. A lista desses efeitos está em `effects.tres`. Durante a espera, o
+nível fica parado, para que o frame longo não lhe chegue. Do clique até o nível aparecer, o menu
+deixa de responder ao teclado, ao comando e ao rato, e um segundo pedido para entrar num nível é
+ignorado. Se a janela perder o foco durante a espera, o jogo entra em pausa logo que o nível
+aparece, como durante o jogo (opção Pause when unfocused, ver "Menus, pausa e opções"). Se o
+jogador fechar a janela antes de o nível de um jogo novo aparecer, o save que ia ser substituído
+fica como estava.
+
+Medido com o `measure_shader_warmup.gd` (nível 1, sem cache de shaders, uma execução antes e duas
+depois, 2026-12-03), numa NVIDIA GeForce RTX 5090 Laptop (driver 621.14), em janela de 1280 × 720.
+Os tempos de compilação dependem da placa gráfica e do driver. Antes, a entrada deixava à vista um
+frame parado de 2,7 s, e a primeira volta ao percurso tinha 4 frames de 18 a 88 ms nos sítios onde
+um efeito aparecia pela primeira vez. Agora, o frame longo (3,0 e 3,1 s) fica atrás do preto, e
+nenhum frame do percurso compila um shader. O pior frame do percurso foi de 11 ms numa execução e
+de 32 ms na outra, ambos sem compilar. O percurso medido não tem perseguições nem mortes: os efeitos
+que só aparecem nesses momentos ficam fora desta medida. Do clique ao nível em movimento, à vista,
+passam cerca de 3,6 s, contra cerca de 2,7 s antes, quase todos de frame parado. Os 0,9 s a mais
+vêm do escurecer e do clarear, de 0,25 s cada, e de compilar atrás do preto os shaders que antes só
+compilavam no percurso. Na entrada, o pior frame à vista foi de 47 ms numa execução e de 24 ms na
+outra, também sem compilar. Sem janela, como nos testes, nada se desenha, e o nível entra logo. O
+pré-aquecimento desliga-se no Inspector do Main (Warm Shaders). Testes: `test_shader_warmup.gd` e
+`test_level_entry.gd`.
 
 Na primeira abertura, o Godot gera a pasta `Projeto/.godot/` com a cache de importação. Esta pasta
 não é versionada e pode ser apagada sem perda de trabalho.
@@ -1782,6 +1812,22 @@ plataformas que desabam" e na descrição do `Level`.
 ```
 godot --path Projeto --script res://tests/measures/measure_brambles.gd
 godot --path Projeto --script res://tests/measures/measure_restart.gd
+```
+
+O `measure_shader_warmup.gd` também corre com janela e não verifica resultados. Entra no nível 1
+pelas mesmas funções do Main que o menu usa, mas sem gravar e sem a abertura do jogo novo. Depois
+põe a personagem, duas vezes, em 71 pontos do percurso, afastados pelo menos 600 px, com os cães
+parados, por isso não há perseguições nem mortes. Lista cada frame acima de 33,3 ms, ou em que se compilou um shader, e diz se
+ficou atrás do preto ou à vista e que shaders compilou, lidos da cache de shaders do Godot. Para
+medir sem cache, a variável de ambiente `APPDATA` aponta para uma pasta vazia e `PROBE_NONCE` leva
+um número ainda não usado, que altera o código de cada shader do projeto e obriga o driver da placa
+gráfica a compilá-lo de novo. Os shaders internos do Godot não levam esse número, e o driver pode
+tê-los guardados de execuções anteriores: a medida não conta o tempo de os compilar num computador
+onde o jogo nunca correu. `PROBE_WARMUP=0` desliga o pré-aquecimento. Os números estão na descrição da entrada nos
+níveis, a seguir à do `Level`.
+
+```
+godot --path Projeto --script res://tests/measures/measure_shader_warmup.gd
 ```
 
 O `measure_options_highlight.gd` também corre com janela e não verifica resultados. Abre as opções
