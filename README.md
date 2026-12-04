@@ -567,9 +567,12 @@ clareiam-na na mesma proporção que no cão normal. O tom tem 95 % do brilho do
 do amarelo dos avisos, para que o cão grande parado não pareça um cão a avisar. Antes, a arte estava
 escurecida a 60 % do brilho, e na gruta, onde o mais escuro se desenha mais longe, o cão grande
 parecia estar atrás dos outros, entalado entre eles (#271). Tem valores próprios (`scenes/characters/demon/big_demon_stats.tres`), iguais aos do cão normal
-exceto no dano: 25 SP no salto e 12,5 SP na mordida, contra 20 e 10. A fase 2 fica assim mais
-exigente: com 100 SP e sem tempo para regenerar, o quarto salto do cão grande já agarra a personagem,
-em vez do quinto. O `test_big_dog.gd` falha se os valores dos dois cães diferirem em algo além do
+exceto no dano: 30 SP no salto e 15 SP na mordida, contra 20 e 10, ou seja, metade a mais. Com os
+25 e 12,5 SP de antes, a diferença não se notava a jogar (#352). Com 100 SP e sem tempo para
+regenerar, e sabendo que o demónio agarra em vez de morder com 25 SP ou menos: depois de três saltos
+do cão grande sobram 10 SP (25 com os valores antigos, 40 com o cão normal), e o quarto já agarra
+(o quinto no cão normal); só com mordidas, agarra à sexta (à sétima com os valores antigos, à nona
+no cão normal). O `test_big_dog.gd` falha se os valores dos dois cães diferirem em algo além do
 dano, para que nenhuma afinação do cão normal fique por passar para o grande. Falha também se a arte
 do cão grande, parado, a avisar ou atordoado, perder o tom próprio (saturação abaixo de 0,15), se o
 tom ficar a menos de 60° do matiz de um aviso ou se descer abaixo de 90 % do brilho do cão normal.
