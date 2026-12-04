@@ -2365,6 +2365,10 @@ parada e virada para ele. A Talk Area não acompanha o passeio, para que o síti
 não dependa do momento em que o homem chega. O frame da folha segue o chão percorrido, 11 px por
 frame, para que as patas não escorreguem a nenhuma velocidade. Ela anda sem colidir, por isso a zona
 tem de ser chão plano. A caixa de colisão cobre o tronco (66 × 54 px), sem a cabeça nem a cauda.
+Depois de cada conversa, a tecla "Talk" e a ação de interagir ficam desligadas enquanto o homem
+continuar na Talk Area; voltam quando ele sai e se mostram quando regressa (#352). Antes, a tecla
+reaparecia logo no fim da conversa, com o homem ainda ao pé dela, e parecia pedir que se falasse
+outra vez (`test_velvet_talk_again.gd`).
 
 - **Um objeto por estado.** Os catorze estados (`IDLE`, `CHASE`, `WARNING`, `LUNGE`, `RETREAT`,
   `GRAB`, `THROWN`, `REPELLED`, `STUNNED`, `RETURN`, `OUT_OF_REACH`, `PATROL`, `ALERT` e `SEARCH`)

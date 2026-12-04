@@ -16,7 +16,7 @@ enum State {
 	WAITING,
 	## Talking: the balloon is open and the man stands still.
 	TALKING,
-	## Talked once: Interact near her talks again.
+	## Talked once: Interact near her talks again, once he has walked out of her Talk Area since.
 	IDLE,
 }
 
@@ -66,6 +66,7 @@ const GROUP: StringName = &"tutorial_demons"
 var _state: State = State.WAITING
 ## True while the man is inside her Talk Area.
 var _player_near: bool = false
+var _armed: bool = true
 ## The balloon's locals, kept from one talk to the next, so a question asked is not asked again.
 var _locals: Dictionary = {}
 ## No run and no jump while she talks.
@@ -108,7 +109,7 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if _state == State.IDLE and _player_near and Input.is_action_just_pressed(talk_action):
+	if _state == State.IDLE and _player_near and _armed and Input.is_action_just_pressed(talk_action):
 		_talk(again_cue)
 	if _player_near or _state == State.TALKING:
 		_walking = false
@@ -170,7 +171,7 @@ func _change_state(state: State) -> void:
 
 
 func _update_talk_key() -> void:
-	_talk_key.visible = _state == State.IDLE and _player_near
+	_talk_key.visible = _state == State.IDLE and _player_near and _armed
 
 
 ## Rests at the end she reached, then walks to the other end of her reach, her key over her.
@@ -216,6 +217,7 @@ func _on_talk_area_body_exited(body: Node2D) -> void:
 	if body != player:
 		return
 	_player_near = false
+	_armed = true
 	_update_talk_key()
 
 
@@ -233,6 +235,7 @@ func _on_balloon_tree_exited() -> void:
 		crucifix.unblock(SOURCE)
 	var first_time: bool = not _progress.has_event(MET_EVENT)
 	_progress.mark_event(MET_EVENT)
+	_armed = not _player_near
 	_change_state(State.IDLE)
 	talk_ended.emit()
 	if first_time:
