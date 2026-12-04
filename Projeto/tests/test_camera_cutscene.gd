@@ -19,6 +19,7 @@ const FRAME_TOLERANCE: int = 2
 const PLACE_TOLERANCE: float = 0.5
 const EVENT: StringName = &"test_cutscene_seen"
 const PAN_EVENT: StringName = &"test_pan_seen"
+const REPLAY_EVENT: StringName = &"test_phase_2_intro_replayed"
 ## Frames the man is held while running against it, and frames given for him to move again.
 const HELD_FRAMES: int = 30
 const MOVE_FRAMES: int = 10
@@ -79,7 +80,7 @@ func _initialize() -> void:
 	_camera.queue_free()
 	await physics_frame
 	results.append(await _level_1_has_its_cutscenes_and_phase_2_locks_gate_b())
-	results.append(await _level_1_replays_phase_2_once_and_pans_to_gate_b_every_time())
+	results.append(await _level_1_replays_phase_2_only_switched_on_and_pans_to_gate_b_every_time())
 	finish(results)
 
 
@@ -363,7 +364,7 @@ func _level_1_has_its_cutscenes_and_phase_2_locks_gate_b() -> bool:
 	var blur: MotionBlur = camera.get_node(^"%MotionBlur") as MotionBlur
 	var wired: bool = (overview_gone and intro.trigger_zone == null and intro.talk_cue == "asmodeus_offer"
 			and asmodeus.talk_ended.is_connected(intro.play_after_talk) and not intro.event.is_empty()
-			and intro.replay_phase == 2 and not intro.replay_event.is_empty()
+			and intro.replay_phase == 0 and intro.replay_event.is_empty()
 			and opening.trigger_zone == null and unlocker.cutscene == opening and opening.event.is_empty())
 	var quick: bool = _is_quick_look(intro, PHASE_2_TOTAL) and _is_quick_look(opening, PHASE_2_TOTAL)
 	# Walking into phase 2's start room no longer starts it, nor does the end of another talk.
@@ -406,17 +407,18 @@ func _level_1_has_its_cutscenes_and_phase_2_locks_gate_b() -> bool:
 
 
 ## Level 1 started over in phase 2, as after a death there.
-func _level_1_replays_phase_2_once_and_pans_to_gate_b_every_time() -> bool:
+func _level_1_replays_phase_2_only_switched_on_and_pans_to_gate_b_every_time() -> bool:
 	var progress: GameProgress = root.get_node(^"GameState") as GameProgress
 	var stats: GameRunStats = root.get_node(^"RunStats") as GameRunStats
 	progress.reset()
+	stats.reset()
 	for event: StringName in [&"lust_phase_2_reached", &"answered_asmodeus_offer", &"lust_phase_2_intro_seen"]:
 		progress.mark_event(event)
 	var scene: PackedScene = load(LEVEL1_SCENE) as PackedScene
 	var pans: Array[bool] = []
 
 	# No death in phase 2 yet: it does not play again.
-	var level: Node2D = scene.instantiate() as Node2D
+	var level: Node2D = _phase_2_copy(scene, true)
 	root.add_child(level)
 	var intro: CameraCutscene = level.get_node(^"Cutscenes/Phase2Intro") as CameraCutscene
 	var replay_frames: int = roundi(intro.replay_delay * Engine.physics_ticks_per_second)
@@ -427,9 +429,16 @@ func _level_1_replays_phase_2_once_and_pans_to_gate_b_every_time() -> bool:
 	level.queue_free()
 	await physics_frame
 
-	# His first death in phase 2: it plays again, once the screen is back.
+	# His first death in phase 2: level 1 as it ships stays on him; switched on, it plays again once the screen is back.
 	stats.record_death(&"test_phase_2_death")
-	level = scene.instantiate() as Node2D
+	level = _phase_2_copy(scene, false)
+	root.add_child(level)
+	intro = level.get_node(^"Cutscenes/Phase2Intro") as CameraCutscene
+	var shipped_replayed: bool = await wait_until(intro.is_playing, replay_frames + MOVE_FRAMES)
+	pans.append(await _unlocker_b_pans(level))
+	level.queue_free()
+	await physics_frame
+	level = _phase_2_copy(scene, true)
 	intro = level.get_node(^"Cutscenes/Phase2Intro") as CameraCutscene
 	var gate: Gate = level.get_node(^"Gates/GateB") as Gate
 	var added_at: int = Engine.get_physics_frames()
@@ -442,7 +451,7 @@ func _level_1_replays_phase_2_once_and_pans_to_gate_b_every_time() -> bool:
 	root.add_child(level)
 	var replayed: bool = await wait_until(intro.is_playing, replay_frames + MOVE_FRAMES)
 	var waited: int = started_at[0] - added_at
-	var marked: bool = progress.has_event(intro.replay_event)
+	var marked: bool = progress.has_event(REPLAY_EVENT)
 	var finished: bool = await wait_until(func() -> bool: return not intro.is_playing(), MAX_FRAMES * 3)
 	await wait_frames(MOVE_FRAMES)
 	var shut: bool = not gate.is_unlocked()
@@ -452,7 +461,7 @@ func _level_1_replays_phase_2_once_and_pans_to_gate_b_every_time() -> bool:
 
 	# His second death there: no more.
 	stats.record_death(&"test_phase_2_death")
-	level = scene.instantiate() as Node2D
+	level = _phase_2_copy(scene, true)
 	root.add_child(level)
 	intro = level.get_node(^"Cutscenes/Phase2Intro") as CameraCutscene
 	await wait_frames(replay_frames + MOVE_FRAMES)
@@ -460,14 +469,23 @@ func _level_1_replays_phase_2_once_and_pans_to_gate_b_every_time() -> bool:
 	pans.append(await _unlocker_b_pans(level))
 	level.queue_free()
 	await physics_frame
-	return report(in_phase_2 and not with_no_death and replayed and absi(waited - replay_frames) <= FRAME_TOLERANCE
-			and marked and open_seen[0] and finished and shut and not after_second and pans.size() == 3
-			and not pans.has(false),
-			("Level 1 started over in phase 2 %s: plays again with no death %s; after the first %s, %d frames after "
-			+ "the start (%d expected), marked %s, gate B open as it starts %s, finished %s, gate B shut %s; after "
-			+ "the second %s; unlocker B's look in each copy %s")
-			% [in_phase_2, with_no_death, replayed, waited, replay_frames, marked, open_seen[0], finished, shut,
-			after_second, pans])
+	return report(in_phase_2 and not with_no_death and not shipped_replayed and replayed
+			and absi(waited - replay_frames) <= FRAME_TOLERANCE and marked and open_seen[0] and finished and shut
+			and not after_second and pans.size() == 4 and not pans.has(false),
+			("Level 1 started over in phase 2 %s: plays again with no death %s; after the first, as it ships %s, "
+			+ "switched on %s, %d frames after the start (%d expected), marked %s, gate B open as it starts %s, "
+			+ "finished %s, gate B shut %s; after the second %s; unlocker B's look in each copy %s")
+			% [in_phase_2, with_no_death, shipped_replayed, replayed, waited, replay_frames, marked, open_seen[0],
+			finished, shut, after_second, pans])
+
+
+func _phase_2_copy(scene: PackedScene, replay_on: bool) -> Node2D:
+	var level: Node2D = scene.instantiate() as Node2D
+	if replay_on:
+		var intro: CameraCutscene = level.get_node(^"Cutscenes/Phase2Intro") as CameraCutscene
+		intro.replay_phase = 2
+		intro.replay_event = REPLAY_EVENT
+	return level
 
 
 ## Unlocker B used in level: its cutscene plays, with no zoom, gate B is open by its end.

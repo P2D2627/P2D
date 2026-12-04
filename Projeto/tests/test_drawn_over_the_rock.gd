@@ -2,6 +2,7 @@
 extends "res://tests/support/base_test.gd"
 
 const LightingRig := preload("res://scenes/levels/prototypes/lighting/lighting_rig.gd")
+const DrawOrder := preload("res://tests/support/draw_order.gd")
 const ROOM: PackedScene = preload("res://scenes/levels/prototypes/lighting/lighting_level1.tscn")
 ## Frames for the level and the rig to set up.
 const SETUP_FRAMES: int = 10
@@ -62,7 +63,7 @@ func _statue_keys_over_the_rock(unlockers: Node, rock: Array[CanvasItem]) -> boo
 		keys += 1
 		var key: CanvasItem = unlocker.get_node(^"%UseKey") as CanvasItem
 		if not _over_all(key, rock):
-			under.append("%s (Z Index %d)" % [unlocker.name, _absolute_z(key)])
+			under.append("%s (Z Index %d)" % [unlocker.name, DrawOrder.absolute_z(key)])
 	return report(keys > 0 and under.is_empty(),
 			"Gate statues: the key of each of %d drawn over the rock and the rim; under them: %s" % [keys, under])
 
@@ -91,10 +92,10 @@ func _doors_round_the_characters(gates: Node, characters: Array[CanvasItem], roc
 				problems.append("%s at %s, the back post at %s" % [layer.texture.resource_path.get_file(),
 						layer.global_position, back.global_position])
 		for character: CanvasItem in characters:
-			if _drawn_over(back, character):
+			if DrawOrder.drawn_over(back, character):
 				problems.append("back post over %s" % character.name)
 			for layer: Sprite2D in in_front:
-				if not _drawn_over(layer, character):
+				if not DrawOrder.drawn_over(layer, character):
 					problems.append("%s under %s" % [layer.texture.resource_path.get_file(), character.name])
 		for layer: Sprite2D in [back, in_front[0], in_front[1]]:
 			if _over_any(layer, rock):
@@ -129,7 +130,7 @@ func _a_door_stays_in_place_as_its_gate_slides(gate: Gate) -> bool:
 ## True when item is drawn over every one of items.
 static func _over_all(item: CanvasItem, items: Array[CanvasItem]) -> bool:
 	for other: CanvasItem in items:
-		if not _drawn_over(item, other):
+		if not DrawOrder.drawn_over(item, other):
 			return false
 	return true
 
@@ -137,26 +138,9 @@ static func _over_all(item: CanvasItem, items: Array[CanvasItem]) -> bool:
 ## True when item is drawn over any one of items.
 static func _over_any(item: CanvasItem, items: Array[CanvasItem]) -> bool:
 	for other: CanvasItem in items:
-		if _drawn_over(item, other):
+		if DrawOrder.drawn_over(item, other):
 			return true
 	return false
-
-
-## True when a is drawn over b on the same canvas: a higher Z Index.
-static func _drawn_over(a: CanvasItem, b: CanvasItem) -> bool:
-	var z_a: int = _absolute_z(a)
-	var z_b: int = _absolute_z(b)
-	return z_a > z_b or (z_a == z_b and a.is_greater_than(b))
-
-
-## The item's Z Index with those of the parents it counts from, while each counts from its parent.
-static func _absolute_z(item: CanvasItem) -> int:
-	var z: int = item.z_index
-	var current: CanvasItem = item
-	while current.z_as_relative and current.get_parent() is CanvasItem:
-		current = current.get_parent() as CanvasItem
-		z += current.z_index
-	return z
 
 
 func report(passed: bool, what: String) -> bool:
