@@ -312,7 +312,7 @@ estados:
 | Atirado | Atirado pelo crucifixo, ou pela personagem quando esta se solta, voa até aterrar. |
 | Repelido | Depois de atirado pelo crucifixo, fica 0,3 s parado onde aterrou e volta a perseguir. |
 | Atordoado | Depois de atirado pela personagem ao soltar-se, fica 1,2 s no chão, achatado e mais escuro, e depois recua ou volta a perseguir. |
-| Fora de alcance | Com a personagem num chão ou numa parede acima ou abaixo do que os seus ataques chegam, não a segue por baixo nem por cima: para virado para ela e ladra, e depois anda para trás e para a frente num troço de 160 px à volta do sítio onde parou e, em cada ponta, volta a parar e a ladrar; contra uma parede ou na borda do seu chão, do lado dela, salta no sítio. Se ela sair do troço por cima dele, corre por baixo à velocidade da perseguição até ficar debaixo dela e anda aí. Se ela descer ao seu alcance, volta a persegui-la. Enquanto a vir, nunca desiste; se ela sair da sua vista, ladra mais 3 s para onde ela estava e depois vai procurá-la. |
+| Fora de alcance | Com a personagem num chão ou numa parede acima ou abaixo do que os seus ataques chegam, não a segue por baixo nem por cima: para virado para ela e ladra, e depois anda para trás e para a frente num troço de 160 px à volta do sítio onde parou e, em cada ponta, volta a parar e a ladrar; contra uma parede ou na borda do seu chão, do lado dela, salta no sítio. Se ela sair do troço por cima dele, corre por baixo à velocidade da perseguição até ficar debaixo dela e anda aí. O cão maior não fica debaixo dela: para 240 px ao lado, do lado de onde vem (Out Of Reach Stand Off), para que o seu salto chegue a ela de qualquer ponto do troço, e as suas pausas duram 0,2 a 0,4 s em vez de 0,6 a 1,2 s. Se uma parede ou a borda do seu chão o travar antes desse sítio, anda no troço onde parou e só volta a correr atrás dela quando ela se afastar mais de meio troço (80 px); antes, voltava logo a bater na parede e ladrava no mesmo sítio a cada pausa. Se ela descer ao seu alcance, volta a persegui-la. Enquanto a vir, nunca desiste; se ela sair da sua vista, ladra mais 3 s para onde ela estava e depois vai procurá-la. |
 | Procurar | Quando uma parede a esconde durante 0,5 s, vai a 300 px/s até onde a viu pela última vez, ou até onde o seu chão deixa, e fareja ali durante 2,5 s, virando-se para o outro lado a meio. Se a vir, fica alerta e volta a persegui-la; se não, desiste. Fora do ecrã, desiste logo. Os dois bips a descer do início da procura estão desligados (Play Beeps, no nó `DemonSounds`); o "?" sobre a cabeça está desligado desde a linha de vista (Shows Search, no nó `Mark`). |
 | Voltar | Depois de desistir, volta ao posto a passo, a 200 px/s, e retoma a ronda. Se a vir à frente pelo caminho, fica alerta e volta a persegui-la. |
 
@@ -592,11 +592,26 @@ simulação ignora a personagem, para que o corpo dela no caminho não anule a d
 para o lado dela). Na subida conta com ela: um salto que toque nela falha. Se ela estiver parada onde
 o cão aterraria, ele aponta para o lado dela, do seu próprio lado, e só salta se houver chão debaixo
 do meio do corpo nesse sítio. Numa plataforma larga, sobe e aterra ao lado dela. Numa plataforma mais
-estreita do que os dois, venha o cão de baixo ou de lado, não salta e ladra-lhe de baixo, como num
-refúgio, até ela sair dali. O mesmo acontece num chão largo, se ela estiver parada perto da beira do
-lado do cão, sem espaço para o corpo dele ao lado: para chegar ao outro lado, o cão teria de lhe
-saltar por cima. Numa plataforma de sentido único, acaba por passar por baixo dela para o outro lado
-e sobe por aí. As costas de um cão não contam como chão do rasto. Se o cão cair ou for atirado para um chão por onde já passou, retoma o
+estreita do que os dois, venha o cão de baixo ou de lado, não sobe e ladra-lhe de baixo até ela sair
+dali. Numa plataforma de sentido único, acaba por passar por baixo dela para o outro lado e sobe por
+aí. Num chão largo, com ela parada perto da beira do lado do cão, o teste
+de espaço para o salto ignora o corpo dela desde a #352; antes, contava como obstáculo e deixava o
+cão a ladrar por baixo (no caminho de fuga, ficava até 14 s parado ao pé do degrau de 192 px,
+medido a 4/12/2026 com sondas que não ficaram no repositório). Quem decide se ela está no caminho é
+a simulação do arco, como no salto do rasto: se o arco tocar nela, o cão não salta, porque o salto
+lhe bateria nas pernas e o faria cair. Nesse caso, o cão maior investe contra ela com o seu salto de
+ataque, e os cães sem esse ataque ladram-lhe de baixo. No ar, a investida mantém a velocidade
+horizontal com que saltou, como o salto com que o cão sobe um degrau: antes, ao roçar a parede do
+degrau, perdia essa velocidade e caía ao pé dele, e com ela a 40, 60 e 90 px da beira só a apanhava,
+em 10 s, em 1 ou 2 de 5 sementes do sorteio. Medido num degrau de 192 px, de 10 em 10 px, com 5
+sementes, a 4/12/2026, com uma sonda que não ficou no repositório (os casos de 0, 20, 40, 60 e 90 px
+estão no `test_dog_trail.gd`): com 90 px ou menos entre o lado dela e a beira, o cão maior investe
+sem saltar antes, e a primeira investida apanha-a entre 1,2 e 4,6 s depois de ela parar; com 100 a
+120 px, sobe com um salto em 4 das 5 sementes e investe na outra, e apanha-a em menos de 2,1 s. Nem
+a beira nem a plataforma estreita são, por isso, refúgios do cão maior: a investida apanha-a também
+numa plataforma de 144 px de largura a 192 px de altura (5 sementes, no mesmo teste), e ela só está
+a salvo dele acima da altura do salto. Dos cães sem esse ataque, as duas continuam a ser refúgios.
+As costas de um cão não contam como chão do rasto. Se o cão cair ou for atirado para um chão por onde já passou, retoma o
 rasto a partir daí. Enquanto a vê ao seu alcance, persegue-a como os outros cães e esquece o rasto.
 Um passo que não consegue dar (mais alto do que o salto, um fosso largo demais para o saltar, ou uma
 descida sem chão onde aterrar) faz-lhe largar o rasto durante o Trail Retry Time (1,5 s): persegue-a
@@ -634,10 +649,14 @@ personagem medida a partir da cara, 28 px mais longe do meio, arredondados à de
 morde a 130 px, salta a 390 px e recua para 160 px; a variação da matilha (Pack Variation) desce para
 0,08, para que o recuo varie os mesmos 13 px que no cão normal. A área da mordida nas costas tem as
 medidas dele (168 × 72 px). O `test_biggest_dog.gd` falha se os valores dele diferirem dos do cão
-normal em algo além destas distâncias, da perseguição sem fim, do salto e da descida, ou se estas
+normal em algo além destas distâncias, da perseguição sem fim, do salto, da descida e do que faz fora
+de alcance (pausas mais curtas do que as do cão normal e um afastamento que o deixa sempre ao lado
+dela e ao alcance do seu salto), ou se estas
 distâncias deixarem de ser as do cão medidas a partir da cara, a visão incluída; falha também se não
-notar, morder ou perseguir a personagem como descrito, se as costas dele não morderem ou se a atacar
-escondida atrás de uma parede.
+notar, morder ou perseguir a personagem como descrito, se as costas dele não morderem, se a atacar
+escondida atrás de uma parede ou se, com ela numa plataforma 96 px acima sem degrau por onde subir,
+não a apanhar com uma só investida, lançada a 160 px dela ou mais, sem nunca ficar parado mais de
+meio segundo (com 7 sementes do sorteio).
 
 Desde a #284, a pedido do grupo depois do playtest, em que se lia como fraco, o cão maior é a ameaça
 final da perseguição, de que a personagem só pode fugir:
@@ -3043,8 +3062,10 @@ tempo às cegas menor do que o de procura e a procura mais lenta do que a perseg
 alcance" com troço e com tempo para pelo menos dois ladridos antes de desistir, mesmo com a pausa
 inicial mais longa.
 
-O `test_demon_jump.gd` (30 casos) verifica a subida (degraus de 48 e 96 px sem tocar a parede, com
-o pico 12 px acima do topo; 144 px, sem estocada, teto baixo e plataforma por cima não), a descida
+O `test_demon_jump.gd` (32 casos) verifica a subida (degraus de 48 e 96 px sem tocar a parede, com
+o pico 12 px acima do topo; com a personagem a 96 px da beira de um degrau de 96 px, sobe e aterra
+ao lado dela, e com ela mesmo na beira nunca salta em 600 frames; 144 px, sem estocada, teto baixo e
+plataforma por cima não), a descida
 (96 e 240 px, a 300 e a 600 px/s; 288 px e teto por cima não), o crucifixo e a personagem destruída
 a meio, o regresso pelo caminho guardado, a procura a subir e a descer, e a imagem e os sinais ao
 descolar e aterrar. O `test_demon_path.gd` (6 casos) verifica a pilha do caminho sem física. O
