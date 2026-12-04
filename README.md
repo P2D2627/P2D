@@ -1584,6 +1584,7 @@ godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_gate.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_camera_cutscene.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_talk_framing.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_talk_turns.gd
+godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_scene_framing.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_phase2_save_entry.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_fires_seated.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_menu_music_fade.gd
@@ -3735,7 +3736,7 @@ onde o fundo dos menus também corre, ou num teste sem ele, tudo funciona como a
 |---|---|---|
 | Flashes (Effects) | 100 % | multiplica a luz dos relâmpagos (`lightning_flash.gd`) e o branco da morte (`bramble_death.gd`); a 0 % nenhum acende, e a paragem do golpe mantém-se |
 | Motion blur (Effects) | ligado | o rasto das deslocações rápidas da câmara nas cenas de câmara (`GameCamera.set_motion_blur`) |
-| Reduce motion (Effects) | desligado | as cenas de câmara cortam para cada plano e de volta à personagem, sem viagem nem rasto, e cada plano fica o mesmo tempo (`camera_cutscene.gd`); na conversa, a câmara não se desloca (a partir da conversa seguinte, se mudar a meio de uma) e as barras entram por fade; a névoa da resposta apontada na roda fica parada |
+| Reduce motion (Effects) | desligado | as cenas de câmara cortam para cada plano e de volta à personagem, sem viagem nem rasto, e cada plano fica o mesmo tempo (`camera_cutscene.gd`); na conversa, a câmara não se desloca (a partir da conversa seguinte, se mudar a meio de uma) e as barras entram por fade; a abertura do nível 1 e a lição do crucifixo não mudam a câmara (a partir do momento seguinte, se mudar a meio de um); a névoa da resposta apontada na roda fica parada |
 | Cinematic bars (Effects) | ligado | as barras pretas das conversas e as que um momento segura sem conversa, como a abertura do nível 1 e a espera da lição do crucifixo |
 | Background motion (Effects) | ligado | desligado, imobiliza o fumo, o brilho, os raios e a respiração da personagem no fundo dos menus e esconde as brasas; no nível, o vento e o fogo deixam de lançar brasas, as que estão no ar apagam-se e a poeira do ar esconde-se. A poeira de contacto mantém-se, porque responde à personagem e aos cães. Na roda das respostas, a névoa da apontada fica parada |
 | Fewer particles (Effects) | desligado | metade das partículas, arredondada e com pelo menos uma (`GameSettings.particle_amount`): poeira do ar e de contacto, brasas do vento e do fogo; as brasas do fundo dos menus não mudam |
@@ -3748,6 +3749,7 @@ partículas, mono e silêncio sem foco), `test_thunder.gd`, `test_bramble_death.
 `test_camera_cutscene.gd`, `test_talk_framing.gd`, `test_talk_bars.gd` (barras seguradas sem
 conversa, e as duas opções mudadas na pausa com as barras seguradas ou numa conversa),
 `test_talk_close_shot.gd` (respostas do plano perto com o Reduce motion),
+`test_scene_framing.gd` (abertura e lição com o Reduce motion, só em memória),
 `test_options.gd`, `test_menu_backdrop.gd`, `test_wheel_legibility.gd` (névoa da roda),
 `test_wind_embers.gd`, `test_rising_embers.gd`,
 `test_level1_lit.gd` (poeira do nível 1) e `test_pause.gd`. O fundo dos menus e o nível 1 são testados também com as opções já escolhidas
@@ -4405,14 +4407,15 @@ quatro lados e a seguir o homem). Os quatro casos com uma parede do lado da Asmo
 
 Um jogo novo começa no escuro. O ecrã sai do preto em 3 s (Fade Time), já com as barras da conversa
 em cena, e o homem, parado onde acordou, fala sozinho (cue `opening` do `lust.dialogue`). As barras
-entram de uma vez enquanto o ecrã está preto, para não se verem a deslizar. A câmara não muda,
-porque não há ninguém para enquadrar com ele: o nó da abertura (`LevelOpening`, em
-`scenes/levels/opening/`, que é o nó `Tutorial/Opening` do `level1.tscn`) diz à câmara que trata
-das suas próprias conversas, como a Asmodeu já fazia, e pede-lhe só as barras. Enquanto a abertura
+entram de uma vez enquanto o ecrã está preto, para não se verem a deslizar. A câmara corta para um
+plano perto dele e afasta-se devagar até ao plano normal (ver «Planos de cena», na secção Câmara):
+o nó da abertura (`LevelOpening`, em `scenes/levels/opening/`, que é o nó `Tutorial/Opening` do
+`level1.tscn`) diz ao enquadramento das conversas que trata das suas próprias conversas, como a
+Asmodeu já fazia, pede-lhe só as barras e pede o plano ao `SceneFraming`. Enquanto a abertura
 dura, o homem não anda, não salta nem ergue o crucifixo, e a faixa dos avisos do tutorial
 esconde-se. A barra de alma também não aparece, do preto à última fala. Depois da última fala, as
-barras saem, ele fica livre, a barra de alma entra com um fade de 0,5 s (Fade In Time do `SoulHud`)
-e o jogo grava. O `SoulHud` esconde-se pela opacidade e por nome de quem o esconde (aqui, a
+barras saem; quando a câmara volta a ser dele, ele fica livre, a barra de alma entra com um fade de
+0,5 s (Fade In Time do `SoulHud`) e o jogo grava. O `SoulHud` esconde-se pela opacidade e por nome de quem o esconde (aqui, a
 abertura), e não pela visibilidade, que é do balão: se a visibilidade servisse aos dois, o fim de
 uma conversa mostrá-lo-ia de uma vez, a meio da abertura. O crucifixo
 continua em baixo até à lição do crucifixo (secção seguinte). A abertura só toca num New Game: o `GameState`
@@ -4485,7 +4488,8 @@ personagens. O `test_name_entry.gd` verifica o ecrã: abre vazio, ignora a tecla
 escreve com qualquer tecla em foco, diz porque recusa, aceita o vazio, repete só no comando, o Shift,
 a pausa, o som de cada ação, a recusa que soa uma vez por toque, o título, a leitura e o desenho de
 todas as letras, e que conhece todos os `.dialogue`. O `test_level1_opening.gd` verifica a abertura
-com as barras desde o preto e a câmara no homem, e o homem livre no fim, com as barras já fora, a
+com as barras desde o preto e a câmara no plano da abertura, e o homem livre no fim, quando a câmara
+volta a ele, com as barras já fora, a
 pergunta repetida enquanto não há nome, o nome guardado, dito e
 gravado, com a conversa a seguir, o Jump mantido no ecrã, que não salta falas nem apaga o nome, o A
 do comando mantido desde o Done, o salto que pára na fala depois do ecrã, e o Continue a meio das
@@ -4497,8 +4501,9 @@ No corredor do tutorial, um cão tapa o caminho, e o homem aprende ali a erguer 
 ele. Ao chegar perto do cão, o homem pára e diz duas falas (cue `dog_blocking` do `lust.dialogue`).
 Depois, a faixa dos avisos mostra só a tecla do crucifixo, e o jogo espera, sem limite de tempo, com
 o homem parado. Um toque no crucifixo atira o cão 200 px para trás. Um segundo depois, o homem diz a última
-fala (`dog_cleared`) e fica livre. Como na abertura, a câmara não muda e a faixa esconde-se enquanto
-ele fala. As barras da conversa entram com a primeira fala e só saem quando ele fica livre, por isso
+fala (`dog_cleared`) e fica livre quando a câmara volta a ser dele. Da primeira à última fala, a
+câmara mostra o homem e o cão no mesmo plano, mais perto (ver «Planos de cena», na secção Câmara),
+e a faixa esconde-se enquanto ele fala. As barras da conversa entram com a primeira fala e só saem quando ele fica livre, por isso
 ficam também durante a espera, e a tecla do crucifixo aparece por cima da barra de baixo. Antes, as
 barras ficavam por cima da interface, e a barra de baixo, com 138 px num ecrã de 1080 px, tapava a
 faixa, que fica a 40 px do fundo.
@@ -4546,15 +4551,17 @@ o aviso se ler. A lição toca uma vez por partida: no fim, o `GameState` regist
 `crucifix_lesson` e o jogo grava, como no fim da abertura, por isso uma morte ou um Continue depois
 dela não a repetem, e o crucifixo fica livre desde o início do nível. Não toca sem crucifixo nem sem
 o cão, e aí o crucifixo também fica livre. Se o cão desaparecer, ou o crucifixo se perder, enquanto a
-lição espera, ela acaba ali, sem registar nada: o crucifixo fica livre, o homem segue e o cão, se
-ainda existir, volta a reparar nele. Em qualquer fim, o cão deixa de estar impedido.
+lição espera, ela acaba ali, sem registar nada: o crucifixo fica livre, o homem segue quando a câmara
+volta a ele e só então o cão, se ainda existir, volta a reparar nele. Solto antes, o cão empurrava o
+homem ainda parado durante a volta da câmara (255 px para trás no teste). Em qualquer fim, o cão
+deixa de estar impedido.
 
 A lição é o nó `Tutorial/CrucifixLesson` do `level1.tscn` (`scenes/levels/crucifix_lesson/`), uma
 área de 160 × 400 px. O intervalo entre o arremesso e a última fala é o Cleared Delay, de 1 s, uma
 estimativa a confirmar num playtest, para que o voo do cão se veja antes da fala. O código do homem
-a falar sozinho (prendê-lo, baixar o crucifixo, pôr as barras, abrir o balão, tirar as barras e
-soltá-lo) passou para uma peça que a abertura e a lição partilham (`SoloTalk`, em
-`scenes/levels/solo_talk/`). As barras pedem-se à câmara pelo mesmo grupo das conversas
+a falar sozinho (prendê-lo, baixar o crucifixo, pôr as barras, pedir o plano, abrir o balão, tirar
+as barras, esperar que a câmara volte e soltá-lo) passou para uma peça que a abertura e a lição
+partilham (`SoloTalk`, em `scenes/levels/solo_talk/`). As barras pedem-se à câmara pelo mesmo grupo das conversas
 (`talk_watchers`): o `TalkFraming` aceita quem as segure sem balão (`hold_bars` e `release_bars`,
 com o nome de quem pede) e mantém-nas enquanto alguém as segurar ou houver conversa. Assim, a espera
 entre as duas falas da lição fica com barras, sem um balão aberto. O `test_talk_bars.gd` verifica
@@ -4583,13 +4590,14 @@ salta até à lição.
 
 O `test_crucifix_lesson.gd` verifica que, antes da lição, o crucifixo não sobe, premido de 4 em 4
 frames debaixo do seu aviso e a caminho do cão, e que a faixa nunca mostra o aviso; que o homem pára
-junto ao cão, sem que o cão o persiga, e fala preso, com as barras e a câmara nele, a faixa escondida
-e o crucifixo em baixo; que a espera passa dos 10 s com as barras e a faixa só no crucifixo, por cima
+junto ao cão, sem que o cão o persiga, e fala preso, com as barras, sem o plano das conversas comuns,
+a faixa escondida e o crucifixo em baixo (o plano a dois verifica-o o `test_scene_framing.gd`); que a espera passa dos 10 s com as barras e a faixa só no crucifixo, por cima
 delas; que a tecla mantida desde as falas não ergue nada até ser premida outra vez; que um toque
 atira o cão e a última fala vem 1 s depois, com o crucifixo outra vez em baixo; que o homem segue
-livre no fim e as barras saem; que nada toca com a lição já feita, sem crucifixo, sem cão ou com o
+livre quando a câmara volta e as barras saem; que nada toca com a lição já feita, sem crucifixo, sem cão ou com o
 crucifixo perdido a caminho, e que o cão fica livre; que o salto mantido ao entrar não salta nenhuma
-fala; que o cão desaparecido ou o crucifixo perdido durante a espera soltam o homem; e, num jogo
+fala; que o cão desaparecido ou o crucifixo perdido durante a espera soltam o homem, que anda para a
+frente quando a câmara volta; e, num jogo
 novo, que o crucifixo continua em baixo depois da abertura, que o fim da lição grava e que, depois de
 uma morte, ela não volta a tocar.
 

@@ -179,6 +179,7 @@ func _a_press_throws_the_dog_and_he_talks_then_walks_on() -> bool:
 	var band_in_talk: bool = not band.is_held()
 	var down_in_talk: bool = crucifix.is_blocked()
 	var speakers: Array[String] = await _talk_through(lesson)
+	var camera_back: bool = await wait_for_the_camera_back(level)
 	await wait_frames(SETTLE_FRAMES)
 	var start_x: float = level.player.global_position.x
 	await wait_frames(HELD_FRAMES)
@@ -195,13 +196,13 @@ func _a_press_throws_the_dog_and_he_talks_then_walks_on() -> bool:
 	await _drop(level)
 	var expected: Array[String] = [DEFAULT_NAME]
 	return report(thrown and on_time and moved_in_talk < 1.0 and not band_in_talk and down_in_talk
-			and speakers == expected and walked >= LEAST_WALK and done and free_crucifix
+			and speakers == expected and camera_back and walked >= LEAST_WALK and done and free_crucifix
 			and not band_on_crucifix and dog_free and bars_gone,
 			("Press: the dog thrown %s; he talks again after %d frames (%d expected) %s, moving %.1f"
-			+ " px, the band %s, the crucifix down %s, the speakers %s (%s expected); then he walks"
-			+ " %.0f px, done %s, the crucifix free %s, the band on the crucifix %s, the dog free %s,"
-			+ " the bars gone %s") % [thrown, waited, delay_frames, talks_again, moved_in_talk,
-			band_in_talk, down_in_talk, speakers, expected, walked, done, free_crucifix,
+			+ " px, the band %s, the crucifix down %s, the speakers %s (%s expected); then the camera back"
+			+ " %s, he walks %.0f px, done %s, the crucifix free %s, the band on the crucifix %s, the dog"
+			+ " free %s, the bars gone %s") % [thrown, waited, delay_frames, talks_again, moved_in_talk,
+			band_in_talk, down_in_talk, speakers, expected, camera_back, walked, done, free_crucifix,
 			band_on_crucifix, dog_free, bars_gone])
 
 
@@ -426,6 +427,8 @@ func _the_dog_or_the_crucifix_gone_while_it_waits_lets_him_go() -> bool:
 			crucifix.lose()
 		var over: bool = await wait_until(func() -> bool:
 				return lesson.get_stage() == Lesson.Stage.DONE, SETTLE_FRAMES * 3)
+		var dog_waits: bool = not is_instance_valid(dog) or dog.is_kept_from_noticing()
+		var camera_back: bool = await wait_for_the_camera_back(level)
 		await wait_frames(SETTLE_FRAMES)
 		var start_x: float = level.player.global_position.x
 		await wait_frames(HELD_FRAMES)
@@ -435,11 +438,11 @@ func _the_dog_or_the_crucifix_gone_while_it_waits_lets_him_go() -> bool:
 		var band_on_crucifix: bool = band.is_showing() and _shows_only_the_crucifix(band)
 		var dog_free: bool = not is_instance_valid(dog) or not dog.is_kept_from_noticing()
 		await _drop(level)
-		passed = (passed and waits and over and walked >= LEAST_WALK and free_crucifix
-				and not band_on_crucifix and dog_free)
-		outcomes.append(("%s gone: waiting %s, over %s, he walks %.0f px, the crucifix free %s, the"
-				+ " band on the crucifix %s, the dog free %s") % [gone, waits, over, walked,
-				free_crucifix, band_on_crucifix, dog_free])
+		passed = (passed and waits and over and dog_waits and camera_back and walked >= LEAST_WALK
+				and free_crucifix and not band_on_crucifix and dog_free)
+		outcomes.append(("%s gone: waiting %s, over %s, the dog kept while he is held %s, the camera back %s,"
+				+ " he walks %.0f px, the crucifix free %s, the band on the crucifix %s, the dog free %s") % [
+				gone, waits, over, dog_waits, camera_back, walked, free_crucifix, band_on_crucifix, dog_free])
 	return report(passed, "Gone in the wait: %s" % "; ".join(outcomes))
 
 
@@ -457,6 +460,7 @@ func _a_death_after_it_does_not_play_it_again() -> bool:
 		return report(false, "Death after: no level 1 with an opening and a lesson after New Game")
 	await wait_until(func() -> bool: return _line_of(opening) != null, OPENING_FRAMES)
 	await _talk_through(opening)
+	await wait_for_the_camera_back(level)
 	await wait_frames(SETTLE_FRAMES)
 	var down_after_opening: bool = (level.get_node(^"Player/Crucifix") as Crucifix).is_blocked()
 	var wired: int = _lesson_of(level).finished.get_connections().size()
@@ -509,7 +513,7 @@ func _through_the_lesson(level: Level) -> bool:
 	stand_in.crucifix_held = false
 	await _talk_through(lesson)
 	return await wait_until(func() -> bool: return lesson.get_stage() == Lesson.Stage.DONE,
-			SETTLE_FRAMES * 3)
+			camera_back_frames(level) + SETTLE_FRAMES * 3)
 
 
 func _level_1_entry() -> Array[LevelEntry]:
