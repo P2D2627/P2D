@@ -20,6 +20,8 @@ const FIRST_LEVEL_ONLY_FEATURE: String = "first_level_only"
 @export_range(0.0, 3.0, 0.05, "suffix:s") var level_fade_time: float = 0.6
 ## The time the screen stays black between two levels, with the next level frozen meanwhile.
 @export_range(0.0, 3.0, 0.05, "suffix:s") var level_hold_time: float = 0.8
+@export_range(0.0, 3.0, 0.05, "suffix:s") var menu_fade_time: float = 1.0
+@export_range(0.0, 3.0, 0.05, "suffix:s") var menu_hold_time: float = 0.8
 ## The time Quit takes to make the screen black before the game ends, its own.
 @export_range(0.15, 1.0, 0.05, "suffix:s") var quit_fade_time: float = 0.25
 
@@ -28,8 +30,10 @@ var quit_game: Callable = _end_the_game
 
 ## The levels the menu shows, in its order: those in levels that have a scene and In Menu on.
 var _playable_levels: Array[LevelEntry] = []
-## True from a phase's exit until the next phase has faded in.
+## True from a phase's exit, or a menu's way into a level or out of it, until the next screen has
+## faded in.
 var _changing_phase: bool = false
+var _holding_input: bool = false
 ## True when the window lost the focus during a phase change and has not got it back: the game
 ## pauses once the change is over, so the next phase never runs unseen.
 var _unfocused_on_the_way: bool = false
@@ -85,6 +89,11 @@ func _ready() -> void:
 	_show_slots_in_menu()
 
 
+func _input(_event: InputEvent) -> void:
+	if _holding_input:
+		get_viewport().set_input_as_handled()
+
+
 ## The Pause action, Esc or Start, pauses a running level and resumes a paused one.
 func _unhandled_input(event: InputEvent) -> void:
 	if _has_level() and not _changing_phase and event.is_action_pressed(&"pause"):
@@ -103,12 +112,16 @@ func _notification(what: int) -> void:
 		_save_the_run()
 	if what == NOTIFICATION_APPLICATION_FOCUS_IN:
 		_unfocused_on_the_way = false
-	if (what == NOTIFICATION_APPLICATION_FOCUS_OUT and _pauses_when_unfocused() and _has_level()
+	if (what == NOTIFICATION_APPLICATION_FOCUS_OUT and _pauses_when_unfocused()
 			and not get_tree().paused):
 		if _changing_phase:
 			_unfocused_on_the_way = true
-		else:
+		elif _has_level():
 			_pause()
+
+
+func is_changing() -> bool:
+	return _changing_phase
 
 
 ## Pause On Focus Loss, and the player's Pause when unfocused where there is a Settings.
@@ -136,6 +149,8 @@ func _on_new_game_slot_chosen(index: int, slot: int) -> void:
 
 ## A level that starts the game is a new run, saved in slot: the state starts over.
 func _play_level(index: int, slot: int) -> void:
+	if not await _leave_the_menu():
+		return
 	var entry: LevelEntry = _playable_levels[index]
 	_in_the_run = entry.starts_game
 	if _in_the_run:
@@ -149,6 +164,7 @@ func _play_level(index: int, slot: int) -> void:
 	_main_menu.hide()
 	if _save(entry.scene.resource_path, _current_phase()):
 		_save_indicator.show_saved()
+	await _come_into_the_level()
 
 
 func _on_continue_requested() -> void:
@@ -160,6 +176,8 @@ func _continue_slot(slot: int) -> void:
 	var saved: Dictionary = SaveSlots.file_of(slot).read() if slot != 0 else {}
 	if saved.is_empty():
 		_show_slots_in_menu()
+		return
+	if not await _leave_the_menu():
 		return
 	_save_file = SaveSlots.file_of(slot)
 	_in_the_run = true
@@ -175,6 +193,25 @@ func _continue_slot(slot: int) -> void:
 	_main_menu.hide()
 	if next != null and _save(scene_path, _current_phase()):
 		_save_indicator.show_saved()
+	await _come_into_the_level()
+
+
+func _leave_the_menu() -> bool:
+	if _changing_phase:
+		return false
+	_changing_phase = true
+	_holding_input = true
+	_level_slot.process_mode = Node.PROCESS_MODE_DISABLED
+	await _fade_to(1.0, menu_fade_time)
+	return true
+
+
+func _come_into_the_level() -> void:
+	if menu_hold_time > 0.0:
+		await get_tree().create_timer(menu_hold_time).timeout
+	_level_slot.process_mode = Node.PROCESS_MODE_PAUSABLE
+	await _fade_to(0.0, menu_fade_time)
+	_end_the_change()
 
 
 ## True once the phase at scene_path and the state are on disk.
@@ -337,6 +374,7 @@ func _finish_level() -> void:
 	# What the level's end marked in GameState, as that it is done, is kept.
 	_save_the_current_phase()
 	_changing_phase = true
+	_holding_input = true
 	_level_slot.set_deferred(&"process_mode", Node.PROCESS_MODE_DISABLED)
 	await _fade_to(1.0)
 	_save_the_run()
@@ -418,6 +456,7 @@ func _change_phase(next_scene_path: String, arrival: StringName, fade: float = f
 ## the level now in the slot; with none, as with the menu back, it is forgotten.
 func _end_the_change() -> void:
 	_changing_phase = false
+	_holding_input = false
 	if _unfocused_on_the_way and _has_level() and not get_tree().paused:
 		_pause()
 	_unfocused_on_the_way = false
@@ -440,11 +479,20 @@ func _end_the_game() -> void:
 
 
 func _on_main_menu_requested() -> void:
+	if _changing_phase:
+		return
+	_changing_phase = true
+	_holding_input = true
+	_level_slot.set_deferred(&"process_mode", Node.PROCESS_MODE_DISABLED)
+	await _fade_to(1.0, menu_fade_time)
 	_resume()
 	_save_the_run()
 	_clear_level()
+	_level_slot.process_mode = Node.PROCESS_MODE_PAUSABLE
 	_show_slots_in_menu()
 	_main_menu.open()
+	await _fade_to(0.0, menu_fade_time)
+	_end_the_change()
 
 
 ## Puts level in the slot and listens to the exits of its phases, to its save points.

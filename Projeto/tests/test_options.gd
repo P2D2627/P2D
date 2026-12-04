@@ -1171,6 +1171,7 @@ func _in_the_pause_esc_and_b_go_back_to_the_pause() -> bool:
 	var main: Node = await _new_main_with_defaults()
 	await tap(KEY_ENTER)
 	await tap(KEY_ENTER)
+	await wait_for_the_change(main)
 	await tap(KEY_ESCAPE)
 	var outcomes: PackedStringArray = []
 	var all_right: bool = paused
@@ -1205,6 +1206,7 @@ func _a_pause_left_from_the_options_opens_on_its_own_panel() -> bool:
 	var main: Node = await _new_main_with_defaults()
 	await tap(KEY_ENTER)
 	await tap(KEY_ENTER)
+	await wait_for_the_change(main)
 	await tap(KEY_ESCAPE)
 	await press_on(main.get_node_or_null(^"%PauseMenu"), ^"%OptionsButton", KEY_ENTER)
 	var opened: bool = _shows(_options_in_the_pause(main))

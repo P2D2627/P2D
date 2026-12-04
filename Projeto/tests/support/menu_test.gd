@@ -19,6 +19,7 @@ const OPENING_FADE_MARGIN: int = 30
 const CAMERA_PATH: NodePath = ^"GameCamera"
 const FRAMING_PATH: NodePath = ^"GameCamera/SceneFraming"
 const CAMERA_BACK_MARGIN: int = 10
+const CHANGE_MARGIN: int = 10
 
 ## The autoload Settings, once a main scene has been made; null before.
 var settings: GameSettings
@@ -93,7 +94,25 @@ func new_main_in_a_level() -> Node:
 	var main: Node = await new_main(levels)
 	await tap(KEY_ENTER)
 	await tap(KEY_ENTER)
+	await wait_for_the_change(main)
 	return main
+
+
+func wait_for_the_change(main: Node) -> bool:
+	var seconds: float = 2.0 * float(main.get(&"menu_fade_time")) + float(main.get(&"menu_hold_time"))
+	var frames: int = ceili(seconds * Engine.physics_ticks_per_second) + CHANGE_MARGIN
+	var ended: bool = await wait_until(func() -> bool: return not main.call(&"is_changing"), frames)
+	if not ended:
+		push_error("The menu's change was still going after %d frames." % frames)
+	return ended
+
+
+func agree_to_leave_the_pause(main: Node) -> bool:
+	var dialog: ConfirmationDialog = pause_node(main, ^"%MainMenuDialog") as ConfirmationDialog
+	if dialog == null or not dialog.visible:
+		return false
+	dialog.get_ok_button().pressed.emit()
+	return await wait_for_the_change(main)
 
 
 ## Unpauses too, so a case that fails while paused leaves the next one a running game.

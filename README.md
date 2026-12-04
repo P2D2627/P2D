@@ -55,7 +55,9 @@ cada sala) está em `docs/nivel1_desenho.md`, e os artigos que o fundamentam em 
    pausa e opções"). O blockout antigo, com uma cena
    por fase, continua na lista Levels do Main como Level 1: Lust (old blockout), fora do menu e sem
    iniciar partida. Cada cena também corre sozinha com F6, sem gravar nada.
-6. Entrar numa fase grava o jogo, o que é indicado por "Saving..." no canto do ecrã, e o menu
+6. Entrar numa fase grava o jogo, o que é indicado por "Saving" no canto do ecrã, com um a três
+   pontos que se acendem em ciclo, um a cada 0,4 s (SaveIndicator › Dot Time;
+   `test_save_indicator_dots.gd`, #354), e o menu
    principal passa a mostrar Continue e Load, descritos em "Gravação do jogo", com os três slots.
 7. A sala de treino (`scenes/levels/gym/gym.tscn`, com F6) põe à prova, uma de cada vez, as mecânicas que já
    existem: movimento, paredes e chaminés, câmara, zona fixa da câmara, cães, matilha e agarrão,
@@ -3576,6 +3578,16 @@ isso, fechar a janela antes de o nível seguinte entrar perde o fim, que se repe
 gravação. Sem nível seguinte (o último da partida, ou um nível fora dela, como a sala de teste), o
 Main escurece o ecrã e volta ao menu principal; dentro da partida, grava antes o que o fim marcou.
 
+Do menu para um nível, a passagem também é mais longa do que a de uma fase, para dar tempo ao
+jogador de se preparar (#354, do playtest de 3/12): o menu escurece em 1 s (Main › Menu Fade Time),
+o ecrã fica preto durante 0,8 s (Main › Menu Hold Time) e o nível clareia em 1 s. Vale para todas as
+entradas a partir do menu: o New Game, o Play de um nível e o Continue. Durante o preto, o nível já
+está carregado, mas congelado. Até ao fim da passagem, as teclas não chegam aos menus e o Esc não
+pausa, para um Enter a mais não escolher nada no menu que se está a apagar; o mesmo vale para o
+regresso ao menu no fim de um nível. Antes, o menu desaparecia no frame do Enter. O
+`test_menu_transitions.gd` mede os três tempos, com uma folga de 4 frames, e verifica que o nível
+fica parado durante o preto e que as teclas carregadas durante a passagem não mudam nada.
+
 A ordem dos níveis está só nessa lista: nenhum nível sabe qual vem a seguir. O Main reconhece o
 nível pela cena que está no `LevelSlot`, pelo que o fim de um nível da partida tem de estar na cena
 que consta da lista; se estiver noutra, o Main volta ao menu e escreve um aviso. Cada elemento da
@@ -3611,6 +3623,15 @@ não chega: num toque rápido, carregar e largar chegam no mesmo frame, e o Godo
 acabada de carregar durante todo esse frame. Por isso o jogo retoma no frame seguinte ao da tecla que
 o retomou. Os testes confirmam que retomar com o Espaço, o A ou o B, também num toque rápido, não faz
 saltar nem interagir; com o jogo a retomar no próprio frame, a personagem saltava.
+
+O MAIN MENU da pausa pergunta antes de sair (#354), porque voltar ao menu perde o caminho feito
+desde a última gravação: «Going back to the main menu loses what you did since the last save.». A
+pergunta abre com KEEP PLAYING selecionado, para um Enter a mais não deitar esse caminho fora, e o
+Esc e o B respondem KEEP PLAYING, com a pausa ainda aberta. É a mesma cena das outras perguntas
+(`MenuDialog`): o ecrã desfoca-se e escurece por trás, e as cruzes da pausa escondem-se enquanto a
+pergunta está aberta. O LEAVE escurece a pausa em 1 s (Main › Menu Fade Time), com o nível congelado,
+e o menu principal clareia em 1 s; antes, a troca era imediata (`test_menu_transitions.gd`,
+`test_pause.gd`).
 
 As opções (volume dos buses Master, Music, SFX, Ambience e UI, som mono, som em segundo plano, modo
 e tamanho da janela, V-Sync, limite de FPS, pausa ao perder o foco, os efeitos descritos em "Efeitos
@@ -3688,7 +3709,8 @@ vê. Go back, Esc ou B repõem o anterior, e a pergunta repõe-no sozinha ao fim
 (OptionsMenu › Keep Seconds). Cada tecla recomeça os 10 s: quem carrega numa tecla está a ver o
 ecrã, e assim ninguém perde a escolha por ler devagar. A contagem segue com o jogo em pausa e com o
 tempo do motor abrandado. A pergunta é a mesma cena do menu principal (`scenes/screens/menu_dialog.tscn`), com os
-cantos, as cruzes e o desfoque por trás. O Godot só fecha um diálogo com o `ui_cancel` de uma tecla,
+cantos, as cruzes e o desfoque por trás, que cobre o ecrã inteiro (#354); antes, cobria só a caixa
+da pergunta, que se via como um quadrado preto (`test_menu_response.gd`). O Godot só fecha um diálogo com o `ui_cancel` de uma tecla,
 pelo que o `MenuDialog` trata também o B do comando, que antes não fechava a pergunta do menu
 principal.
 
@@ -3777,8 +3799,18 @@ o jogo, servirá o ecrã do primeiro arranque (#341) e a página do jogo (#337):
 O menu principal e a pausa seguem a maqueta do grupo: fundo preto, a personagem principal à
 esquerda, iluminada por uma luz que entra pelo canto superior direito, e as opções à direita, em
 maiúsculas, com uma cruz de cada lado da opção selecionada. A pausa tem a mesma composição, mas o
-preto fica a 60 % de opacidade, para se continuar a ver o jogo por trás. As opções e os controlos
-abrem na mesma coluna, com o mesmo estilo. As opções abrem num ecrã com cinco separadores em linha
+preto fica a 60 % de opacidade, para se continuar a ver o jogo por trás.
+
+Enquanto a seleção não muda, as cruzes do menu principal, dos saves, da pausa e das perguntas
+afastam-se até 5 px do texto e voltam, num ciclo de 1,8 s
+que acelera e abranda sem saltos (Crosses › Breath Distance e Breath Period), para a opção
+selecionada não parecer parada (#354). O movimento repete-se enquanto o menu espera; o critério 2.2.2
+das WCAG 2.2 pede uma forma de parar um movimento automático que dure mais de 5 s, e aqui é o Reduce
+motion, que deixa as cruzes paradas. Com o rato, as cruzes só aparecem na opção que está debaixo do
+ponteiro e desaparecem quando ele sai, sem mudar a seleção; uma seta, uma tecla ou o comando
+trazem-nas de volta à opção selecionada (`test_menu_crosses.gd`).
+
+As opções e os controlos abrem na mesma coluna, com o mesmo estilo. As opções abrem num ecrã com cinco separadores em linha
 (Audio, Display, Effects, Controls e Accessibility), com o primeiro já escolhido, para o jogador nunca ver
 todas as opções de uma vez. As setas ou o D-pad percorrem os separadores, que dão a volta do último
 ao primeiro, e a página muda de imediato; a seta para baixo, ou o Enter, entra na página. O
@@ -3896,15 +3928,22 @@ Cada separador repõe as linhas que mostra, todas da sua secção do ficheiro
   1024 × 768 ([técnica G176 da W3C](https://www.w3.org/WAI/WCAG22/Techniques/general/G176)). Não há
   flashes vermelhos, porque nenhum píxel chega a vermelho saturado.
 - **Sons e vibração** (`scenes/screens/menu_feedback.gd`, um nó por menu): um clique ao mudar de
-  opção, um golpe ao escolher e um som surdo ao voltar, cada um com um impulso no comando em uso. Um
-  interruptor e uma lista fazem um clique próprio; dentro de uma lista, mudar de item faz o clique,
+  opção, um golpe ao escolher e um som surdo ao voltar. A regra é a mesma em todos os menus e nas
+  perguntas (#354): mudar de opção só soa, e o que se carrega soa e dá um impulso no comando em uso.
+  No playtest de 3/12, uns menus reagiam de uma forma e outros de outra, e a vibração passou a
+  ficar só para o que se confirma. Um interruptor e uma lista fazem um clique próprio; carregar num
+  interruptor dá o impulso mais leve, que nunca corta o de uma escolha, e mover uma barra só soa
+  (`test_menu_response.gd`); dentro de uma lista, mudar de item faz o clique,
   escolher faz o golpe e fechar sem escolher faz o som de voltar. Uma tecla aceite ao remapear faz o
   golpe, e o Esc que cancela a espera faz o som de voltar. Uma tecla ou o comando recusados fazem o
   som de recusa: dois golpes surdos, o segundo mais grave, 230 ms ao todo. Distingue-se do som
   de voltar pelo número de golpes e não só pela altura, porque cada som se ouve sozinho, sem o outro
   ao lado para comparar, e porque um tom ainda mais grave sairia da gama que as colunas de um
   portátil conseguem tocar. Num diálogo, como a pergunta antes de um
-  jogo novo por cima de uma gravação, só a resposta soa: o No dá apenas o som de voltar. O Quit
+  jogo novo por cima de uma gravação, mudar de resposta faz o clique, como nos menus, e cada resposta
+  faz só o seu som: o No dá apenas o som de voltar. A pergunta recebe as teclas na sua própria janela,
+  antes do menu, e por isso o `MenuFeedback` ouve também essa janela; antes, mudar de resposta não
+  soava. O Quit
   escurece o ecrã durante um tempo próprio (Main › Quit Fade Time, 0,25 s) e só depois fecha o jogo,
   para o golpe se ouvir e a janela fechar a partir do preto e não do menu aceso; os números da
   partida gravam-se antes do fade. Esse tempo é separado do das fases (Main › Fade Time), para um
@@ -3923,8 +3962,8 @@ Cada separador repõe as linhas que mostra, todas da sua secção do ficheiro
   faltar um som na cena, o jogo usa um feito em código (`menu_sound_synth.gd`), com a sua própria
   mistura: o clique 11 dB abaixo do golpe.
 - **Respostas das falas** (#284, `test_wheel_feedback.gd`): a roda das respostas do balão soa e vibra
-  como os menus, com um `MenuFeedback` próprio (`AnswerFeedback`). Apontar outra resposta faz o clique
-  e o pulso de mudar, confirmar faz o golpe e o pulso de escolher, e voltar o stick ao centro não soa.
+  como os menus, com um `MenuFeedback` próprio (`AnswerFeedback`). Apontar outra resposta faz só o clique,
+  como mudar de opção num menu (#354), confirmar faz o golpe e o pulso de escolher, e voltar o stick ao centro não soa.
   A roda não usa foco nem botões, por isso avisa o balão com o sinal `pointed`, e o balão chama o
   `play_move()` e o `play_confirm()` do `MenuFeedback`, que neste caso não ouve nada sozinho (Only
   Asked). A roda tem histerese: a resposta apontada só se larga quando o stick recua mais 0,12 do seu
@@ -4089,6 +4128,13 @@ capturas das quatro zonas do tutorial no nível com luz.
   abertura do nível 1, do escuro até ao fim das falas do homem, a faixa esconde-se, para não ficar
   por baixo do balão. Na lição do crucifixo, esconde-se durante as falas do homem e, enquanto a lição
   espera, mostra só o aviso do crucifixo.
+- Chamar a atenção (#354; no playtest de 3/12, um aviso parado podia passar despercebido). Quando
+  um aviso aparece, a faixa sobe 10 px e desce três vezes, 0,7 s de cada vez (2,1 s ao todo), e
+  repete-o depois de 8 s em que o jogador não carregou em nenhuma tecla do aviso (nó PromptBand:
+  Pulse Count, Pulse Time, Pulse Rise e Idle Repeat Time). Só se move: não pisca nem muda de
+  opacidade. Cada série dura menos de 5 s, mas repete-se enquanto o aviso espera, e por isso o
+  Reduce motion deixa a faixa parada. Move-se a camada inteira e não a placa, pelo que a posição da
+  placa, que outros testes medem, não muda (`test_prompt_band_attention.gd`).
 - Leitura. A legenda usa a Literata (peso 600, 36 px) e o nome da tecla usa a Atkinson Hyperlegible
   Next (peso 700), uma letra desenhada para leitores com baixa visão. A placa é escura e
   semitransparente. O contraste da legenda medido nas capturas é de 16:1. Sobre um fundo branco
