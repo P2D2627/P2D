@@ -3,6 +3,7 @@ extends "res://scenes/levels/lust/builders/build_lust_phase_2.gd"
 
 const ROOM_SCRIPT: Script = preload("res://scenes/levels/greed_room/greed_room.gd")
 const SOUL_HUD_SCENE: PackedScene = preload("res://scenes/screens/soul_hud/soul_hud.tscn")
+const COIN_COUNTER_SCENE: PackedScene = preload("res://scenes/screens/coin_counter/coin_counter.tscn")
 
 
 func _init() -> void:
@@ -11,7 +12,7 @@ func _init() -> void:
 	_root_name = "GreedRoom"
 
 
-## Only what the room has: the rock, the man, the camera, the HUD and the debug overlay.
+## Only what the room has: the rock, the man, the camera, the HUDs and the debug overlay.
 func _build() -> Error:
 	var starts: Array[Vector2i] = _find(START)
 	if starts.size() != 1:
@@ -51,6 +52,7 @@ func _build() -> Error:
 	hud.set("player", player)
 	hud.set("crucifix", player.get_node(^"Crucifix"))
 	root.add_child(hud)
+	root.add_child(COIN_COUNTER_SCENE.instantiate(EDIT_STATE))
 
 	var overlay: DebugOverlay = DEBUG_OVERLAY_SCENE.instantiate(EDIT_STATE) as DebugOverlay
 	overlay.name = "DebugOverlay"
