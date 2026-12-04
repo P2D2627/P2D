@@ -14,6 +14,7 @@ const HIDDEN_DURING_DIALOGUE: StringName = &"hidden_during_dialogue"
 const TALK_WATCHERS: StringName = &"talk_watchers"
 ## The width the layout is drawn for, which the box mirrors across.
 const STAGE_WIDTH: float = 1920.0
+const ASKS_FIRST_TAG: String = "confirm"
 
 @export var dialogue_resource: DialogueResource
 ## Where the lines start when it starts on its own, with Auto Start.
@@ -34,6 +35,7 @@ const STAGE_WIDTH: float = 1920.0
 @export_range(0.1, 3.0, 0.05, "suffix:s") var skip_hold_time: float = 0.6
 ## Seconds held before the bar shows, so a tap to advance does not flash it.
 @export_range(0.0, 1.0, 0.05, "suffix:s") var skip_bar_delay: float = 0.15
+@export_range(0.0, 1.0, 0.05, "suffix:s") var whole_line_guard_time: float = 0.3
 @export_group("Portraits")
 ## Each speaker's portrait, by the name the lines give them.
 @export var portraits: Dictionary[String, Texture2D] = {}
@@ -108,6 +110,8 @@ var _on_left: bool = false
 var _answers_due: bool = false
 ## True from telling the Talk Watchers the talk began until telling them it finished.
 var _watched: bool = false
+var _guard_left: float = 0.0
+var _asked: DialogueResponse
 
 @onready var _balloon: Control = %Balloon
 @onready var _box: TextureRect = %Box
@@ -128,6 +132,7 @@ var _watched: bool = false
 @onready var _portrait_initial: Label = %PortraitInitial
 ## The small bar beside the arrow that fills while Next Action is held.
 @onready var _skip_bar: ProgressBar = %SkipBar
+@onready var _offer_question: ConfirmationDialog = %OfferQuestion
 @onready var _progress_state: GameProgress = get_node_or_null(^"/root/GameState") as GameProgress
 @onready var _run_stats: GameRunStats = get_node_or_null(^"/root/RunStats") as GameRunStats
 
@@ -148,6 +153,10 @@ func _ready() -> void:
 	_wheel.next_action = next_action
 	_wheel.pointed.connect(_answer_feedback.play_move.unbind(1))
 	_wheel.response_selected.connect(_answer_feedback.play_confirm.unbind(1))
+	_offer_question.confirmed.connect(_on_offer_question_confirmed)
+	_offer_question.canceled.connect(_on_offer_question_canceled)
+	_offer_question.gui_focus_changed.connect(_on_offer_question_focus_changed)
+	_offer_question.window_input.connect(_on_offer_question_input)
 	tree_exiting.connect(_hide_others.bind(false))
 	tree_exiting.connect(_tell_watchers_finished)
 	_mutation_cooldown.timeout.connect(_on_mutation_cooldown_timeout)
@@ -160,7 +169,8 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if is_instance_valid(dialogue_line):
 		_progress.visible = (not _dialogue_label.is_typing and dialogue_line.responses.is_empty()
-				and not dialogue_line.has_tag("voice"))
+				and not dialogue_line.has_tag("voice") and _guard_left <= 0.0)
+	_guard_left = maxf(_guard_left - delta, 0.0)
 	_follow_the_hold(delta)
 
 
@@ -174,7 +184,11 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _notification(what: int) -> void:
-	if (what == NOTIFICATION_TRANSLATION_CHANGED and _locale != TranslationServer.get_locale()
+	if what == NOTIFICATION_PAUSED and _asked != null:
+		_offer_question.hide()
+	elif what == NOTIFICATION_UNPAUSED and _asked != null:
+		_pop_the_question()
+	elif (what == NOTIFICATION_TRANSLATION_CHANGED and _locale != TranslationServer.get_locale()
 			and is_instance_valid(_dialogue_label)):
 		_locale = TranslationServer.get_locale()
 		var visible_ratio: float = _dialogue_label.visible_ratio
@@ -274,7 +288,7 @@ func is_on_left() -> bool:
 
 ## Whether the man has the turn: the answers show for him to choose, or wait to.
 func is_mans_turn() -> bool:
-	return _wheel.visible or _answers_due or _on_left
+	return _wheel.visible or _answers_due or _on_left or _asked != null
 
 
 ## Whether the line's answers are due and wait, with Answers Wait on, for show_answers().
@@ -299,6 +313,10 @@ func get_answers_rect() -> Rect2:
 static func is_intent(answer: String) -> bool:
 	var text: String = answer.strip_edges()
 	return text.begins_with("(") and text.ends_with(")")
+
+
+static func intent_text(answer: String) -> String:
+	return answer.strip_edges().trim_prefix("(").trim_suffix(")").strip_edges()
 
 
 func _stand_in_color(speaker: String) -> Color:
@@ -429,6 +447,7 @@ func _apply_dialogue_line() -> void:
 		next(dialogue_line.next_id)
 	else:
 		is_waiting_for_input = true
+		_guard_left = whole_line_guard_time
 		_balloon.focus_mode = Control.FOCUS_ALL
 		_balloon.grab_focus()
 
@@ -461,6 +480,8 @@ func _on_balloon_gui_input(event: InputEvent) -> void:
 	if not is_waiting_for_input or is_at_a_choice():
 		return
 	get_viewport().set_input_as_handled()
+	if _guard_left > 0.0:
+		return
 	if (event is InputEventMouseButton and event.is_pressed()
 			and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT):
 		next(dialogue_line.next_id)
@@ -468,8 +489,66 @@ func _on_balloon_gui_input(event: InputEvent) -> void:
 		next(dialogue_line.next_id)
 
 
-## Goes on from the answer he picked: first, with Write The Answer, his line saying it.
 func _on_responses_menu_response_selected(response: DialogueResponse) -> void:
+	if _asked != null:
+		return
+	if response.has_tag(ASKS_FIRST_TAG):
+		_ask_first(response)
+	else:
+		_go_on_from(response)
+
+
+func _ask_first(response: DialogueResponse) -> void:
+	_wheel.hide()
+	_pop_the_question()
+	_asked = response
+
+
+func _pop_the_question() -> void:
+	var asked: DialogueResponse = _asked
+	_asked = null
+	_offer_question.popup_centered()
+	_offer_question.get_cancel_button().grab_focus()
+	_asked = asked
+
+
+func _on_offer_question_focus_changed(_control: Control) -> void:
+	if _asked != null:
+		_answer_feedback.play_move()
+
+
+func _on_offer_question_input(event: InputEvent) -> void:
+	var no: Button = _offer_question.get_cancel_button()
+	var yes: Button = _offer_question.get_ok_button()
+	var no_first: bool = no.global_position.x < yes.global_position.x
+	if event.is_action_pressed(_wheel.aim_left):
+		(no if no_first else yes).grab_focus()
+	elif event.is_action_pressed(_wheel.aim_right):
+		(yes if no_first else no).grab_focus()
+	elif event.is_action_pressed(next_action) and not event.is_action(&"ui_accept"):
+		var focused: Button = _offer_question.gui_get_focus_owner() as Button
+		if focused != null:
+			focused.pressed.emit()
+
+
+func _on_offer_question_confirmed() -> void:
+	var response: DialogueResponse = _asked
+	_asked = null
+	_answer_feedback.play_confirm()
+	if response != null:
+		_go_on_from(response)
+
+
+func _on_offer_question_canceled() -> void:
+	_asked = null
+	_answer_feedback.play_back()
+	if is_at_a_choice():
+		_wheel.responses = dialogue_line.responses
+		_wheel.show()
+
+
+## Goes on from the answer he picked: first, with Write The Answer, his line saying it.
+func _go_on_from(response: DialogueResponse) -> void:
 	if not write_the_answer or is_intent(response.text):
 		next(response.next_id)
 		return
