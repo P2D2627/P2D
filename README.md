@@ -51,7 +51,8 @@ cada sala) está em `docs/nivel1_desenho.md`, e os artigos que o fundamentam em 
    mortes nem volte a abrir as ofertas por mortes. No início das fases 2 e 3, a Asmodeu
    aparece e oferece o atalho; depois de várias mortes nessas fases, volta a oferecê-lo à entrada
    da zona onde ele morre (ver "Ofertas por mortes"). Na saída, depois da fase 3 ou pelo atalho,
-   ela oferece o dom e despede-se, e o jogo volta ao menu principal. O blockout antigo, com uma cena
+   ela oferece o dom e despede-se, e o jogo passa ao nível 2, por agora provisório (ver "Menus,
+   pausa e opções"). O blockout antigo, com uma cena
    por fase, continua na lista Levels do Main como Level 1: Lust (old blockout), fora do menu e sem
    iniciar partida. Cada cena também corre sozinha com F6, sem gravar nada.
 6. Entrar numa fase grava o jogo, o que é indicado por "Saving..." no canto do ecrã, e o menu
@@ -1498,7 +1499,11 @@ o botão. É o caso das salas feitas para o desenvolvimento: a sala de teste, o 
 nível 1 e a sala de treino. Assim, quem joga não as encontra, e o grupo continua a abri-las com F6.
 O `test_main_flow.gd` verifica que as três continuam na lista, fora do menu, e que o nível 1 está nele.
 Com um só nível no menu, como agora, o New Game começa-o logo, sem mostrar a lista; com dois ou
-mais, mostra a lista.
+mais, mostra a lista. Os níveis 2 e 3 (Level 2: Gluttony e Level 3: Greed) estão na lista, fora do
+menu e com Continues Run ligado: não se escolhem no New Game, chega-se a eles pelo fim do nível
+anterior, e o título de cada um aparece nos slots do Load. Por agora são cenas provisórias, só com
+chão, paredes, o nome do nível escrito, a personagem, a câmara e a saída
+(`scenes/levels/gluttony/level2.tscn` e `scenes/levels/greed/level3.tscn`).
 
 O nó raiz de cada nível tem o script `scenes/levels/level.gd` (`Level`), com a personagem do nível no campo
 Player do Inspector. Quando a personagem morre, este script espera 0,7 s, para que a morte se veja,
@@ -1623,6 +1628,7 @@ godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_level_r
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_save_game.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_save_slots.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_save_slots_menu.gd
+godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_level_chain.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_moral_record.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_run_record.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_deaths_log.gd
@@ -3542,10 +3548,35 @@ seguinte. Quando a personagem entra nessa área, o Main escurece o ecrã em 0,25
 (Main › Fade Time), congela a fase, carrega a seguinte noutro thread e, com o ecrã preto, troca uma
 pela outra e volta a clarear. As duas fases do nível 1 levaram, em conjunto, cerca de 0,1 s a
 carregar (medido a 2026-10-19), pelo que o carregamento termina antes de o ecrã ficar preto. Durante
-a passagem, o Esc não pausa. Uma fase aberta com F6 não tem o Main: a porta muda de cena diretamente,
+a passagem, o Esc não pausa. Se a janela perder o foco durante a passagem, o jogo pausa logo que ela
+acaba, salvo se o foco voltar antes, para a fase seguinte não correr sem ninguém a ver.
+Uma fase aberta com F6 não tem o Main: a porta muda de cena diretamente,
 sem escurecer. O `test_phase_exit.gd` verifica as duas situações. Uma `PhaseExit` sem fase seguinte é
-o fim do nível: o Main escurece o ecrã e volta ao menu principal (no nível 1, só depois das últimas
-falas da Asmodeu).
+o fim do nível (no nível 1, só depois das últimas falas da Asmodeu).
+
+No fim de um nível, o Main procura na lista Levels o nível seguinte da partida: o primeiro elemento,
+depois do nível atual, com Continues Run ligado. Se o encontrar, a passagem é mais longa do que a de
+uma fase, para marcar a mudança de pecado: o ecrã escurece em 0,6 s (Main › Level Fade Time), fica
+preto durante 0,8 s (Main › Level Hold Time), com a indicação de gravação, e volta a clarear em
+0,6 s. Durante o preto, o nível seguinte já está carregado, mas congelado, para nada se mexer sem se
+ver. A gravação passa diretamente para o início do nível seguinte, com o que o fim do nível marcou.
+O nível acabado não chega a ser gravado, para que o Continue não regresse a um nível sem saída. Por
+isso, fechar a janela antes de o nível seguinte entrar perde o fim, que se repete a partir da última
+gravação. Sem nível seguinte (o último da partida, ou um nível fora dela, como a sala de teste), o
+Main escurece o ecrã e volta ao menu principal; dentro da partida, grava antes o que o fim marcou.
+
+A ordem dos níveis está só nessa lista: nenhum nível sabe qual vem a seguir. O Main reconhece o
+nível pela cena que está no `LevelSlot`, pelo que o fim de um nível da partida tem de estar na cena
+que consta da lista; se estiver noutra, o Main volta ao menu e escreve um aviso. Cada elemento da
+lista pode indicar o evento que o fim do nível marca (Done Event; no nível 1, `lust_done`). Um save
+de um nível com esse evento marcado, como o de uma versão em que esse nível era o último, faz o
+Continue avançar para o início do nível seguinte, que fica gravado. Uma versão só com o nível 1, como
+a do itch.io, obtém-se com a feature tag `first_level_only` no preset de exportação, que liga Main ›
+First Level Only, sem alterar a cena. O `test_level_chain.gd` verifica a subida com três níveis
+vazios, incluindo a duração de cada passagem, o Continue no nível alcançado e depois de um nível
+acabado, os níveis seguintes desligados, a versão só com o primeiro nível, um nível fora da partida,
+dois fins no mesmo frame, a perda de foco durante a passagem e a lista do próprio jogo (luxúria,
+gula, avareza).
 
 A pausa usa `get_tree().paused`. O Main corre sempre (Process Mode Always) e só o `LevelSlot` é
 Pausable: o nível para e o Main continua a receber o Esc. O overlay de depuração continua ativo, e o
@@ -4672,9 +4703,10 @@ saliência, na boca ainda no ar (a gravação acontece e a conversa espera pelo 
 renasce, que não conta como chegada. A saída do nível (`PhaseExit` sem fase
 seguinte e com Walk In Leads On desligado) só termina o nível depois da última fala de `stairs`;
 nessa altura o diretor marca o nível como feito (`lust_done`), com a tenda como ponto de chegada,
-o Main grava, escurece o ecrã e volta ao menu principal. Enquanto não houver nível 2, o Continue
-depois disso leva o homem à tenda e deixa-o jogar no nível já feito, sem falas nem ofertas e com
-os cães parados.
+e o Main passa ao nível 2 e grava-o (ver "Menus, pausa e opções"). Numa versão só com o nível 1, o
+Main grava, escurece o ecrã e volta ao menu principal, e o Continue leva o homem à tenda e deixa-o
+jogar no nível já feito, sem falas nem ofertas e com os cães parados. Numa versão com nível 2, esse
+mesmo save leva, pelo Continue, ao início do nível 2.
 
 O nível 1 acaba numa sala da Asmodeu, depois do corredor de baixo da fase 3, com cerca de 27 × 19
 tiles. Entre conversas, ela está lá de pé, à vista, num ponto próprio (`AsmodeusHome`, que o diretor
