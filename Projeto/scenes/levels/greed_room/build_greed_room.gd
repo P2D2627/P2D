@@ -5,6 +5,9 @@ const ROOM_SCRIPT: Script = preload("res://scenes/levels/greed_room/greed_room.g
 const SOUL_HUD_SCENE: PackedScene = preload("res://scenes/screens/soul_hud/soul_hud.tscn")
 const COIN_COUNTER_SCENE: PackedScene = preload("res://scenes/screens/coin_counter/coin_counter.tscn")
 const COIN_SCENE: PackedScene = preload("res://scenes/objects/coins/coin.tscn")
+const TOLL_GATE_SCENE: PackedScene = preload("res://scenes/objects/gates/toll_gate.tscn")
+const CHEAP_GATE_SCENE: PackedScene = preload("res://scenes/objects/gates/cheap_gate.tscn")
+const SAVE_POINT_SCRIPT: Script = preload("res://scenes/levels/save_point.gd")
 
 
 func _init() -> void:
@@ -13,7 +16,7 @@ func _init() -> void:
 	_root_name = "GreedRoom"
 
 
-## Only what the room has: the rock, the coins, the man, the camera, the HUDs and the debug overlay.
+## Only what the room has: the rock, the coins, the paid gates, the man, the camera, the HUDs and the overlay.
 func _build() -> Error:
 	var starts: Array[Vector2i] = _find(START)
 	if starts.size() != 1:
@@ -30,6 +33,14 @@ func _build() -> Error:
 	background.color = BACKGROUND_COLOR
 	background.polygon = PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0.0), size, Vector2(0.0, size.y)])
 	root.add_child(background)
+
+	# Before the tiles, so an open gate slides up behind the rock.
+	var gates_node: Node2D = _group("Gates", root)
+	var toll_values: PackedStringArray = _values_of("toll")
+	for value: String in toll_values:
+		var words: PackedStringArray = value.split(" ", false)
+		gates_node.add_child(_gate_over(words[0], _cell_box(words[2].to_int(), words[3].to_int(),
+				words[4].to_int(), words[5].to_int())))
 	root.add_child(_tiles())
 
 	# A "coin: column row value" line is a coin floating in that tile.
@@ -47,6 +58,24 @@ func _build() -> Error:
 	player.position = _feet(starts[0])
 	root.add_child(player)
 	root.set("player", player)
+
+	var saves_node: Node2D = _group("SavePoints", root)
+	for value: String in _values_of("save"):
+		saves_node.add_child(_save_point(value.split(" ", false), player))
+
+	# A "toll: name kind first_column first_row last_column last_row statue_column price event" line.
+	var tolls_node: Node2D = _group("Tolls", root)
+	for value: String in toll_values:
+		var words: PackedStringArray = value.split(" ", false)
+		var scene: PackedScene = TOLL_GATE_SCENE if words[1] == "phase" else CHEAP_GATE_SCENE
+		var toll: TollGate = scene.instantiate(EDIT_STATE) as TollGate
+		toll.name = "%sToll" % words[0]
+		toll.position = _feet(Vector2i(words[6].to_int(), words[5].to_int()))
+		var opens: Array[Gate] = [gates_node.get_node(NodePath("Gate%s" % words[0])) as Gate]
+		toll.gates = opens
+		toll.price = words[7].to_int()
+		toll.paid_event = StringName(words[8])
+		tolls_node.add_child(toll)
 
 	var camera: GameCamera = GAME_CAMERA_SCENE.instantiate(EDIT_STATE) as GameCamera
 	camera.name = "GameCamera"
@@ -82,3 +111,40 @@ func _build() -> Error:
 	var saved: Error = ResourceSaver.save(scene_out, _scene_path)
 	root.free()
 	return saved
+
+
+## The gate over box, standing on its bottom row, as _gate() does for a letter's cells.
+func _gate_over(gate_name: String, box: Rect2i) -> Gate:
+	var gate: Gate = GATE_SCENE.instantiate(EDIT_STATE) as Gate
+	gate.name = "Gate%s" % gate_name
+	gate.position = Vector2((box.position.x + box.size.x / 2.0) * TILE, box.end.y * TILE)
+	gate.width_tiles = box.size.x
+	gate.height_tiles = box.size.y
+	return gate
+
+
+## A save point from a "save: name event first_column first_row last_column last_row start_column" line.
+func _save_point(words: PackedStringArray, player: Player) -> SavePoint:
+	var box: Rect2i = _cell_box(words[2].to_int(), words[3].to_int(), words[4].to_int(), words[5].to_int())
+	var point: Area2D = Area2D.new()
+	point.name = words[0]
+	point.set_script(SAVE_POINT_SCRIPT)
+	point.collision_layer = 0
+	point.collision_mask = PLAYER_LAYER
+	point.monitorable = false
+	point.position = (Vector2(box.position) + Vector2(box.size) / 2.0) * TILE
+	point.set("event", StringName(words[1]))
+	point.set("player", player)
+	var respawn: Marker2D = Marker2D.new()
+	respawn.name = "Respawn"
+	respawn.top_level = true
+	respawn.position = _feet(Vector2i(words[6].to_int(), box.end.y - 1))
+	point.add_child(respawn)
+	point.set("respawn", respawn)
+	var shape: CollisionShape2D = CollisionShape2D.new()
+	shape.name = "CollisionShape2D"
+	var rectangle: RectangleShape2D = RectangleShape2D.new()
+	rectangle.size = Vector2(box.size) * TILE
+	shape.shape = rectangle
+	point.add_child(shape)
+	return point as SavePoint

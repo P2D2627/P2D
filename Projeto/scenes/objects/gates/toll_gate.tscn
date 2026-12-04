@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/objects/gates/gate_unlocker.tscn" id="1_unlocker"]
+[ext_resource type="Script" path="res://scenes/objects/gates/toll_gate.gd" id="2_script"]
+
+[node name="TollGate" instance=ExtResource("1_unlocker")]
+script = ExtResource("2_script")
+price = 10000
+pay_time = 1.0
+phase_gate = true
+
+[node name="UseText" parent="UseKey" index="0"]
+text = "10 000"
