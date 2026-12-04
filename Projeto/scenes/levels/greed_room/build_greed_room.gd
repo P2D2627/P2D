@@ -4,6 +4,7 @@ extends "res://scenes/levels/lust/builders/build_lust_phase_2.gd"
 const ROOM_SCRIPT: Script = preload("res://scenes/levels/greed_room/greed_room.gd")
 const SOUL_HUD_SCENE: PackedScene = preload("res://scenes/screens/soul_hud/soul_hud.tscn")
 const COIN_COUNTER_SCENE: PackedScene = preload("res://scenes/screens/coin_counter/coin_counter.tscn")
+const COIN_SCENE: PackedScene = preload("res://scenes/objects/coins/coin.tscn")
 
 
 func _init() -> void:
@@ -12,7 +13,7 @@ func _init() -> void:
 	_root_name = "GreedRoom"
 
 
-## Only what the room has: the rock, the man, the camera, the HUDs and the debug overlay.
+## Only what the room has: the rock, the coins, the man, the camera, the HUDs and the debug overlay.
 func _build() -> Error:
 	var starts: Array[Vector2i] = _find(START)
 	if starts.size() != 1:
@@ -30,6 +31,16 @@ func _build() -> Error:
 	background.polygon = PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0.0), size, Vector2(0.0, size.y)])
 	root.add_child(background)
 	root.add_child(_tiles())
+
+	# A "coin: column row value" line is a coin floating in that tile.
+	var coins: Node2D = _group("Coins", root)
+	for value: String in _values_of("coin"):
+		var words: PackedStringArray = value.split(" ", false)
+		var coin: Coin = COIN_SCENE.instantiate(EDIT_STATE) as Coin
+		coin.name = "Coin%d" % (coins.get_child_count() + 1)
+		coin.position = _feet(Vector2i(words[0].to_int(), words[1].to_int())) - Vector2(0.0, TILE / 2.0)
+		coin.value = words[2].to_int()
+		coins.add_child(coin)
 
 	var player: Player = PLAYER_SCENE.instantiate(EDIT_STATE) as Player
 	player.name = "Player"

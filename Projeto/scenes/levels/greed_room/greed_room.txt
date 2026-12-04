@@ -1,7 +1,20 @@
 Greed room: the test room for level 3's pieces. One character is one 48 px tile; the first grid line
 is the top row. Build the scene with scenes/levels/greed_room/build_greed_room.gd.
-# rock, . air, P start, - platform, = collapsing platform, ^ spikes.
+# rock, . air, P start, - platform, = collapsing platform, ^ spikes. A coin line is a coin in the tile
+at column, row (0 first), worth value: one on each ledge's edge, one in the chimney, two on the floor.
 map: greed_room
+coin: 12 42 1000
+coin: 14 42 1000
+coin: 54 37 1000
+coin: 61 33 1000
+coin: 70 29 1000
+coin: 60 25 1000
+coin: 50 21 1000
+coin: 42 17 1000
+coin: 56 13 1000
+coin: 58 9 1000
+coin: 76 20 1000
+coin: 63 5 1000
 ---
 ################################################################################
 ################################################################################
