@@ -20,6 +20,7 @@ enum SlotsFor { LOAD, NEW_GAME }
 const FIRST_OPTION: StringName = &"MenuFirstOption"
 const OPTION: StringName = &"MenuOption"
 const SLOT: StringName = &"MenuSlot"
+const CreditsScreen = preload("res://scenes/screens/credits/credits_screen.gd")
 const LOAD_HEADING: String = "LOAD"
 const NEW_GAME_HEADING: String = "NEW GAME"
 const EMPTY_SLOT_TEXT: String = "Empty"
@@ -48,6 +49,7 @@ var _slots_opener: Button = null
 @onready var _load_button: Button = %LoadButton
 @onready var _play_button: Button = %PlayButton
 @onready var _options_button: Button = %OptionsButton
+@onready var _credits_button: Button = %CreditsButton
 @onready var _quit_button: Button = %QuitButton
 @onready var _level_panel: Control = %LevelPanel
 @onready var _level_buttons: Container = %LevelButtons
@@ -58,6 +60,7 @@ var _slots_opener: Button = null
 ## Named BackButton, as every menu's way back, so MenuFeedback sounds it as going back.
 @onready var _slot_back_button: Button = $Center/SlotPanel/BackButton
 @onready var _options_menu: OptionsMenu = %OptionsMenu
+@onready var _credits_screen: CreditsScreen = %CreditsScreen
 @onready var _backdrop: MenuBackdrop = $MenuBackdrop
 @onready var _replace_save_dialog: ConfirmationDialog = %ReplaceSaveDialog
 @onready var _crosses: MenuCrosses = $Crosses
@@ -77,9 +80,11 @@ func _ready() -> void:
 		_slot_buttons.add_child(button)
 	_play_button.pressed.connect(_on_play_pressed)
 	_options_button.pressed.connect(_show_options)
+	_credits_button.pressed.connect(_show_credits)
 	_quit_button.pressed.connect(quit_requested.emit)
 	_back_button.pressed.connect(_show_main_panel.bind(_play_button))
 	_options_menu.closed.connect(_show_main_panel.bind(_options_button))
+	_credits_screen.closed.connect(_show_main_panel.bind(_credits_button))
 	_replace_save_dialog.confirmed.connect(_on_replace_save_confirmed)
 	_replace_save_dialog.canceled.connect(_on_replace_save_canceled)
 	_replace_save_dialog.visibility_changed.connect(_on_replace_save_visibility_changed)
@@ -264,7 +269,7 @@ func _first_button() -> Button:
 func _size_options() -> void:
 	var first: Button = _first_button()
 	for button: Button in [_continue_button, _load_button, _play_button, _options_button,
-			_quit_button]:
+			_credits_button, _quit_button]:
 		button.theme_type_variation = FIRST_OPTION if button == first else OPTION
 
 
@@ -294,6 +299,13 @@ func _show_options() -> void:
 	_version_label.hide()
 	_backdrop.recede(true)
 	_options_menu.open()
+
+
+func _show_credits() -> void:
+	_main_panel.hide()
+	_version_label.hide()
+	_backdrop.recede(true)
+	_credits_screen.open()
 
 
 func _version() -> String:

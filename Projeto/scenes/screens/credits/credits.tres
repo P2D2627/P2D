@@ -1,0 +1,117 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scenes/screens/credits/credits_data.gd" id="1_data"]
+[ext_resource type="Script" path="res://scenes/screens/credits/credit_entry.gd" id="2_entry"]
+
+[sub_resource type="Resource" id="Resource_dialogue_manager"]
+script = ExtResource("2_entry")
+title = "Dialogue Manager"
+author = "Nathan Hoad and Dialogue Manager contributors"
+license = "MIT License"
+source = "https://github.com/nathanhoad/godot_dialogue_manager"
+covers = PackedStringArray("res://addons/dialogue_manager/*")
+license_text_path = "res://addons/dialogue_manager/LICENSE"
+
+[sub_resource type="Resource" id="Resource_tinos"]
+script = ExtResource("2_entry")
+title = "Tinos"
+author = "The Tinos Project Authors"
+license = "SIL Open Font License 1.1"
+source = "https://github.com/googlefonts/tinos"
+covers = PackedStringArray("res://assets/fonts/Tinos-*")
+license_text_path = "res://assets/fonts/Tinos-OFL.txt"
+
+[sub_resource type="Resource" id="Resource_atkinson"]
+script = ExtResource("2_entry")
+title = "Atkinson Hyperlegible Next"
+author = "The Atkinson Hyperlegible Next Project Authors"
+license = "SIL Open Font License 1.1"
+source = "https://github.com/googlefonts/atkinson-hyperlegible-next"
+covers = PackedStringArray("res://assets/fonts/AtkinsonHyperlegibleNext-*")
+license_text_path = "res://assets/fonts/AtkinsonHyperlegibleNext-OFL.txt"
+
+[sub_resource type="Resource" id="Resource_literata"]
+script = ExtResource("2_entry")
+title = "Literata"
+author = "The Literata Project Authors"
+license = "SIL Open Font License 1.1"
+source = "https://github.com/googlefonts/literata"
+covers = PackedStringArray("res://assets/fonts/Literata-*")
+license_text_path = "res://assets/fonts/Literata-OFL.txt"
+
+[sub_resource type="Resource" id="Resource_godot_logo"]
+script = ExtResource("2_entry")
+title = "Godot Engine logo (window and executable icon)"
+author = "Andrea Calabró"
+license = "CC BY 4.0, https://creativecommons.org/licenses/by/4.0/"
+source = "https://github.com/godotengine/godot/blob/master/COPYRIGHT.txt"
+covers = PackedStringArray("res://icon.svg")
+
+[sub_resource type="Resource" id="Resource_input_prompts"]
+script = ExtResource("2_entry")
+title = "Input Prompts 1.5A"
+author = "Kenney (www.kenney.nl)"
+license = "CC0 1.0"
+source = "https://kenney.nl/assets/input-prompts"
+covers = PackedStringArray("res://assets/ui/prompts/*")
+
+[sub_resource type="Resource" id="Resource_kenney_ui_sounds"]
+script = ExtResource("2_entry")
+title = "51 UI sound effects (buttons, switches and clicks)"
+author = "Kenney (www.kenney.nl)"
+license = "CC0 1.0"
+source = "https://opengameart.org/content/51-ui-sound-effects-buttons-switches-and-clicks"
+covers = PackedStringArray("res://assets/audio/ui/menu_move_*")
+
+[sub_resource type="Resource" id="Resource_kenney_interface_sounds"]
+script = ExtResource("2_entry")
+title = "Interface Sounds"
+author = "Kenney (www.kenney.nl)"
+license = "CC0 1.0"
+source = "https://opengameart.org/content/interface-sounds"
+covers = PackedStringArray("res://assets/audio/ui/menu_tick.wav")
+
+[sub_resource type="Resource" id="Resource_six_ways_click"]
+script = ExtResource("2_entry")
+title = "mouse_click.wav"
+author = "Six Ways"
+license = "CC0 1.0"
+source = "https://freesound.org/s/223445/"
+covers = PackedStringArray("res://assets/audio/ui/menu_move_*", "res://assets/audio/ui/menu_confirm_*", "res://assets/audio/ui/menu_back_*", "res://assets/audio/ui/menu_refuse.wav")
+
+[sub_resource type="Resource" id="Resource_pbimal_click"]
+script = ExtResource("2_entry")
+title = "mouse-click-single-00.flac"
+author = "pbimal"
+license = "CC0 1.0"
+source = "https://freesound.org/s/534103/"
+covers = PackedStringArray("res://assets/audio/ui/menu_move_*", "res://assets/audio/ui/menu_confirm_*")
+
+[sub_resource type="Resource" id="Resource_aphom000_click"]
+script = ExtResource("2_entry")
+title = "Mouse 2 Button Fast Click"
+author = "aphom000"
+license = "CC0 1.0"
+source = "https://freesound.org/s/687107/"
+covers = PackedStringArray("res://assets/audio/ui/menu_move_*")
+
+[sub_resource type="Resource" id="Resource_lynx_bass_drum"]
+script = ExtResource("2_entry")
+title = "Mute Bass Drum.wav"
+author = "Lynx_5969"
+license = "CC0 1.0"
+source = "https://freesound.org/s/418725/"
+covers = PackedStringArray("res://assets/audio/ui/menu_confirm_*", "res://assets/audio/ui/menu_back_*", "res://assets/audio/ui/menu_refuse.wav")
+
+[sub_resource type="Resource" id="Resource_rudmer_switch"]
+script = ExtResource("2_entry")
+title = "Small_Flashlight_Click_on_02.wav"
+author = "Rudmer_Rotteveel"
+license = "CC0 1.0"
+source = "https://freesound.org/s/457463/"
+covers = PackedStringArray("res://assets/audio/ui/menu_switch.wav")
+
+[resource]
+script = ExtResource("1_data")
+team = PackedStringArray("Cisco", "Joaquim", "Sofia", "Veríssimo", "von Hafe")
+third_party = Array[ExtResource("2_entry")]([SubResource("Resource_dialogue_manager"), SubResource("Resource_tinos"), SubResource("Resource_atkinson"), SubResource("Resource_literata"), SubResource("Resource_godot_logo"), SubResource("Resource_input_prompts"), SubResource("Resource_kenney_ui_sounds"), SubResource("Resource_kenney_interface_sounds"), SubResource("Resource_six_ways_click"), SubResource("Resource_pbimal_click"), SubResource("Resource_aphom000_click"), SubResource("Resource_lynx_bass_drum"), SubResource("Resource_rudmer_switch")])

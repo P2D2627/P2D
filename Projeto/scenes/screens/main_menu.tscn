@@ -8,6 +8,7 @@
 [ext_resource type="Shader" path="res://scenes/others/shaders/screen_blur.gdshader" id="7_blur"]
 [ext_resource type="PackedScene" path="res://scenes/screens/menu_feedback.tscn" id="8_feedback"]
 [ext_resource type="PackedScene" path="res://scenes/screens/menu_dialog.tscn" id="9_dialog"]
+[ext_resource type="PackedScene" path="res://scenes/screens/credits/credits_screen.tscn" id="10_credits"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_blur"]
 shader = ExtResource("7_blur")
@@ -58,6 +59,11 @@ text = "NEW GAME"
 unique_name_in_owner = true
 layout_mode = 2
 text = "SETTINGS"
+
+[node name="CreditsButton" type="Button" parent="Center/MainPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "CREDITS"
 
 [node name="QuitButton" type="Button" parent="Center/MainPanel"]
 unique_name_in_owner = true
@@ -132,6 +138,10 @@ cancel_button_text = "KEEP MY SAVE"
 blur = NodePath("../Blur")
 
 [node name="OptionsMenu" parent="Center" instance=ExtResource("3_options_menu")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="CreditsScreen" parent="Center" instance=ExtResource("10_credits")]
 unique_name_in_owner = true
 layout_mode = 2
 

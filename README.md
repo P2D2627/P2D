@@ -28,8 +28,8 @@ cada sala) está em `docs/nivel1_desenho.md`, e os artigos que o fundamentam em 
 1. Instalar o Godot 4.7.x, versão standard (não a versão .NET).
 2. No Project Manager, importar `Projeto/project.godot`. O projeto Godot encontra-se na subpasta
    `Projeto/`, e não na raiz do repositório.
-3. Premir F5. O jogo abre no menu principal: New Game começa o nível 1, Settings abre as opções
-   e Quit fecha o jogo. Uma cena aberta com F6 corre sozinha, sem menus nem pausa. A sala de teste,
+3. Premir F5. O jogo abre no menu principal: New Game começa o nível 1, Settings abre as opções,
+   Credits mostra os créditos e as licenças e Quit fecha o jogo. Uma cena aberta com F6 corre sozinha, sem menus nem pausa. A sala de teste,
    o blockout antigo e a sala de treino servem o desenvolvimento e ficam fora do menu: abrem-se com
    F6 (ver "Estrutura", em "Para quem programa").
 4. A sala de teste (`scenes/levels/test_room/test_room.tscn`, com F6) tem um bloco elevado, com duas bordas, para experimentar os saltos a partir de
@@ -1426,12 +1426,12 @@ Remote; os restantes valores são lidos sempre que são usados.
     │   ├── levels/      uma pasta por nível: a sala de teste (test_room/), a sala de treino (gym/) e o nível 1 (lust/, com os construtores e os mapas em texto em builders/); na raiz, as peças e os scripts comuns, o fundo de que os níveis partem (background/), a abertura de um nível (opening/), a lição do crucifixo (crucifix_lesson/) e o homem a falar sozinho, que as duas usam (solo_talk/)
     │   ├── objects/     peças com comportamento: portões (gates/), plataformas (platforms/) e armadilhas (traps/)
     │   ├── others/      câmara (camera/), atividade fora do ecrã (activity/, o ActivityTracker, que adormece o que está parado longe do ecrã), som ambiente (ambience/, as camadas de sons soltos, os fundos e as brasas que o vento leva), depuração (debug/), resposta aos impactos (feedback/), o pré-aquecimento dos shaders (shader_warmup/), todos os shaders (shaders/) e conjuntos de tiles (tilesets/)
-    │   └── screens/     menus, ecrã das opções, o balão de diálogo, o ecrã do nome (name_entry/), indicador de gravação e a barra de alma (soul_hud/)
+    │   └── screens/     menus, ecrã das opções, o balão de diálogo, o ecrã do nome (name_entry/), indicador de gravação, a barra de alma (soul_hud/) e os créditos (credits/)
     ├── tests/         testes automáticos (test_*.gd), que correm sem janela
     │   ├── launchers/ abrem o jogo num ponto escolhido, para ver à mão (por agora, o fim da fase 2)
     │   ├── measures/  medições, que imprimem números em vez de verificar resultados
     │   ├── support/   preparação comum aos testes
-    │   └── tools/     ferramentas que geram assets a partir dos originais (células da personagem)
+    │   └── tools/     ferramentas que geram ficheiros a partir dos originais (células da personagem, LICENSES.txt)
     └── themes/        o tema comum da interface (ui_theme.tres)
 ```
 
@@ -1860,6 +1860,18 @@ números estão em "Aspeto dos menus".
 godot --path Projeto --script res://tests/measures/measure_options_highlight.gd -- <pasta>
 ```
 
+O `measure_credits.gd` também corre com janela e não verifica resultados. Durante a medição desliga
+a sincronização vertical e ignora o rato real. Mede o tempo até o menu principal ficar à vista e
+cada frame com o menu parado (300 frames). Abre os créditos e mede cada frame em que o texto se
+desloca com a seta para baixo premida. Mede a montagem do texto das licenças à parte e abre as
+licenças cinco vezes: em cada uma, mede o tempo desde o Enter até ao fim do primeiro frame desenhado
+com o texto todo disposto e o frame mais longo pelo meio; na primeira, mede também os frames a
+deslocar. Dá a mediana, o percentil 95 e o pior. Os números estão em "Ecrã dos créditos e licenças".
+
+```
+godot --path Projeto --script res://tests/measures/measure_credits.gd
+```
+
 O `measure_joypads.gd` precisa de um comando ligado e também corre sem `--headless`, porque
 sem janela o Godot não lê comandos. Lista os comandos que o motor vê, faz vibrar cada motor e, durante
 20 s, escreve cada ação e cada botão premidos, com a janela em foco. Sai com o código 1 se não houver
@@ -1884,6 +1896,19 @@ folha `<nome>_384.png` ao lado do original.
 
 ```
 godot --headless --path Projeto --script res://tests/tools/make_player_cells.gd
+```
+
+O `tests/tools/make_licenses.gd` faz o `LICENSES.txt` que acompanha o jogo no zip publicado: os
+créditos e as licenças, com o texto do ecrã dos créditos, mas com as linhas tal como os ficheiros
+das licenças as trazem, sem a junção de linhas do ecrã. O ficheiro fica na pasta para onde o preset
+de exportação «Windows Desktop» exporta o jogo (`export/windows/`). Sem argumentos, só confere:
+monta o texto, compara-o com o ficheiro e sai com o código 1 se o ficheiro faltar ou diferir. Com
+`-- --write`, escreve-o antes de conferir. Corre-se depois de cada exportação, antes de publicar; o
+`test_make_licenses.gd` confirma que o texto não tem retornos de carro, abre com os créditos e traz
+cada licença completa, com as suas quebras de linha.
+
+```
+godot --headless --path Projeto --script res://tests/tools/make_licenses.gd -- --write
 ```
 
 ### A personagem por dentro
@@ -4036,6 +4061,62 @@ Cada separador repõe as linhas que mostra, todas da sua secção do ficheiro
   tema): Continue quando há gravação, New Game quando não há, Resume na pausa. As outras têm 64 px
   (MenuOption). Os tamanhos vêm todos do tema, nunca de um nó, e os testes dos menus confirmam-no.
 
+#### Ecrã dos créditos e licenças
+
+O menu principal tem a opção CREDITS, entre SETTINGS e QUIT. O ecrã mostra primeiro os créditos: a
+equipa e as obras de terceiros, cada uma com autor, licença e fonte (dados em
+`scenes/screens/credits/credits.tres`). O botão LICENSES (Enter ou A) mostra as licenças: a do
+Godot, os componentes do motor e as suas licenças, e os textos completos das licenças das fontes e
+do plugin de diálogo. Esc ou B voltam um nível. Como nas opções, a personagem recua enquanto o ecrã
+está aberto.
+
+- **Deslocação só à mão.** O texto nunca se desloca sozinho: é quem lê que controla o ritmo
+  (WCAG 2.2, critério 2.2.2, «Pause, Stop, Hide»:
+  https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html). Com a seta mantida, a
+  deslocação começa a 300 px/s e sobe até 5000 px/s em 2 s, devagar no início, para se poder ler, e
+  depressa depois, para atravessar as licenças (CreditsScreen › Scroll Start Speed, Scroll Max Speed
+  e Scroll Ramp Time). Page Up e Page Down saltam uma página; Home e End vão ao início e ao fim.
+  Estes saltos só existem no teclado; no comando, o texto desloca-se com a cruz ou o stick
+  esquerdo. Se a barra for movida por outro meio com a seta mantida (um salto, a roda do rato), a
+  deslocação continua a partir daí. O ecrã fica com o foco, para as setas nunca o levarem para os
+  botões.
+- **Texto.** Os créditos têm 32 px e as licenças 28 px, num painel opaco, para o fundo animado não
+  competir com a leitura (variações CreditsPanel, CreditsText e LicensesText do tema). O texto
+  mostra-se tal como está escrito, sem formatação, porque a licença Apache contém `[yyyy]`, que um
+  texto formatado leria como etiqueta.
+- **Linhas das licenças.** Os ficheiros das licenças trazem quebras de linha fixas, a cerca de 72
+  colunas. No ecrã, as linhas de cada parágrafo juntam-se numa só, que o ecrã quebra à sua largura.
+  Os itens de lista, as linhas de copyright e as réguas mantêm linha própria.
+  Só mudam os espaços: um teste confirma que as palavras dos 24 textos ficam todas, pela mesma
+  ordem. As licenças passam de 2558 para 1522 linhas.
+- **Quando se monta.** As licenças montam-se na primeira vez que se abrem, e não com o menu, e ficam
+  guardadas para as seguintes. A disposição do texto (101 554 caracteres) faz-se num thread próprio
+  do campo de texto (propriedade `threaded` do `RichTextLabel`). Sem ele, a primeira abertura levava
+  254 a 278 ms num só frame, e o jogo parava um quarto de segundo; a montagem do texto leva 7 a 8 ms,
+  e o resto era a disposição.
+- **Exportação.** Os quatro textos de licença que não são recursos do Godot entram no pacote pelo
+  filtro de inclusão da exportação (`addons/dialogue_manager/LICENSE` e `assets/fonts/*-OFL.txt`).
+  Sem ele, ficavam de fora (0 ocorrências no `.pck`); um teste confirma que cada texto de licença
+  que os créditos leem está no filtro. Fora do jogo, o zip publicado leva o mesmo
+  texto num `LICENSES.txt`, com as linhas originais das licenças (2636 linhas, feito pelo
+  `tests/tools/make_licenses.gd`; ver "Testes e medidas").
+
+Medido com o `measure_credits.gd` (RTX 5090 Laptop, sincronização vertical desligada, quatro
+execuções com o ecrã e três antes dele, 4 de dezembro de 2026). Os tempos por frame são a mediana e
+o percentil 95:
+
+| Medida | Antes do ecrã | Com o ecrã |
+|---|---|---|
+| Menu carregado e à vista | 1,47 a 1,50 s | 1,47 a 1,58 s |
+| Menu parado, ms por frame | 1,14 a 1,45 / 1,50 a 2,02 | 1,20 a 1,30 / 1,53 a 1,92 |
+| Créditos a deslocar, ms por frame | — | 1,35 a 1,53 / 1,53 a 2,00 |
+| Licenças a deslocar, ms por frame | — | 1,43 a 1,72 / 1,68 a 3,23 |
+| Primeira abertura das licenças | — | 60 a 64 ms; frame mais longo 11,3 a 11,6 ms |
+| Aberturas seguintes | — | 3,5 a 5,7 ms |
+
+A diferença no carregamento do menu está dentro da variação entre execuções. Todos os frames ficam
+abaixo dos 16,6 ms de um frame a 60 fps.
+
 #### Controlos: perfis e remapeamento
 
 Os controlos seguem o modelo habitual nos jogos de PC: perfis predefinidos, um perfil personalizado
@@ -5502,8 +5583,16 @@ disponível começam no seu ponto. Se a sincronia está certa confirma-se a joga
 
 ## Créditos
 
+A arte sem linha nesta secção foi feita pelo grupo. O jogo mostra os nomes
+da equipa sem dizer quem fez cada peça (decisão do grupo, 3 de dezembro de 2026).
+
 - Dialogue Manager 4.1.0, de Nathan Hoad. Licença MIT. Plugin de diálogo, em
   `Projeto/addons/dialogue_manager/`. https://github.com/nathanhoad/godot_dialogue_manager
+- `icon.svg`, em `Projeto/`: o ícone da janela e do executável, o que o Godot cria em cada projeto
+  novo a partir do logótipo do Godot, de Andrea Calabró (2017). Licença CC BY 4.0. Fonte: a entrada
+  `misc/logo/*` do `COPYRIGHT.txt` do Godot
+  (https://github.com/godotengine/godot/blob/master/COPYRIGHT.txt). Provisório, até haver um ícone
+  do grupo.
 - `demon_alert.wav`, `demon_search.wav`, `demon_take_off.wav` e `demon_land.wav`, em
   `Projeto/assets/audio/sfx/`: bips provisórios gerados por síntese de ondas sinusoidais, sem
   material de terceiros. Saem quando chegarem os sons definitivos.
