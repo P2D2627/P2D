@@ -2,6 +2,7 @@
 extends "res://tests/support/player_test.gd"
 
 const Opening = preload("res://scenes/levels/opening/level_opening.gd")
+const Framing = preload("res://scenes/others/camera/scene_framing.gd")
 const MAIN_SCENE_PATH: String = "res://main.tscn"
 const UI_THEME_PATH: String = "res://themes/ui_theme.tres"
 ## The file the autoload Settings saves to during the menu tests, deleted when they finish.
@@ -15,6 +16,9 @@ const AUDIO_SETTLE_FRAMES: int = 2
 const OPENING_TAPS: int = 20
 ## Frames past the fade the opening's balloon may take to show its first line.
 const OPENING_FADE_MARGIN: int = 30
+const CAMERA_PATH: NodePath = ^"GameCamera"
+const FRAMING_PATH: NodePath = ^"GameCamera/SceneFraming"
+const CAMERA_BACK_MARGIN: int = 10
 
 ## The autoload Settings, once a main scene has been made; null before.
 var settings: GameSettings
@@ -112,18 +116,32 @@ func levels_in(main: Node) -> int:
 
 ## Goes through the opening of the level in the main scene as the player does, if it plays.
 func play_through_the_opening(main: Node) -> bool:
-	var opening: Opening = opening_in(level_in(main))
+	var level: Node = level_in(main)
+	var opening: Opening = opening_in(level)
 	if opening == null or not opening.is_playing():
 		return true
 	var fade_frames: int = ceili(opening.fade_time * Engine.physics_ticks_per_second)
-	await wait_until(func() -> bool: return opening.get_stage() != Opening.Stage.FADING,
-			fade_frames + OPENING_FADE_MARGIN)
+	await wait_until(func() -> bool: return _has_balloon(opening), fade_frames + OPENING_FADE_MARGIN)
 	for _tap: int in OPENING_TAPS:
-		if not opening.is_playing():
+		if not _has_balloon(opening):
 			break
 		await press_action(&"jump", true)
 		await press_action(&"jump", false)
-	return not opening.is_playing()
+	return await wait_until(func() -> bool: return not opening.is_playing(), camera_back_frames(level))
+
+
+func camera_back_frames(level: Node) -> int:
+	var framing: Framing = level.get_node_or_null(FRAMING_PATH) as Framing if level != null else null
+	if framing == null:
+		return CAMERA_BACK_MARGIN
+	return ceili(framing.end_time * Engine.physics_ticks_per_second) + CAMERA_BACK_MARGIN
+
+
+func wait_for_the_camera_back(level: Node) -> bool:
+	var camera: GameCamera = level.get_node_or_null(CAMERA_PATH) as GameCamera
+	if camera == null:
+		return true
+	return await wait_until(func() -> bool: return not camera.is_directed(), camera_back_frames(level))
 
 
 ## The opening of level, a LevelOpening in it; null if it has none, or there is no level.
@@ -315,6 +333,13 @@ func mouse_event(button: MouseButton, pressed: bool,
 	event.position = at
 	event.global_position = at
 	return event
+
+
+func _has_balloon(opening: Node) -> bool:
+	for child: Node in opening.get_children():
+		if child is DialogueBalloon and not child.is_queued_for_deletion():
+			return true
+	return false
 
 
 func _key_event(key: Key, pressed: bool) -> InputEventKey:
