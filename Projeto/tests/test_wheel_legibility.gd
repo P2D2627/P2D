@@ -4,7 +4,7 @@ extends "res://tests/support/player_test.gd"
 const BALLOON_SCENE: PackedScene = preload("res://scenes/screens/dialogue_balloon.tscn")
 ## XAG 101's body text size for a 1080p screen seen from the couch, in pixels.
 const MIN_SCREEN_SIZE: float = 26.0
-## The longest menu texts of level 1's script, as the wheel shows them.
+## The longest menu texts of level 1's script, as the script writes them.
 const LONGEST: Array[String] = ["(Say you're not weak like them)", "(Admit you might be like them)",
 		"(Say you've earned a reward)", "(Ask what happened to them)"]
 ## Frames for a grow or a shrink to end.
@@ -43,18 +43,20 @@ func _answers_use_the_font_at_a_readable_size() -> bool:
 	var wheel: DialogueWheel = balloon.get_node(^"%Wheel") as DialogueWheel
 	wheel.responses = _answers(LONGEST)
 	await wait_frames(2)
-	var passed: bool = wheel.answer_font != null
+	var passed: bool = wheel.answer_font != null and wheel.intent_font != null
 	var seen: Array[String] = []
 	for index: int in LONGEST.size():
 		var label: Label = wheel.slots[index].get_node(^"Text") as Label
 		var on_screen: float = label.get_theme_font_size(&"font_size") * label.get_global_transform_with_canvas().get_scale().y
 		var whole: bool = label.get_line_count() <= wheel.max_text_lines
-		var ok: bool = label.get_theme_font(&"font") == wheel.answer_font and on_screen >= MIN_SCREEN_SIZE and whole
+		var font: Font = wheel.intent_font if DialogueBalloon.is_intent(LONGEST[index]) else wheel.answer_font
+		var ok: bool = label.get_theme_font(&"font") == font and on_screen >= MIN_SCREEN_SIZE and whole
 		passed = passed and ok
 		seen.append("\"%s\" %.1f px, %d lines" % [label.text, on_screen, label.get_line_count()])
 	balloon.queue_free()
 	await wait_frames(2)
-	return report(passed, "answers in the Answer Font, at least %.0f px on screen, whole: %s" % [MIN_SCREEN_SIZE, seen])
+	return report(passed, "answers in the Answer Font, intents in the Intent Font, at least %.0f px on screen, whole: %s"
+			% [MIN_SCREEN_SIZE, seen])
 
 
 func _the_pointed_answer_grows_and_keeps_its_colours() -> bool:

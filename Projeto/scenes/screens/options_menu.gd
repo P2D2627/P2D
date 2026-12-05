@@ -114,7 +114,8 @@ const FLASHES_DESCRIPTION: String = ("How bright the lightning and the flash on 
 		+ "turns them off.")
 const MOTION_BLUR_DESCRIPTION: String = "Blurs the camera's fast moves in the cutscenes."
 const REDUCE_MOTION_DESCRIPTION: String = ("The camera cuts instead of travelling and keeps still "
-		+ "in conversations. The smoke behind the answers stops.")
+		+ "in conversations. The smoke behind the answers stops, and the menus' crosses and the "
+		+ "tutorial hints keep still.")
 const CINEMATIC_BARS_DESCRIPTION: String = "Black bars above and below the screen in conversations."
 const BACKGROUND_MOTION_DESCRIPTION: String = ("Embers, dust, smoke and the menus' figure move on "
 		+ "their own. Off stills or hides them.")
@@ -142,6 +143,12 @@ const SHOW_HIDDEN_DESCRIPTION: String = "Demons and spikes show even out of sigh
 @export_range(8.0, 64.0, 1.0, "suffix:px") var cross_height: float = 24.0
 ## The gap between each cross and its row, in px.
 @export_range(0.0, 64.0, 1.0, "suffix:px") var cross_gap: float = 8.0
+@export var crosses_shown: bool = false:
+	set(shown):
+		crosses_shown = shown
+		if is_node_ready() and not shown:
+			_left_cross.hide()
+			_right_cross.hide()
 ## The thin bone line along the band's foot, under a row or a button.
 @export var band_line_shown: bool = false
 ## The selected tab's white underline, thicker on the tab with the focus.
@@ -199,7 +206,7 @@ var _selected_tab: Button
 var _highlighted: Control
 ## Where the band is drawn now, in global coordinates; empty while it is hidden.
 var _highlight_rect: Rect2 = Rect2()
-## The crosses beside the selected row, left and right, shown with the band.
+## The crosses beside the selected row, left and right, shown with the band while Crosses Shown is on.
 var _left_cross: TextureRect
 var _right_cross: TextureRect
 ## The switch whose name or word the left mouse button went down on; null otherwise.
@@ -214,6 +221,7 @@ var _pointer_at: Vector2 = Vector2.ZERO
 var _pointer_held: bool = false
 ## Whether the pointer is in the window: once it leaves, it is on no row.
 var _pointer_in_window: bool = true
+var _left_by_pointer: Control
 ## Each page and the rows the pointer picks from on it (_pointable_in).
 var _pointer_rows: Dictionary[Control, Array] = {}
 ## The window sizes the size list holds, in its order: those that fit the screen.
@@ -441,6 +449,7 @@ func _step_tab(steps: int) -> void:
 
 ## Shows the screen with what Settings holds, on Audio with its tab selected.
 func open() -> void:
+	_left_by_pointer = null
 	_show_settings()
 	_select_tab(_audio_tab)
 	_size_the_pages()
@@ -537,7 +546,7 @@ func _description_room() -> float:
 			+ _description.get_theme_stylebox(&"normal").get_minimum_size().y)
 
 
-## The selected control's description, and the band behind it with the screen's own crosses.
+## The selected control's description, and the band behind it.
 func _on_focus_changed(control: Control) -> void:
 	if not is_ancestor_of(control) or _pointing:
 		return
@@ -545,21 +554,26 @@ func _on_focus_changed(control: Control) -> void:
 	_highlighted = control
 
 
-## The band back on the focus, with the control's own focus look, once the mouse left it nowhere.
+## The band and the focus back on the row the mouse left, once it left the rows.
 func _show_the_focus() -> void:
 	var focused: Control = get_viewport().gui_get_focus_owner()
 	if focused == null or not is_ancestor_of(focused):
-		focused = _selected_tab
+		var left: bool = is_instance_valid(_left_by_pointer) and _left_by_pointer.is_visible_in_tree()
+		focused = _left_by_pointer if left else _selected_tab
 	focused.grab_focus()
 	_highlighted = focused
 	_description.text = _descriptions.get(focused, "")
 
 
-## The band onto control's row, the row under the pointer, or away with null.
+## The band onto control's row, the row under the pointer, or away with null, and the focus with it.
 func _mark_pointed(control: Control) -> void:
 	if control == _highlighted:
 		return
 	if control == null:
+		var focused: Control = get_viewport().gui_get_focus_owner()
+		if focused != null and is_ancestor_of(focused):
+			_left_by_pointer = focused
+			focused.release_focus()
 		_hide_highlight()
 		_description.text = ""
 		return
@@ -619,6 +633,8 @@ func _row_under(at: Vector2) -> Control:
 	var nearest: Control = null
 	var nearest_distance: float = INF
 	var focused: Control = get_viewport().gui_get_focus_owner()
+	if focused == null:
+		focused = _left_by_pointer
 	for control: Control in _pointer_rows[_pages[_selected_tab]]:
 		if not control.is_visible_in_tree() or control.focus_mode == Control.FOCUS_NONE:
 			continue
@@ -671,6 +687,8 @@ func _hide_highlight() -> void:
 
 ## The crosses on each side of the selected row, level with its middle.
 func _place_crosses() -> void:
+	if not crosses_shown:
+		return
 	var row: Rect2 = _cross_row(_highlighted)
 	var texture: Texture2D = MenuCrosses.CROSS
 	var cross_size: Vector2 = Vector2(texture.get_width(), texture.get_height()) \

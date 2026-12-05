@@ -31,6 +31,7 @@ func _initialize() -> void:
 	results.append(await _the_tabs_go_round_each_showing_its_page_with_the_screen_still())
 	results.append(await _a_band_marks_the_selection_and_the_crosses_stay_away())
 	results.append(await _the_mouse_over_a_tab_leaves_the_page_alone_and_a_click_selects_it())
+	results.append(await _the_band_comes_back_to_a_clicked_tab_after_the_mouse_left_it())
 	results.append(await _the_mouse_anywhere_on_a_row_selects_it_and_off_the_rows_the_band_goes())
 	results.append(await _after_the_mouse_left_the_rows_a_first_key_only_shows_the_focus())
 	results.append(await _a_slider_dragged_off_its_row_keeps_the_band())
@@ -64,6 +65,7 @@ func _initialize() -> void:
 	results.append(await _the_band_jumps_and_with_reduce_motion_so_do_the_crosses())
 	results.append(await _a_tab_with_the_focus_thickens_its_underline())
 	results.append(await _crosses_mark_the_selection_and_no_white_line_shows())
+	results.append(await _the_options_draw_no_crosses_by_default())
 	results.append(await _the_crosses_read_their_picture_from_its_mipmaps())
 	results.append(_the_cross_stays_white_in_every_mipmap())
 	results.append(await _the_selected_tab_stands_apart_by_its_text())
@@ -210,7 +212,17 @@ func _the_mouse_over_a_tab_leaves_the_page_alone_and_a_click_selects_it() -> boo
 	var steps: Array[String] = []
 	if options != null:
 		await _point_at(options.get_node(^"%DisplayTab") as Control)
-		steps.append(_tab_and_page_shown(options))
+		var shown: Array[String] = []
+		var selected: Array[String] = []
+		for tab_name: String in PAGES:
+			if (options.get_node(PAGES[tab_name]) as Control).is_visible_in_tree():
+				shown.append(tab_name)
+			var tab_button: Button = options.get_node(NodePath("%" + tab_name + "Tab")) as Button
+			if tab_button.theme_type_variation == OptionsMenu.SELECTED_TAB:
+				selected.append(tab_name)
+		var focus_owner: Control = root.gui_get_focus_owner()
+		steps.append("Audio" if shown == ["Audio"] and selected == ["Audio"] and focus_owner == null
+				else "shown %s, selected %s, focus on %s" % [shown, selected, focus_owner])
 		await _point_at(options.get_node(^"%BackButton") as Control)
 		steps.append("Back" if has_focus(options.get_node(^"%BackButton")) else "(not Back)")
 		var tab: Control = options.get_node(^"%AccessibilityTab") as Control
@@ -275,14 +287,16 @@ func _the_mouse_anywhere_on_a_row_selects_it_and_off_the_rows_the_band_goes() ->
 		await _point_at(band.get_node(^"Heading") as Control)
 		steps.append("heading: band" if band.highlight_rect().has_area() else "heading: no band")
 		steps.append("heading: line" if not line.text.is_empty() else "heading: no line")
-		steps.append("focus kept" if has_focus(second) else "focus lost")
+		var owner: Control = band.get_viewport().gui_get_focus_owner()
+		steps.append("focus dropped" if owner == null else "focus kept on %s" % owner.name)
 		await _point_at(second)
 		root.mouse_exited.emit()
 		await process_frame
 		steps.append("out: band" if band.highlight_rect().has_area() else "out: no band")
+		steps.append("out: no focus" if root.gui_get_focus_owner() == null else "out: focus kept")
 	await remove_main(main)
 	var expected: Array[String] = ["nudge: kept", "gap: band", "next tab: no band", "row: line",
-			"heading: no band", "heading: no line", "focus kept", "out: no band"]
+			"heading: no band", "heading: no line", "focus dropped", "out: no band", "out: no focus"]
 	return report(rows > 0 and misses.is_empty() and steps == expected,
 			("Rows the pointer missed, by the part pointed at, of %d: %s; then %s (%s); "
 			+ "the gap %.0f px") % [rows, misses, steps, expected, gap])
@@ -1171,6 +1185,7 @@ func _in_the_pause_esc_and_b_go_back_to_the_pause() -> bool:
 	var main: Node = await _new_main_with_defaults()
 	await tap(KEY_ENTER)
 	await tap(KEY_ENTER)
+	await wait_for_the_change(main)
 	await tap(KEY_ESCAPE)
 	var outcomes: PackedStringArray = []
 	var all_right: bool = paused
@@ -1205,6 +1220,7 @@ func _a_pause_left_from_the_options_opens_on_its_own_panel() -> bool:
 	var main: Node = await _new_main_with_defaults()
 	await tap(KEY_ENTER)
 	await tap(KEY_ENTER)
+	await wait_for_the_change(main)
 	await tap(KEY_ESCAPE)
 	await press_on(main.get_node_or_null(^"%PauseMenu"), ^"%OptionsButton", KEY_ENTER)
 	var opened: bool = _shows(_options_in_the_pause(main))
@@ -1328,12 +1344,14 @@ func _every_description_the_screen_holds_fits() -> bool:
 			"Of the %d descriptions the screen holds, longer than the room: %s" % [held.size(), too_long])
 
 
-## Reduce motion's description names each thing the option stills: the camera.
+## Reduce motion's description names each thing the option stills: the camera, the answers'
+## smoke, the menus' crosses and the tutorial hints' pulse.
 func _reduce_motion_s_description_names_what_it_stills() -> bool:
 	var text: String = OptionsMenu.REDUCE_MOTION_DESCRIPTION
-	var names: bool = text.contains("camera") and text.contains("smoke behind the answers")
-	return report(names, "Reduce motion's description names the camera and the answers' smoke: \"%s\""
-			% text)
+	var names: bool = (text.contains("camera") and text.contains("smoke behind the answers")
+			and text.contains("menus' crosses") and text.contains("tutorial hints"))
+	return report(names, ("Reduce motion's description names the camera, the answers' smoke, the "
+			+ "menus' crosses and the tutorial hints: \"%s\"") % text)
 
 
 ## One paragraph that wraps onto lines lines of label, at its width, as a long description does.
@@ -1855,7 +1873,7 @@ func _a_tab_with_the_focus_thickens_its_underline() -> bool:
 			selected.border_width_bottom if selected != null else -1])
 
 
-## With keys or a controller, two crosses of the screen's own mark the selection.
+## With Crosses Shown on, two crosses of the screen's own mark the selection.
 func _crosses_mark_the_selection_and_no_white_line_shows() -> bool:
 	var main: Node = await _new_main_with_defaults()
 	await _open_options_in_the_main_menu(main)
@@ -1864,6 +1882,7 @@ func _crosses_mark_the_selection_and_no_white_line_shows() -> bool:
 	var misplaced: Array[String] = []
 	var rows: int = 0
 	if band != null:
+		band.crosses_shown = true
 		var tabs: Control = band.get_node(^"%Tabs") as Control
 		var audio_tab: Button = band.get_node(^"%AudioTab") as Button
 		await wait_frames(2)
@@ -1906,6 +1925,52 @@ func _crosses_mark_the_selection_and_no_white_line_shows() -> bool:
 	return report(steps == expected and rows > 0 and misplaced.is_empty(),
 			"The crosses and the lines: %s (expected %s); of %d rows, misplaced %s"
 			% [steps, expected, rows, misplaced])
+
+
+func _the_band_comes_back_to_a_clicked_tab_after_the_mouse_left_it() -> bool:
+	var main: Node = await _new_main_with_defaults()
+	await _open_options_in_the_main_menu(main)
+	var band: OptionsMenu = _options_in_the_main_menu(main) as OptionsMenu
+	var steps: Array[String] = []
+	if band != null:
+		var display_tab: Control = band.get_node(^"%DisplayTab") as Control
+		await _click_on(display_tab)
+		steps.append("clicked: band" if _band_covers(band, [display_tab]) else "clicked: no band")
+		await _point_at(band.get_node(^"Heading") as Control)
+		steps.append("away: band" if band.highlight_rect().has_area() else "away: no band")
+		await _point_at(display_tab)
+		steps.append("back: band" if _band_covers(band, [display_tab]) else "back: no band")
+	await remove_main(main)
+	var expected: Array[String] = ["clicked: band", "away: no band", "back: band"]
+	return report(steps == expected,
+			"A click on Display, the mouse off the rows and back on the tab: %s (%s)"
+			% [steps, expected])
+
+
+func _the_options_draw_no_crosses_by_default() -> bool:
+	var main: Node = await _new_main_with_defaults()
+	await _open_options_in_the_main_menu(main)
+	var band: OptionsMenu = _options_in_the_main_menu(main) as OptionsMenu
+	var steps: Array[String] = []
+	if band != null:
+		await wait_frames(2)
+		steps.append(_band_without_crosses(band, "tab"))
+		await tap_in_one_frame(KEY_DOWN)
+		await wait_frames(2)
+		steps.append(_band_without_crosses(band, "row"))
+		await _point_at(band.get_node(^"Heading") as Control)
+		await _point_at(_slider(band, GameSettings.BUSES[1]))
+		steps.append(_band_without_crosses(band, "pointed"))
+	await remove_main(main)
+	var expected: Array[String] = ["tab: band, no crosses", "row: band, no crosses",
+			"pointed: band, no crosses"]
+	return report(steps == expected,
+			"The options' selection by keys and by the mouse: %s (expected %s)" % [steps, expected])
+
+
+func _band_without_crosses(band: OptionsMenu, what: String) -> String:
+	return "%s: %s, %s" % [what, "band" if band.highlight_rect().has_area() else "no band",
+			"no crosses" if band.cross_rects().is_empty() else "crosses"]
 
 
 ## The menus draw their crosses many times smaller than the picture, so each cross on screen.

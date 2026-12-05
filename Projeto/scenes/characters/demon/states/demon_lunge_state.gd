@@ -7,6 +7,7 @@ extends DemonState
 var _frames: int = 0
 ## True for a leap at a man on another floor (Demon.leap, #284): its arc is the demon's jump.
 var leaping: bool = false
+var _leap_speed_x: float = 0.0
 
 
 func enter() -> void:
@@ -14,8 +15,15 @@ func enter() -> void:
 	leaping = false
 
 
+func aim_leap(speed_x: float) -> void:
+	leaping = true
+	_leap_speed_x = speed_x
+
+
 func physics_update(delta: float) -> void:
 	if not _demon.is_on_floor():
+		if leaping:
+			_demon.velocity.x = _leap_speed_x
 		return
 	_demon.velocity.x = 0.0
 	_frames += 1

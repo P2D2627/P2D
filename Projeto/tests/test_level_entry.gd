@@ -53,7 +53,7 @@ func _initialize() -> void:
 	results.append_array(await _continue_and_load_come_in_behind_a_drawn_black_frame())
 	results.append(await _a_save_whose_scene_is_not_a_scene_never_goes_black())
 	results.append_array(await _a_phase_change_runs_the_level_behind_black_first())
-	results.append_array(await _continue_while_the_menu_comes_back_enters_the_saved_level())
+	results.append_array(await _continue_while_the_menu_comes_back_waits_for_the_menu())
 	results.append_array(await _focus_lost_while_a_level_comes_in_pauses_it_once_in())
 	results.append_array(await _a_level_enters_stopped_and_runs_once_woken())
 	results.append_array(await _esc_while_a_level_comes_in_from_the_menu_does_not_pause())
@@ -126,6 +126,11 @@ func _slots_shown(main: Node) -> bool:
 			and not (main_menu_node(main, ^"%MainPanel") as Control).is_visible_in_tree())
 
 
+func _focus_name() -> String:
+	var owner: Control = root.gui_get_focus_owner()
+	return String(owner.get_path()) if owner != null else "none"
+
+
 func _on_screen(control: Control) -> Vector2:
 	return root.get_final_transform() * (control.get_global_transform_with_canvas() * (control.size / 2.0))
 
@@ -182,14 +187,18 @@ func _the_menu_takes_nothing_while_the_screen_goes_black() -> Array[bool]:
 	var asked_first: bool = dialog.visible
 	dialog.get_ok_button().pressed.emit()
 	await process_frame
-	var focus_dropped: bool = root.gui_get_focus_owner() == null
-	await click(MOUSE_BUTTON_LEFT, _on_screen(_slot_button(main, 1)))
-	var click_reached_nothing: bool = not dialog.visible and root.gui_get_focus_owner() == null
+	var picked: Control = root.gui_get_focus_owner()
+	var focus_seen: PackedStringArray = [_focus_name()]
+	await click(MOUSE_BUTTON_LEFT, _on_screen(_slot_button(main, 2)))
+	var click_reached_nothing: bool = not dialog.visible and root.gui_get_focus_owner() == picked
+	focus_seen.append(_focus_name())
 	await tap(KEY_DOWN)
 	await tap(KEY_ENTER)
-	var keys_found_no_focus: bool = not dialog.visible and root.gui_get_focus_owner() == null
+	var keys_moved_nothing: bool = not dialog.visible and root.gui_get_focus_owner() == picked
+	focus_seen.append(_focus_name())
 	await tap(KEY_ESCAPE)
-	var slots_kept: bool = _slots_shown(main) and root.gui_get_focus_owner() == null
+	var slots_kept: bool = _slots_shown(main) and root.gui_get_focus_owner() == picked
+	focus_seen.append(_focus_name())
 	menu.level_chosen.emit(0)
 	menu.new_game_slot_chosen.emit(0, 1)
 	menu.continue_requested.emit()
@@ -199,12 +208,13 @@ func _the_menu_takes_nothing_while_the_screen_goes_black() -> Array[bool]:
 	var settled: bool = await _settled(main)
 	var results: Array[bool] = [
 		report(asked_first, "a slot with a file asks before the new game"),
-		report(focus_dropped, "the pick takes the focus off the menu"),
 		report(still_going_black, "the presses below land while the screen goes black (alpha %.2f)"
 				% fade.color.a),
-		report(click_reached_nothing, "a click on the slot stops at the black: no focus, no question"),
-		report(keys_found_no_focus, "Down and Enter find no focus to move or press"),
-		report(slots_kept, "Esc leaves the slots and the focus as they were"),
+		report(click_reached_nothing,
+				"a click on another slot stops at the black: selection kept, no question"),
+		report(keys_moved_nothing, "Down and Enter move or press nothing"),
+		report(slots_kept, "Esc leaves the slots and the selection as they were (focus: %s)"
+				% " > ".join(focus_seen)),
 		report(not asked_on_signals, "the menu's picks are ignored"),
 		report(settled and levels_in(main) == 1, "one level comes in (%d)" % levels_in(main)),
 		report(fade.mouse_filter == Control.MOUSE_FILTER_IGNORE
@@ -271,7 +281,7 @@ func _a_phase_change_runs_the_level_behind_black_first() -> Array[bool]:
 	return results
 
 
-func _continue_while_the_menu_comes_back_enters_the_saved_level() -> Array[bool]:
+func _continue_while_the_menu_comes_back_waits_for_the_menu() -> Array[bool]:
 	_delete_slots()
 	var main: Node = await _new_main_drawn(true)
 	var menu: MainMenu = main.get_node(^"%MainMenu") as MainMenu
@@ -280,14 +290,19 @@ func _continue_while_the_menu_comes_back_enters_the_saved_level() -> Array[bool]
 	await _settled(main)
 	main.call(&"_finish_level")
 	await wait_until(func() -> bool: return menu.visible and fade.color.a < 1.0)
-	var mid_fade: bool = fade.color.a > 0.0 and fade.color.a < 1.0
+	var mid_fade_alpha: float = fade.color.a
+	menu.continue_requested.emit()
+	var menu_back: bool = await wait_until(func() -> bool: return not main.get(&"_changing_phase"))
+	var ignored: bool = menu_back and level_in(main) == null and menu.visible and fade.color.a == 0.0
 	var frame_log: FrameLog = _log_of(main)
 	menu.continue_requested.emit()
 	var settled: bool = await _settled(main)
-	await wait_frames(ceili(float(main.get(&"fade_time")) * Engine.physics_ticks_per_second))
 	var results: Array[bool] = [
-		report(mid_fade, "Continue is pressed while the menu fades back in (alpha %.2f)" % fade.color.a),
-		report(settled and frame_log.entered_behind_black(), "Continue then enters the level behind black"),
+		report(mid_fade_alpha > 0.0 and mid_fade_alpha < 1.0,
+				"Continue is pressed while the menu fades back in (alpha %.2f)" % mid_fade_alpha),
+		report(ignored, "it is ignored, and the menu comes all the way back"),
+		report(settled and frame_log.entered_behind_black(),
+				"Continue once the menu is in enters the level behind black"),
 		report(fade.color.a == 0.0 and not menu.visible, "and the level fades in (alpha %.2f)"
 				% fade.color.a),
 	]

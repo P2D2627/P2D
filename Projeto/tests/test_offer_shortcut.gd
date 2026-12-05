@@ -31,6 +31,7 @@ func _the_shortcut_goes_to_the_tent_and_comes_back_there() -> bool:
 	var main: Node = await new_main(_level_1_entry())
 	await tap(KEY_ENTER)
 	await tap(KEY_ENTER)
+	await wait_for_the_change(main)
 	_offers().accept(SHORTCUT)
 	var changed: bool = await wait_until(func() -> bool:
 		return level_in(main) != null and level_in(main).name == LEVEL_1_ROOT, CHANGE_FRAMES)
@@ -48,8 +49,10 @@ func _the_shortcut_goes_to_the_tent_and_comes_back_there() -> bool:
 			return now != null and now.get_instance_id() != level_id)
 		back_after_death = restarted and await _stands_at_the_tent(main)
 	main.call(&"_on_main_menu_requested")
+	await wait_for_the_change(main)
 	await process_frame
 	await tap(KEY_ENTER)
+	await wait_for_the_change(main)
 	await wait_frames(3)
 	var back_on_continue: bool = await _stands_at_the_tent(main)
 	await remove_main(main)

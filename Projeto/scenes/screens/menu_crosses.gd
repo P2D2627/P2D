@@ -8,6 +8,8 @@ const CROSS: Texture2D = preload("res://assets/sprites/menu/menu_cross.png")
 const NO_CROSSES: StringName = &"menu_no_crosses"
 ## The group of the buttons the mouse selects only with a click, not by pointing at them.
 const NO_HOVER_FOCUS: StringName = &"menu_no_hover_focus"
+const SETTINGS_PATH: NodePath = ^"/root/Settings"
+const STICK_IN_USE: float = 0.5
 
 ## The menu whose options get the crosses; only controls inside it count.
 @export var menu: Node
@@ -18,6 +20,10 @@ const NO_HOVER_FOCUS: StringName = &"menu_no_hover_focus"
 ## How fast the crosses glide to a new option: higher is quicker.
 @export_range(1.0, 60.0, 0.5) var glide_sharpness: float = 22.0
 
+@export_group("Breathing")
+@export_range(0.0, 30.0, 0.5, "suffix:px") var breath_distance: float = 5.0
+@export_range(0.2, 6.0, 0.1, "suffix:s") var breath_period: float = 1.8
+
 var _left: TextureRect
 var _right: TextureRect
 ## The control the crosses stood by on the last frame.
@@ -25,6 +31,10 @@ var _last: Control
 ## The control last asked about, and whether it is one of the menu's options.
 var _checked: Control
 var _checked_is_option: bool = false
+var _pointer: InputEventMouse = null
+var _breath_time: float = 0.0
+var _still: bool = false
+var _settings: GameSettings
 
 
 func _ready() -> void:
@@ -34,6 +44,20 @@ func _ready() -> void:
 	_right = _make_cross(true)
 	get_tree().node_added.connect(_on_node_added)
 	_hook_buttons(menu)
+	_settings = get_node_or_null(SETTINGS_PATH) as GameSettings
+	if _settings != null:
+		_settings.option_changed.connect(_on_option_changed.unbind(2))
+		_on_option_changed()
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion or event is InputEventMouseButton:
+		_pointer = event as InputEventMouse
+	elif event is InputEventKey or event is InputEventJoypadButton:
+		_pointer = null
+	elif (event is InputEventJoypadMotion
+			and absf((event as InputEventJoypadMotion).axis_value) >= STICK_IN_USE):
+		_pointer = null
 
 
 func _process(delta: float) -> void:
@@ -41,7 +65,7 @@ func _process(delta: float) -> void:
 	if focused != _checked:
 		_checked = focused
 		_checked_is_option = _is_option(focused) and menu.is_ancestor_of(focused)
-	if not _checked_is_option or not focused.is_visible_in_tree():
+	if not _checked_is_option or not focused.is_visible_in_tree() or not _is_pointed_at(focused):
 		_left.hide()
 		_right.hide()
 		_last = null
@@ -52,8 +76,10 @@ func _process(delta: float) -> void:
 			* (font_size * height_share / CROSS.get_height())
 	var box: Rect2 = focused.get_global_rect()
 	var middle: Vector2 = box.get_center()
-	var left: Vector2 = Vector2(middle.x - text_width / 2.0 - gap - cross_size.x, middle.y - cross_size.y / 2.0)
-	var right: Vector2 = Vector2(middle.x + text_width / 2.0 + gap, middle.y - cross_size.y / 2.0)
+	_breath_time = 0.0 if focused != _last else _breath_time + delta
+	var side: float = text_width / 2.0 + gap + _drift()
+	var left: Vector2 = Vector2(middle.x - side - cross_size.x, middle.y - cross_size.y / 2.0)
+	var right: Vector2 = Vector2(middle.x + side, middle.y - cross_size.y / 2.0)
 	var weight: float = 1.0 if focused != _last else 1.0 - exp(-glide_sharpness * delta)
 	_place(_left, left, cross_size, weight)
 	_place(_right, right, cross_size, weight)
@@ -67,6 +93,23 @@ func _text_width(control: Control, font_size: int) -> float:
 		return control.size.x
 	var font: Font = control.get_theme_font(&"font")
 	return font.get_multiline_string_size(button.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+
+
+func _drift() -> float:
+	if _still:
+		return 0.0
+	return breath_distance * (0.5 - 0.5 * cos(TAU * _breath_time / breath_period))
+
+
+func _on_option_changed() -> void:
+	_still = _settings.is_reduce_motion_on()
+
+
+func _is_pointed_at(option: Control) -> bool:
+	if _pointer == null:
+		return true
+	var local: InputEventMouse = option.make_input_local(_pointer) as InputEventMouse
+	return Rect2(Vector2.ZERO, option.size).has_point(local.position)
 
 
 func _place(cross: TextureRect, at: Vector2, cross_size: Vector2, weight: float) -> void:

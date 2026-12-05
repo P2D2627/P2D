@@ -37,6 +37,7 @@ const SETTINGS_PATH: NodePath = ^"/root/Settings"
 @export_range(1, 4, 1) var max_text_lines: int = 2
 ## The answers' typeface, set on every answer's text.
 @export var answer_font: Font
+@export var intent_font: Font
 @export_group("Pointing")
 ## How much the answer pointed at grows, platform and text, about its centre.
 @export_range(1.0, 1.3, 0.01) var pointed_scale: float = 1.1
@@ -104,8 +105,6 @@ func _ready() -> void:
 		slot.pivot_offset = slot.size / 2.0
 		var label: Label = slot.get_node(^"Text") as Label
 		label.max_lines_visible = max_text_lines
-		if answer_font != null:
-			label.add_theme_font_override(&"font", answer_font)
 		_plates.append(_add_plate(slot))
 	_build()
 
@@ -206,7 +205,7 @@ func _build() -> void:
 		slots[i].visible = shown
 		if shown:
 			var label: Label = slots[i].get_node(^"Text") as Label
-			label.text = (_shown[i] as DialogueResponse).text
+			_write(label, (_shown[i] as DialogueResponse).text)
 			labels.append(label)
 	_fit_texts(labels)
 	for i: int in links.size():
@@ -230,6 +229,16 @@ func _place_the_third() -> void:
 		third.position = Vector2(stem.get_center().x - third.size.x / 2.0, _own_places[COLUMNS].y)
 	else:
 		third.position = _own_places[COLUMNS]
+
+
+func _write(label: Label, answer: String) -> void:
+	var intent: bool = DialogueBalloon.is_intent(answer)
+	label.text = DialogueBalloon.intent_text(answer) if intent else answer
+	var font: Font = intent_font if intent and intent_font != null else answer_font
+	if font != null:
+		label.add_theme_font_override(&"font", font)
+	else:
+		label.remove_theme_font_override(&"font")
 
 
 ## Writes every label, in the places' order, at one size: the largest at which each fits its box.

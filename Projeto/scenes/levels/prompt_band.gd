@@ -4,6 +4,7 @@ extends CanvasLayer
 ## The tutorial's band at the bottom of the screen.
 
 const GLYPH_SCENE: PackedScene = preload("res://scenes/levels/prompt_glyph.tscn")
+const SETTINGS_PATH: NodePath = ^"/root/Settings"
 
 ## Space between the plate and the bottom of the screen, in px of the 1920 × 1080 view.
 @export_range(0.0, 400.0, 1.0, "suffix:px") var bottom_gap: float = 40.0:
@@ -14,10 +15,19 @@ const GLYPH_SCENE: PackedScene = preload("res://scenes/levels/prompt_glyph.tscn"
 ## How long the band takes to fade in or out, in s.
 @export_range(0.0, 2.0, 0.05, "suffix:s") var fade_time: float = 0.25
 
+@export_group("Attention")
+@export_range(0, 6, 1) var pulse_count: int = 3
+@export_range(0.2, 1.5, 0.05, "suffix:s") var pulse_time: float = 0.7
+@export_range(0.0, 40.0, 0.5, "suffix:px") var pulse_rise: float = 10.0
+@export_range(1.0, 30.0, 0.5, "suffix:s") var idle_repeat_time: float = 8.0
+
 ## The actions of the hint it shows; empty with none.
 var _actions: Array[StringName] = []
 var _held: bool = false
 var _fade: Tween
+var _pulse_left: float = 0.0
+var _idle_time: float = 0.0
+var _settings: GameSettings
 
 @onready var _plate: PanelContainer = %Plate
 @onready var _row: HBoxContainer = %Row
@@ -28,6 +38,31 @@ func _ready() -> void:
 	_place_plate()
 	_plate.modulate.a = 0.0
 	_plate.hide()
+	_settings = get_node_or_null(SETTINGS_PATH) as GameSettings
+	set_process(false)
+
+
+func _process(delta: float) -> void:
+	if _keeps_still():
+		_pulse_left = 0.0
+		offset = Vector2.ZERO
+	if _pulse_left > 0.0:
+		_pulse_left = maxf(_pulse_left - delta, 0.0)
+		var into: float = fposmod(pulse_count * pulse_time - _pulse_left, pulse_time) / pulse_time
+		offset.y = -pulse_rise * (0.5 - 0.5 * cos(TAU * into))
+		return
+	_idle_time += delta
+	if _idle_time >= idle_repeat_time:
+		_call_attention()
+
+
+func _input(event: InputEvent) -> void:
+	if not is_showing():
+		return
+	for action: StringName in _actions:
+		if event.is_action_pressed(action):
+			_idle_time = 0.0
+			return
 
 
 ## Shows a hint: a key for each of actions, in that order, and then caption.
@@ -43,6 +78,7 @@ func show_hint(actions: Array[StringName], caption: String) -> void:
 	_actions = actions.duplicate()
 	_caption.text = caption
 	_fade_to(not _held)
+	_follow_showing()
 
 
 ## Gives the hint it shows a new caption and keeps its keys, as when an option changes the text.
@@ -54,12 +90,16 @@ func set_caption(caption: String) -> void:
 func clear() -> void:
 	_actions.clear()
 	_fade_to(false)
+	_follow_showing()
 
 
 ## Held, the band hides, and comes back with the same hint when let go.
 func set_held(held: bool) -> void:
+	var was_showing: bool = is_showing()
 	_held = held
 	_fade_to(not held and not _actions.is_empty())
+	if is_showing() != was_showing:
+		_follow_showing()
 
 
 ## Whether something holds the band hidden.
@@ -98,6 +138,25 @@ func get_plate_color() -> Color:
 
 func get_caption_color() -> Color:
 	return _caption.get_theme_color(&"font_color")
+
+
+func _follow_showing() -> void:
+	if is_showing():
+		_call_attention()
+	else:
+		_pulse_left = 0.0
+		offset = Vector2.ZERO
+		set_process(false)
+
+
+func _call_attention() -> void:
+	_idle_time = 0.0
+	_pulse_left = 0.0 if _keeps_still() else pulse_count * pulse_time
+	set_process(true)
+
+
+func _keeps_still() -> bool:
+	return _settings != null and _settings.is_reduce_motion_on()
 
 
 ## The plate grows up from Bottom Gap above the bottom edge, as wide as its hint.

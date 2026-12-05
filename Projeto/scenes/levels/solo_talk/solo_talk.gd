@@ -3,6 +3,8 @@ extends RefCounted
 
 ## The man talking to himself in a level's scripted moment.
 
+const Framing = preload("res://scenes/others/camera/scene_framing.gd")
+
 var _host: Node
 var _player: Player
 var _crucifix: Crucifix
@@ -10,6 +12,7 @@ var _crucifix: Crucifix
 var _source: StringName
 ## No walk and no jump while he is held.
 var _modifier: MovementModifier = MovementModifier.new(0.0, 1.0, true)
+var _framing: Framing = null
 
 
 func _init(host: Node, player: Player, crucifix: Crucifix, source: StringName) -> void:
@@ -49,9 +52,23 @@ func talk(balloon_scene: PackedScene, dialogue: DialogueResource, cue: String,
 	return is_instance_valid(_host) and _host.is_inside_tree() and not _host.is_queued_for_deletion()
 
 
-## Takes the bars out and frees him on the next physics frame, crucifix and all.
+func pull_back() -> void:
+	_framing = _find_framing()
+	if _framing != null and not _framing.pull_back(_source):
+		_framing = null
+
+
+func frame_with(other: Node2D) -> void:
+	_framing = _find_framing()
+	if _framing != null and not _framing.frame_pair(_source, other):
+		_framing = null
+
+
+## Takes the bars out and frees him once the camera is back on him, crucifix and all.
 func let_go() -> bool:
 	_host.get_tree().call_group(DialogueBalloon.TALK_WATCHERS, &"release_bars", _source)
+	if not await _camera_back():
+		return false
 	await _host.get_tree().physics_frame
 	if not is_instance_valid(_player):
 		return false
@@ -59,3 +76,21 @@ func let_go() -> bool:
 	_player.let_go()
 	block_crucifix(false)
 	return true
+
+
+func _camera_back() -> bool:
+	if not is_instance_valid(_framing):
+		return true
+	_framing.end_scene(_source)
+	while is_instance_valid(_framing) and _framing.is_framing(_source):
+		await _framing.released
+	_framing = null
+	return is_instance_valid(_host) and _host.is_inside_tree() and not _host.is_queued_for_deletion()
+
+
+func _find_framing() -> Framing:
+	for node: Node in _host.get_tree().get_nodes_in_group(Framing.GROUP):
+		var framing: Framing = node as Framing
+		if framing != null and framing.frames(_player):
+			return framing
+	return null

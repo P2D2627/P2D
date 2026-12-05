@@ -67,6 +67,13 @@ const HIDING_WALL_HEIGHT: float = 400.0
 const HIDDEN_BEYOND_FACE: float = 200.0
 const HIDDEN_FRAMES: int = 180
 const ATTACKING: Array[int] = [Demon.State.WARNING, Demon.State.LUNGE]
+const PLATFORM_X: float = DOG_X - 900.0
+const PLATFORM_TOP: float = 96.0
+const PLATFORM_HALF_WIDTH: float = 96.0
+const PLATFORM_FRAMES: int = 300
+const LONGEST_STILL: int = 30
+const LEAP_SEEDS: Array[int] = [5, 6, 7, 8, 9, 10, 11]
+const TELLING: Array[int] = [Demon.State.IDLE, Demon.State.ALERT, Demon.State.WARNING]
 
 
 func _initialize() -> void:
@@ -84,6 +91,7 @@ func _initialize() -> void:
 	results.append(await _it_jumps_up_as_high_as_the_man_jumps())
 	results.append(await _it_drops_down_after_the_man())
 	results.append(await _it_attacks_the_man_only_while_it_sees_him())
+	results.append(await _it_leaps_at_the_man_on_a_platform_with_no_step_up())
 	finish(results)
 
 
@@ -187,9 +195,11 @@ func _its_stats_are_the_dog_s_measured_from_its_face() -> bool:
 		var further: float = _half_width_of(big) - _half_width_of(dog)
 		var skip: Array[String] = ["attacks", "sight_distance", "sight_behind_share", "pack_variation",
 				"never_gives_up", "jump_height", "max_drop", "follows_trail", "drops_down_shafts",
-				"chase_speed", "ignores_crucifix"]
+				"chase_speed", "ignores_crucifix", "out_of_reach_pause_min", "out_of_reach_pause_max",
+				"out_of_reach_stand_off"]
 		skip.append_array(FROM_THE_FACE)
 		wrong = _different_fields(dog.stats, big.stats, skip)
+		wrong.append_array(_out_of_reach_fields_wrong(dog, big))
 		# Its own since #284: a faster chase.
 		if big.stats.chase_speed <= dog.stats.chase_speed \
 				or big.stats.chase_speed * (1.0 + big.stats.pack_variation) >= _man_top_speed():
@@ -383,6 +393,73 @@ func _it_attacks_the_man_only_while_it_sees_him() -> bool:
 			("Biggest dog: the man hidden behind a wall %.0f px beyond its face, within its reach %s; "
 			+ "attacked him in %d frames %s (false)") % [HIDDEN_BEYOND_FACE, within_reach,
 			HIDDEN_FRAMES, attacked])
+
+
+func _it_leaps_at_the_man_on_a_platform_with_no_step_up() -> bool:
+	var passed: bool = true
+	var runs: Array[String] = []
+	for a_seed: int in LEAP_SEEDS:
+		var run: Dictionary = await _leap_at_the_man_on_a_platform(a_seed)
+		passed = passed and run["passed"]
+		runs.append(run["text"])
+	return report(passed, ("Biggest dog, the man on a platform %.0f px up with no step, seeds %s: got him, "
+			+ "in 1 lunge, from beside him, never long still: %s") % [PLATFORM_TOP, LEAP_SEEDS, "; ".join(runs)])
+
+
+func _leap_at_the_man_on_a_platform(a_seed: int) -> Dictionary:
+	seed(a_seed)
+	var platform: StaticBody2D = make_wall(PLATFORM_X - PLATFORM_HALF_WIDTH,
+			PLATFORM_X + PLATFORM_HALF_WIDTH, -PLATFORM_TOP, -PLATFORM_TOP + LEDGE_THICKNESS)
+	(platform.get_child(0) as CollisionShape2D).one_way_collision = true
+	var player: Player = await spawn_on_floor(Vector2(PLATFORM_X, -PLATFORM_TOP - 2.0))
+	var big: Demon = await _spawn_facing_left(BIGGEST_SCENE)
+	var least_take_off: float = big.stats.out_of_reach_stand_off - big.stats.out_of_reach_pace_width / 2.0
+	var still: int = 0
+	var longest_still: int = 0
+	var lunges: int = 0
+	var take_off_gaps: Array[float] = []
+	var last: Demon.State = big.get_state()
+	var grabbed_at: int = -1
+	for frame: int in PLATFORM_FRAMES:
+		await physics_frame
+		var state: Demon.State = big.get_state()
+		if state == Demon.State.GRAB or player.is_dead():
+			grabbed_at = frame
+			break
+		if state == Demon.State.LUNGE and last != Demon.State.LUNGE:
+			lunges += 1
+			take_off_gaps.append(roundf(absf(big.global_position.x - player.global_position.x)))
+		last = state
+		still = still + 1 if big.is_on_floor() and absf(big.velocity.x) < 1.0 \
+				and state not in TELLING else 0
+		longest_still = maxi(longest_still, still)
+	big.queue_free()
+	platform.queue_free()
+	await remove_player(player)
+	var from_beside: bool = take_off_gaps.all(func(gap: float) -> bool: return gap >= least_take_off)
+	return {"passed": grabbed_at >= 0 and lunges == 1 and from_beside and longest_still <= LONGEST_STILL,
+			"text": "seed %d at frame %d (of %d), %d lunges from %s px (at least %.0f), longest still %d (at most %d)"
+			% [a_seed, grabbed_at, PLATFORM_FRAMES, lunges, take_off_gaps, least_take_off, longest_still,
+			LONGEST_STILL]}
+
+
+func _out_of_reach_fields_wrong(dog: Demon, big: Demon) -> Array[String]:
+	var wrong: Array[String] = []
+	var own: DemonStats = big.stats
+	if own.out_of_reach_pause_min >= dog.stats.out_of_reach_pause_min \
+			or own.out_of_reach_pause_min > own.out_of_reach_pause_max:
+		wrong.append("out_of_reach_pause_min")
+	if own.out_of_reach_pause_max >= dog.stats.out_of_reach_pause_max:
+		wrong.append("out_of_reach_pause_max")
+	var leap_range: float = 0.0
+	for attack: DemonAttack in own.attacks:
+		if attack.leaps_to_other_floors:
+			leap_range = maxf(leap_range, attack.attack_range)
+	var half_stretch: float = own.out_of_reach_pace_width / 2.0
+	if own.out_of_reach_stand_off - half_stretch < _half_width_of(big) \
+			or own.out_of_reach_stand_off + half_stretch > leap_range:
+		wrong.append("out_of_reach_stand_off")
+	return wrong
 
 
 ## The longest Attack Range among a dog's attacks, in px from its middle.
