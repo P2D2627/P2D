@@ -28,8 +28,8 @@ cada sala) está em `docs/nivel1_desenho.md`, e os artigos que o fundamentam em 
 1. Instalar o Godot 4.7.x, versão standard (não a versão .NET).
 2. No Project Manager, importar `Projeto/project.godot`. O projeto Godot encontra-se na subpasta
    `Projeto/`, e não na raiz do repositório.
-3. Premir F5. O jogo abre no menu principal: New Game começa o nível 1, Settings abre as opções
-   e Quit fecha o jogo. Uma cena aberta com F6 corre sozinha, sem menus nem pausa. A sala de teste,
+3. Premir F5. O jogo abre no menu principal: New Game começa o nível 1, Settings abre as opções,
+   Credits mostra os créditos e as licenças e Quit fecha o jogo. Uma cena aberta com F6 corre sozinha, sem menus nem pausa. A sala de teste,
    o blockout antigo e a sala de treino servem o desenvolvimento e ficam fora do menu: abrem-se com
    F6 (ver "Estrutura", em "Para quem programa").
 4. A sala de teste (`scenes/levels/test_room/test_room.tscn`, com F6) tem um bloco elevado, com duas bordas, para experimentar os saltos a partir de
@@ -1450,13 +1450,13 @@ Remote; os restantes valores são lidos sempre que são usados.
     │   ├── characters/  a personagem (player/), o crucifixo (crucifix/), os demónios (demon/, com os estados em states/, e os que falam, Velvet e Asmodeu) e os componentes que mais de um sistema usa (components/)
     │   ├── levels/      uma pasta por nível: a sala de teste (test_room/), a sala de treino (gym/) e o nível 1 (lust/, com os construtores e os mapas em texto em builders/); na raiz, as peças e os scripts comuns, o fundo de que os níveis partem (background/), a abertura de um nível (opening/), a lição do crucifixo (crucifix_lesson/) e o homem a falar sozinho, que as duas usam (solo_talk/)
     │   ├── objects/     peças com comportamento: portões (gates/), plataformas (platforms/) e armadilhas (traps/)
-    │   ├── others/      câmara (camera/), atividade fora do ecrã (activity/, o ActivityTracker, que adormece o que está parado longe do ecrã), som ambiente (ambience/, as camadas de sons soltos, os fundos e as brasas que o vento leva), depuração (debug/), resposta aos impactos (feedback/), todos os shaders (shaders/) e conjuntos de tiles (tilesets/)
-    │   └── screens/     menus, ecrã das opções, o balão de diálogo, o ecrã do nome (name_entry/), indicador de gravação e a barra de alma (soul_hud/)
+    │   ├── others/      câmara (camera/), atividade fora do ecrã (activity/, o ActivityTracker, que adormece o que está parado longe do ecrã), som ambiente (ambience/, as camadas de sons soltos, os fundos e as brasas que o vento leva), depuração (debug/), resposta aos impactos (feedback/), o pré-aquecimento dos shaders (shader_warmup/), todos os shaders (shaders/) e conjuntos de tiles (tilesets/)
+    │   └── screens/     menus, ecrã das opções, o balão de diálogo, o ecrã do nome (name_entry/), indicador de gravação, a barra de alma (soul_hud/) e os créditos (credits/)
     ├── tests/         testes automáticos (test_*.gd), que correm sem janela
     │   ├── launchers/ abrem o jogo num ponto escolhido, para ver à mão (por agora, o fim da fase 2)
     │   ├── measures/  medições, que imprimem números em vez de verificar resultados
     │   ├── support/   preparação comum aos testes
-    │   └── tools/     ferramentas que geram assets a partir dos originais (células da personagem)
+    │   └── tools/     ferramentas que geram ficheiros a partir dos originais (células da personagem, LICENSES.txt)
     └── themes/        o tema comum da interface (ui_theme.tres)
 ```
 
@@ -1500,9 +1500,15 @@ Os ficheiros movem-se e renomeiam-se no painel FileSystem do editor, que atualiz
 entre cenas e recursos; no fim, uma pesquisa pelo caminho antigo em todo o projeto confirma que
 nenhum script, incluindo os testes, ficou a apontar para ele.
 
-A pasta `tests/` e as pastas `builders/` ficam à parte, para que a exportação as possa excluir com
-um filtro por pasta. Os jogos exportados vão para `builds/`, na raiz do repositório, fora do projeto
-Godot e do git.
+A pasta `tests/` e as pastas `builders/` ficam à parte, e a exportação exclui-as com um filtro por
+pasta (`tests/*` e `*/builders/*`). Os jogos exportados vão para `export/`, na raiz do repositório,
+fora do projeto Godot e do git. Os ficheiros com `_prototype` no nome também ficam fora da
+exportação (filtro `*_prototype*`): o nome marca um asset provisório, que se pode usar no editor e
+não se publica. Nenhum ficheiro do repositório tem hoje esse nome; os assets que este README chama
+provisórios, como as formas e os bips dos demónios, vão no jogo exportado. O
+`test_build_settings.gd` verifica os filtros do preset «Windows Desktop», a feature tag da versão
+do itch.io e que nenhum recurso de que o jogo depende (a cena principal, os autoloads e o que eles
+carregam) cai num filtro de exclusão, o que deixaria o jogo exportado sem esse recurso.
 
 A passagem para esta estrutura fez-se por script, em três commits. Em Windows, o git não distingue
 maiúsculas (`core.ignorecase`), e o `git add` não vê uma mudança que só as troca. Por isso, o
@@ -1549,6 +1555,57 @@ tempos estão no Inspector do nível (Restart Delay, Skip After) e em
 uma íris que fecha sobre o corpo e abre sobre a personagem. Testes: `test_level_restart.gd` e
 `test_death_iris.gd`.
 
+A entrada num nível a partir do menu (New Game, Continue ou Load) e cada troca de fase fazem-se
+atrás do preto. O renderer Compatibility compila cada shader no primeiro frame em que o desenha, e
+esse frame fica parado enquanto compila. Por isso, o ecrã escurece primeiro, e o nível só é criado
+depois de um frame já desenhado a preto. A seguir, o nó `ShaderWarmup`
+(`scenes/others/shader_warmup/`) desenha uma vez o nível inteiro, fora do ecrã e em ponto pequeno,
+e, ao lado, os efeitos que só aparecem em certos momentos (o relâmpago, o pó onde a personagem e os
+cães tocam no chão, a luz do crucifixo, a íris da morte, entre outros), cada um como o jogo o
+desenha, com luz ou sem ela. A lista desses efeitos está em `effects.tres`. Durante a espera, o
+nível fica parado, para que o frame longo não lhe chegue. Do clique até o nível aparecer, o menu
+deixa de responder ao teclado, ao comando e ao rato, e um segundo pedido para entrar num nível é
+ignorado. Se a janela perder o foco durante a espera, o jogo entra em pausa logo que o nível
+aparece, como durante o jogo (opção Pause when unfocused, ver "Menus, pausa e opções"). Num jogo
+novo, o save grava-se logo que o ecrã fica preto, com o nível já criado; se o jogador fechar a
+janela antes disso, o save que ia ser substituído fica como estava.
+
+Medido com o `measure_shader_warmup.gd` (nível 1, sem cache de shaders, uma execução antes e duas
+depois, 2026-12-03), numa NVIDIA GeForce RTX 5090 Laptop (driver 621.14), em janela de 1280 × 720.
+Os tempos de compilação dependem da placa gráfica e do driver. Antes, a entrada deixava à vista um
+frame parado de 2,7 s, e a primeira volta ao percurso tinha 4 frames de 18 a 88 ms nos sítios onde
+um efeito aparecia pela primeira vez. Agora, o frame longo (3,0 e 3,1 s) fica atrás do preto, e
+nenhum frame do percurso compila um shader. O pior frame do percurso foi de 11 ms numa execução e
+de 32 ms na outra, ambos sem compilar. O percurso medido não tem perseguições nem mortes: os efeitos
+que só aparecem nesses momentos ficam fora desta medida. Do clique ao nível em movimento, à vista,
+passavam cerca de 3,6 s, contra cerca de 2,7 s antes, quase todos de frame parado. Os 0,9 s a mais
+vinham do escurecer e do clarear, de 0,25 s cada, e de compilar atrás do preto os shaders que antes
+só compilavam no percurso. Na entrada, o pior frame à vista foi de 47 ms numa execução e de 24 ms na
+outra, também sem compilar. Estes números são anteriores à passagem do menu de 1 s, 0,8 s e 1 s
+(#354). Desde então, o pré-aquecimento corre durante o preto parado, que dura o maior dos dois
+tempos. Medida de novo a 2026-12-05, pela passagem do menu (duas execuções, mesma máquina e mesmo
+método): o ecrã fica preto, com o nível já montado, 1,6 e 1,7 s depois do clique; o preto parado
+dura 3,3 e 3,8 s, porque o pré-aquecimento leva mais do que os 0,8 s; o nível fica à vista e em
+movimento 5,9 e 6,3 s depois do clique. O pior frame à vista na entrada foi de 23 e 16 ms, sem
+compilar. Os frames do percurso dessas execuções não se comparam com os de 2026-12-03: tiveram
+frames de 73 a 77 ms sem compilar nenhum shader, e outros processos do Godot podiam estar a correr na
+máquina ao mesmo tempo. Sem janela, como nos testes, nada se desenha, e o nível
+entra logo que o ecrã fica preto. O pré-aquecimento desliga-se no Inspector do Main (Warm Shaders). Testes: `test_shader_warmup.gd` e
+`test_level_entry.gd`.
+
+Cada shader novo tem de ficar classificado, ou o `test_shader_coverage.gd` falha. Dos 32 ficheiros
+`.gdshader`, 22 contam como aquecidos: estão na lista de efeitos ou são desenhados pelo menu ou pelo
+nível 1. Os outros 10 ficam frios de propósito, cada um com o motivo escrito no teste.
+O `background_fire_blur` está desligado de vez. O `sink` é substituído pelo `proto_rim` no modo de
+luz do jogo. Seis só ligam na página de iluminação da depuração, que não existe no jogo exportado
+sem debug. O `bramble_cut_piece` só aparece se as silvas cortarem o homem (`cut_apart`), e no jogo
+puxam-no. O `depth_fade` não é usado por nenhuma cena nem script. Se alguém ligar um destes, um teste
+falha: este ou o `test_level1_lit.gd`, que fixa as opções da luz. O teste verifica cada ficheiro, mas não cada variante (com luz ou sem ela, retângulo
+ou polígono); para as variantes, a prova continua a ser a medida. Também não verifica onde o nível
+desenha cada shader: a vista do pré-aquecimento cobre o mundo dentro dos limites dos
+`TileMapLayer`, e o que está numa `CanvasLayer`, ou fora desses limites, só compila atrás do preto
+se estiver no ecrã à entrada.
+
 Na primeira abertura, o Godot gera a pasta `Projeto/.godot/` com a cache de importação. Esta pasta
 não é versionada e pode ser apagada sem perda de trabalho.
 
@@ -1557,6 +1614,25 @@ depois de o editor o importar outra vez: até lá, o jogo e os testes que o carr
 antigas. O `test_dialogue_imported.gd` compila o texto de cada ficheiro e compara-o com a
 importação, e falha com as linhas que diferem. Abrir o projeto no editor resolve, desde que o texto
 compile: com erros, o editor mantém a importação antiga (o `test_dialogue_compiles.gd` indica onde).
+
+### Exportação para Windows
+
+O jogo publicado no itch.io sai do preset «Windows Desktop» (`export_presets.cfg`): x86_64, com o
+`.pck` ao lado do executável, e o nome, a empresa e a descrição nos metadados do `.exe`. Exporta-se
+para `export/windows/`; o zip publicado leva o `P2D.exe`, o `P2D.pck` e o `LICENSES.txt` (ver
+"Testes e medidas").
+
+- **Versão.** A versão do jogo (`application/config/version`, hoje 0.1.0) aparece no canto do menu
+  principal e no registo de cada execução, logo no arranque (`P2D 0.1.0`), para que um registo
+  enviado por um jogador diga de que versão é.
+- **Pasta dos dados.** As opções, os saves e os registos ficam em `%APPDATA%\P2D\`, uma pasta de
+  nome fixo (ver "Menus, pausa e opções"). Os saves feitos antes desta mudança, em
+  `%APPDATA%\Godot\app_userdata\P2D\`, não passam para a pasta nova.
+- **Registo.** O jogo exportado escreve o registo em `%APPDATA%\P2D\logs\godot.log`. É a opção do
+  Godot ligada por omissão no PC (`debug/file_logging/enable_file_logging`); o
+  `test_build_settings.gd` confirma que continua ligada e o caminho.
+- **O que fica de fora.** Os testes, os construtores e os assets com `_prototype` no nome (ver
+  "Estrutura"). O jogo exportado acaba no nível 1 (ver "Menus, pausa e opções").
 
 ### Testes e medidas
 
@@ -1815,6 +1891,22 @@ godot --path Projeto --script res://tests/measures/measure_brambles.gd
 godot --path Projeto --script res://tests/measures/measure_restart.gd
 ```
 
+O `measure_shader_warmup.gd` também corre com janela e não verifica resultados. Entra no nível 1
+pelas mesmas funções do Main que o menu usa, mas sem gravar e sem a abertura do jogo novo. Depois
+põe a personagem, duas vezes, em 71 pontos do percurso, afastados pelo menos 600 px, com os cães
+parados, por isso não há perseguições nem mortes. Lista cada frame acima de 33,3 ms, ou em que se compilou um shader, e diz se
+ficou atrás do preto ou à vista e que shaders compilou, lidos da cache de shaders do Godot. Para
+medir sem cache, a variável de ambiente `APPDATA` aponta para uma pasta vazia e `PROBE_NONCE` leva
+um número ainda não usado, que altera o código de cada shader do projeto e obriga o driver da placa
+gráfica a compilá-lo de novo. Os shaders internos do Godot não levam esse número, e o driver pode
+tê-los guardados de execuções anteriores: a medida não conta o tempo de os compilar num computador
+onde o jogo nunca correu. `PROBE_WARMUP=0` desliga o pré-aquecimento. Os números estão na descrição da entrada nos
+níveis, a seguir à do `Level`.
+
+```
+godot --path Projeto --script res://tests/measures/measure_shader_warmup.gd
+```
+
 O `measure_options_highlight.gd` também corre com janela e não verifica resultados. Abre as opções
 do menu principal e fotografa a seleção nos separadores Audio e Effects, na primeira linha de cada
 separador, no Reset e no Back, três vezes com um segundo de intervalo, em janelas de 1600 × 900 e
@@ -1833,6 +1925,18 @@ números estão em "Aspeto dos menus".
 
 ```
 godot --path Projeto --script res://tests/measures/measure_options_highlight.gd -- <pasta>
+```
+
+O `measure_credits.gd` também corre com janela e não verifica resultados. Durante a medição desliga
+a sincronização vertical e ignora o rato real. Mede o tempo até o menu principal ficar à vista e
+cada frame com o menu parado (300 frames). Abre os créditos e mede cada frame em que o texto se
+desloca com a seta para baixo premida. Mede a montagem do texto das licenças à parte e abre as
+licenças cinco vezes: em cada uma, mede o tempo desde o Enter até ao fim do primeiro frame desenhado
+com o texto todo disposto e o frame mais longo pelo meio; na primeira, mede também os frames a
+deslocar. Dá a mediana, o percentil 95 e o pior. Os números estão em "Ecrã dos créditos e licenças".
+
+```
+godot --path Projeto --script res://tests/measures/measure_credits.gd
 ```
 
 O `measure_joypads.gd` precisa de um comando ligado e também corre sem `--headless`, porque
@@ -1859,6 +1963,19 @@ folha `<nome>_384.png` ao lado do original.
 
 ```
 godot --headless --path Projeto --script res://tests/tools/make_player_cells.gd
+```
+
+O `tests/tools/make_licenses.gd` faz o `LICENSES.txt` que acompanha o jogo no zip publicado: os
+créditos e as licenças, com o texto do ecrã dos créditos, mas com as linhas tal como os ficheiros
+das licenças as trazem, sem a junção de linhas do ecrã. O ficheiro fica na pasta para onde o preset
+de exportação «Windows Desktop» exporta o jogo (`export/windows/`). Sem argumentos, só confere:
+monta o texto, compara-o com o ficheiro e sai com o código 1 se o ficheiro faltar ou diferir. Com
+`-- --write`, escreve-o antes de conferir. Corre-se depois de cada exportação, antes de publicar; o
+`test_make_licenses.gd` confirma que o texto não tem retornos de carro, abre com os créditos e traz
+cada licença completa, com as suas quebras de linha.
+
+```
+godot --headless --path Projeto --script res://tests/tools/make_licenses.gd -- --write
 ```
 
 ### A personagem por dentro
@@ -3591,8 +3708,8 @@ o fim do nível (no nível 1, só depois das últimas falas da Asmodeu).
 No fim de um nível, o Main procura na lista Levels o nível seguinte da partida: o primeiro elemento,
 depois do nível atual, com Continues Run ligado. Se o encontrar, a passagem é mais longa do que a de
 uma fase, para marcar a mudança de pecado: o ecrã escurece em 0,6 s (Main › Level Fade Time), fica
-preto durante 0,8 s (Main › Level Hold Time), com a indicação de gravação, e volta a clarear em
-0,6 s. Durante o preto, o nível seguinte já está carregado, mas congelado, para nada se mexer sem se
+preto durante 0,8 s (Main › Level Hold Time), ou enquanto durar o pré-aquecimento dos shaders, se
+for mais, com a indicação de gravação, e volta a clarear em 0,6 s. Durante o preto, o nível seguinte já está carregado, mas congelado, para nada se mexer sem se
 ver. A gravação passa diretamente para o início do nível seguinte, com o que o fim do nível marcou.
 O nível acabado não chega a ser gravado, para que o Continue não regresse a um nível sem saída. Por
 isso, fechar a janela antes de o nível seguinte entrar perde o fim, que se repete a partir da última
@@ -3601,7 +3718,8 @@ Main escurece o ecrã e volta ao menu principal; dentro da partida, grava antes 
 
 Do menu para um nível, a passagem também é mais longa do que a de uma fase, para dar tempo ao
 jogador de se preparar (#354, do playtest de 3/12): o menu escurece em 1 s (Main › Menu Fade Time),
-o ecrã fica preto durante 0,8 s (Main › Menu Hold Time) e o nível clareia em 1 s. Vale para todas as
+o ecrã fica preto durante 0,8 s (Main › Menu Hold Time), ou enquanto durar o pré-aquecimento dos
+shaders, se for mais, e o nível clareia em 1 s. Vale para todas as
 entradas a partir do menu: o New Game, o Play de um nível e o Continue. Durante o preto, o nível já
 está carregado, mas congelado. Até ao fim da passagem, as teclas não chegam aos menus e o Esc não
 pausa, para um Enter a mais não escolher nada no menu que se está a apagar; o mesmo vale para o
@@ -3616,7 +3734,10 @@ lista pode indicar o evento que o fim do nível marca (Done Event; no nível 1, 
 de um nível com esse evento marcado, como o de uma versão em que esse nível era o último, faz o
 Continue avançar para o início do nível seguinte, que fica gravado. Uma versão só com o nível 1, como
 a do itch.io, obtém-se com a feature tag `first_level_only` no preset de exportação, que liga Main ›
-First Level Only, sem alterar a cena. O `test_level_chain.gd` verifica a subida com três níveis
+First Level Only, sem alterar a cena. O preset «Windows Desktop» do repositório tem essa tag: o jogo
+exportado acaba no nível 1 e volta ao menu, e o editor continua a jogar a subida toda. No jogo
+exportado, o Continue de um save com o nível 1 acabado volta a entrar no nível 1, em vez de seguir
+para o nível 2 (confirmado no `.exe` a 2026-12-05, com um save da fase 3 com o `lust_done`). O `test_level_chain.gd` verifica a subida com três níveis
 vazios, incluindo a duração de cada passagem, o Continue no nível alcançado e depois de um nível
 acabado, os níveis seguintes desligados, a versão só com o primeiro nível, um nível fora da partida,
 dois fins no mesmo frame, a perda de foco durante a passagem e a lista do próprio jogo (luxúria,
@@ -3659,7 +3780,8 @@ e tamanho da janela, V-Sync, limite de FPS, pausa ao perder o foco, os efeitos d
 e áudio", força da vibração do comando, vibração contínua, manter o salto para se soltar do agarrão,
 mostrar o que a personagem não vê e controlos) estão no autoload
 `Settings`, porque têm de estar aplicadas antes de qualquer cena. Gravam-se em
-`user://settings.cfg` (no Windows, `%APPDATA%\Godot\app_userdata\P2D\`), um ficheiro de texto
+`user://settings.cfg` (no Windows, `%APPDATA%\P2D\`: a pasta tem um nome fixo, definido no
+`project.godot`, para que mudar o título do jogo não deixe as opções e os saves para trás), um ficheiro de texto
 legível, com número de versão, no formato descrito em "Formato do ficheiro das opções". Um ficheiro
 em falta ou ilegível, ou com valores de tipo errado ou que não são números, dá os valores
 predefinidos; um volume, ou uma força do tremor ou da vibração, fora do intervalo fica no limite
@@ -4088,6 +4210,70 @@ Cada separador repõe as linhas que mostra, todas da sua secção do ficheiro
 - **Tamanhos:** a primeira opção visível é sempre a maior (110 px, a variação MenuFirstOption do
   tema): Continue quando há gravação, New Game quando não há, Resume na pausa. As outras têm 64 px
   (MenuOption). Os tamanhos vêm todos do tema, nunca de um nó, e os testes dos menus confirmam-no.
+
+#### Ecrã dos créditos e licenças
+
+O menu principal tem a opção CREDITS, entre SETTINGS e QUIT. O ecrã mostra primeiro os créditos: a
+equipa e as obras de terceiros, cada uma com autor, licença e fonte (dados em
+`scenes/screens/credits/credits.tres`). O botão LICENSES (Enter ou A) mostra as licenças: a do
+Godot, os componentes do motor e as suas licenças, e os textos completos das licenças das fontes e
+do plugin de diálogo. Esc ou B voltam um nível. Como nas opções, a personagem recua enquanto o ecrã
+está aberto.
+
+- **Deslocação só à mão.** O texto nunca se desloca sozinho: é quem lê que controla o ritmo
+  (WCAG 2.2, critério 2.2.2, «Pause, Stop, Hide»:
+  https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html). Com a seta mantida, a
+  deslocação começa a 300 px/s e sobe até 5000 px/s em 2 s, devagar no início, para se poder ler, e
+  depressa depois, para atravessar as licenças (CreditsScreen › Scroll Start Speed, Scroll Max Speed
+  e Scroll Ramp Time). Page Up e Page Down saltam uma página; Home e End vão ao início e ao fim.
+  Estes saltos só existem no teclado; no comando, o texto desloca-se com a cruz ou o stick
+  esquerdo. Se a barra for movida por outro meio com a seta mantida (um salto, a roda do rato), a
+  deslocação continua a partir daí. O ecrã fica com o foco, para as setas nunca o levarem para os
+  botões.
+- **Texto.** Os créditos têm 32 px e as licenças 28 px, num painel opaco, para o fundo animado não
+  competir com a leitura (variações CreditsPanel, CreditsText e LicensesText do tema). O texto
+  mostra-se tal como está escrito, sem formatação, porque a licença Apache contém `[yyyy]`, que um
+  texto formatado leria como etiqueta.
+- **Linhas das licenças.** Os ficheiros das licenças trazem quebras de linha fixas, a cerca de 72
+  colunas. No ecrã, as linhas de cada parágrafo juntam-se numa só, que o ecrã quebra à sua largura.
+  Os itens de lista, as linhas de copyright e as réguas mantêm linha própria.
+  Só mudam os espaços: um teste confirma que as palavras dos 24 textos ficam todas, pela mesma
+  ordem. As licenças passam de 2559 para 1523 linhas.
+- **Quando se monta.** As licenças montam-se na primeira vez que se abrem, e não com o menu, e ficam
+  guardadas para as seguintes. A disposição do texto (cerca de 101 700 caracteres) faz-se num thread próprio
+  do campo de texto (propriedade `threaded` do `RichTextLabel`). Sem ele, a primeira abertura levava
+  254 a 278 ms num só frame, e o jogo parava um quarto de segundo; a montagem do texto leva 7 a 8 ms,
+  e o resto era a disposição.
+- **Exportação.** Os quatro textos de licença que não são recursos do Godot entram no pacote pelo
+  filtro de inclusão da exportação (`addons/dialogue_manager/LICENSE` e `assets/fonts/*-OFL.txt`).
+  Sem ele, ficavam de fora (0 ocorrências no `.pck`); um teste confirma que cada texto de licença
+  que os créditos leem está no filtro. Fora do jogo, o zip publicado leva o mesmo
+  texto num `LICENSES.txt`, com as linhas originais das licenças (2637 linhas, feito pelo
+  `tests/tools/make_licenses.gd`; ver "Testes e medidas").
+- **FreeType.** O Godot desenha o texto com o FreeType, cuja licença pede que a documentação de quem
+  o distribui reconheça o seu uso e sugere uma frase para isso. A página «Complying with licenses»
+  do Godot exigia essa frase até à versão 3.6
+  (https://docs.godotengine.org/en/3.6/about/complying_with_licenses.html); a da versão 4.7 já não
+  a refere. Os componentes do motor trazem a frase, com os anos lidos do próprio motor
+  (`Engine.get_copyright_info`, hoje 1996-2025), para que acompanhe cada versão do Godot; o
+  `test_credits.gd` confirma-a. No texto da licença do FreeType, tal como o Godot 4.7.2 o devolve,
+  o símbolo © aparece como «Â©»; o ecrã e o `LICENSES.txt` mostram-no sem alterações.
+
+Medido com o `measure_credits.gd` (RTX 5090 Laptop, sincronização vertical desligada, quatro
+execuções com o ecrã e três antes dele, 4 de dezembro de 2026). Os tempos por frame são a mediana e
+o percentil 95:
+
+| Medida | Antes do ecrã | Com o ecrã |
+|---|---|---|
+| Menu carregado e à vista | 1,47 a 1,50 s | 1,47 a 1,58 s |
+| Menu parado, ms por frame | 1,14 a 1,45 / 1,50 a 2,02 | 1,20 a 1,30 / 1,53 a 1,92 |
+| Créditos a deslocar, ms por frame | — | 1,35 a 1,53 / 1,53 a 2,00 |
+| Licenças a deslocar, ms por frame | — | 1,43 a 1,72 / 1,68 a 3,23 |
+| Primeira abertura das licenças | — | 60 a 64 ms; frame mais longo 11,3 a 11,6 ms |
+| Aberturas seguintes | — | 3,5 a 5,7 ms |
+
+A diferença no carregamento do menu está dentro da variação entre execuções. Todos os frames ficam
+abaixo dos 16,6 ms de um frame a 60 fps.
 
 #### Controlos: perfis e remapeamento
 
@@ -5595,8 +5781,16 @@ disponível começam no seu ponto. Se a sincronia está certa confirma-se a joga
 
 ## Créditos
 
+A arte sem linha nesta secção foi feita pelo grupo. O jogo mostra os nomes
+da equipa sem dizer quem fez cada peça (decisão do grupo, 3 de dezembro de 2026).
+
 - Dialogue Manager 4.1.0, de Nathan Hoad. Licença MIT. Plugin de diálogo, em
   `Projeto/addons/dialogue_manager/`. https://github.com/nathanhoad/godot_dialogue_manager
+- `icon.svg`, em `Projeto/`: o ícone da janela e do executável, o que o Godot cria em cada projeto
+  novo a partir do logótipo do Godot, de Andrea Calabró (2017). Licença CC BY 4.0. Fonte: a entrada
+  `misc/logo/*` do `COPYRIGHT.txt` do Godot
+  (https://github.com/godotengine/godot/blob/master/COPYRIGHT.txt). Provisório, até haver um ícone
+  do grupo.
 - `demon_alert.wav`, `demon_search.wav`, `demon_take_off.wav` e `demon_land.wav`, em
   `Projeto/assets/audio/sfx/`: bips provisórios gerados por síntese de ondas sinusoidais, sem
   material de terceiros. Saem quando chegarem os sons definitivos.

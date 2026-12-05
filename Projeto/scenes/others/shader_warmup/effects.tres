@@ -1,0 +1,60 @@
+[gd_resource type="Resource" script_class="ShaderWarmupList" load_steps=25 format=3]
+
+[ext_resource type="Script" path="res://scenes/others/shader_warmup/shader_warmup_list.gd" id="1_list"]
+[ext_resource type="Shader" path="res://scenes/levels/prototypes/lighting/proto_shard.gdshader" id="2_shard"]
+[ext_resource type="Shader" path="res://scenes/others/ambience/lightning_flash.gdshader" id="3_flash"]
+[ext_resource type="Shader" path="res://scenes/levels/prototypes/lighting/proto_soul_light.gdshader" id="4_soul"]
+[ext_resource type="Shader" path="res://scenes/levels/prototypes/lighting/proto_puff.gdshader" id="5_puff"]
+[ext_resource type="Shader" path="res://scenes/levels/prototypes/lighting/proto_puff_unshaded.gdshader" id="6_puff_unshaded"]
+[ext_resource type="Shader" path="res://scenes/others/shaders/death_iris.gdshader" id="7_iris"]
+[ext_resource type="Shader" path="res://scenes/others/camera/motion_blur.gdshader" id="8_motion_blur"]
+[ext_resource type="Shader" path="res://scenes/others/shaders/invert_outline.gdshader" id="9_invert"]
+[ext_resource type="Shader" path="res://scenes/others/shaders/soft_shadow.gdshader" id="10_soft_shadow"]
+[ext_resource type="Shader" path="res://scenes/others/shaders/screen_blur.gdshader" id="11_screen_blur"]
+[ext_resource type="Shader" path="res://scenes/others/shaders/menu_row_shadow.gdshader" id="12_row_shadow"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_shard"]
+shader = ExtResource("2_shard")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_flash"]
+shader = ExtResource("3_flash")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_soul"]
+shader = ExtResource("4_soul")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_puff"]
+shader = ExtResource("5_puff")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_puff_unshaded"]
+shader = ExtResource("6_puff_unshaded")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_iris"]
+shader = ExtResource("7_iris")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_motion_blur"]
+shader = ExtResource("8_motion_blur")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_invert"]
+shader = ExtResource("9_invert")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_soft_shadow"]
+shader = ExtResource("10_soft_shadow")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_screen_blur"]
+shader = ExtResource("11_screen_blur")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_row_shadow"]
+shader = ExtResource("12_row_shadow")
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_unshaded"]
+light_mode = 1
+
+[resource]
+script = ExtResource("1_list")
+lit_rects = Array[Material]([SubResource("ShaderMaterial_shard"), SubResource("ShaderMaterial_flash")])
+lit_polygons = Array[Material]([SubResource("ShaderMaterial_soul")])
+unlit_rects = Array[Material]([SubResource("ShaderMaterial_iris"), SubResource("ShaderMaterial_motion_blur"), SubResource("ShaderMaterial_invert"), SubResource("ShaderMaterial_soft_shadow"), SubResource("ShaderMaterial_screen_blur"), SubResource("ShaderMaterial_row_shadow")])
+unlit_polygons = Array[Material]([SubResource("CanvasItemMaterial_unshaded")])
+unlit_ninepatches = Array[Material]([SubResource("ShaderMaterial_invert")])
+lit_particles = Array[Material]([SubResource("ShaderMaterial_puff"), SubResource("ShaderMaterial_puff_unshaded"), null])
+unlit_clipped = Array[Material]([null])

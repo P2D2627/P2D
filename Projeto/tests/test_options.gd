@@ -92,7 +92,7 @@ func _the_main_menu_has_options_between_play_and_quit() -> bool:
 	await tap(KEY_DOWN)
 	var selected: bool = has_focus(main_menu_node(main, ^"%OptionsButton"))
 	await remove_main(main)
-	return report(order == PackedStringArray(["NEW GAME", "SETTINGS", "QUIT"]) and selected,
+	return report(order == PackedStringArray(["NEW GAME", "SETTINGS", "CREDITS", "QUIT"]) and selected,
 			"The main menu's buttons %s, Options selected one below Play %s" % [order, selected])
 
 
