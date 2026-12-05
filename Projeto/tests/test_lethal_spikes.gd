@@ -17,8 +17,8 @@ const RUN_FRAMES: int = 60
 const AFTER_DEATH_FRAMES: int = 30
 ## How far he may slide after dying, in px.
 const STOPPED_TOLERANCE: float = 1.0
-## Physics layer of the player, on the spikes' mask.
-const PLAYER_LAYER: int = 2
+## Physics layer of the player's BrambleHurtbox, on the spikes' mask.
+const PLAYER_HURTBOX_LAYER: int = 32
 
 
 func _initialize() -> void:
@@ -92,7 +92,7 @@ func _the_width_sets_the_part_that_kills_on_each_instance_alone(spikes: LethalSp
 
 
 func _only_the_man_is_on_their_mask(spikes: LethalSpikes) -> bool:
-	return report(spikes.collision_mask == PLAYER_LAYER and spikes.collision_layer == 0,
+	return report(spikes.collision_mask == PLAYER_HURTBOX_LAYER and spikes.collision_layer == 0,
 			"Mask: %d, layer %d" % [spikes.collision_mask, spikes.collision_layer])
 
 

@@ -430,7 +430,8 @@ func _a_stab_needs_the_spikes_and_his_death_on_one_frame() -> bool:
 	var pulses: RumbleStats = scene.impacts.rumble_stats
 	var stab: Vector2 = Vector2(pulses.spike_death.weak, pulses.death.strong)
 	await physics_frame
-	var heard_first: bool = _call_handler(spikes.body_entered, scene.impacts, [scene.player])
+	var heard_first: bool = _call_handler(spikes.area_entered, scene.impacts,
+			[scene.player.get_node(^"BrambleHurtbox")])
 	scene.player.die()
 	var spikes_first: Vector2 = _asked_of(PAD)
 	await _free_scene(scene)
@@ -442,7 +443,8 @@ func _a_stab_needs_the_spikes_and_his_death_on_one_frame() -> bool:
 	await physics_frame
 	scene.player.die()
 	await physics_frame
-	var heard_later: bool = _call_handler(spikes.body_entered, scene.impacts, [scene.player])
+	var heard_later: bool = _call_handler(spikes.area_entered, scene.impacts,
+			[scene.player.get_node(^"BrambleHurtbox")])
 	var a_frame_later: Vector2 = _asked_of(PAD)
 	spikes.queue_free()
 	await _free_scene(scene)
