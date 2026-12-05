@@ -16899,10 +16899,11 @@ position = Vector2(3624, 960)
 stats = ExtResource("13_84uny")
 faces_left = true
 
-[node name="CrucifixLesson" parent="Tutorial" node_paths=PackedStringArray("player", "crucifix", "demon", "hint") instance=ExtResource("lesson_scene")]
+[node name="CrucifixLesson" parent="Tutorial" node_paths=PackedStringArray("player", "crucifix", "hud", "demon", "hint") instance=ExtResource("lesson_scene")]
 position = Vector2(3520, 760)
 player = NodePath("../../Player")
 crucifix = NodePath("../../Player/Crucifix")
+hud = NodePath("../../SoulHud")
 demon = NodePath("../BlockerDemon")
 hint = NodePath("../Crucifix")
 dialogue_resource = ExtResource("lust_dialogue")
