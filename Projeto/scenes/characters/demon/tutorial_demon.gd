@@ -26,6 +26,7 @@ const SOURCE: StringName = &"tutorial_demon"
 const MET_EVENT: StringName = &"velvet_met"
 ## The group Main looks in for her, in the level it adds.
 const GROUP: StringName = &"tutorial_demons"
+const Scaler = preload("res://scenes/others/text_size/text_scaler.gd")
 
 ## The man she talks to.
 @export var player: Player
@@ -103,6 +104,7 @@ func _ready() -> void:
 		_state = State.IDLE
 	_talk_area.body_entered.connect(_on_talk_area_body_entered)
 	_talk_area.body_exited.connect(_on_talk_area_body_exited)
+	_talk_key.add_child(Scaler.new(_talk_key))
 	_update_talk_key()
 	_home_x = _body.position.x
 	_rest_left = walk_pause

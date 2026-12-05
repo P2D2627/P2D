@@ -1801,7 +1801,7 @@ func _tabs_at_default() -> Array[String]:
 	return at_default
 
 
-## Accessibility holds its six rows in order; Audio ends with Mono and Sound in background, Display
+## Accessibility holds its seven rows in order; Audio ends with Mono and Sound in background, Display
 ## with Motion blur, Fewer particles and Pause when unfocused.
 func _the_new_rows_sit_in_their_tabs_and_each_changes_settings() -> bool:
 	var main: Node = await _new_main_with_defaults()
@@ -1811,7 +1811,7 @@ func _the_new_rows_sit_in_their_tabs_and_each_changes_settings() -> bool:
 			_row_titles(options, ^"%Volumes").slice(-2), _row_titles(options, ^"%Display").slice(-3)]
 	var expected_titles: Array = [[OptionsMenu.SCREEN_SHAKE_TITLE, OptionsMenu.FLASHES_TITLE,
 			OptionsMenu.REDUCE_MOTION_TITLE, OptionsMenu.BACKGROUND_MOTION_TITLE,
-			OptionsMenu.CINEMATIC_BARS_TITLE, OptionsMenu.SHOW_HIDDEN_TITLE],
+			OptionsMenu.CINEMATIC_BARS_TITLE, OptionsMenu.TEXT_SIZE_TITLE, OptionsMenu.SHOW_HIDDEN_TITLE],
 			[OptionsMenu.MONO_TITLE, OptionsMenu.BACKGROUND_SOUND_TITLE],
 			[OptionsMenu.MOTION_BLUR_TITLE, OptionsMenu.FEWER_PARTICLES_TITLE,
 			OptionsMenu.PAUSE_UNFOCUSED_TITLE]]

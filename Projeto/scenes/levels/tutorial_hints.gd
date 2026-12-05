@@ -9,6 +9,7 @@ const TOGGLE_TEXT_META: StringName = &"toggle_text"
 const SETTINGS_PATH: NodePath = ^"/root/Settings"
 const Opening = preload("res://scenes/levels/opening/level_opening.gd")
 const Lesson = preload("res://scenes/levels/crucifix_lesson/crucifix_lesson.gd")
+const Scaler = preload("res://scenes/others/text_size/text_scaler.gd")
 
 ## The man whose position it follows.
 @export var player: Node2D
@@ -47,6 +48,7 @@ func _ready() -> void:
 	_shown.sort_custom(func(a: Node2D, b: Node2D) -> bool:
 			return a.global_position.x < b.global_position.x)
 	for hint: Node2D in _shown:
+		hint.add_child(Scaler.new(hint))
 		for child: Node in hint.get_children():
 			if child is Label and child.has_meta(TOGGLE_TEXT_META):
 				_hold_texts[child as Label] = (child as Label).text

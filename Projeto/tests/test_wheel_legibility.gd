@@ -22,6 +22,12 @@ const TUNED_DRIFT: float = 3.0
 const ON_THE_ARC: float = 0.01
 ## Frames the mist is watched for, running and then paused.
 const DRIFT_FRAMES: int = 30
+const TEXT_SIZES_IN_TURN: Array[float] = [1.0, 1.25, 1.4, 1.0]
+const NOT_ON_SHOW: float = -1.0
+const LEAST_CONTRAST: float = 4.5
+const LEAST_INK_ON_SCREEN: float = 0.92
+const LUMINANCE_FLARE: float = 0.05
+const LARGER_TEXT: float = 1.25
 
 
 func _initialize() -> void:
@@ -35,6 +41,9 @@ func _initialize() -> void:
 	results.append(await _the_mist_holds_still_with_the_motion_options())
 	results.append(await _a_mist_pointed_at_again_with_less_motion_runs_on_without_a_jump())
 	results.append(await _the_core_holds_the_corners_of_the_text())
+	results.append(await _with_larger_text_every_answer_sits_on_a_mist())
+	results.append(await _larger_text_chosen_in_the_pause_shows_every_mist_on_the_clock())
+	results.append(await _with_larger_text_the_motion_options_hold_every_mist())
 	finish(results)
 
 
@@ -327,6 +336,162 @@ func _the_core_holds_the_corners_of_the_text() -> bool:
 func _rounded_box(at: Vector2, half_size: Vector2, radius: float) -> float:
 	var q: Vector2 = at.abs() - (half_size - Vector2.ONE * radius)
 	return q.max(Vector2.ZERO).length() + minf(maxf(q.x, q.y), 0.0) - radius
+
+
+func _with_larger_text_every_answer_sits_on_a_mist() -> bool:
+	var settings: GameSettings = root.get_node_or_null(^"Settings") as GameSettings
+	if settings == null:
+		return report(false, "Mist under every answer with larger text: the autoload Settings is missing")
+	var balloon: DialogueBalloon = _add_balloon()
+	var wheel: DialogueWheel = balloon.get_node(^"%Wheel") as DialogueWheel
+	wheel.responses = _answers(["Answer 1", "Answer 2", "Answer 3"])
+	(balloon.get_node(^"%Balloon") as Control).show()
+	wheel.show()
+	await wait_frames(2)
+	var lighter: float = wheel.unpointed_plate_darkness
+	var darker: float = wheel.plate_darkness
+	var white_under_it: float = Color.WHITE.darkened(lighter).srgb_to_linear().get_luminance()
+	var over_white: float = (LEAST_INK_ON_SCREEN + LUMINANCE_FLARE) / (white_under_it + LUMINANCE_FLARE)
+	var passed: bool = lighter > 0.0 and lighter < darker and over_white >= LEAST_CONTRAST
+	var seen: Array[String] = []
+	for size: float in TEXT_SIZES_IN_TURN:
+		settings.set_text_size(size)
+		await wait_frames(2)
+		var others: float = lighter if size > GameSettings.DEFAULT_TEXT_SIZE else NOT_ON_SHOW
+		var at_rest: Array[float] = _darkness_on_show(wheel, 3)
+		var clocks_before: Array[float] = _clocks(wheel, 3)
+		await wait_frames(DRIFT_FRAMES)
+		var clocks: Array[float] = _clocks(wheel, 3)
+		var drifts: bool = clocks[0] > clocks_before[0] and clocks.min() == clocks.max()
+		Input.action_press(wheel.aim_left)
+		await wait_frames(GROW_FRAMES)
+		var pointed: Array[float] = _darkness_on_show(wheel, 3)
+		Input.action_release(wheel.aim_left)
+		await wait_frames(GROW_FRAMES)
+		passed = (passed and _alike(at_rest, [others, others, others]) and _alike(pointed, [darker, others, others])
+				and drifts == (size > GameSettings.DEFAULT_TEXT_SIZE))
+		seen.append("at %.2f at rest %s, their clocks from %s to %s, the first pointed at %s" % [size, at_rest,
+				clocks_before, clocks, pointed])
+	settings.set_text_size(GameSettings.DEFAULT_TEXT_SIZE)
+	balloon.queue_free()
+	await wait_frames(2)
+	return report(passed, ("with larger text every answer sits on a mist, %.2f dark not pointed at and %.2f pointed"
+			+ " at (%.0f is none), all on one clock, the option changed with the wheel open; over white the ink"
+			+ " keeps %.2f:1 (at least %.1f:1): %s") % [lighter, darker, NOT_ON_SHOW, over_white, LEAST_CONTRAST, seen])
+
+
+func _larger_text_chosen_in_the_pause_shows_every_mist_on_the_clock() -> bool:
+	var settings: GameSettings = root.get_node_or_null(^"Settings") as GameSettings
+	if settings == null:
+		return report(false, "Larger text chosen in the pause: the autoload Settings is missing")
+	var balloon: DialogueBalloon = _add_balloon()
+	var wheel: DialogueWheel = balloon.get_node(^"%Wheel") as DialogueWheel
+	wheel.responses = _answers(["Answer 1", "Answer 2", "Answer 3"])
+	(balloon.get_node(^"%Balloon") as Control).show()
+	wheel.show()
+	await wait_frames(2)
+	var lighter: float = wheel.unpointed_plate_darkness
+	var darker: float = wheel.plate_darkness
+	Input.action_press(wheel.aim_left)
+	await wait_frames(DRIFT_FRAMES)
+	paused = true
+	await wait_frames(2)
+	var pointed_at: float = _clocks(wheel, 3)[0]
+	settings.set_text_size(LARGER_TEXT)
+	var darkness: Array[float] = _darkness_on_show(wheel, 3)
+	var chosen: Array[float] = _clocks(wheel, 3)
+	await wait_frames(DRIFT_FRAMES)
+	var held: Array[float] = _clocks(wheel, 3)
+	paused = false
+	await wait_frames(1)
+	var a_frame_on: Array[float] = _clocks(wheel, 3)
+	Input.action_release(wheel.aim_left)
+	settings.set_text_size(GameSettings.DEFAULT_TEXT_SIZE)
+	balloon.queue_free()
+	await wait_frames(2)
+	var frame: float = 1.0 / Engine.physics_ticks_per_second
+	var at_once: bool = (pointed_at > 0.0 and _alike(darkness, [darker, lighter, lighter])
+			and _alike(chosen, [pointed_at, pointed_at, pointed_at]))
+	var no_jump: bool = (_alike(held, chosen) and a_frame_on.min() == a_frame_on.max()
+			and a_frame_on[0] > held[0] and a_frame_on[0] - held[0] <= frame + 0.0001)
+	return report(at_once and no_jump, ("larger text chosen in the pause, the first answer pointed at with its"
+			+ " clock at %.3f s: at once the mists are %s dark with their clocks at %s (%s); after %d frames"
+			+ " paused %s, a frame after the pause %s (held, then one frame on, %.3f s at most: %s)")
+			% [pointed_at, darkness, chosen, at_once, DRIFT_FRAMES, held, a_frame_on, frame, no_jump])
+
+
+func _with_larger_text_the_motion_options_hold_every_mist() -> bool:
+	var settings: GameSettings = root.get_node_or_null(^"Settings") as GameSettings
+	if settings == null:
+		return report(false, "Every mist and the motion options: the autoload Settings is missing")
+	settings.set_text_size(LARGER_TEXT)
+	var reduce_motion: Array[float] = await _every_mist_clock_around(func(less: bool) -> void:
+			settings.set_reduce_motion(less))
+	var background_motion: Array[float] = await _every_mist_clock_around(func(less: bool) -> void:
+			settings.set_background_motion(not less))
+	settings.set_reduce_motion(GameSettings.DEFAULT_REDUCE_MOTION)
+	settings.set_background_motion(GameSettings.DEFAULT_BACKGROUND_MOTION)
+	settings.set_text_size(GameSettings.DEFAULT_TEXT_SIZE)
+	return report(_held_and_ran_on(reduce_motion) and _held_and_ran_on(background_motion),
+			("With larger text, the one clock of every mist, none pointed at, after %d frames as it is, with"
+			+ " the option, after it: Reduce motion %s, Background motion off %s (past 0, the same, past that;"
+			+ " nan is mists apart)") % [DRIFT_FRAMES, reduce_motion, background_motion])
+
+
+func _every_mist_clock_around(less_motion: Callable) -> Array[float]:
+	var balloon: DialogueBalloon = _add_balloon()
+	var wheel: DialogueWheel = balloon.get_node(^"%Wheel") as DialogueWheel
+	wheel.responses = _answers(["Answer 1", "Answer 2", "Answer 3"])
+	(balloon.get_node(^"%Balloon") as Control).show()
+	wheel.show()
+	await wait_frames(2)
+	var moments: Array[float] = []
+	await wait_frames(DRIFT_FRAMES)
+	moments.append(_one_clock(wheel))
+	less_motion.call(true)
+	await wait_frames(DRIFT_FRAMES)
+	moments.append(_one_clock(wheel))
+	less_motion.call(false)
+	await wait_frames(DRIFT_FRAMES)
+	moments.append(_one_clock(wheel))
+	balloon.queue_free()
+	await wait_frames(2)
+	return moments
+
+
+func _one_clock(wheel: DialogueWheel) -> float:
+	var clocks: Array[float] = _clocks(wheel, 3)
+	return clocks[0] if clocks.min() == clocks.max() else NAN
+
+
+func _darkness_on_show(wheel: DialogueWheel, count: int) -> Array[float]:
+	var seen: Array[float] = []
+	for slot: Control in wheel.slots.slice(0, count):
+		var shadow: ColorRect = slot.get_node(^"Plate/Shadow") as ColorRect
+		var material: ShaderMaterial = shadow.material as ShaderMaterial
+		var told: float = float(material.get_shader_parameter(&"darkness")) if material != null else shadow.color.a
+		if not shadow.is_visible_in_tree():
+			seen.append(NOT_ON_SHOW)
+		else:
+			seen.append(told if is_equal_approx(shadow.color.a, told) else NAN)
+	return seen
+
+
+func _clocks(wheel: DialogueWheel, count: int) -> Array[float]:
+	var seen: Array[float] = []
+	for slot: Control in wheel.slots.slice(0, count):
+		var material: ShaderMaterial = (slot.get_node(^"Plate/Shadow") as ColorRect).material as ShaderMaterial
+		seen.append(float(material.get_shader_parameter(&"phase")))
+	return seen
+
+
+func _alike(seen: Array[float], expected: Array[float]) -> bool:
+	if seen.size() != expected.size():
+		return false
+	for index: int in seen.size():
+		if not is_equal_approx(seen[index], expected[index]):
+			return false
+	return true
 
 
 func _centre(control: Control) -> Vector2:

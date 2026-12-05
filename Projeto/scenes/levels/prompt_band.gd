@@ -5,6 +5,7 @@ extends CanvasLayer
 
 const GLYPH_SCENE: PackedScene = preload("res://scenes/levels/prompt_glyph.tscn")
 const SETTINGS_PATH: NodePath = ^"/root/Settings"
+const Scaler = preload("res://scenes/others/text_size/text_scaler.gd")
 
 ## Space between the plate and the bottom of the screen, in px of the 1920 × 1080 view.
 @export_range(0.0, 400.0, 1.0, "suffix:px") var bottom_gap: float = 40.0:
@@ -36,6 +37,7 @@ var _settings: GameSettings
 
 func _ready() -> void:
 	_place_plate()
+	_plate.add_child(Scaler.new(_plate))
 	_plate.modulate.a = 0.0
 	_plate.hide()
 	_settings = get_node_or_null(SETTINGS_PATH) as GameSettings
