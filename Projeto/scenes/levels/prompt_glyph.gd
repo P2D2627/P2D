@@ -9,20 +9,9 @@ const LAST_DEVICE_PATH: NodePath = ^"/root/LastDevice"
 ## Where a family's pictures are: its folder in Kenney's pack, then a file name, at 128 px.
 const ICON_PATH: String = "res://assets/ui/prompts/%s/Double/%s.png"
 ## The pad's parts by Godot's button index.
-const BUTTON_PARTS: Dictionary[int, String] = {
-	JOY_BUTTON_A: "a", JOY_BUTTON_B: "b", JOY_BUTTON_X: "x", JOY_BUTTON_Y: "y",
-	JOY_BUTTON_BACK: "back", JOY_BUTTON_GUIDE: "guide", JOY_BUTTON_START: "start",
-	JOY_BUTTON_LEFT_STICK: "l3", JOY_BUTTON_RIGHT_STICK: "r3",
-	JOY_BUTTON_LEFT_SHOULDER: "lb", JOY_BUTTON_RIGHT_SHOULDER: "rb",
-	JOY_BUTTON_DPAD_UP: "up", JOY_BUTTON_DPAD_DOWN: "down",
-	JOY_BUTTON_DPAD_LEFT: "left", JOY_BUTTON_DPAD_RIGHT: "right",
-}
+const BUTTON_PARTS: Dictionary[int, String] = InputProfiles.PAD_BUTTONS
 ## The pad's sticks and triggers by Godot's axis, each way: [less than 0, more than 0].
-const AXIS_PARTS: Dictionary[int, Array] = {
-	JOY_AXIS_LEFT_X: ["ls_left", "ls_right"], JOY_AXIS_LEFT_Y: ["ls_up", "ls_down"],
-	JOY_AXIS_RIGHT_X: ["rs_left", "rs_right"], JOY_AXIS_RIGHT_Y: ["rs_up", "rs_down"],
-	JOY_AXIS_TRIGGER_LEFT: ["lt", "lt"], JOY_AXIS_TRIGGER_RIGHT: ["rt", "rt"],
-}
+const AXIS_PARTS: Dictionary[int, Array] = InputProfiles.PAD_AXES
 ## The parts every family names alike, [name, file name after the family's prefix].
 const SHARED_PARTS: Dictionary[String, Array] = {
 	"l3": ["L3", "stick_l_press"], "r3": ["R3", "stick_r_press"],
@@ -156,7 +145,7 @@ static func key_text(for_action: StringName) -> String:
 	var first_key: InputEventKey = null
 	for event: InputEvent in InputMap.action_get_events(for_action):
 		var binding: String = InputProfiles.binding_from_event(event)
-		if not binding.is_empty():
+		if not binding.is_empty() and InputProfiles.column_of(binding) == InputProfiles.Column.KEYBOARD:
 			return InputProfiles.binding_title(binding)
 		if first_key == null:
 			first_key = event as InputEventKey
@@ -168,17 +157,26 @@ static func key_text(for_action: StringName) -> String:
 ## The name of the first pad button, stick or trigger the Input Map has for action.
 static func pad_text(for_action: StringName,
 		family: GameLastDevice.PadFamily = GameLastDevice.PadFamily.XBOX) -> String:
-	var part: String = pad_part(for_action)
+	return part_text(pad_part(for_action), family)
+
+
+## The picture of the first pad button, stick or trigger the Input Map has for action.
+static func pad_icon(for_action: StringName,
+		family: GameLastDevice.PadFamily = GameLastDevice.PadFamily.XBOX) -> Texture2D:
+	return part_icon(pad_part(for_action), family)
+
+
+static func part_text(part: String,
+		family: GameLastDevice.PadFamily = GameLastDevice.PadFamily.XBOX) -> String:
 	if part.is_empty():
 		return ""
 	var looks: Array = _looks_of(part, family)
 	return looks[0] if not looks.is_empty() else part.capitalize()
 
 
-## The picture of the first pad button, stick or trigger the Input Map has for action.
-static func pad_icon(for_action: StringName,
+static func part_icon(part: String,
 		family: GameLastDevice.PadFamily = GameLastDevice.PadFamily.XBOX) -> Texture2D:
-	var looks: Array = _looks_of(pad_part(for_action), family)
+	var looks: Array = _looks_of(part, family)
 	if looks.is_empty() or (looks[1] as String).is_empty():
 		return null
 	var path: String = ICON_PATH % [FAMILY_FOLDERS[family], looks[1]]

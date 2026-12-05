@@ -479,23 +479,66 @@ func get_bindings(action: StringName) -> PackedStringArray:
 	return InputProfiles.preset(profile).get(action, PackedStringArray())
 
 
-## Remaps action, in the custom profile, to binding alone.
-func set_custom_binding(action: StringName, binding: String) -> void:
-	if (get_input_profile() != InputProfiles.CUSTOM or action not in InputProfiles.ACTIONS
-			or not InputProfiles.is_valid(binding)):
+func can_bind(action: StringName, binding: String, slot: int = 0) -> bool:
+	if (action not in InputProfiles.ACTIONS or not InputProfiles.is_valid(binding)
+			or slot < 0 or slot >= InputProfiles.SLOTS):
+		return false
+	var column: InputProfiles.Column = InputProfiles.column_of(binding)
+	var own: PackedStringArray = InputProfiles.in_column(_custom_bindings(action), column)
+	if binding in own or slot < own.size():
+		return true
+	var holder: StringName = holder_of(binding, action)
+	return holder == &"" or InputProfiles.in_column(_custom_bindings(holder), column).size() > 1
+
+
+## Remaps the slot of action's row in binding's column, in the custom profile, to binding.
+func set_custom_binding(action: StringName, binding: String, slot: int = 0) -> void:
+	if get_input_profile() != InputProfiles.CUSTOM or not can_bind(action, binding, slot):
 		push_error("Settings: cannot bind %s to %s." % [action, binding])
 		return
-	var old_bindings: PackedStringArray = _custom_bindings(action)
-	for other: StringName in InputProfiles.ACTIONS:
-		var other_bindings: PackedStringArray = _custom_bindings(other)
-		if other == action or binding not in other_bindings:
-			continue
-		var kept: PackedStringArray = other_bindings.duplicate()
-		kept.remove_at(kept.find(binding))
-		_set_custom_bindings(other, kept if not kept.is_empty() else old_bindings)
-	_set_custom_bindings(action, PackedStringArray([binding]))
+	var column: InputProfiles.Column = InputProfiles.column_of(binding)
+	var own: PackedStringArray = InputProfiles.in_column(_custom_bindings(action), column)
+	var old: String = own[slot] if slot < own.size() else ""
+	var own_index: int = own.find(binding)
+	if own_index != -1:
+		if old.is_empty() or own_index == slot:
+			return
+		own[own_index] = old
+	else:
+		var holder: StringName = holder_of(binding, action)
+		if holder != &"":
+			var theirs: PackedStringArray = InputProfiles.in_column(_custom_bindings(holder), column)
+			if old.is_empty():
+				theirs.remove_at(theirs.find(binding))
+			else:
+				theirs[theirs.find(binding)] = old
+			_set_column(holder, column, theirs)
+	if old.is_empty():
+		own.append(binding)
+	else:
+		own[slot] = binding
+	_set_column(action, column, own)
 	_apply_input()
 	save_to_file()
+
+
+func customize() -> void:
+	var profile: StringName = get_input_profile()
+	if profile == InputProfiles.CUSTOM:
+		return
+	var copied: Dictionary[StringName, PackedStringArray] = InputProfiles.preset(profile)
+	_erase_custom_bindings()
+	for action: StringName in InputProfiles.ACTIONS:
+		_set_custom_bindings(action, copied.get(action, PackedStringArray()))
+	_choose(SECTION_CONTROLS, "profile", String(InputProfiles.CUSTOM))
+	_apply_input()
+
+
+func holder_of(binding: String, besides: StringName) -> StringName:
+	for action: StringName in InputProfiles.ACTIONS:
+		if action != besides and binding in _custom_bindings(action):
+			return action
+	return &""
 
 
 ## The custom profile goes back to a copy of the default one, and nothing else changes.
@@ -653,12 +696,15 @@ static func _valid(row: Dictionary, value: Variant) -> Variant:
 	return null
 
 
-## The custom bindings in value that are on offer, each once; empty if value is not a list.
+## The custom bindings in value that are on offer, each once, the first SLOTS of each column; empty
+## if value is not a list.
 static func _valid_bindings(value: Variant) -> PackedStringArray:
 	var bindings: PackedStringArray = PackedStringArray()
 	if value is PackedStringArray:
 		for binding: String in value as PackedStringArray:
-			if InputProfiles.is_valid(binding) and binding not in bindings:
+			if (InputProfiles.is_valid(binding) and binding not in bindings
+					and InputProfiles.in_column(bindings, InputProfiles.column_of(binding)).size()
+					< InputProfiles.SLOTS):
 				bindings.append(binding)
 	return bindings
 
@@ -685,10 +731,16 @@ func _choose(section: String, key: String, value: Variant) -> void:
 	save_to_file()
 
 
-## The custom profile's bindings of action: the chosen ones, or the default profile's.
+## The custom profile's bindings of action, column by column: the chosen ones, or, for a column
+## with none chosen, the default profile's.
 func _custom_bindings(action: StringName) -> PackedStringArray:
-	return _choices.get_value(SECTION_BINDINGS, action,
-			_default_bindings.get(action, PackedStringArray()))
+	var chosen: PackedStringArray = _choices.get_value(SECTION_BINDINGS, action, PackedStringArray())
+	var default: PackedStringArray = _default_bindings.get(action, PackedStringArray())
+	var bindings: PackedStringArray = []
+	for column: InputProfiles.Column in InputProfiles.Column.values():
+		var own: PackedStringArray = InputProfiles.in_column(chosen, column)
+		bindings.append_array(own if not own.is_empty() else InputProfiles.in_column(default, column))
+	return bindings
 
 
 func _erase_custom_bindings() -> void:
@@ -698,9 +750,22 @@ func _erase_custom_bindings() -> void:
 
 ## Keeps bindings as the custom bindings of action.
 func _set_custom_bindings(action: StringName, bindings: PackedStringArray) -> void:
-	var chosen: bool = not bindings.is_empty() \
-			and not _same_bindings(bindings, _default_bindings.get(action, PackedStringArray()))
-	_choices.set_value(SECTION_BINDINGS, action, bindings if chosen else null)
+	var default: PackedStringArray = _default_bindings.get(action, PackedStringArray())
+	var chosen: PackedStringArray = []
+	for column: InputProfiles.Column in InputProfiles.Column.values():
+		var own: PackedStringArray = InputProfiles.in_column(bindings, column)
+		if not own.is_empty() and own != InputProfiles.in_column(default, column):
+			chosen.append_array(own)
+	_choices.set_value(SECTION_BINDINGS, action, chosen if not chosen.is_empty() else null)
+
+
+func _set_column(action: StringName, column: InputProfiles.Column,
+		column_bindings: PackedStringArray) -> void:
+	var bindings: PackedStringArray = []
+	for each: InputProfiles.Column in InputProfiles.Column.values():
+		bindings.append_array(column_bindings if each == column
+				else InputProfiles.in_column(_custom_bindings(action), each))
+	_set_custom_bindings(action, bindings)
 
 
 ## Puts each option the file holds into what it accepts.
@@ -833,7 +898,7 @@ func _apply_fps_cap() -> void:
 	Engine.max_fps = get_max_fps()
 
 
-## Puts the profile's keys and mouse buttons in the Input Map, in place of the ones there.
+## Puts the profile's keys, mouse buttons and pad parts in the Input Map, in place of the ones there.
 func _apply_input() -> void:
 	for action: StringName in InputProfiles.ACTIONS:
 		if not InputMap.has_action(action):
@@ -842,22 +907,12 @@ func _apply_input() -> void:
 		var wanted: PackedStringArray = get_bindings(action)
 		var current: PackedStringArray = []
 		for event: InputEvent in InputMap.action_get_events(action):
-			if InputProfiles.is_profile_event(event):
+			if InputProfiles.is_keyboard_event(event) or InputProfiles.is_pad_event(event):
 				current.append(InputProfiles.binding_from_event(event))
-		if _same_bindings(current, wanted):
+		if current == wanted:
 			continue
 		for event: InputEvent in InputMap.action_get_events(action):
-			if InputProfiles.is_profile_event(event):
+			if InputProfiles.is_keyboard_event(event) or InputProfiles.is_pad_event(event):
 				InputMap.action_erase_event(action, event)
 		for binding: String in wanted:
 			InputMap.action_add_event(action, InputProfiles.event_from_binding(binding))
-
-
-## True if both hold the same bindings, in any order.
-func _same_bindings(a: PackedStringArray, b: PackedStringArray) -> bool:
-	if a.size() != b.size():
-		return false
-	for binding: String in a:
-		if binding not in b:
-			return false
-	return true
