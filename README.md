@@ -3828,7 +3828,11 @@ respostas, os avisos do tutorial, as legendas do nível e os avisos de agarrar, 
 portões. Os menus
 ficam fixos, mas cumprem o mínimo acima. O HUD ainda não acompanha a opção. Os passos são 100, 125 e
 140 %. O teto de 140 % vem do balão: amplia-se inteiro, com o retrato e a roda, e a 140 % a caixa
-da fala ocupa 1864 dos 1920 px do ecrã. A caixa desliza para dentro do ecrã com 16 px de margem
+da fala ocupa 1864 dos 1920 px do ecrã. O
+[XAG 101](https://learn.microsoft.com/en-us/xbox/accessibility/xbox-accessibility-guidelines/101)
+pede que o texto se possa ampliar até 200 % do mínimo. A 140 %, os textos ampliados têm pelo menos
+36,4 px de tinta, o que cumpre esse critério para PC (2 × 18 px), mas fica em 70 % do de consola
+(2 × 26 = 52 px). Ir além, e ampliar também os menus, fica para a #369. A caixa desliza para dentro do ecrã com 16 px de margem
 (Screen Margin) e volta ao lugar quando a opção desce ou a largura do ecrã muda, também sem uma fala
 nova. Cada texto do nível recebe um componente, o `TextScaler`, que o amplia a partir do centro de
 baixo dos seus textos, para crescer para cima e não tapar o que assinala. Nos avisos do tutorial, a
