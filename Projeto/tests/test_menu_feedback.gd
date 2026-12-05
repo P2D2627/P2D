@@ -183,7 +183,7 @@ func _a_list_clicks_as_it_opens_and_moves_and_answers_as_it_closes() -> bool:
 			% [on_the_frame_rate, cap_picked, on_the_profiles, nothing_picked, screen_open])
 
 
-## In the custom profile, Enter on an action's button blows, as any button does; F3.
+## In the custom profile, Enter on an action's first key blows, as any button does; F3.
 func _a_key_that_remaps_blows_and_a_refused_key_or_button_sounds_the_refusal() -> bool:
 	var main: Node = await new_main()
 	settings.reset_to_defaults()
@@ -192,7 +192,7 @@ func _a_key_that_remaps_blows_and_a_refused_key_or_button_sounds_the_refusal() -
 	var options: Node = main_menu_node(main, ^"%OptionsMenu")
 	await press_on(options, ^"%ControlsTab", KEY_DOWN)
 	var action: StringName = InputProfiles.ACTIONS.keys()[0]
-	var button: Control = options.find_child("%sButton" % String(action).to_pascal_case(), true,
+	var button: Control = options.find_child("%sKey1" % String(action).to_pascal_case(), true,
 			false) as Control
 	_listen_on_the_test_clock(main)
 	var feedback: MenuFeedbackNode = _feedback_of(main)
