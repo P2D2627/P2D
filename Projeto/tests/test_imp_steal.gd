@@ -1,0 +1,121 @@
+# Checks stealing from a greed imp: the Use key behind its back while it counts takes the whole bag.
+extends "res://tests/test_imp.gd"
+
+## Where the man stands behind the imp facing right: his body overlaps the reach behind its back.
+const BEHIND_X: float = IMP_X - 50.0
+## Frames the Use key is held.
+const PRESS_FRAMES: int = 2
+
+var _ledger: CoinLedger
+
+
+func _initialize() -> void:
+	_ledger = (root.get_node(^"GameState") as GameProgress).ledger
+	make_platform(0.0, 1900.0, FLOOR_Y)
+	var results: Array[bool] = []
+	results.append(await _behind_it_the_use_key_takes_the_bag())
+	results.append(await _behind_one_facing_left_the_use_key_takes_the_bag())
+	results.append(await _seen_it_keeps_its_bag())
+	results.append(await _too_far_behind_nothing_is_taken())
+	results.append(await _its_squeal_turns_the_imps_near_it())
+	results.append(await _an_empty_bag_cannot_be_robbed_again())
+	finish(results)
+
+
+func _behind_it_the_use_key_takes_the_bag() -> bool:
+	_ledger.reset()
+	var imp: Imp = await _add_imp(10.0)
+	var player: Player = await spawn_on_floor(Vector2(BEHIND_X, FLOOR_Y))
+	var robbed_of: Array[int] = []
+	imp.robbed.connect(func(value: int) -> void: robbed_of.append(value))
+	await _press_use()
+	var squealing: bool = imp.get_state() == Imp.State.ROBBED and not imp.get_node(^"%Bag").visible
+	await wait_frames(imp.stats.get_robbed_frames() + SPARE_FRAMES)
+	var turned: bool = imp.get_state() == Imp.State.GUARD and imp.get_facing() == -1.0
+	var passed: bool = squealing and turned and robbed_of == [imp.stats.bag] \
+			and _ledger.man_total() == imp.stats.bag and _ledger.sources(1) == CoinLedger.STOLEN
+	await remove_player(player)
+	imp.queue_free()
+	return report(passed, "Behind it, Use: squeals %s, then faces him and guards %s, he holds %d (stolen %s)"
+			% [squealing, turned, _ledger.man_total(), _ledger.sources(1) == CoinLedger.STOLEN])
+
+
+func _behind_one_facing_left_the_use_key_takes_the_bag() -> bool:
+	_ledger.reset()
+	var imp: Imp = await _add_imp(10.0, IMP_X, true)
+	var player: Player = await spawn_on_floor(Vector2(IMP_X + 50.0, FLOOR_Y))
+	await _press_use()
+	var passed: bool = imp.get_state() == Imp.State.ROBBED and _ledger.man_total() == imp.stats.bag
+	await remove_player(player)
+	imp.queue_free()
+	return report(passed, "Behind one facing left, Use: %s, he holds %d"
+			% [Imp.State.keys()[imp.get_state()], _ledger.man_total()])
+
+
+func _seen_it_keeps_its_bag() -> bool:
+	_ledger.reset()
+	var imp: Imp = await _add_imp(10.0)
+	var player: Player = await spawn_on_floor(Vector2(IMP_X + 100.0, FLOOR_Y))
+	await wait_frames(SPARE_FRAMES)
+	await _press_use()
+	var passed: bool = imp.get_state() == Imp.State.GUARD and _ledger.man_total() == 0
+	await remove_player(player)
+	imp.queue_free()
+	return report(passed, "In front of it, Use: %s, he holds %d"
+			% [Imp.State.keys()[imp.get_state()], _ledger.man_total()])
+
+
+func _too_far_behind_nothing_is_taken() -> bool:
+	_ledger.reset()
+	var imp: Imp = await _add_imp(10.0)
+	var player: Player = await spawn_on_floor(Vector2(IMP_X - 150.0, FLOOR_Y))
+	await _press_use()
+	var passed: bool = imp.get_state() == Imp.State.COUNT and _ledger.man_total() == 0
+	await remove_player(player)
+	imp.queue_free()
+	return report(passed, "150 px behind it, Use: %s, he holds %d"
+			% [Imp.State.keys()[imp.get_state()], _ledger.man_total()])
+
+
+func _its_squeal_turns_the_imps_near_it() -> bool:
+	_ledger.reset()
+	var imp: Imp = await _add_imp(10.0)
+	var near: Imp = await _add_imp(10.0, IMP_X + 300.0)
+	var far: Imp = await _add_imp(10.0, IMP_X + 900.0)
+	var player: Player = await spawn_on_floor(Vector2(BEHIND_X, FLOOR_Y))
+	await _press_use()
+	var passed: bool = near.get_state() == Imp.State.GUARD and near.get_facing() == -1.0 \
+			and far.get_state() == Imp.State.COUNT
+	await remove_player(player)
+	for each: Imp in [imp, near, far]:
+		each.queue_free()
+	return report(passed, "Robbed beside two imps: the one 300 px off %s facing %+.0f, the one 900 px off %s"
+			% [Imp.State.keys()[near.get_state()], near.get_facing(), Imp.State.keys()[far.get_state()]])
+
+
+func _an_empty_bag_cannot_be_robbed_again() -> bool:
+	_ledger.reset()
+	var imp: Imp = await _add_imp(10.0)
+	var player: Player = await spawn_on_floor(Vector2(BEHIND_X, FLOOR_Y))
+	await _press_use()
+	var held: int = _ledger.man_total()
+	# Past its sight on the right, so it turns right and counts again; then behind its back once more.
+	player.global_position.x = IMP_X + 600.0
+	await wait_frames(imp.stats.get_robbed_frames() + imp.stats.get_guard_frames() + 2 * SPARE_FRAMES)
+	var counting: bool = imp.get_state() == Imp.State.COUNT
+	player.global_position.x = BEHIND_X
+	await wait_frames(SPARE_FRAMES)
+	await _press_use()
+	var passed: bool = counting and imp.get_state() == Imp.State.COUNT and _ledger.man_total() == held \
+			and not imp.get_node(^"%Bag").visible
+	await remove_player(player)
+	imp.queue_free()
+	return report(passed, "Robbed, counting again %s, Use behind it once more: %s, he holds %d (had %d), bag shown %s"
+			% [counting, Imp.State.keys()[imp.get_state()], _ledger.man_total(), held, imp.get_node(^"%Bag").visible])
+
+
+func _press_use() -> void:
+	Input.action_press(&"interact")
+	await wait_frames(PRESS_FRAMES)
+	Input.action_release(&"interact")
+	await physics_frame

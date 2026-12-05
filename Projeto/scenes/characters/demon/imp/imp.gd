@@ -5,11 +5,18 @@ extends DemonBase
 
 ## The imp changed from previous to current this physics frame.
 signal state_changed(previous: State, current: State)
+## The man took its bag, worth value.
+signal robbed(value: int)
 
 ## What the imp is doing.
-enum State { COUNT, LOOK, GUARD }
+enum State { COUNT, LOOK, GUARD, ROBBED }
+
+## Every imp of the level, for the squeal of a robbed one.
+const GROUP: StringName = &"greed_imps"
 
 @export var stats: ImpStats
+## The man's key to take its bag, from behind its back.
+@export var use_action: StringName = &"interact"
 
 var _state: State = State.COUNT
 ## One ImpState of each State, at its State's index, and the one it is in.
@@ -19,14 +26,26 @@ var _current: ImpState = null
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 ## The man while his body is inside its sight.
 var _man: Player = null
+## The man while his body is behind its back, within Steal Reach.
+var _man_behind: Player = null
+## Its purse's name in the ledger.
+var _id: StringName = &""
+var _ledger: CoinLedger
 
 ## Sees ahead of it only: the code puts it on the side it faces.
 @onready var _sight_area: Area2D = %SightArea
 @onready var _sight_shape: CollisionShape2D = %SightShape
+## Behind its back: the code puts it on the side it turns away from.
+@onready var _steal_area: Area2D = %StealArea
+@onready var _steal_shape: CollisionShape2D = %StealShape
 ## Its drawing, drawn facing right, mirrored with it.
 @onready var _art: Node2D = %Art
-## Shown while it counts, hidden while it guards.
+## Shown while it counts a bag that holds something.
 @onready var _bag: CanvasItem = %Bag
+
+
+func _enter_tree() -> void:
+	add_to_group(GROUP)
 
 
 func _ready() -> void:
@@ -34,9 +53,15 @@ func _ready() -> void:
 	assert(stats.count_time_min <= stats.count_time_max,
 			"Imp: Count Time Min must be no more than Count Time Max.")
 	_rng.seed = randi()
+	_id = StringName("%s/%s" % [owner.name, owner.get_path_to(self)]) if owner != null \
+			else StringName(str(get_path()))
+	_ledger = (get_node(^"/root/GameState") as GameProgress).ledger
+	_ledger.open_purse(_id, stats.bag)
 	_make_states()
 	_sight_area.body_entered.connect(_on_sight_area_body_entered)
 	_sight_area.body_exited.connect(_on_sight_area_body_exited)
+	_steal_area.body_entered.connect(_on_steal_area_body_entered)
+	_steal_area.body_exited.connect(_on_steal_area_body_exited)
 	stats.changed.connect(_apply_stats)
 	turn_to(post_facing())
 	_current.enter()
@@ -48,6 +73,8 @@ func _physics_process(delta: float) -> void:
 		velocity += get_gravity() * delta
 	_current.physics_update(delta)
 	move_and_slide()
+	if is_instance_valid(_man_behind) and Input.is_action_just_pressed(use_action):
+		steal()
 
 
 func get_state() -> State:
@@ -75,6 +102,40 @@ func sees_the_man() -> bool:
 	return is_instance_valid(_man) and not _man.is_dead()
 
 
+## True while it counts a bag that holds something: its back is to the man and its bag out.
+func can_be_robbed() -> bool:
+	return (_state == State.COUNT or _state == State.LOOK) and _ledger.purse_of(_id) > 0
+
+
+## The man's press of the Use key behind it: he takes the whole bag, as stolen money.
+func steal() -> void:
+	if not can_be_robbed():
+		return
+	var value: int = _ledger.empty_purse(_id)
+	_ledger.receive(value, true)
+	change_state(State.ROBBED)
+	robbed.emit(value)
+	var thief_at: Vector2 = _man_behind.global_position if is_instance_valid(_man_behind) else global_position
+	for node: Node in get_tree().get_nodes_in_group(GROUP):
+		var other: Imp = node as Imp
+		if other != self and other.global_position.distance_to(global_position) <= stats.alarm_radius:
+			other.hear_alarm(thief_at)
+
+
+## A robbed imp squealed near it: unless it already guards, it turns to where the thief is and guards.
+func hear_alarm(thief_at: Vector2) -> void:
+	if _state == State.COUNT or _state == State.LOOK:
+		turn_to(thief_at.x - global_position.x)
+		change_state(State.GUARD)
+
+
+## For ROBBED: turns to the thief, wherever he is now.
+func face_the_thief() -> void:
+	var thief: Player = _man_behind if is_instance_valid(_man_behind) else _man
+	if is_instance_valid(thief):
+		turn_to(thief.global_position.x - global_position.x)
+
+
 ## For LOOK: faces the other side.
 func turn_round() -> void:
 	turn_to(-_facing)
@@ -86,7 +147,7 @@ func get_sight_rect() -> Rect2:
 	return Rect2(left, global_position.y - stats.sight_height, stats.sight_distance, stats.sight_height)
 
 
-## Faces gap's side, and its sight and drawing with it.
+## Faces gap's side, and its sight, its back and its drawing with it.
 func turn_to(gap: float) -> void:
 	super.turn_to(gap)
 	_art.scale.x = _facing
@@ -98,19 +159,23 @@ func _make_states() -> void:
 	_states[State.COUNT] = ImpCountState.new(self)
 	_states[State.LOOK] = ImpLookState.new(self)
 	_states[State.GUARD] = ImpGuardState.new(self)
+	_states[State.ROBBED] = ImpRobbedState.new(self)
 	assert(not _states.has(null), "Imp: every State needs its object in _make_states.")
 	_current = _states[_state]
 
 
-## Its sight: Sight Distance ahead of its middle, Sight Height tall from its feet, on the side it faces.
+## Its sight ahead, Sight Distance by Sight Height, and Steal Reach behind its back, as tall as its body.
 func _apply_stats() -> void:
-	var rectangle: RectangleShape2D = _sight_shape.shape as RectangleShape2D
-	rectangle.size = Vector2(stats.sight_distance, stats.sight_height)
+	var sight: RectangleShape2D = _sight_shape.shape as RectangleShape2D
+	sight.size = Vector2(stats.sight_distance, stats.sight_height)
 	_sight_shape.position = Vector2(stats.sight_distance / 2.0 * _facing, -stats.sight_height / 2.0)
+	var back: RectangleShape2D = _steal_shape.shape as RectangleShape2D
+	back.size = Vector2(stats.steal_reach, 2.0 * _half_size.y)
+	_steal_shape.position = Vector2(-(_half_size.x + stats.steal_reach / 2.0) * _facing, -_half_size.y)
 
 
 func _show_state() -> void:
-	_bag.visible = _state != State.GUARD
+	_bag.visible = (_state == State.COUNT or _state == State.LOOK) and _ledger.purse_of(_id) > 0
 
 
 func _on_sight_area_body_entered(body: Node2D) -> void:
@@ -122,3 +187,14 @@ func _on_sight_area_body_entered(body: Node2D) -> void:
 func _on_sight_area_body_exited(body: Node2D) -> void:
 	if body == _man:
 		_man = null
+
+
+func _on_steal_area_body_entered(body: Node2D) -> void:
+	var man: Player = body as Player
+	if man != null:
+		_man_behind = man
+
+
+func _on_steal_area_body_exited(body: Node2D) -> void:
+	if body == _man_behind:
+		_man_behind = null

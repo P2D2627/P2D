@@ -58,6 +58,19 @@ func purse_of(imp: StringName) -> int:
 	return _purses.get(imp, 0)
 
 
+## The imp's purse starts with its bag, unless the ledger already knows what it holds.
+func open_purse(imp: StringName, bag: int) -> void:
+	if not _purses.has(imp):
+		_purses[imp] = bag
+
+
+## Takes everything out of the imp's purse: what it held.
+func empty_purse(imp: StringName) -> int:
+	var held: int = purse_of(imp)
+	_purses[imp] = 0
+	return held
+
+
 ## CLEAN and STOLEN bits of how he got the money he took in the phase of that number.
 func sources(of_phase: int) -> int:
 	return _taken.get(of_phase, 0)

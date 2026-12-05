@@ -70,15 +70,16 @@ func _the_man_past_its_sight_is_not_seen() -> bool:
 	return report(state == Imp.State.COUNT, "Man just past its sight ahead: %s" % Imp.State.keys()[state])
 
 
-## An imp facing right on the floor, counting for count seconds each time.
-func _add_imp(count: float) -> Imp:
+## An imp on the floor at x, facing right unless left, counting for count seconds each time.
+func _add_imp(count: float, x: float = IMP_X, left: bool = false) -> Imp:
 	var imp: Imp = IMP_SCENE.instantiate() as Imp
 	# Headless nothing is drawn, so its on-screen switch would keep it stopped.
 	imp.get_node(^"OnScreen").free()
 	imp.stats = imp.stats.duplicate() as ImpStats
 	imp.stats.count_time_min = count
 	imp.stats.count_time_max = count
-	imp.position = Vector2(IMP_X, FLOOR_Y)
+	imp.position = Vector2(x, FLOOR_Y)
+	imp.faces_left = left
 	root.add_child(imp)
 	await wait_frames(2)
 	return imp

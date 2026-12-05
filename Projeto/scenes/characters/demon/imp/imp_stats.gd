@@ -24,6 +24,19 @@ extends Resource
 ## Seconds it keeps its bag hidden after it lost sight of the man.
 @export_range(0.0, 10.0, 0.1, "suffix:s") var guard_linger: float = 1.5
 
+@export_group("Bag")
+## What its bag holds at first: with the other imp's, its phase's toll.
+@export_range(0, 1000000, 500) var bag: int = 5000
+## How far behind its back, in px, the man reaches its bag with the Use key.
+@export_range(1.0, 300.0, 1.0, "suffix:px") var steal_reach: float = 72.0:
+	set(value):
+		steal_reach = value
+		emit_changed()
+## Seconds it squeals once robbed, before it looks for the thief.
+@export_range(0.0, 3.0, 0.05, "suffix:s") var robbed_time: float = 0.6
+## How near, in px, the other imps hear its squeal and turn to the man.
+@export_range(0.0, 3000.0, 10.0, "suffix:px") var alarm_radius: float = 600.0
+
 
 ## A count of share of the way from Count Time Min to Max, share from 0 to 1.
 func get_count_frames(share: float) -> int:
@@ -36,6 +49,10 @@ func get_look_frames() -> int:
 
 func get_guard_frames() -> int:
 	return _to_frames(guard_linger)
+
+
+func get_robbed_frames() -> int:
+	return _to_frames(robbed_time)
 
 
 func _to_frames(seconds: float) -> int:

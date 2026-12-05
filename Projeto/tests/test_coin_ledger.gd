@@ -13,6 +13,7 @@ func _initialize() -> void:
 	results.append(_sources_say_clean_stolen_or_both())
 	results.append(_what_he_took_counts_for_its_phase_even_once_spent())
 	results.append(_an_imp_snatches_at_most_what_he_holds())
+	results.append(_a_purse_opens_once_and_empties())
 	results.append(_a_save_brings_everything_back())
 	finish(results)
 
@@ -78,6 +79,18 @@ func _an_imp_snatches_at_most_what_he_holds() -> bool:
 			and CoinLedger.new().snatch(IMP, 1000) == 0,
 			"Two snatches of 1000 from 1500: got %d and %d, the imp holds %d"
 			% [first, second, ledger.purse_of(IMP)])
+
+
+func _a_purse_opens_once_and_empties() -> bool:
+	var ledger: CoinLedger = CoinLedger.new()
+	ledger.open_purse(IMP, 5000)
+	ledger.open_purse(IMP, 9000)
+	var opened: int = ledger.purse_of(IMP)
+	var taken: int = ledger.empty_purse(IMP)
+	ledger.open_purse(IMP, 5000)
+	return report(opened == 5000 and taken == 5000 and ledger.purse_of(IMP) == 0,
+			"A purse opened with 5000, then 9000: holds %d, emptied of %d, opened again holds %d"
+			% [opened, taken, ledger.purse_of(IMP)])
 
 
 func _a_save_brings_everything_back() -> bool:

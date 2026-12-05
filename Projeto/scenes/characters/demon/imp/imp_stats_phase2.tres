@@ -6,3 +6,4 @@
 script = ExtResource("1_stats")
 count_time_min = 2.0
 count_time_max = 4.0
+bag = 12500
