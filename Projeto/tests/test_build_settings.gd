@@ -1,5 +1,6 @@
 extends "res://tests/support/player_test.gd"
 
+const Main = preload("res://main.gd")
 const PRESETS_PATH: String = "res://export_presets.cfg"
 const WINDOWS_PRESET: String = "Windows Desktop"
 const USER_DIR_NAME: String = "P2D"
@@ -12,6 +13,9 @@ const TEST_FILES: PackedStringArray = [
 	"tests/test_build_settings.gd",
 	"tests/measures/measure_demon.gd",
 	"tests/support/player_test.gd",
+]
+const PROTOTYPE_FILES: PackedStringArray = [
+	"assets/audio/music/lust_theme_prototype.mp3",
 ]
 
 
@@ -57,11 +61,17 @@ func _check_windows_preset(results: Array[bool]) -> void:
 	results.append(report(presets.get_value(options, "binary_format/embed_pck", true) == false,
 			"the PCK sits beside the executable, not inside it"))
 	var filters: PackedStringArray = str(presets.get_value(section, "exclude_filter", "")).split(",", false)
-	for test_file: String in TEST_FILES:
+	for kept_out: String in TEST_FILES + PROTOTYPE_FILES:
 		var excluded: bool = false
 		for filter: String in filters:
-			excluded = excluded or test_file.matchn(filter.strip_edges())
-		results.append(report(excluded, "%s stays out of the export" % test_file))
+			excluded = excluded or kept_out.matchn(filter.strip_edges())
+		results.append(report(excluded, "%s stays out of the export" % kept_out))
+	var features: PackedStringArray = str(presets.get_value(section, "custom_features", "")).split(",", false)
+	var tagged: bool = false
+	for feature: String in features:
+		tagged = tagged or feature.strip_edges() == Main.FIRST_LEVEL_ONLY_FEATURE
+	results.append(report(tagged, "the build carries the '%s' feature, so it ends after level 1"
+			% Main.FIRST_LEVEL_ONLY_FEATURE))
 	for option: String in REQUIRED_OPTIONS:
 		var value: String = str(presets.get_value(options, option, ""))
 		results.append(report(not value.is_empty(), "%s is set ('%s')" % [option, value]))

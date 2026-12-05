@@ -1501,8 +1501,11 @@ entre cenas e recursos; no fim, uma pesquisa pelo caminho antigo em todo o proje
 nenhum script, incluindo os testes, ficou a apontar para ele.
 
 A pasta `tests/` e as pastas `builders/` ficam à parte, para que a exportação as possa excluir com
-um filtro por pasta. Os jogos exportados vão para `builds/`, na raiz do repositório, fora do projeto
-Godot e do git.
+um filtro por pasta. Os jogos exportados vão para `export/`, na raiz do repositório, fora do projeto
+Godot e do git. Os ficheiros com `_prototype` no nome também ficam fora da exportação (filtro
+`*_prototype*`): o nome marca um asset provisório, que se usa no editor e não se publica. O
+`test_build_settings.gd` verifica os filtros do preset «Windows Desktop» e a feature tag da versão
+do itch.io.
 
 A passagem para esta estrutura fez-se por script, em três commits. Em Windows, o git não distingue
 maiúsculas (`core.ignorecase`), e o `git add` não vê uma mudança que só as troca. Por isso, o
@@ -1577,7 +1580,13 @@ vinham do escurecer e do clarear, de 0,25 s cada, e de compilar atrás do preto 
 só compilavam no percurso. Na entrada, o pior frame à vista foi de 47 ms numa execução e de 24 ms na
 outra, também sem compilar. Estes números são anteriores à passagem do menu de 1 s, 0,8 s e 1 s
 (#354). Desde então, o pré-aquecimento corre durante o preto parado, que dura o maior dos dois
-tempos; a entrada está por medir de novo. Sem janela, como nos testes, nada se desenha, e o nível
+tempos. Medida de novo a 2026-12-05, pela passagem do menu (duas execuções, mesma máquina e mesmo
+método): o ecrã fica preto, com o nível já montado, 1,6 e 1,7 s depois do clique; o preto parado
+dura 3,3 e 3,8 s, porque o pré-aquecimento leva mais do que os 0,8 s; o nível fica à vista e em
+movimento 5,9 e 6,3 s depois do clique. O pior frame à vista na entrada foi de 23 e 16 ms, sem
+compilar. Os frames do percurso dessas execuções não se comparam com os de 2026-12-03: tiveram
+frames de 73 a 77 ms sem compilar nenhum shader, e outros processos do Godot podiam estar a correr na
+máquina ao mesmo tempo. Sem janela, como nos testes, nada se desenha, e o nível
 entra logo que o ecrã fica preto. O pré-aquecimento desliga-se no Inspector do Main (Warm Shaders). Testes: `test_shader_warmup.gd` e
 `test_level_entry.gd`.
 
@@ -3700,7 +3709,10 @@ lista pode indicar o evento que o fim do nível marca (Done Event; no nível 1, 
 de um nível com esse evento marcado, como o de uma versão em que esse nível era o último, faz o
 Continue avançar para o início do nível seguinte, que fica gravado. Uma versão só com o nível 1, como
 a do itch.io, obtém-se com a feature tag `first_level_only` no preset de exportação, que liga Main ›
-First Level Only, sem alterar a cena. O `test_level_chain.gd` verifica a subida com três níveis
+First Level Only, sem alterar a cena. O preset «Windows Desktop» do repositório tem essa tag: o jogo
+exportado acaba no nível 1 e volta ao menu, e o editor continua a jogar a subida toda. No jogo
+exportado, o Continue de um save com o nível 1 acabado volta a entrar no nível 1, em vez de seguir
+para o nível 2 (confirmado no `.exe` a 2026-12-05, com um save da fase 3 com o `lust_done`). O `test_level_chain.gd` verifica a subida com três níveis
 vazios, incluindo a duração de cada passagem, o Continue no nível alcançado e depois de um nível
 acabado, os níveis seguintes desligados, a versão só com o primeiro nível, um nível fora da partida,
 dois fins no mesmo frame, a perda de foco durante a passagem e a lista do próprio jogo (luxúria,

@@ -57,13 +57,14 @@ func _run() -> void:
 	var level: PackedScene = load(LEVEL_PATH) as PackedScene
 	var entry_start: int = Time.get_ticks_usec()
 	await main.call(&"_enter_level", level)
-	await main.call(&"_wake_the_level")
+	var black_ms: float = (Time.get_ticks_usec() - entry_start) / 1000.0
+	await main.call(&"_wake_the_level", main.get(&"menu_hold_time"))
 	var entered_ms: float = (Time.get_ticks_usec() - entry_start) / 1000.0
-	main.call(&"_come_in")
+	main.call(&"_come_in", main.get(&"menu_fade_time"))
 	while main.get(&"_changing_phase"):
 		await process_frame
-	print("entered after %.0f ms, faded in after %.0f ms" % [entered_ms,
-			(Time.get_ticks_usec() - entry_start) / 1000.0])
+	print("black with the level in after %.0f ms, awake after %.0f ms, faded in after %.0f ms" % [
+			black_ms, entered_ms, (Time.get_ticks_usec() - entry_start) / 1000.0])
 	await _rendered(START_FRAMES)
 	var spots: Array[Vector2] = _spots()
 	for pass_index: int in 2:
