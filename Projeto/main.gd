@@ -29,6 +29,7 @@ const MS_PER_SECOND: float = 1000.0
 ## The time Quit takes to make the screen black before the game ends, its own.
 @export_range(0.15, 1.0, 0.05, "suffix:s") var quit_fade_time: float = 0.25
 @export var warm_shaders: bool = true
+@export var show_loading: bool = true
 
 ## What ends the game once Quit has faded the screen out; a test puts its own, so it never closes.
 var quit_game: Callable = _end_the_game
@@ -56,6 +57,7 @@ var _black_since: int = 0
 @onready var _main_menu: MainMenu = %MainMenu
 @onready var _pause_menu: PauseMenu = %PauseMenu
 @onready var _fade: ColorRect = %Fade
+@onready var _loading: Label = %Loading
 @onready var _save_indicator: SaveIndicator = %SaveIndicator
 @onready var _progress: GameProgress = get_node(^"/root/GameState") as GameProgress
 @onready var _offers: GameOffers = get_node_or_null(^"/root/Offers") as GameOffers
@@ -226,6 +228,7 @@ func _leave_the_menu() -> bool:
 	_fade.mouse_filter = Control.MOUSE_FILTER_STOP
 	_level_slot.process_mode = Node.PROCESS_MODE_DISABLED
 	await _fade_to(1.0, menu_fade_time)
+	_loading.visible = show_loading
 	return true
 
 
@@ -384,6 +387,7 @@ func _wake_the_level(hold: float = 0.0) -> void:
 func _come_in(time: float = fade_time) -> void:
 	if not _changing_phase:
 		return
+	_loading.hide()
 	await _fade_to(0.0, time)
 	_end_the_change()
 

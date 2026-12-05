@@ -3752,7 +3752,14 @@ jogador de se preparar (#354, do playtest de 3/12): o menu escurece em 1 s (Main
 o ecrã fica preto durante 0,8 s (Main › Menu Hold Time), ou enquanto durarem a montagem do nível e
 o pré-aquecimento dos shaders, se for mais, e o nível clareia em 1 s. Vale para todas as
 entradas a partir do menu: o New Game, o Play de um nível, o Continue e o Load. Durante o preto, o
-nível já está carregado, mas congelado. Até ao fim da passagem, as teclas não chegam aos menus e o Esc não
+nível já está carregado, mas congelado. Enquanto o ecrã está preto, lê-se «Loading...» no canto
+inferior direito, uma linha acima do sítio do «Saving...», para o jogador saber que está a carregar. O texto
+é fixo, porque a montagem do nível ocupa um único frame, de cerca de 2 s na máquina de teste, em que
+nada se anima (ver a descrição da entrada nos níveis, em "Estrutura"). Aparece no primeiro frame preto, antes de o
+nível ser criado, e sai quando o ecrã começa a clarear. Desliga-se no Inspector do Main (Show
+Loading). O `test_loading_label.gd` verifica-o no Play, no Continue e num New Game, em que também
+aparece o «Saving...» sem os dois se sobreporem, e verifica que o texto não aparece no regresso ao
+menu, numa mudança de fase nem na passagem para o nível seguinte. Até ao fim da passagem, as teclas não chegam aos menus e o Esc não
 pausa, para um Enter a mais não escolher nada no menu que se está a apagar; o mesmo vale para o
 regresso ao menu no fim de um nível. Antes, o menu desaparecia no frame do Enter. O
 `test_menu_transitions.gd` mede os três tempos, com uma folga de 4 frames, e verifica que o nível
