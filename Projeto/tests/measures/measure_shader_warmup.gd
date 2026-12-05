@@ -16,6 +16,7 @@ const LISTED_STALLS: int = 30
 const CACHE_DIR: String = "user://shader_cache"
 const CANVAS_SHADER: String = "CanvasShaderGLES3"
 const SPEC_KINDS: PackedStringArray = ["ninepatch", "primitive", "attributes", "instancing"]
+const MS_PER_SECOND: float = 1000.0
 
 var _tag: String = "start"
 var _fade: ColorRect
@@ -23,6 +24,9 @@ var _shown_alpha: float = 0.0
 var _last_post_draw: int = 0
 var _process_start: int = 0
 var _draw_start: int = 0
+var _process_delta_ms: float = 0.0
+var _physics_steps: int = 0
+var _physics_at_process: int = 0
 var _frames: Array[Array] = []
 var _nonced: Array[Shader] = []
 var _programs: Dictionary[String, PackedStringArray] = {}
@@ -45,7 +49,9 @@ func _run() -> void:
 	root.add_child(main)
 	await _rendered(10)
 	print(RenderingServer.get_video_adapter_name(), " | window ", DisplayServer.window_get_size(),
-			" | nonce '", nonce, "' | warm-up ", main.get(&"warm_shaders"))
+			" | nonce '", nonce, "' | warm-up ", main.get(&"warm_shaders"),
+			" | max physics steps per frame ", Engine.max_physics_steps_per_frame)
+	_physics_at_process = Engine.get_physics_frames()
 	RenderingServer.frame_post_draw.connect(_on_post_draw)
 	RenderingServer.frame_pre_draw.connect(_on_pre_draw)
 	process_frame.connect(_on_process_frame)
@@ -86,12 +92,15 @@ func _run() -> void:
 	_print_part("pass 1", "pass 1 ")
 	_print_part("pass 2", "pass 2 ")
 	var listed: int = 0
-	for frame: Array in _frames:
+	for index: int in _frames.size():
+		var frame: Array = _frames[index]
+		var after: Array = _frames[index + 1] if index + 1 < _frames.size() else frame
 		var compiled: String = frame[5]
 		if (frame[1] > STALL_MS or not compiled.is_empty()) and listed < LISTED_STALLS:
-			print("  %6.1f ms at %s, %s (before %.0f, process %.0f, draw %.0f)%s" % [frame[1], frame[0],
-					"behind black" if frame[6] else "ON SCREEN", frame[2], frame[3], frame[4],
-					"" if compiled.is_empty() else "; compiled " + compiled])
+			print(("  %6.1f ms at %s, %s (before %.0f, process %.0f, draw %.0f; delta %.0f ms in %d"
+					+ " physics steps, the next frame's %.0f ms in %d)%s") % [frame[1], frame[0],
+					"behind black" if frame[6] else "ON SCREEN", frame[2], frame[3], frame[4], frame[7],
+					frame[8], after[7], after[8], "" if compiled.is_empty() else "; compiled " + compiled])
 			listed += 1
 	print("compiled in no slow frame: ", leftover if not leftover.is_empty() else "none")
 	quit(0)
@@ -99,6 +108,9 @@ func _run() -> void:
 
 func _on_process_frame() -> void:
 	_process_start = Time.get_ticks_usec()
+	_process_delta_ms = root.get_process_delta_time() * MS_PER_SECOND
+	_physics_steps = Engine.get_physics_frames() - _physics_at_process
+	_physics_at_process = Engine.get_physics_frames()
 
 
 func _on_pre_draw() -> void:
@@ -111,7 +123,7 @@ func _on_post_draw() -> void:
 	var compiled: String = _new_programs() if ms > MISSED_MS else ""
 	_frames.append([_tag, ms, (_process_start - _last_post_draw) / 1000.0,
 			(_draw_start - _process_start) / 1000.0, (now - _draw_start) / 1000.0, compiled,
-			_shown_alpha >= BLACK_ALPHA])
+			_shown_alpha >= BLACK_ALPHA, _process_delta_ms, _physics_steps])
 	_shown_alpha = _fade.color.a
 	_last_post_draw = Time.get_ticks_usec()
 

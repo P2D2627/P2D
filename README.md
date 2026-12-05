@@ -1582,14 +1582,43 @@ passavam cerca de 3,6 s, contra cerca de 2,7 s antes, quase todos de frame parad
 vinham do escurecer e do clarear, de 0,25 s cada, e de compilar atrás do preto os shaders que antes
 só compilavam no percurso. Na entrada, o pior frame à vista foi de 47 ms numa execução e de 24 ms na
 outra, também sem compilar. Estes números são anteriores à passagem do menu de 1 s, 0,8 s e 1 s
-(#354). Desde então, o pré-aquecimento corre durante o preto parado, que dura o maior dos dois
-tempos. Medida de novo a 2026-12-05, pela passagem do menu (duas execuções, mesma máquina e mesmo
-método): o ecrã fica preto, com o nível já montado, 1,6 e 1,7 s depois do clique; o preto parado
-dura 3,3 e 3,8 s, porque o pré-aquecimento leva mais do que os 0,8 s; o nível fica à vista e em
+(#354). Desde então, a montagem do nível e o pré-aquecimento correm durante o preto parado. Medida
+de novo a 2026-12-05, pela passagem do menu (duas execuções, mesma máquina e mesmo método): o ecrã
+fica preto, com o nível já criado, 1,6 e 1,7 s depois do clique; o preto parado dura 3,3 e 3,8 s,
+mais do que os 0,8 s da espera, pelas razões dos dois parágrafos seguintes; o nível fica à vista e em
 movimento 5,9 e 6,3 s depois do clique. O pior frame à vista na entrada foi de 23 e 16 ms, sem
 compilar. Os frames do percurso dessas execuções não se comparam com os de 2026-12-03: tiveram
 frames de 73 a 77 ms sem compilar nenhum shader, e outros processos do Godot podiam estar a correr na
-máquina ao mesmo tempo. Sem janela, como nos testes, nada se desenha, e o nível
+máquina ao mesmo tempo.
+
+Medida outra vez no mesmo dia, para saber quanto pesa a cache de shaders (uma execução sem cache e
+três com ela; em duas destas correu outro processo do Godot, sem diferença na entrada). Sem cache,
+o nível fica à vista 5,5 s depois do clique, com um frame parado de 2,9 s atrás do preto. Com cache,
+nenhum shader é compilado: o nível fica à vista ao fim de 4,7 a 4,8 s, com um frame parado de 2,1 a
+2,3 s. A cache poupa, portanto, 0,7 a 0,8 s, quase todos no desenho do frame parado, que leva
+832 ms sem cache e 25 a 63 ms com ela. O resto do frame, 2,1 a 2,2 s antes do desenho, não vem dos
+shaders: com o pré-aquecimento desligado, dura o mesmo. É o tempo de montar o nível, que a cache de
+shaders não evita e que ainda não foi decomposto. Nas três execuções sem outros processos, o pior
+frame do percurso ficou entre 23 e 38 ms, sem compilar, e os de 33 a 38 ms repetem-se no mesmo ponto
+da segunda volta em duas delas; nas outras duas, foi de 50 e 63 ms.
+
+Estas medidas mostraram também que o nível acordava cerca de 0,5 s depois de o frame parado acabar,
+embora este durasse mais do que os 0,8 s da espera. A espera contava-se em tempo de jogo, e o motor
+avança, em cada frame, 8 passos de física no máximo (`max_physics_steps_per_frame`, 8 neste
+projeto): o `measure_shader_warmup.gd` mediu 126 a 142 ms de tempo de jogo no frame parado e no
+seguinte, com 8 passos de física cada, num frame parado de 2,0 a 2,2 s reais. A espera passou a
+contar-se em tempo real, desde o primeiro frame preto, antes de o nível ser criado, e só se lê
+depois de um frame desenhado com o nível, para incluir o frame parado. O `test_wake_hold.gd`
+verifica-o sem pré-aquecimento, que sem janela não corre; com ele, verificam-no as medidas
+seguintes. Em quatro execuções depois da correção,
+com cache e sem outros processos, o nível acorda logo a seguir ao frame parado e fica à vista 4,1 e
+4,2 s depois do clique com o pré-aquecimento (antes da correção, 4,7 a 4,8 s), e 4,0 e 4,1 s sem
+ele (antes, 4,7 s). O pior frame do percurso foi de 24 ms numa execução e de 61 a 66 ms nas outras
+três: um só frame em cada, em pontos diferentes, sem compilar e quase todo antes do processamento
+(43 a 48 ms). Os de 33 a 38 ms do ponto 20 da segunda volta não se repetiram. Uns e outros estão por
+explicar.
+
+Sem janela, como nos testes, nada se desenha, e o nível
 entra logo que o ecrã fica preto. O pré-aquecimento desliga-se no Inspector do Main (Warm Shaders). Testes: `test_shader_warmup.gd` e
 `test_level_entry.gd`.
 
@@ -1895,7 +1924,9 @@ O `measure_shader_warmup.gd` também corre com janela e não verifica resultados
 pelas mesmas funções do Main que o menu usa, mas sem gravar e sem a abertura do jogo novo. Depois
 põe a personagem, duas vezes, em 71 pontos do percurso, afastados pelo menos 600 px, com os cães
 parados, por isso não há perseguições nem mortes. Lista cada frame acima de 33,3 ms, ou em que se compilou um shader, e diz se
-ficou atrás do preto ou à vista e que shaders compilou, lidos da cache de shaders do Godot. Para
+ficou atrás do preto ou à vista e que shaders compilou, lidos da cache de shaders do Godot. De cada
+um mostra também o tempo de jogo que o motor contou (o delta do processo) e os passos de física,
+nesse frame e no seguinte. Para
 medir sem cache, a variável de ambiente `APPDATA` aponta para uma pasta vazia e `PROBE_NONCE` leva
 um número ainda não usado, que altera o código de cada shader do projeto e obriga o driver da placa
 gráfica a compilá-lo de novo. Os shaders internos do Godot não levam esse número, e o driver pode
@@ -3708,8 +3739,8 @@ o fim do nível (no nível 1, só depois das últimas falas da Asmodeu).
 No fim de um nível, o Main procura na lista Levels o nível seguinte da partida: o primeiro elemento,
 depois do nível atual, com Continues Run ligado. Se o encontrar, a passagem é mais longa do que a de
 uma fase, para marcar a mudança de pecado: o ecrã escurece em 0,6 s (Main › Level Fade Time), fica
-preto durante 0,8 s (Main › Level Hold Time), ou enquanto durar o pré-aquecimento dos shaders, se
-for mais, com a indicação de gravação, e volta a clarear em 0,6 s. Durante o preto, o nível seguinte já está carregado, mas congelado, para nada se mexer sem se
+preto durante 0,8 s (Main › Level Hold Time), ou enquanto durarem a montagem do nível e o
+pré-aquecimento dos shaders, se for mais, com a indicação de gravação, e volta a clarear em 0,6 s. Durante o preto, o nível seguinte já está carregado, mas congelado, para nada se mexer sem se
 ver. A gravação passa diretamente para o início do nível seguinte, com o que o fim do nível marcou.
 O nível acabado não chega a ser gravado, para que o Continue não regresse a um nível sem saída. Por
 isso, fechar a janela antes de o nível seguinte entrar perde o fim, que se repete a partir da última
@@ -3718,10 +3749,10 @@ Main escurece o ecrã e volta ao menu principal; dentro da partida, grava antes 
 
 Do menu para um nível, a passagem também é mais longa do que a de uma fase, para dar tempo ao
 jogador de se preparar (#354, do playtest de 3/12): o menu escurece em 1 s (Main › Menu Fade Time),
-o ecrã fica preto durante 0,8 s (Main › Menu Hold Time), ou enquanto durar o pré-aquecimento dos
-shaders, se for mais, e o nível clareia em 1 s. Vale para todas as
-entradas a partir do menu: o New Game, o Play de um nível e o Continue. Durante o preto, o nível já
-está carregado, mas congelado. Até ao fim da passagem, as teclas não chegam aos menus e o Esc não
+o ecrã fica preto durante 0,8 s (Main › Menu Hold Time), ou enquanto durarem a montagem do nível e
+o pré-aquecimento dos shaders, se for mais, e o nível clareia em 1 s. Vale para todas as
+entradas a partir do menu: o New Game, o Play de um nível, o Continue e o Load. Durante o preto, o
+nível já está carregado, mas congelado. Até ao fim da passagem, as teclas não chegam aos menus e o Esc não
 pausa, para um Enter a mais não escolher nada no menu que se está a apagar; o mesmo vale para o
 regresso ao menu no fim de um nível. Antes, o menu desaparecia no frame do Enter. O
 `test_menu_transitions.gd` mede os três tempos, com uma folga de 4 frames, e verifica que o nível

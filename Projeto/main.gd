@@ -10,6 +10,7 @@ const Warmup = preload("res://scenes/others/shader_warmup/shader_warmup.gd")
 const FIRST_LEVEL_ONLY_FEATURE: String = "first_level_only"
 const NAME_SETTING: String = "application/config/name"
 const VERSION_SETTING: String = "application/config/version"
+const MS_PER_SECOND: float = 1000.0
 
 ## The levels the main menu offers, in this order: each one a title and a scene.
 @export var levels: Array[LevelEntry] = []
@@ -32,6 +33,7 @@ const VERSION_SETTING: String = "application/config/version"
 ## What ends the game once Quit has faded the screen out; a test puts its own, so it never closes.
 var quit_game: Callable = _end_the_game
 var drawn_frame: Signal = RenderingServer.frame_post_draw if Warmup.can_run() else Signal()
+var clock: Callable = Time.get_ticks_msec
 
 ## The levels the menu shows, in its order: those in levels that have a scene and In Menu on.
 var _playable_levels: Array[LevelEntry] = []
@@ -48,6 +50,7 @@ var _save_file: SaveFile = SaveSlots.file_of(1)
 var _in_the_run: bool = false
 ## True from Quit until the game ends, so a second Quit is ignored.
 var _quitting: bool = false
+var _black_since: int = 0
 
 @onready var _level_slot: Node = %LevelSlot
 @onready var _main_menu: MainMenu = %MainMenu
@@ -345,6 +348,7 @@ func _start_level(scene: PackedScene) -> void:
 
 func _enter_level(scene: PackedScene) -> void:
 	if drawn_frame.is_null():
+		_black_since = clock.call()
 		_start_level(scene)
 		_main_menu.hide()
 		return
@@ -353,6 +357,7 @@ func _enter_level(scene: PackedScene) -> void:
 	await drawn_frame
 	_main_menu.hide()
 	_level_slot.process_mode = Node.PROCESS_MODE_DISABLED
+	_black_since = clock.call()
 	_start_level(scene)
 
 
@@ -363,10 +368,12 @@ func _go_black(time: float = fade_time) -> void:
 
 
 func _wake_the_level(hold: float = 0.0) -> void:
-	var held: SceneTreeTimer = get_tree().create_timer(hold) if hold > 0.0 else null
 	await _warm_up()
-	if held != null and held.time_left > 0.0:
-		await held.timeout
+	if not drawn_frame.is_null():
+		await drawn_frame
+	var left: float = hold - (clock.call() - _black_since) / MS_PER_SECOND
+	if left > 0.0:
+		await get_tree().create_timer(left).timeout
 		if not drawn_frame.is_null():
 			await drawn_frame
 	_level_slot.process_mode = Node.PROCESS_MODE_PAUSABLE
@@ -385,7 +392,6 @@ func _warm_up() -> void:
 	if not warm_shaders or not Warmup.can_run() or not _has_level():
 		return
 	await _shader_warmup.run(_level_slot.get_child(0))
-	await drawn_frame
 
 
 func _add_shader_warmup() -> Warmup:
@@ -523,6 +529,7 @@ func _change_phase(next_scene_path: String, arrival: StringName, fade: float = f
 	_changing_phase = true
 	_level_slot.set_deferred(&"process_mode", Node.PROCESS_MODE_DISABLED)
 	await _go_black(fade)
+	_black_since = clock.call()
 	var next: PackedScene = ResourceLoader.load_threaded_get(next_scene_path) as PackedScene
 	var saved: bool = false
 	if next == null:
