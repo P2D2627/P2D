@@ -25,6 +25,7 @@ const LOAD_HEADING: String = "LOAD"
 const NEW_GAME_HEADING: String = "NEW GAME"
 const EMPTY_SLOT_TEXT: String = "Empty"
 const DAMAGED_SLOT_TEXT: String = "Unreadable save"
+const FINISHED_SLOT_TEXT: String = "Complete"
 ## A save's level when its scene is no level's in the menu.
 const UNNAMED_LEVEL: String = "Saved game"
 const VERSION_SETTING: String = "application/config/version"
@@ -154,7 +155,9 @@ static func slot_text(summary: SaveSlots.Summary, title: String) -> String:
 		SaveSlots.State.DAMAGED:
 			return "Slot %d\n%s" % [summary.slot, DAMAGED_SLOT_TEXT]
 	var where: String = title if not title.is_empty() else UNNAMED_LEVEL
-	if summary.phase > 0:
+	if summary.state == SaveSlots.State.FINISHED:
+		where += " · %s" % FINISHED_SLOT_TEXT
+	elif summary.phase > 0:
 		where += " · Phase %d" % summary.phase
 	return "Slot %d · %s\n%s · %s · %s" % [summary.slot, where, _play_time(summary.seconds),
 			_deaths(summary.deaths), date_text(summary.last_played,

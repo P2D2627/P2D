@@ -3736,8 +3736,9 @@ Continue avançar para o início do nível seguinte, que fica gravado. Uma vers�
 a do itch.io, obtém-se com a feature tag `first_level_only` no preset de exportação, que liga Main ›
 First Level Only, sem alterar a cena. O preset «Windows Desktop» do repositório tem essa tag: o jogo
 exportado acaba no nível 1 e volta ao menu, e o editor continua a jogar a subida toda. No jogo
-exportado, o Continue de um save com o nível 1 acabado volta a entrar no nível 1, em vez de seguir
-para o nível 2 (confirmado no `.exe` a 2026-12-05, com um save da fase 3 com o `lust_done`). O `test_level_chain.gd` verifica a subida com três níveis
+exportado, um save com o nível 1 acabado fica concluído: o slot mostra «Complete» no lugar da fase,
+e nem o Continue nem o Load o abrem (ver "Gravação do jogo"). O `test_finished_save.gd` verifica-o,
+e também que, sem a tag, o mesmo save continua a avançar. O `test_level_chain.gd` verifica a subida com três níveis
 vazios, incluindo a duração de cada passagem, o Continue no nível alcançado e depois de um nível
 acabado, os níveis seguintes desligados, a versão só com o primeiro nível, um nível fora da partida,
 dois fins no mesmo frame, a perda de foco durante a passagem e a lista do próprio jogo (luxúria,
@@ -4208,7 +4209,7 @@ Cada separador repõe as linhas que mostra, todas da sua secção do ficheiro
   Atkinson Hyperlegible Next (Answer Font, no nó `Wheel` do balão); as respostas de intenção usam a
   mesma letra, inclinada (Intent Font).
 - **Tamanhos:** a primeira opção visível é sempre a maior (110 px, a variação MenuFirstOption do
-  tema): Continue quando há gravação, New Game quando não há, Resume na pausa. As outras têm 64 px
+  tema): Continue quando há gravação por acabar, New Game quando não há, Resume na pausa. As outras têm 64 px
   (MenuOption). Os tamanhos vêm todos do tema, nunca de um nó, e os testes dos menus confirmam-no.
 
 #### Ecrã dos créditos e licenças
@@ -5008,8 +5009,8 @@ renasce, que não conta como chegada. A saída do nível (`PhaseExit` sem fase
 seguinte e com Walk In Leads On desligado) só termina o nível depois da última fala de `stairs`;
 nessa altura o diretor marca o nível como feito (`lust_done`), com a tenda como ponto de chegada,
 e o Main passa ao nível 2 e grava-o (ver "Menus, pausa e opções"). Numa versão só com o nível 1, o
-Main grava, escurece o ecrã e volta ao menu principal, e o Continue leva o homem à tenda e deixa-o
-jogar no nível já feito, sem falas nem ofertas e com os cães parados. Numa versão com nível 2, esse
+Main grava, escurece o ecrã e volta ao menu principal, e esse save fica concluído: já não se
+continua (ver "Gravação do jogo"). Numa versão com nível 2, esse
 mesmo save leva, pelo Continue, ao início do nível 2.
 
 O nível 1 acaba numa sala da Asmodeu, depois do corredor de baixo da fase 3, com cerca de 27 × 19
@@ -5083,11 +5084,14 @@ deixar desatualizada, e um índice danificado esconderia os três slots.
 - **Continue:** aparece quando algum slot tem uma gravação utilizável e abre o último slot jogado,
   isto é, o da hora mais recente, seja a da gravação, seja a da última escrita das estatísticas.
   Quem joga sem chegar a um checkpoint e sai volta assim a esse slot, e não a outro gravado depois.
-  A partir daí, tudo o que o jogo grava vai para esse slot.
+  A partir daí, tudo o que o jogo grava vai para esse slot. Na versão só com o nível 1, um slot com
+  o nível acabado não conta: o Continue abre o último dos outros e, sem nenhum, desaparece com o
+  Load, e o New Game passa a ser a primeira opção.
 - **Load:** aparece por baixo do Continue e lista os três slots, cada um com o nível, a fase, o
   tempo de jogo, as mortes e a data, escrita como 2026-11-19 17:40 para se ler da mesma forma em
-  qualquer país. Abre com o último slot jogado selecionado. Um slot vazio, ou com um ficheiro que não
-  se lê ("Unreadable save": estragado, de uma versão mais recente ou de uma cena que já não existe), aparece na lista, mas não se pode escolher. No caso mais comprido medido
+  qualquer país. Abre com o último slot jogado selecionado (na versão só com o nível 1, o último por
+  acabar). Um slot vazio, ou com um ficheiro que não
+  se lê ("Unreadable save": estragado, de uma versão mais recente ou de uma cena que já não existe), aparece na lista, mas não se pode escolher; na versão só com o nível 1, o mesmo vale para um slot com o nível acabado, que mostra «Complete» no lugar da fase. No caso mais comprido medido
   (10h 33m e 127 mortes), o texto ocupa 534 dos 600 px do botão.
 - **New Game:** sem nenhum ficheiro de gravação, começa logo no slot 1. Caso contrário, mostra os
   slots com o primeiro vazio selecionado. Um slot ocupado, ou com um ficheiro que não se lê, pede

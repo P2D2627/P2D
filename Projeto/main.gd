@@ -183,16 +183,18 @@ func _play_level(index: int, slot: int) -> void:
 
 
 func _on_continue_requested() -> void:
-	_continue_slot(SaveSlots.last_played())
+	_continue_slot(SaveSlots.latest_of(_slot_summaries()))
 
 
-## Back to slot, at its saved phase, with the state as it was saved; a level done goes on to the next.
+## Back to slot, at its saved phase, with the state as it was saved; a level done goes on to the next,
+## and a game finished in First Level Only stays in the menu.
 func _continue_slot(slot: int) -> void:
 	if not _can_start_a_level():
 		return
 	var saved: Dictionary = SaveSlots.file_of(slot).read() if slot != 0 else {}
 	var scene: PackedScene = load(saved["scene"]) as PackedScene if not saved.is_empty() else null
-	if scene == null:
+	if (scene == null
+			or _mark_if_finished(SaveSlots.summary_of(slot)).state == SaveSlots.State.FINISHED):
 		_show_slots_in_menu()
 		return
 	if not await _leave_the_menu():
@@ -286,11 +288,32 @@ func _save_the_phase(phase: int) -> void:
 
 ## Tells the menu what each slot holds, with the title of the level each one is in.
 func _show_slots_in_menu() -> void:
-	var summaries: Array[SaveSlots.Summary] = SaveSlots.summaries()
+	var summaries: Array[SaveSlots.Summary] = _slot_summaries()
 	var titles: PackedStringArray = []
 	for summary: SaveSlots.Summary in summaries:
 		titles.append(_title_of(summary.scene))
 	_main_menu.set_slots(summaries, titles)
+
+
+func _slot_summaries() -> Array[SaveSlots.Summary]:
+	var all: Array[SaveSlots.Summary] = SaveSlots.summaries()
+	for summary: SaveSlots.Summary in all:
+		_mark_if_finished(summary)
+	return all
+
+
+func _mark_if_finished(summary: SaveSlots.Summary) -> SaveSlots.Summary:
+	if summary.state == SaveSlots.State.READY and _is_played_out(summary):
+		summary.state = SaveSlots.State.FINISHED
+	return summary
+
+
+func _is_played_out(summary: SaveSlots.Summary) -> bool:
+	if not first_level_only:
+		return false
+	var entry: LevelEntry = _run_level_at(summary.scene)
+	return (entry != null and not entry.done_event.is_empty()
+			and summary.events.has(String(entry.done_event)))
 
 
 ## The title of the level whose scene is at scene_path, as Levels names it; empty when none is.
