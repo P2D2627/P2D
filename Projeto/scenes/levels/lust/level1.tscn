@@ -45,6 +45,8 @@
 [ext_resource type="PackedScene" path="res://scenes/levels/opening/level_opening.tscn" id="opening_scene"]
 [ext_resource type="Resource" path="res://dialogue/lust.dialogue" id="lust_dialogue"]
 [ext_resource type="PackedScene" path="res://scenes/levels/crucifix_lesson/crucifix_lesson.tscn" id="lesson_scene"]
+[ext_resource type="Script" path="res://scenes/characters/components/contact_dust/contact_dust.gd" id="contact_dust_script"]
+[ext_resource type="Resource" path="res://scenes/characters/components/contact_dust/lust_contact_dust_stats.tres" id="contact_dust_stats"]
 
 [sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_shade"]
 blend_mode = 3
@@ -14378,6 +14380,12 @@ rotation = -1.5707964
 [node name="P3Spikes79" parent="Spikes" unique_id=1133000197 instance=ExtResource("5_4yepc")]
 position = Vector2(7728, 2881)
 rotation = -1.5707964
+
+[node name="ContactDust" type="Node2D" parent="." node_paths=PackedStringArray("player", "characters")]
+script = ExtResource("contact_dust_script")
+stats = ExtResource("contact_dust_stats")
+player = NodePath("../Player")
+characters = NodePath("..")
 
 [node name="Tiles" type="TileMapLayer" parent="." unique_id=1555182734]
 texture_filter = 1

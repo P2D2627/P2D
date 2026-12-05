@@ -4,7 +4,7 @@ extends Node2D
 enum Mode { CURRENT, HYBRID, PROPAGATION }
 
 const ProtoFire := preload("res://scenes/levels/prototypes/lighting/proto_fire.gd")
-const ProtoContactDust := preload("res://scenes/levels/prototypes/lighting/proto_contact_dust.gd")
+const ContactDustScript := preload("res://scenes/characters/components/contact_dust/contact_dust.gd")
 const ProtoDepth := preload("res://scenes/levels/prototypes/lighting/proto_depth.gd")
 const ProtoForeground := preload("res://scenes/levels/prototypes/lighting/proto_foreground.gd")
 const ProtoManLook := preload("res://scenes/levels/prototypes/lighting/proto_man_look.gd")
@@ -250,7 +250,7 @@ var _man_material: ShaderMaterial
 var _man_look: ProtoManLook
 var _dog_smoke: ProtoDogSmoke
 var _crucifix_fx: ProtoCrucifixFx
-var _contact_dust: ProtoContactDust
+var _contact_dust: ContactDustScript
 var _dust: Node2D
 var _dust_layers: Array[CPUParticles2D] = []
 ## Background motion and Fewer particles, as last fitted to the air's dust.
@@ -467,6 +467,7 @@ func _setup() -> void:
 	_tiles = _level.get_node("Tiles") as TileMapLayer
 	_player = _level.get_node("Player") as Node2D
 	_shade = _level.get_node_or_null("Backdrop/Shade") as CanvasItem
+	_contact_dust = _level.get_node_or_null("ContactDust") as ContactDustScript
 	_unshaded.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
 	_additive.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
 	_additive.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
@@ -484,7 +485,6 @@ func _setup() -> void:
 	_add_hybrid()
 	_add_propagation()
 	_add_dust()
-	_add_contact_dust()
 	_add_depth()
 	_add_foreground()
 	_set_background()
@@ -1103,15 +1103,6 @@ func _fit_the_dust() -> void:
 			layer.restart()
 
 
-## The man's and the dogs' dust where they touch the floor or a wall (proto_contact_dust.gd).
-func _add_contact_dust() -> void:
-	_contact_dust = ProtoContactDust.new()
-	_contact_dust.name = "ProtoContactDust"
-	_level.add_child(_contact_dust)
-	_level.move_child(_contact_dust, _tiles.get_index())
-	_contact_dust.setup(_player as Player, _find_dogs(), _mote)
-
-
 ## Every dog in the level, not only those under Dogs: the crucifix tutorial's dog is under Tutorial.
 func _find_dogs() -> Array[Demon]:
 	var dogs: Array[Demon] = []
@@ -1565,7 +1556,8 @@ func _apply() -> void:
 	_dog_smoke.set_on(dog_smoke_on and styled)
 	var ink: bool = ink_on and styled
 	_man_look.set_ink(ink)
-	_contact_dust.set_ink(ink)
+	if _contact_dust != null:
+		_contact_dust.set_ink(ink)
 	if _crucifix_fx != null:
 		_crucifix_fx.set_on(crucifix_fx_on and styled)
 		_crucifix_fx.set_ink(ink)
