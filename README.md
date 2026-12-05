@@ -3830,7 +3830,10 @@ entradas a partir do menu: o New Game, o Play de um nível, o Continue e o Load.
 nível já está carregado, mas congelado. Enquanto o ecrã está preto, lê-se «Loading...» no canto
 inferior direito, uma linha acima do sítio do «Saving...», para o jogador saber que está a carregar. Usa
 o mesmo rótulo do «Saving...» (`DotsLabel`): a palavra fica parada e os pontos contam de um a três à
-direita dela, recomeçando a cada vez que o texto aparece (playtest de 5/12). Durante a montagem do
+direita dela, recomeçando a cada vez que o texto aparece (playtest de 5/12). Os dois rótulos reservam a
+largura de «Loading...», a palavra mais comprida (DotsLabel › Room For), e por isso começam no mesmo
+x; antes, cada um reservava a sua e as palavras começavam a 22 px uma da outra
+(`test_loading_saving_edge.gd`). Durante a montagem do
 nível, que ocupa um único frame de cerca de 2 s na máquina de teste, os pontos param, porque nesse
 frame nada se anima (ver a descrição da entrada nos níveis, em "Estrutura"). Aparece no primeiro frame preto, antes de o
 nível ser criado, e sai quando o ecrã começa a clarear. Desliga-se no Inspector do Main (Show

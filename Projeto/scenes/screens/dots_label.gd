@@ -3,6 +3,7 @@ extends Label
 
 @export_range(0.1, 2.0, 0.05, "suffix:s") var dot_time: float = 0.4
 @export_range(1, 6, 1) var most_dots: int = 3
+@export var room_for: String = "Loading"
 
 var _word: String = ""
 var _shown_time: float = 0.0
@@ -46,6 +47,9 @@ func _show_dots() -> void:
 
 func _hold_the_word() -> void:
 	var font_size: int = get_theme_font_size(&"font_size")
-	var widest: float = get_theme_font(&"font").get_string_size(_word + ".".repeat(most_dots),
-			HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	var font: Font = get_theme_font(&"font")
+	var dots: String = ".".repeat(most_dots)
+	var widest: float = maxf(
+			font.get_string_size(_word + dots, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x,
+			font.get_string_size(room_for + dots, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x)
 	offset_left = offset_right - ceilf(widest + get_theme_stylebox(&"normal").get_minimum_size().x)
