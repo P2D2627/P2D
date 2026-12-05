@@ -537,7 +537,46 @@ são silvas.
 | Plataforma que desaba | `scenes/objects/platforms/collapsing_platform.tscn` | usa o mesmo tile das plataformas de sentido único; pousar nela faz com que estale e desapareça; saltar através dela, de baixo, não a ativa; volta ao fim de Come Back Time, com 0 fica desaparecida até o nível recomeçar; desenha-se como uma laje fina, mais fina do que a das plataformas que aguentam (`CollapsingPlatformArt`, #284), que racha enquanto aguenta e se parte quando desaparece; os tiles continuam a piscar por baixo, invisíveis no nível iluminado | desaparece em 0,6 s (36 passos) e volta ao fim de 3 s; racha em 5 imagens repartidas pelos 0,6 s, parte-se em 2 de 0,11 s e esbate-se em 0,2 s; volta inteira em 0,25 s; acima de 4 tiles leva uma laje por cada 4, a segunda espelhada |
 
 A largura e a altura destes elementos definem-se em tiles, no Inspector. A morte imediata é o método
-`die()` da personagem, que a imobiliza e fecha a sua caixa de dano, enquanto o nível recomeça.
+`die()` da personagem, que a imobiliza enquanto o nível recomeça.
+
+Os picos não detetam o corpo da personagem, mas uma caixa de dano só deles, a `BrambleHurtbox`
+(#368, ADR 0085). O corpo é um retângulo de 48 × 96 px, cujos cantos de baixo ficam vazios no
+desenho, e no playtest de 1/12 a personagem morria nas pontas das faixas sem tocar na silva que se
+vê. A `BrambleHurtbox` tem a largura do corpo até 60 px acima dos pés e estreita daí para baixo até
+28 px nos pés, 14 px para cada lado do meio; a andar, o pé desenhado chega a 11,9 px do meio à
+frente e a 16,2 px atrás. Um primeiro corte, a 24 px dos pés, não mudava nada a andar, porque a parte
+que mata tem 24 px de altura e o canto do corte tocava o canto dela. Os cães continuam a morder a
+caixa do corpo: com o primeiro corte também nas mordidas, os cães, que mordem baixo, falhavam os
+cantos cortados (no `test_demon.gd`, um cão ficou 269 frames sem avisar, quando o limite é 240).
+Medido nas 46 faixas no chão do nível 1 (`tests/measures/measure_hazard_hitboxes.gd`), com as silvas
+paradas, nos dois sentidos: o ar entre o desenho da personagem e a silva que se vê no primeiro toque
+(morre sem lhe tocar) e quanto o desenho entra na silva enquanto a forma ainda está fora da parte que
+mata (toca-lhe e não morre):
+
+| Situação | Caixa do corpo | `BrambleHurtbox` |
+|---|---|---|
+| A cair de cima, ar | 0 px | 0 px |
+| A andar contra uma ponta, ar | até 7,5 px; 73 % dos casos com ar | até 2 px; 1 % dos casos com ar |
+| No ar, junto a uma ponta, ar | até 17,4 px; 41 % dos casos com ar | até 9 px; 6 % dos casos com ar |
+| A cair de cima, desenho dentro da silva | até 9,5 px | até 9,5 px |
+| A andar contra uma ponta, desenho dentro da silva | até 2 px; 9 % dos casos | até 3,6 px; 87 % dos casos, 90 % até 2,2 px |
+
+No ar, as percentagens vêm de conjuntos diferentes, 4276 posições com a caixa e 3860 com a
+`BrambleHurtbox`, porque os sítios do primeiro toque dependem da forma. A cair de cima, o desenho
+entra até 9,5 px com as duas formas, porque a parte que mata tem 24 px de altura e cada arbusto 40 px.
+A andar contra uma ponta, outros cortes dão, no pior caso, este ar e este desenho dentro da silva:
+a 36 px, 4 e 2,2 px; a 48 px, 3 e 3,6 px; a 72 px, 1 e 4,2 px. O de 60 px tem menos ar do que o de
+48 px com o mesmo pior caso de desenho dentro da silva, embora mais casos com o desenho dentro
+(87 % contra 73 %). Nas 29 faixas das paredes, no ar junto a uma ponta,
+o pior caso continua em 18 px. A deteção chega com até um passo de física de atraso: a andar, a
+personagem entra até mais 10 px antes de morrer; a cair depressa, até mais 23 px.
+
+O `test_bramble_fair_touch.gd` verifica que o canto vazio da caixa do corpo, 2 × 2 px dentro da
+parte que mata, não mata; que a base estreita da forma, lida da cena, 2 px dentro mata; que, de pé no
+chão, uma parte que mata a 19 px do meio da personagem não mata e a 17 px mata (falha com a caixa e
+com o corte a 24 px); que uma queda a meio da faixa mata; que duas áreas da personagem na mesma faixa
+contam como uma, para a faixa só a soltar quando sai a última; e que nenhuma faixa dos níveis da
+lista do `Main` tem a parte que mata mais alta do que o corte.
 
 Quando as silvas a matam, o jogo congela 0,1 s, a única paragem do jogo, com a personagem desenhada
 a branco. Durante o congelamento, o jogo corre a 2 % da velocidade e não a zero: com o tempo parado,
@@ -1804,6 +1843,19 @@ um componente por objeto".
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/measures/measure_sight_reveal.gd
 ```
 
+O `measure_hazard_hitboxes.gd` corre sem janela e também não verifica resultados. Compara, em cada
+faixa de silvas do nível 1, a parte que mata com as silvas que se veem, e mede o ar entre o desenho
+da personagem e a silva que se vê no primeiro toque: a cair de cima, no ar junto às pontas e a andar
+ou a deslizar na parede contra uma ponta. Mede também, nas mesmas posições, quanto o desenho entra
+na silva enquanto a forma ainda está fora da parte que mata. Imprime ainda os pontos da `BrambleHurtbox` e a largura
+do desenho da personagem a cada 12 px de altura. Com a variável de ambiente `PROBE_TOUCH` (pontos
+`x,y` separados por espaços, a partir dos pés), mede outra forma sem mexer na cena. Os números
+estão em "Portões, picos letais e plataformas que desabam".
+
+```
+godot --headless --fixed-fps 60 --path Projeto --script res://tests/measures/measure_hazard_hitboxes.gd
+```
+
 O `measure_brambles.gd` e o `measure_restart.gd` correm com janela, porque sem ela nada se desenha,
 e também não verificam resultados. O primeiro mede o tempo de frame no nível 1, com a câmara na
 maior faixa de silvas, paradas e a mexer, e o trabalho das faixas num frame dos efeitos; o segundo
@@ -2157,6 +2209,12 @@ atravesse um inimigo sem o empurrar e, se for desejado, que os inimigos se atinj
 golpe é detetado uma vez, de um só lado. A mordida nas costas dos cães não muda isto: o
 `DemonBackBite` procura em `player` o corpo da personagem, para saber quando ela está de pé no cão,
 mas o golpe continua a ser detetado só pela `Hurtbox` (ADR 0056).
+
+Os picos letais são a exceção: é a faixa de silvas que procura, em `player_hurtbox`, e só encontra a
+`BrambleHurtbox` da personagem, que está nessa camada e não procura nada. A `Hurtbox` não se deixa
+detetar (Monitorable desligado), pelo que as mordidas e as silvas usam formas diferentes na mesma
+camada (ADR 0085, ver "Portões, picos letais e plataformas que desabam"). Para se mexerem à
+passagem da personagem, as silvas continuam a procurar o corpo dela em `player` (Man Body Layers).
 
 A camada `camera_bounds` é a das zonas de câmara (`CameraZone`): retângulos que limitam o que o ecrã
 mostra enquanto a personagem está dentro deles. As zonas não detetam colisões; a câmara lê-lhes a
@@ -3432,7 +3490,7 @@ cerca de 4,9 µs (`measure_controller_rumble.gd`, três execuções, 2026-11-14)
 mede para escolher o som, e não com a velocidade, porque a queda chega à velocidade máxima aos
 166 px. A personagem passou a dar dois sinais, `head_bumped` e `got_on_wall`, emitidos uma vez por
 contacto, como o `landed`. Os picos letais matam sem sinal próprio: chamam a morte da personagem. O
-`ImpactFeedback` ouve a entrada de um corpo nos picos e reconhece a morte nos picos quando essa
+`ImpactFeedback` ouve a entrada da `BrambleHurtbox` da personagem nos picos e reconhece a morte nos picos quando essa
 entrada e a morte caem no mesmo passo de física, por qualquer ordem, sem mudar o script dos picos. A
 vibração contínua do crucifixo lê o aviso do próprio crucifixo, o mesmo que a luz segue. Depois da
 morte, o crucifixo fica erguido até a sala recomeçar, e o `ImpactFeedback` deixa de responder ao que
