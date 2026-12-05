@@ -1852,6 +1852,19 @@ quando o crucifixo sobe ou desce. Os números estão em "A personagem por dentro
 godot --headless --path Projeto --script res://tests/measures/measure_cross_walk_phase.gd
 ```
 
+O `measure_contact_dust.gd` também não verifica resultados: no nível 1 iluminado, põe a personagem
+diante do grupo de cães mais denso, a carregar no salto de 50 em 50 frames, e mede 600 frames com a
+poeira de contacto ligada ou, com `--dust=off`, retirada. Com `--stress`, todos os cães desse grupo
+ficam repelidos durante a medida e avisam de 50 em 50 frames, o pior caso. Cada modo corre num
+processo à parte; os números estão em "Poeira de contacto: um componente que só ouve". Com janela,
+mede também o GPU.
+
+```
+godot --headless --fixed-fps 60 --path Projeto --script res://tests/measures/measure_contact_dust.gd
+godot --headless --fixed-fps 60 --path Projeto --script res://tests/measures/measure_contact_dust.gd -- --dust=off
+godot --headless --fixed-fps 60 --path Projeto --script res://tests/measures/measure_contact_dust.gd -- --stress
+```
+
 O `tests/tools/make_player_cells.gd` faz as folhas de células de 384 × 384 px da personagem a
 partir das folhas originais. Sem argumentos, só confere: refaz cada folha em memória, compara-a com
 o ficheiro e sai com o código 1 se alguma faltar ou diferir. Com `-- --write <nome>`, escreve a
@@ -3569,6 +3582,61 @@ um nível se aproximar dele, baixar o Rows para 2 ou 1 reduz na mesma proporçã
 escondidos. Os picos já vistos não custam nada, porque deixam de verificar. O pior frame variou
 muito entre execuções, pelo que só as médias são citadas.
 
+#### Poeira de contacto: um componente que só ouve
+
+A poeira que a personagem e os cães levantam do chão e das paredes (#259) é o nó `ContactDust`
+(`scenes/characters/components/contact_dust/`). Está no próprio nível 1 (`level1.tscn`), antes dos
+`Tiles`, para que a rocha tape o que entra nela; o nível iluminado herda-o, e assim continua a ser o
+nível 1 mais o `LightingRig`, nó a nó igual ao protótipo. O componente não altera a personagem nem os cães:
+liga-se a sinais que já existiam e lê a posição e a velocidade de cada um. Da personagem, ouve o
+salto (`jumped`), o salto da parede (`wall_jumped`) e a aterragem (`PlayerSounds.land_played`, que
+dá a força do impacto); o deslize na parede lê-se em cada frame. Dos cães, ouve o aviso de ataque
+(`warning_started`), a aterragem (`landed`) e a mudança de estado (`state_changed`), que acende o
+fumo quando o crucifixo os repele e o apaga quando recuperam.
+
+- **Onde aparece.** Cada sopro sai do ponto onde a ação acontece. Os emissores desenham em
+  coordenadas do mundo e sem physics interpolation: com ela, um emissor deslizava da posição da
+  ação anterior para a nova. Dois saltos ou duas aterragens seguidas alternam entre dois pares de
+  emissores, para que o segundo sopro não corte o primeiro. Um salto feito já fora da beira, no
+  tempo de tolerância, não levanta poeira, porque os pés já não tocam no chão.
+- **Força da aterragem.** O tamanho e a velocidade da nuvem crescem com a altura da queda. A partir
+  de 80 % da queda forte (cerca de 387 px, pela conta) saltam também pedrinhas.
+- **Cães.** Os emissores de um cão só se criam no primeiro evento dele: o nível 1 tem 99 cães, e a
+  maioria nunca avisa perto da personagem. Quando um cão sai da cena (`tree_exiting`), os seus
+  emissores saem com ele.
+  O aviso desenha-se sem luz, para se ver no escuro.
+- **Fewer particles.** Cada emissor passa a metade das partículas, com pelo menos uma, pelo que o
+  aviso dos cães nunca fica sem poeira. O componente reage ao `option_changed` das opções.
+- **Valores.** Em `ContactDustStats`. O nível 1 usa o `lust_contact_dust_stats.tres`; os níveis 2 e
+  3 recebem o seu, com a cor do chão deles.
+- **Shaders.** Os do sopro continuam, por agora, em `scenes/levels/prototypes/lighting/`, porque
+  outro ramo os referencia pelo caminho. Passam para `scenes/others/shaders/` depois de esse ramo
+  entrar no `dev`.
+
+O `test_contact_dust.gd` verifica que a poeira sai dos pés no segundo salto e não no primeiro, que
+nenhum emissor usa physics interpolation, que um segundo salto rápido deixa o primeiro sopro onde
+estava e que um salto fora da beira não sopra, que a queda forte dá uma nuvem maior e mais rápida e
+lança pedrinhas e a fraca não, que o rasto do deslize corre na face da parede e para no chão, que o
+salto da parede sopra da face dela, que o aviso de um cão sai para o lado contrário à personagem
+mesmo com Fewer particles, que o fumo acaba quando o cão recupera, que os emissores de um cão saem
+com ele, que o Fewer particles reduz e repõe todos os emissores, que a personagem faz exatamente o
+mesmo percurso, frame a frame, com e sem o componente, e que, no nível iluminado, o componente fica
+antes dos `Tiles` depois de o `LightingRig` montar os seus nós e ouve a personagem e os 99 cães.
+
+Custo medido com o `measure_contact_dust.gd` (ver "Testes e medidas"), diante do grupo de cães mais
+denso do nível 1 (8 num ecrã), em 600 frames, com os mesmos eventos com e sem poeira (5/12/2026):
+
+| Caso | Eventos | Frame inteiro, sem janela (3 execuções) | GPU, com janela (1 execução) |
+|---|---|---|---|
+| Normal | 2 saltos, 25 aterragens, 4 avisos | 1 903 a 2 353 µs com poeira; 1 862 a 2 335 µs sem | 2,57 ms com; 2,59 ms sem |
+| Pior caso (`--stress`) | o mesmo, mais os 8 cães a fumar e 100 avisos | 1 893 a 2 400 µs com poeira; 1 877 a 2 001 µs sem | 2,62 ms com; 2,59 ms sem |
+
+As diferenças ficam dentro do ruído entre execuções. Numa medida anterior, na primeira execução com
+janela e poeira, o pior frame chegou a 95,7 ms, contra 13,3 ms sem ela; nas três seguintes com
+poeira ficou entre 11,4 e 15,5 ms. A causa provável é a compilação dos shaders do sopro no primeiro uso, que o
+renderer Compatibility guarda depois em cache; o pré-aquecimento dos shaders da versão para o
+itch.io deve cobri-la, porque inclui estes shaders.
+
 #### Menus, pausa e opções
 
 A cena principal fica carregada durante todo o jogo e contém o menu principal, o menu de pausa e um
@@ -3795,7 +3863,7 @@ conversa, e as duas opções mudadas na pausa com as barras seguradas ou numa co
 `test_scene_framing.gd` (abertura e lição com o Reduce motion, só em memória),
 `test_options.gd`, `test_menu_backdrop.gd`, `test_wheel_legibility.gd` (névoa da roda),
 `test_wind_embers.gd`, `test_rising_embers.gd`,
-`test_level1_lit.gd` (poeira do nível 1) e `test_pause.gd`. O fundo dos menus e o nível 1 são testados também com as opções já escolhidas
+`test_level1_lit.gd` (poeira do nível 1), `test_contact_dust.gd` (poeira de contacto) e `test_pause.gd`. O fundo dos menus e o nível 1 são testados também com as opções já escolhidas
 quando entram, como acontece com as opções lidas do ficheiro.
 
 #### Aviso de fotossensibilidade
