@@ -24,7 +24,7 @@
 [ext_resource type="Shader" path="res://scenes/others/shaders/screen_blur.gdshader" id="22_blur"]
 
 [sub_resource type="Theme" id="Theme_qq3yp"]
-default_font_size = 34
+default_font_size = 37
 Label/colors/font_color = Color(1, 1, 1, 1)
 Label/colors/font_outline_color = Color(0, 0, 0, 1)
 Label/constants/outline_size = 8
@@ -89,8 +89,8 @@ pop_out_areas = Dictionary[String, Rect2]({
 "Velvet": Rect2(-60, -115, 210, 230)
 })
 player_portrait = ExtResource("16_player")
-max_text_size = 36
-min_text_size = 28
+max_text_size = 40
+min_text_size = 37
 
 [node name="Balloon" type="Control" parent="." unique_id=154399927]
 unique_name_in_owner = true
@@ -134,7 +134,7 @@ links = [NodePath("Link1"), NodePath("Link2"), NodePath("Link3"), NodePath("Link
 link_3_alone = NodePath("Link3Alone")
 art_material = SubResource("ShaderMaterial_highlight")
 max_font_size = 40
-min_font_size = 34
+min_font_size = 36
 answer_font = ExtResource("18_atkinson")
 intent_font = ExtResource("20_intent")
 plate_shader = ExtResource("19_soft_shadow")
@@ -212,9 +212,9 @@ expand_mode = 1
 
 [node name="Text" type="Label" parent="Balloon/Stage/Wheel/Slot1"]
 layout_mode = 0
-offset_left = -8.0
+offset_left = -13.0
 offset_top = -102.0
-offset_right = 272.0
+offset_right = 277.0
 offset_bottom = 2.0
 grow_vertical = 0
 theme_override_constants/outline_size = 6
@@ -247,9 +247,9 @@ expand_mode = 1
 
 [node name="Text" type="Label" parent="Balloon/Stage/Wheel/Slot2"]
 layout_mode = 0
-offset_left = -8.0
+offset_left = -13.0
 offset_top = -102.0
-offset_right = 272.0
+offset_right = 277.0
 offset_bottom = 2.0
 grow_vertical = 0
 theme_override_constants/outline_size = 6
@@ -282,9 +282,9 @@ expand_mode = 1
 
 [node name="Text" type="Label" parent="Balloon/Stage/Wheel/Slot3"]
 layout_mode = 0
-offset_left = -8.0
+offset_left = -13.0
 offset_top = -102.0
-offset_right = 272.0
+offset_right = 277.0
 offset_bottom = 2.0
 grow_vertical = 0
 theme_override_constants/outline_size = 6
@@ -317,9 +317,9 @@ expand_mode = 1
 
 [node name="Text" type="Label" parent="Balloon/Stage/Wheel/Slot4"]
 layout_mode = 0
-offset_left = -8.0
+offset_left = -13.0
 offset_top = -102.0
-offset_right = 272.0
+offset_right = 277.0
 offset_bottom = 2.0
 grow_vertical = 0
 theme_override_constants/outline_size = 6
