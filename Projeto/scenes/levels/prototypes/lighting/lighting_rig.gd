@@ -122,7 +122,6 @@ const MAN_LIGHT_HEIGHT: float = 60.0
 ## The man's three lights in mode A: with shadows, on the rock, and the fill; radius share, energy.
 const MAN_LIGHT_SHARES: Array[float] = [1.0, 0.6, 1.7]
 const MAN_LIGHT_ENERGIES: Array[float] = [0.45, 0.35, 0.12]
-const LEVEL_COLOR := Color(1.0, 0.68, 1.0)
 ## Mode B: cell sizes of the fires' map and of the man's aura, the steps entering rock costs.
 const FIRE_CELL: int = 24
 const AURA_CELL: int = 48
@@ -292,6 +291,8 @@ var _last_vision_usec: int = 0
 func _ready() -> void:
 	add_to_group(DebugOverlay.LIGHTING_GROUP)
 	_settings = get_node_or_null(SETTINGS_PATH) as GameSettings
+	if _settings != null:
+		_settings.option_changed.connect(_on_option_changed)
 	_setup.call_deferred()
 
 
@@ -389,8 +390,9 @@ func handle_debug_key(event: InputEvent) -> bool:
 func get_debug_text() -> String:
 	return ("F1 mode: %s    F2 glow: %s    Alt+F3 painted shade: %s    F4 vision: %s\n"
 			% [MODE_NAMES[mode], _on(glow_on), _on(shade_on), VISION_NAMES[vision]]
-			+ "F7 blur unseen: %s    F9 soft edge: x%.1f    F5/F6 darkness: %.2f    F10/F11 man's light: %d px"
-			% [_on(unseen_blur_on), SOFTNESS_STEPS[softness_step], ambient, man_radius]
+			+ "F7 blur unseen: %s    F9 soft edge: x%.1f    F5/F6 darkness: %.2f (%.2f with Brightness)"
+			% [_on(unseen_blur_on), SOFTNESS_STEPS[softness_step], ambient, get_ambient()]
+			+ "    F10/F11 man's light: %d px" % man_radius
 			+ "    F12 depth: %s    Ctrl+F12 rocks in front: %s\n" % [_on(depth_on), _on(foreground_on)]
 			+ "Ctrl+F1 grade: %s    Ctrl+F2 fires' ramp: %s    Ctrl+F3 one air: %s    Ctrl+F4 rim light: %s%s\n"
 			% [_on(grade_on), _on(fire_ramp_on), _on(fog_on), _on(rim_on),
@@ -410,6 +412,15 @@ func set_mode(new_mode: Mode) -> void:
 
 func is_ready() -> bool:
 	return _ready_done
+
+
+func get_ambient() -> float:
+	var chosen: float = _settings.get_ambient() if _settings != null else GameSettings.DEFAULT_AMBIENT
+	return ambient * chosen / GameSettings.DEFAULT_AMBIENT
+
+
+func get_darkness_color() -> Color:
+	return _darkness.color if _darkness != null else Color.WHITE
 
 
 ## For the measure: the average cost of recomputing the man's aura, in microseconds.
@@ -663,6 +674,11 @@ func _add_statue_lights() -> void:
 			statue.add_child(light)
 			_statue_lights.append(light)
 		statue.activated.connect(_on_statue_lit.bind(statue))
+
+
+func _on_option_changed(section: String, key: String) -> void:
+	if section == GameSettings.SECTION_DISPLAY and key == GameSettings.BRIGHTNESS_KEY:
+		_apply()
 
 
 func _on_statue_lit(statue: GateUnlocker) -> void:
@@ -1518,7 +1534,7 @@ func _apply() -> void:
 		return
 	var hybrid: bool = mode == Mode.HYBRID
 	var propagation: bool = mode == Mode.PROPAGATION
-	var dark := Color(LEVEL_COLOR.r * ambient, LEVEL_COLOR.g * ambient, LEVEL_COLOR.b * ambient)
+	var dark: Color = GameSettings.darkness_at(get_ambient())
 	_darkness.visible = hybrid
 	_darkness.color = dark
 	for k: int in _man_lights.size():

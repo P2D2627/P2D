@@ -10,6 +10,7 @@ signal activated
 ## The statue's cells: the unlit one, then the flame's.
 const UNLIT_CELL: int = 0
 const FIRST_FLAME_CELL: int = 1
+const Scaler = preload("res://scenes/others/text_size/text_scaler.gd")
 
 ## The gates it opens.
 @export var gates: Array[Gate] = []
@@ -37,6 +38,7 @@ func _ready() -> void:
 	if Engine.is_editor_hint():
 		set_physics_process(false)
 		return
+	_use_key.add_child(Scaler.new(_use_key))
 	assert(not gates.is_empty(), "GateUnlocker %s: list the gates it opens in Gates." % name)
 	assert(InputMap.has_action(use_action), "GateUnlocker %s: Use Action %s is not in the Input Map."
 			% [name, use_action])

@@ -44,6 +44,15 @@ const SWITCH_TEXT: String = "‹ %s ›"
 const SWITCH_ICONS: Array[StringName] = [&"checked", &"unchecked", &"checked_disabled",
 		&"unchecked_disabled", &"checked_mirrored", &"unchecked_mirrored",
 		&"checked_disabled_mirrored", &"unchecked_disabled_mirrored"]
+const Calibration = preload("res://scenes/screens/brightness_calibration.gd")
+const BRIGHTNESS_TITLE: String = "Brightness"
+const BRIGHTNESS_STEP: float = 0.1
+const BRIGHTNESS_DESCRIPTION: String = ("How much the dark of the levels lets through. Raise it until the "
+		+ "left cross is barely seen; the right one should stay hidden.")
+const TEXT_SIZE_TITLE: String = "Text size"
+const TEXT_SIZE_STEP: float = 1.0
+const TEXT_SIZE_DESCRIPTION: String = ("How big the texts read while playing are: the lines, the answers and "
+		+ "the prompts. The menus keep their size.")
 const SCREEN_SHAKE_TITLE: String = "Screen shake"
 ## How much one press of the left or right arrow moves the screen shake.
 const SCREEN_SHAKE_STEP: float = 0.1
@@ -171,6 +180,11 @@ var _sliders: Dictionary[StringName, HSlider] = {}
 var _volume_texts: Dictionary[StringName, Label] = {}
 var _screen_shake_slider: HSlider
 var _screen_shake_text: Label
+var _text_size_slider: HSlider
+var _text_size_text: Label
+var _brightness_slider: HSlider
+var _brightness_text: Label
+var _calibration: Control
 var _flashes_slider: HSlider
 var _flashes_text: Label
 var _vibration_slider: HSlider
@@ -296,6 +310,15 @@ func _ready() -> void:
 	# The display grid's rows are in the scene: its titles are the first of each row.
 	for index: int in range(0, _display.get_child_count(), _display.columns):
 		_titles.append(_display.get_child(index) as Label)
+	_brightness_slider = _new_slider(BRIGHTNESS_STEP)
+	_brightness_slider.value_changed.connect(_on_brightness_changed)
+	_brightness_text = _new_row_text()
+	_add_row(_display, BRIGHTNESS_TITLE, BRIGHTNESS_DESCRIPTION, _brightness_slider, _brightness_text)
+	_calibration = Calibration.new()
+	_calibration.hide()
+	_display.get_parent().add_child(_calibration)
+	_brightness_slider.focus_entered.connect(_calibration.show)
+	_brightness_slider.focus_exited.connect(_calibration.hide)
 	_add_switch_row(_display, MOTION_BLUR_TITLE, MOTION_BLUR_DESCRIPTION, _settings.is_motion_blur_on,
 			_settings.set_motion_blur)
 	_add_switch_row(_display, FEWER_PARTICLES_TITLE, FEWER_PARTICLES_DESCRIPTION,
@@ -792,6 +815,11 @@ func _add_accessibility_rows() -> void:
 			_settings.is_background_motion_on, _settings.set_background_motion)
 	_add_switch_row(_accessibility, CINEMATIC_BARS_TITLE, CINEMATIC_BARS_DESCRIPTION,
 			_settings.is_cinematic_bars_on, _settings.set_cinematic_bars)
+	_text_size_slider = _new_slider(TEXT_SIZE_STEP)
+	_text_size_slider.max_value = GameSettings.TEXT_SIZES.size() - 1
+	_text_size_slider.value_changed.connect(_on_text_size_changed)
+	_text_size_text = _new_row_text()
+	_add_row(_accessibility, TEXT_SIZE_TITLE, TEXT_SIZE_DESCRIPTION, _text_size_slider, _text_size_text)
 	_show_hidden_check = _add_switch_row(_accessibility, SHOW_HIDDEN_TITLE, SHOW_HIDDEN_DESCRIPTION,
 			_settings.is_show_hidden_on, _settings.set_show_hidden)
 
@@ -893,6 +921,10 @@ func _show_settings() -> void:
 	_show_screen_shake()
 	_flashes_slider.set_value_no_signal(_settings.get_flashes())
 	_show_flashes()
+	_text_size_slider.set_value_no_signal(GameSettings.TEXT_SIZES.find(_settings.get_text_size()))
+	_show_text_size()
+	_brightness_slider.set_value_no_signal(_settings.get_brightness())
+	_show_brightness()
 	_vibration_slider.set_value_no_signal(_settings.get_vibration())
 	_show_vibration()
 	for switch: CheckButton in _switch_getters:
@@ -938,6 +970,14 @@ func _show_flashes() -> void:
 	_flashes_text.text = _percent_text(_settings.get_flashes())
 
 
+func _show_text_size() -> void:
+	_text_size_text.text = _percent_text(_settings.get_text_size())
+
+
+func _show_brightness() -> void:
+	_brightness_text.text = _percent_text(_settings.get_brightness())
+
+
 func _show_vibration() -> void:
 	_vibration_text.text = _percent_text(_settings.get_vibration())
 
@@ -960,6 +1000,16 @@ func _on_screen_shake_changed(strength: float) -> void:
 func _on_flashes_changed(strength: float) -> void:
 	_settings.set_flashes(strength)
 	_show_flashes()
+
+
+func _on_brightness_changed(brightness: float) -> void:
+	_settings.set_brightness(brightness)
+	_show_brightness()
+
+
+func _on_text_size_changed(index: float) -> void:
+	_settings.set_text_size(GameSettings.TEXT_SIZES[roundi(index)])
+	_show_text_size()
 
 
 ## Hands the strength to Settings, shows it and, unless the mouse is still dragging.

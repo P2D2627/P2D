@@ -43,12 +43,13 @@ const SETTINGS_PATH: NodePath = ^"/root/Settings"
 @export_range(1.0, 1.3, 0.01) var pointed_scale: float = 1.1
 ## Seconds an answer takes to grow when pointed at, or to shrink back.
 @export_range(0.0, 0.3, 0.01, "suffix:s") var grow_time: float = 0.08
-## What shows behind the text of the answer pointed at, hugging its lines.
+## What shows behind an answer's text, hugging its lines: the pointed answer's, and every answer's with larger text.
 @export var plate_shader: Shader
 ## Room the plate leaves around the text's lines, in pixels.
 @export var plate_padding: Vector2 = Vector2(18.0, 6.0)
-## How dark the plate is, all over it, under the text's lines and Plate Padding.
+## How dark the pointed answer's plate is, all over it, under the text's lines and Plate Padding.
 @export_range(0.0, 1.0, 0.05) var plate_darkness: float = 0.7
+@export_range(0.0, 1.0, 0.05) var unpointed_plate_darkness: float = 0.6
 ## The furthest the mist reaches past the plate, in pixels: it has no edge, only this fade.
 @export_range(0.0, 100.0, 1.0, "suffix:px") var plate_feather: float = 56.0
 ## How round the plate's dark core is at its corners, in pixels.
@@ -94,10 +95,13 @@ var _mist_time: float = 0.0
 var _own_places: Array[Vector2] = []
 ## The autoload Settings, with the player's motion options; null without it.
 var _settings: GameSettings
+var _mists_every_answer: bool = false
 
 
 func _ready() -> void:
 	_settings = get_node_or_null(SETTINGS_PATH) as GameSettings
+	if _settings != null:
+		_settings.option_changed.connect(_on_option_changed)
 	for part: CanvasItem in _drawings():
 		part.material = art_material.duplicate()
 	for slot: Control in slots:
@@ -113,11 +117,14 @@ func _process(delta: float) -> void:
 	if not is_visible_in_tree() or _count == 0:
 		return
 	point(Input.get_vector(aim_left, aim_right, aim_up, aim_down))
-	if selected >= 0 and _mists[selected] != null:
-		if not _holds_mist_still():
-			_mist_time += delta
+	if selected < 0 and not _mists_every_answer:
+		return
+	if not _holds_mist_still():
+		_mist_time += delta
+	for i: int in _count:
 		# Told even while the clock holds: an answer pointed at again takes the clock's phase.
-		_mists[selected].set_shader_parameter(&"phase", _mist_time)
+		if (i == selected or _mists_every_answer) and _mists[i] != null:
+			_mists[i].set_shader_parameter(&"phase", _mist_time)
 
 
 func _input(event: InputEvent) -> void:
@@ -319,11 +326,9 @@ func _fit_plate(plate: Control, label: Label, font_size: int) -> void:
 	var feather: float = plate_feather if material != null else 0.0
 	shadow.position = -Vector2.ONE * feather
 	shadow.size = plate.size + Vector2.ONE * feather * 2.0
-	shadow.color = Color(Color.BLACK, plate_darkness)
 	if material != null:
 		material.set_shader_parameter(&"size", shadow.size)
 		material.set_shader_parameter(&"feather", plate_feather)
-		material.set_shader_parameter(&"darkness", plate_darkness)
 		material.set_shader_parameter(&"corner", minf(plate_corner, _roundest_corner()))
 		material.set_shader_parameter(&"grain", plate_grain)
 		material.set_shader_parameter(&"ragged", plate_ragged)
@@ -367,6 +372,7 @@ func _bring_forward(link: CanvasItem) -> void:
 
 
 func _refresh() -> void:
+	_mists_every_answer = _settings != null and _settings.get_text_size() > GameSettings.DEFAULT_TEXT_SIZE
 	for link: CanvasItem in links:
 		_light(link, false)
 	_light(link_3_alone, false)
@@ -376,8 +382,22 @@ func _refresh() -> void:
 	for i: int in slots.size():
 		var on: bool = i == selected
 		_light(slots[i].get_node(^"Platform") as CanvasItem, on)
-		_plates[i].visible = on
+		_plates[i].visible = on or _mists_every_answer
+		_darken(i, plate_darkness if on or not _mists_every_answer else unpointed_plate_darkness)
+		if _mists[i] != null:
+			_mists[i].set_shader_parameter(&"phase", _mist_time)
 		_grow(slots[i], pointed_scale if on else 1.0)
+
+
+func _darken(index: int, darkness: float) -> void:
+	(_plates[index].get_node(^"Shadow") as ColorRect).color = Color(Color.BLACK, darkness)
+	if _mists[index] != null:
+		_mists[index].set_shader_parameter(&"darkness", darkness)
+
+
+func _on_option_changed(section: String, key: String) -> void:
+	if section == GameSettings.SECTION_ACCESSIBILITY and key == GameSettings.TEXT_SIZE_KEY:
+		_refresh()
 
 
 ## Takes slot to factor times its size, over Grow Time.
