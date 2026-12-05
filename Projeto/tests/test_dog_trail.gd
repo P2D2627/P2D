@@ -96,7 +96,7 @@ const WIDE_RIGHT: float = 300.0
 const WIDE_TOP: float = -192.0
 const ON_THE_WIDE_ONE: Vector2 = Vector2(-300.0, -192.0)
 ## Where on a solid block as wide as that platform the man moves on to after landing.
-const NEAR_ITS_EDGE: Vector2 = Vector2(200.0, -192.0)
+const NEAR_ITS_EDGE: Vector2 = Vector2(150.0, -192.0)
 ## Frames the dog has, once the man has moved on from where he stood over it, to jump.
 const MOVED_ON_FRAMES: int = 20
 ## A wall the man hides behind, on the dog's floor, where he stands, and frames the dog is watched.
@@ -109,6 +109,21 @@ const HIDDEN_FRAMES: int = 600
 const NEAR_THE_WALL: float = 48.0
 ## Frames given to the dog to bark at a step it cannot take.
 const BARK_FRAMES: int = 400
+const EDGE_GAPS: Array[float] = [0.0, 20.0]
+const LUNGE_EDGE_GAPS: Array[float] = [40.0, 60.0, 90.0]
+const AT_THE_EDGE_FRAMES: int = 600
+const GROUND_TOP: float = 0.0
+const STAND_OFF_MAN_X: float = 500.0
+const STAND_OFF_SHELF_LEFT: float = 400.0
+const STAND_OFF_SHELF_RIGHT: float = 600.0
+const STAND_OFF_SHELF_TOP: float = -192.0
+const ON_THE_SHELF_BY_THE_WALL: Vector2 = Vector2(STAND_OFF_MAN_X, STAND_OFF_SHELF_TOP)
+const STAND_OFF_WALL_LEFT: float = 700.0
+const STAND_OFF_WALL_RIGHT: float = 800.0
+const STAND_OFF_WALL_TOP: float = -600.0
+const STAND_OFF_SETTLE_FRAMES: int = 60
+const STAND_OFF_WATCH_FRAMES: int = 240
+const BARKED_IN_PLACE: float = 8.0
 ## A pit between the dog's floor and a block whose top is PIT_FAR_TOP.
 const PIT_LEFT: float = -300.0
 const PIT_RIGHT: float = 300.0
@@ -128,6 +143,7 @@ func _initialize() -> void:
 	results.append(await _it_jumps_up_onto_a_narrow_platform_after_the_man())
 	results.append(await _without_follows_trail_it_stays_below())
 	results.append(_only_the_biggest_dog_follows_trail())
+	results.append(_only_the_biggest_dog_stands_off())
 	results.append(await _it_goes_his_way_not_straight_to_him())
 	results.append(await _it_drops_onto_the_floor_where_the_man_stands())
 	results.append(await _the_man_on_its_back_is_no_step_of_his_trail())
@@ -140,7 +156,13 @@ func _initialize() -> void:
 		results.append(await _with_the_man_on_a_narrow_platform_to_its_side_it_barks_below(top))
 	results.append(await _with_its_leap_the_man_on_a_narrow_platform_to_its_side_dies())
 	results.append(await _with_the_man_on_a_wide_platform_it_jumps_up_beside_him())
-	results.append(await _with_the_man_near_the_edge_on_its_side_it_barks_below())
+	results.append(await _with_the_man_near_the_edge_on_its_side_it_jumps_up_to_him())
+	for gap: float in EDGE_GAPS:
+		results.append(await _with_the_man_at_the_edge_on_its_side_it_never_jumps_at_his_legs(gap))
+		results.append(await _with_its_leap_the_man_at_the_edge_on_its_side_dies_with_no_jump_first(gap))
+	for gap: float in LUNGE_EDGE_GAPS:
+		results.append(await _with_its_leap_the_man_near_the_edge_on_its_side_dies_never_falling_back_by_the_block(gap))
+	results.append(await _by_a_wall_too_near_the_man_for_its_stand_off_it_paces_and_never_barks_in_place())
 	results.append(await _once_he_moves_on_from_over_it_it_jumps_at_once())
 	results.append(await _with_the_man_back_beside_it_it_lets_go_of_the_trail())
 	results.append(await _in_level_1_it_goes_the_way_back_round_after_him())
@@ -346,7 +368,26 @@ func _with_the_man_on_a_wide_platform_it_jumps_up_beside_him() -> bool:
 
 
 ## The man lands on a solid block as wide as that platform.
-func _with_the_man_near_the_edge_on_its_side_it_barks_below() -> bool:
+func _with_the_man_near_the_edge_on_its_side_it_jumps_up_to_him() -> bool:
+	var ground: StaticBody2D = make_platform(-FLOOR_HALF_LENGTH, FLOOR_HALF_LENGTH)
+	var block: StaticBody2D = make_wall(WIDE_LEFT, WIDE_RIGHT, WIDE_TOP)
+	var big: Demon = await _spawn_biggest(true)
+	var player: Player = await _noticed_man(big)
+	var jumps: Array[int] = [0]
+	big.took_off.connect(func() -> void: jumps[0] += 1)
+	var landed: bool = await _land(player, ON_THE_WIDE_ONE)
+	var moved_on: bool = await _land(player, NEAR_ITS_EDGE)
+	var up: bool = await wait_until(func() -> bool: return _stands_at(big, WIDE_TOP), BARK_FRAMES)
+	big.queue_free()
+	ground.queue_free()
+	block.queue_free()
+	await remove_player(player)
+	return report(landed and moved_on and up and jumps[0] == 1, ("Biggest dog: the man landed on a block %.0f px "
+			+ "up %s, then stood %.0f px from its edge on its side %s; it jumped up onto the block %s, in %d jump(s) "
+			+ "(1)") % [-WIDE_TOP, landed, WIDE_RIGHT - NEAR_ITS_EDGE.x, moved_on, up, jumps[0]])
+
+
+func _with_the_man_at_the_edge_on_its_side_it_never_jumps_at_his_legs(gap: float) -> bool:
 	var ground: StaticBody2D = make_platform(-FLOOR_HALF_LENGTH, FLOOR_HALF_LENGTH)
 	var block: StaticBody2D = make_wall(WIDE_LEFT, WIDE_RIGHT, WIDE_TOP)
 	var big: Demon = await _spawn_biggest(true)
@@ -356,17 +397,116 @@ func _with_the_man_near_the_edge_on_its_side_it_barks_below() -> bool:
 	big.took_off.connect(func() -> void: jumps[0] += 1)
 	big.barked.connect(func(_hops: bool) -> void: barks[0] += 1)
 	var landed: bool = await _land(player, ON_THE_WIDE_ONE)
-	var moved_on: bool = await _land(player, NEAR_ITS_EDGE)
-	await wait_frames(BARK_FRAMES)
+	var moved_on: bool = await _land(player, _at_the_edge(player, gap))
+	await wait_frames(AT_THE_EDGE_FRAMES)
 	var still_there: bool = player.is_on_floor() and absf(player.global_position.y - WIDE_TOP) <= ON_TOP
 	big.queue_free()
 	ground.queue_free()
 	block.queue_free()
 	await remove_player(player)
-	return report(landed and moved_on and still_there and jumps[0] == 0 and barks[0] > 0, ("Biggest dog: the man "
-			+ "landed on a block %.0f px up %s, then stood %.0f px from its edge on its side %s, still there %s; it "
-			+ "jumped %d time(s) (0) and barked %s") % [-WIDE_TOP, landed, WIDE_RIGHT - NEAR_ITS_EDGE.x, moved_on,
-			still_there, jumps[0], barks[0] > 0])
+	return report(landed and moved_on and still_there and jumps[0] == 0 and barks[0] > 0, ("Biggest dog with no "
+			+ "leap: the man %.0f px from the edge of a block %.0f px up, on its side, %s, still there %s; in %d frames "
+			+ "it jumped %d time(s) (0) and barked %d time(s) (1 or more)") % [gap, -WIDE_TOP, moved_on and landed,
+			still_there, AT_THE_EDGE_FRAMES, jumps[0], barks[0]])
+
+
+func _with_its_leap_the_man_at_the_edge_on_its_side_dies_with_no_jump_first(gap: float) -> bool:
+	var outcomes: Array[String] = []
+	var passed: bool = true
+	for leap_seed: int in LEAP_SEEDS:
+		var ground: StaticBody2D = make_platform(-FLOOR_HALF_LENGTH, FLOOR_HALF_LENGTH)
+		var block: StaticBody2D = make_wall(WIDE_LEFT, WIDE_RIGHT, WIDE_TOP)
+		var big: Demon = await _spawn_biggest(true, true, leap_seed)
+		var player: Player = await _noticed_man(big)
+		var jumps: Array[int] = [0]
+		big.took_off.connect(func() -> void: jumps[0] += 1)
+		var landed: bool = await _land(player, ON_THE_WIDE_ONE)
+		var moved_on: bool = await _land(player, _at_the_edge(player, gap))
+		player.god_mode = false
+		var died: bool = await wait_until(player.is_dead, AT_THE_EDGE_FRAMES)
+		var cause: StringName = player.get_death_cause()
+		passed = passed and landed and moved_on and died and cause == &"biggest_demon" and jumps[0] == 0
+		outcomes.append("seed %d: there %s, died %s (%s), %d jump(s)" % [leap_seed, landed and moved_on, died, cause,
+				jumps[0]])
+		big.queue_free()
+		ground.queue_free()
+		block.queue_free()
+		await remove_player(player)
+	return report(passed, ("Biggest dog with its leap, the man %.0f px from the edge of a block %.0f px up, on its "
+			+ "side: dies within %d frames with no jump (0) first: %s") % [gap, -WIDE_TOP, AT_THE_EDGE_FRAMES,
+			"; ".join(outcomes)])
+
+
+func _with_its_leap_the_man_near_the_edge_on_its_side_dies_never_falling_back_by_the_block(gap: float) -> bool:
+	var outcomes: Array[String] = []
+	var passed: bool = true
+	for leap_seed: int in LEAP_SEEDS:
+		var ground: StaticBody2D = make_platform(-FLOOR_HALF_LENGTH, FLOOR_HALF_LENGTH, GROUND_TOP)
+		var block: StaticBody2D = make_wall(WIDE_LEFT, WIDE_RIGHT, WIDE_TOP)
+		var big: Demon = await _spawn_biggest(true, true, leap_seed)
+		var player: Player = await _noticed_man(big)
+		var jumps: Array[int] = [0]
+		big.took_off.connect(func() -> void: jumps[0] += 1)
+		var landed: bool = await _land(player, ON_THE_WIDE_ONE)
+		var moved_on: bool = await _land(player, _at_the_edge(player, gap))
+		player.god_mode = false
+		var falls: int = 0
+		var down: bool = false
+		for _frame: int in AT_THE_EDGE_FRAMES:
+			await physics_frame
+			if player.is_dead():
+				break
+			var lunged_back_down: bool = big.get_state() == Demon.State.LUNGE and _stands_at(big, GROUND_TOP)
+			if lunged_back_down and not down:
+				falls += 1
+			down = lunged_back_down
+		var died: bool = player.is_dead()
+		var cause: StringName = player.get_death_cause()
+		passed = passed and landed and moved_on and died and cause == &"biggest_demon" and falls == 0 \
+				and jumps[0] == 0
+		outcomes.append("seed %d: there %s, died %s (%s), %d fall(s) back by the block, %d jump(s)" % [leap_seed,
+				landed and moved_on, died, cause, falls, jumps[0]])
+		big.queue_free()
+		ground.queue_free()
+		block.queue_free()
+		await remove_player(player)
+	return report(passed, ("Biggest dog with its leap, the man %.0f px from the edge of a block %.0f px up, on its "
+			+ "side: dies within %d frames with no lunge falling back by the block (0) and no jump (0): %s") % [gap, -WIDE_TOP,
+			AT_THE_EDGE_FRAMES, "; ".join(outcomes)])
+
+
+func _at_the_edge(man: Player, gap: float) -> Vector2:
+	return Vector2(WIDE_RIGHT - body_size(man).x / 2.0 - gap, WIDE_TOP)
+
+
+func _by_a_wall_too_near_the_man_for_its_stand_off_it_paces_and_never_barks_in_place() -> bool:
+	var ground: StaticBody2D = make_platform(-FLOOR_HALF_LENGTH, FLOOR_HALF_LENGTH)
+	var shelf: StaticBody2D = _make_one_way(STAND_OFF_SHELF_LEFT, STAND_OFF_SHELF_RIGHT, STAND_OFF_SHELF_TOP)
+	var big: Demon = await _spawn_biggest(false)
+	var player: Player = await spawn_on_floor(Vector2(STAND_OFF_MAN_X, -2.0))
+	player.god_mode = true
+	var noticed: bool = await wait_until(big.has_target, NOTICE_FRAMES)
+	var wall: StaticBody2D = make_wall(STAND_OFF_WALL_LEFT, STAND_OFF_WALL_RIGHT, STAND_OFF_WALL_TOP)
+	var on_shelf: bool = await _land(player, ON_THE_SHELF_BY_THE_WALL)
+	await wait_frames(STAND_OFF_SETTLE_FRAMES)
+	var barked_at: Array[float] = []
+	big.barked.connect(func(_hops: bool) -> void: barked_at.append(big.global_position.x))
+	await wait_frames(STAND_OFF_WATCH_FRAMES)
+	var in_place: int = 0
+	for bark: int in range(1, barked_at.size()):
+		if absf(barked_at[bark] - barked_at[bark - 1]) < BARKED_IN_PLACE:
+			in_place += 1
+	var stand_off: float = big.stats.out_of_reach_stand_off
+	big.queue_free()
+	ground.queue_free()
+	wall.queue_free()
+	shelf.queue_free()
+	await remove_player(player)
+	return report(noticed and on_shelf and stand_off > 0.0 and barked_at.size() >= 2 and in_place == 0,
+			("Biggest dog, noticing the man %s, him on a shelf %.0f px up %s and a wall %.0f px from him on its "
+			+ "side, inside its stand-off of %.0f px: %d barks in %d frames, at x %s, %d of them where it barked "
+			+ "before (0)") % [noticed, -STAND_OFF_SHELF_TOP, on_shelf, STAND_OFF_WALL_LEFT - STAND_OFF_MAN_X, stand_off,
+			barked_at.size(), STAND_OFF_WATCH_FRAMES, barked_at, in_place])
 
 
 ## The man stands on the narrow platform right over the dog until it barks at him.
@@ -438,6 +578,18 @@ func _only_the_biggest_dog_follows_trail() -> bool:
 	var biggest: bool = (load(BIGGEST_STATS_PATH) as DemonStats).follows_trail
 	return report(biggest and others.is_empty(), "Follows Trail: biggest dog %s (true), others with it: %s"
 			% [biggest, others if not others.is_empty() else "none"])
+
+
+func _only_the_biggest_dog_stands_off() -> bool:
+	var others: Array[String] = []
+	if DemonStats.new().out_of_reach_stand_off != 0.0:
+		others.append("DemonStats.new()")
+	for path: String in STATS_PATHS:
+		if (load(path) as DemonStats).out_of_reach_stand_off != 0.0:
+			others.append(path.get_file())
+	var biggest: float = (load(BIGGEST_STATS_PATH) as DemonStats).out_of_reach_stand_off
+	return report(biggest > 0.0 and others.is_empty(), ("Out Of Reach Stand Off: biggest dog %.0f px (above 0), "
+			+ "others with one: %s") % [biggest, others if not others.is_empty() else "none"])
 
 
 ## The biggest dog, with Follows Trail as given, notices the man on the floor.

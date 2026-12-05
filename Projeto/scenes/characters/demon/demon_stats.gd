@@ -36,6 +36,7 @@ const MIN_BACK_BITE_INTERVAL: float = 0.34
 @export_range(0.0, 5.0, 0.1, "suffix:s") var out_of_reach_pause_min: float = 0.6
 ## Longest of those pauses, in seconds.
 @export_range(0.0, 5.0, 0.1, "suffix:s") var out_of_reach_pause_max: float = 1.2
+@export_range(0.0, 1000.0, 10.0, "suffix:px") var out_of_reach_stand_off: float = 0.0
 ## The share of Sight Distance the demon sees behind it, the way it does not face.
 @export_range(0.0, 1.0, 0.05) var sight_behind_share: float = 1.0
 ## On, the demon starts a chase only while its body is on the screen.
