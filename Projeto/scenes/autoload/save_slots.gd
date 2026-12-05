@@ -79,11 +79,6 @@ static func summaries() -> Array[Summary]:
 	return all
 
 
-## The Ready slot played last; the lower one on a tie, and 0 with none.
-static func last_played() -> int:
-	return latest_of(summaries())
-
-
 ## The first slot with no file, for a new game; 0 when every slot has one.
 static func first_empty() -> int:
 	return first_empty_of(summaries())
