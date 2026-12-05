@@ -288,7 +288,7 @@ func _the_effects_options_reach_the_dust() -> bool:
 	var air: Node2D = lit.find_child("ProtoDust", true, false) as Node2D
 	var air_emitters: Array[CPUParticles2D] = _emitters_in(air)
 	var emitters: Array[CPUParticles2D] = air_emitters.duplicate()
-	emitters.append_array(_emitters_in(lit.find_child("ProtoContactDust", true, false)))
+	emitters.append_array(_emitters_in(lit.find_child("ContactDust", true, false)))
 	var full: Array[int] = _amounts_of(emitters)
 	global_settings.set_reduced_particles(true)
 	await wait_frames(2)
@@ -331,7 +331,7 @@ func _with_the_effects_options_already_chosen_the_dust_starts_fitted() -> bool:
 	root.add_child(lit)
 	var rig_ready: bool = await _rig_in(lit) != null
 	var air: Node2D = lit.find_child("ProtoDust", true, false) as Node2D if rig_ready else null
-	var contact: Node2D = lit.find_child("ProtoContactDust", true, false) as Node2D
+	var contact: Node2D = lit.find_child("ContactDust", true, false) as Node2D
 	var air_emitters: Array[CPUParticles2D] = _emitters_in(air)
 	var contact_emitters: Array[CPUParticles2D] = _emitters_in(contact)
 	var expected: Array[int] = []
