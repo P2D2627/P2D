@@ -53,12 +53,6 @@ layout_mode = 2
 theme_type_variation = &"OptionsTab"
 text = "DISPLAY"
 
-[node name="EffectsTab" type="Button" parent="Tabs" groups=["menu_no_hover_focus"]]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"OptionsTab"
-text = "EFFECTS"
-
 [node name="ControlsTab" type="Button" parent="Tabs" groups=["menu_no_hover_focus"]]
 unique_name_in_owner = true
 layout_mode = 2
@@ -158,18 +152,6 @@ theme_type_variation = &"OptionsChoice"
 layout_mode = 2
 theme_type_variation = &"OptionsLabel"
 
-[node name="EffectsPage" type="VBoxContainer" parent="Pages"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-theme_type_variation = &"OptionsList"
-
-[node name="Effects" type="GridContainer" parent="Pages/EffectsPage"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"OptionsGrid"
-columns = 3
-
 [node name="ControlsMenu" parent="Pages" instance=ExtResource("2_controls_menu")]
 unique_name_in_owner = true
 layout_mode = 2
@@ -246,5 +228,12 @@ unique_name_in_owner = true
 title = "RESET"
 min_size = Vector2i(1360, 380)
 ok_button_text = "RESET"
+cancel_button_text = "CANCEL"
+blur = NodePath("../Blur")
+
+[node name="ReplaceCustomDialog" parent="." node_paths=PackedStringArray("blur") instance=ExtResource("4_dialog")]
+unique_name_in_owner = true
+title = "CONTROLS"
+ok_button_text = "REPLACE"
 cancel_button_text = "CANCEL"
 blur = NodePath("../Blur")

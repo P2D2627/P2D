@@ -10,16 +10,25 @@ const KEY_REPEATS: int = 3
 func _initialize() -> void:
 	var results: Array[bool] = []
 	results.append(await _the_controls_tab_shows_the_controls_and_esc_closes_the_options())
-	results.append(await _a_fixed_profile_shows_its_bindings_on_buttons_that_do_not_press())
+	results.append(await _each_action_shows_two_keys_and_two_controller_parts())
+	results.append(await _every_default_key_and_every_controller_part_fits_its_cell_uncut())
+	results.append(await _a_cell_on_a_fixed_profile_starts_custom_as_a_copy_of_it())
+	results.append(await _a_cell_on_a_fixed_profile_asks_before_it_replaces_an_own_custom())
 	results.append(await _in_custom_a_key_or_mouse_button_remaps_an_action())
 	results.append(await _while_waiting_r_remaps_and_asks_nothing())
 	results.append(await _a_key_another_action_had_swaps_over_on_the_screen())
 	results.append(await _reset_brings_the_custom_profile_back_to_the_default())
 	results.append(await _while_waiting_a_reserved_key_is_refused_and_b_stops())
-	results.append(await _a_refused_key_is_named_on_the_button_and_the_wait_goes_on())
+	results.append(await _a_refused_key_is_named_and_the_wait_goes_on())
 	results.append(await _a_second_refused_key_takes_the_first_one_s_place())
 	results.append(await _a_key_with_no_name_is_refused_as_that_key())
-	results.append(await _while_waiting_the_gamepad_is_refused_a_push_at_a_time())
+	results.append(await _a_key_cell_refuses_the_controller_a_push_at_a_time())
+	results.append(await _the_controller_column_takes_a_button_and_b_is_one())
+	results.append(await _a_push_of_a_stick_or_trigger_binds_and_swaps_in_the_controller_column())
+	results.append(await _start_and_esc_stop_the_controller_wait_and_guide_keys_and_mouse_are_refused())
+	results.append(await _what_another_action_has_alone_is_refused_for_an_empty_cell())
+	results.append(await _what_the_row_already_has_is_refused_for_its_empty_cell())
+	results.append(await _the_description_says_what_to_press_while_a_cell_waits())
 	results.append(await _a_stick_let_go_between_two_waits_is_refused_again_in_the_next())
 	results.append(await _an_axis_is_refused_once_a_push_noise_direction_and_gamepad_included())
 	results.append(await _alt_tab_while_waiting_remaps_nothing_and_the_wait_goes_on())
@@ -51,20 +60,137 @@ func _the_controls_tab_shows_the_controls_and_esc_closes_the_options() -> bool:
 			% [shown, crucifix_selected, closed, on_settings])
 
 
-func _a_fixed_profile_shows_its_bindings_on_buttons_that_do_not_press() -> bool:
+func _each_action_shows_two_keys_and_two_controller_parts() -> bool:
 	var main: Node = await _new_main_with_default_controls()
 	var controls: Control = _controls(await _open_controls_in_the_main_menu(main))
-	var jump: Button = _binding_button(controls, &"jump")
-	var crucifix: Button = _binding_button(controls, &"crucifix")
-	var texts: Array[String] = [jump.text, crucifix.text]
-	var disabled: bool = jump.disabled and crucifix.disabled
-	jump.grab_focus()
-	await tap(KEY_ENTER)
-	var waiting: bool = (controls as ControlsMenu).is_waiting_for_a_key()
+	var texts: Array[String] = []
+	for action: StringName in [&"move_left", &"jump"]:
+		for column: int in [InputProfiles.Column.KEYBOARD, InputProfiles.Column.PAD]:
+			for slot: int in InputProfiles.SLOTS:
+				var cell: Button = _cell(controls, action, column, slot)
+				texts.append(cell.text if cell != null else "<none>")
+	var titles: Array[String] = []
+	for title_name: String in ["KeyboardTitle", "ControllerTitle"]:
+		var title: Label = controls.get_node_or_null(NodePath("%%Bindings/%s" % title_name)) as Label
+		titles.append(title.text if title != null else "<none>")
 	await remove_main(main)
-	return report(texts == ["Space", "Shift"] and disabled and not waiting,
-			"A fixed profile: Jump and Crucifix show %s, buttons disabled %s, Enter made it wait %s"
-			% [texts, disabled, waiting])
+	var expected: Array[String] = ["A", "Left", "LS ←", "D-pad ←",
+			"Space", ControlsMenu.EMPTY_TEXT, "A", ControlsMenu.EMPTY_TEXT]
+	return report(texts == expected and titles == ["Keyboard", "Controller"],
+			"Cells of Move left and Jump: %s (expected %s); column titles %s"
+			% [texts, expected, titles])
+
+
+func _every_default_key_and_every_controller_part_fits_its_cell_uncut() -> bool:
+	var main: Node = await _new_main_with_default_controls()
+	var controls: Control = _controls(await _open_controls_in_the_main_menu(main))
+	var cell: Button = _cell(controls, &"jump", InputProfiles.Column.KEYBOARD, 0)
+	var found: bool = cell != null
+	var room: float = 0.0
+	var cut: Array[String] = []
+	var widths: Dictionary[String, int] = {}
+	if found:
+		var font: Font = cell.get_theme_font(&"font")
+		var font_size: int = cell.get_theme_font_size(&"font_size")
+		room = cell.size.x - cell.get_theme_stylebox(&"normal").get_minimum_size().x
+		for name: String in _cell_names():
+			var width: float = font.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+			widths[name] = ceili(width)
+			if width > room:
+				cut.append(name)
+	await remove_main(main)
+	var widest: int = widths.values().max() if not widths.is_empty() else 0
+	return report(found and cut.is_empty(),
+			"Names wider than a cell's %.0f px: %s; the widest is %d px, of %d names"
+			% [room, cut, widest, widths.size()])
+
+
+func _cell_names() -> Array[String]:
+	var names: Array[String] = [ControlsMenu.PRESS_TEXT, ControlsMenu.EMPTY_TEXT]
+	for profile: StringName in [InputProfiles.WASD, InputProfiles.ARROWS_AND_QWEASD]:
+		var preset: Dictionary[StringName, PackedStringArray] = InputProfiles.preset(profile)
+		for action: StringName in preset:
+			for binding: String in InputProfiles.in_column(preset[action], InputProfiles.Column.KEYBOARD):
+				names.append(InputProfiles.binding_title(binding))
+	var parts: Array[String] = []
+	parts.append_array(InputProfiles.PAD_BUTTONS.values())
+	for ways: Array in InputProfiles.PAD_AXES.values():
+		parts.append_array(ways)
+	for family: int in PromptGlyph.FAMILY_PARTS:
+		for part: String in parts:
+			names.append(PromptGlyph.part_text(part, family as GameLastDevice.PadFamily))
+	return names
+
+
+func _a_cell_on_a_fixed_profile_starts_custom_as_a_copy_of_it() -> bool:
+	var main: Node = await _new_main_with_default_controls()
+	var controls: Control = _controls(await _open_controls_in_the_main_menu(main))
+	var menu: ControlsMenu = controls as ControlsMenu
+	var texts: Array[String] = [_binding_button(controls, &"jump").text,
+			_binding_button(controls, &"crucifix").text]
+	await _pick_profile(controls, InputProfiles.ARROWS_AND_QWEASD)
+	var preset: Dictionary[StringName, PackedStringArray] = InputProfiles.preset(
+			InputProfiles.ARROWS_AND_QWEASD)
+	_binding_button(controls, &"crucifix").grab_focus()
+	await tap(KEY_ENTER)
+	var profile: StringName = settings.get_input_profile()
+	var waiting: bool = menu.is_waiting_for_a_key()
+	await tap(KEY_ESCAPE)
+	var copied: bool = true
+	for action: StringName in InputProfiles.ACTIONS:
+		copied = copied and settings.get_bindings(action) == preset[action]
+	await _back_to_default_controls()
+	await remove_main(main)
+	return report(texts == ["Space", "Shift"] and profile == InputProfiles.CUSTOM and waiting
+			and copied,
+			("WASD shows Jump and Crucifix as %s; Enter on a cell of Arrows and QWEASD: profile %s, "
+			+ "waiting %s; after Esc, Custom is a copy of Arrows and QWEASD %s")
+			% [texts, profile, waiting, copied])
+
+
+func _a_cell_on_a_fixed_profile_asks_before_it_replaces_an_own_custom() -> bool:
+	var main: Node = await _new_main_with_default_controls()
+	var options: Node = await _open_controls_in_the_main_menu(main)
+	var controls: Control = _controls(options)
+	var menu: ControlsMenu = controls as ControlsMenu
+	await _pick_profile(controls, InputProfiles.CUSTOM)
+	await _remap(controls, &"jump", KEY_J)
+	await _pick_profile(controls, InputProfiles.DEFAULT_PROFILE)
+	var crucifix: Button = _binding_button(controls, &"crucifix")
+	crucifix.grab_focus()
+	await tap(KEY_ENTER)
+	var dialog: ConfirmationDialog = options.get_node_or_null(^"%ReplaceCustomDialog") as ConfirmationDialog
+	var asked: bool = dialog != null and dialog.visible
+	var while_asked: Array = [settings.get_input_profile(), menu.is_waiting_for_a_key()]
+	if asked:
+		await tap_joypad(JOY_BUTTON_B)
+	var after_cancel: Array = [settings.get_input_profile(), menu.is_waiting_for_a_key(),
+			has_focus(crucifix)]
+	await _pick_profile(controls, InputProfiles.CUSTOM)
+	var own_kept: bool = _keys(&"jump") == PackedStringArray([InputProfiles.key(KEY_J)])
+	await _pick_profile(controls, InputProfiles.DEFAULT_PROFILE)
+	crucifix.grab_focus()
+	await tap(KEY_ENTER)
+	var asked_again: bool = dialog != null and dialog.visible
+	if asked_again:
+		dialog.get_ok_button().grab_focus()
+		await tap(KEY_ENTER)
+	var after_ok: Array = [settings.get_input_profile(), menu.is_waiting_for_a_key(),
+			has_focus(crucifix), crucifix.text, _keys(&"jump")]
+	await tap(KEY_K)
+	var crucifix_keys: PackedStringArray = _keys(&"crucifix")
+	await _back_to_default_controls()
+	await remove_main(main)
+	var unchanged: Array = [InputProfiles.DEFAULT_PROFILE, false]
+	return report(asked and while_asked == unchanged and after_cancel == unchanged + [true]
+			and own_kept and asked_again
+			and after_ok == [InputProfiles.CUSTOM, true, true, ControlsMenu.PRESS_TEXT,
+				PackedStringArray([InputProfiles.key(KEY_SPACE)])]
+			and crucifix_keys == PackedStringArray([InputProfiles.key(KEY_K)]),
+			("Own Custom, then a cell on WASD: asked %s, profile and waiting %s; B gives %s and "
+			+ "the cell's focus, the Custom kept %s; asked again %s, Enter on REPLACE gives profile, "
+			+ "waiting, focus, the cell's text and Jump's keys %s; then K gives Crucifix %s")
+			% [asked, while_asked, after_cancel, own_kept, asked_again, after_ok, crucifix_keys])
 
 
 ## Custom is picked from the list with the arrows and Enter.
@@ -85,7 +211,7 @@ func _in_custom_a_key_or_mouse_button_remaps_an_action() -> bool:
 	await tap(KEY_ENTER)
 	await click(MOUSE_BUTTON_RIGHT)
 	var crucifix_text: String = crucifix.text
-	var bindings: Array = [settings.get_bindings(&"jump"), settings.get_bindings(&"crucifix")]
+	var bindings: Array = [_keys(&"jump"), _keys(&"crucifix")]
 	var still_open: bool = controls.is_visible_in_tree()
 	await _back_to_default_controls()
 	await remove_main(main)
@@ -146,8 +272,7 @@ func _reset_brings_the_custom_profile_back_to_the_default() -> bool:
 		dialog.get_ok_button().pressed.emit()
 		await process_frame
 	var text: String = _binding_button(controls, &"jump").text
-	var in_settings: bool = settings.get_bindings(&"jump") == PackedStringArray(
-			[InputProfiles.key(KEY_SPACE)])
+	var in_settings: bool = _keys(&"jump") == PackedStringArray([InputProfiles.key(KEY_SPACE)])
 	var profile: StringName = settings.get_input_profile()
 	await _back_to_default_controls()
 	await remove_main(main)
@@ -159,7 +284,7 @@ func _reset_brings_the_custom_profile_back_to_the_default() -> bool:
 
 
 ## While Jump waits for a key, F3, reserved for the debug overlay, is refused.
-func _a_refused_key_is_named_on_the_button_and_the_wait_goes_on() -> bool:
+func _a_refused_key_is_named_and_the_wait_goes_on() -> bool:
 	var main: Node = await _new_main_with_default_controls()
 	var controls: Control = _controls(await _open_controls_in_the_main_menu(main))
 	await _pick_profile(controls, InputProfiles.CUSTOM)
@@ -168,21 +293,21 @@ func _a_refused_key_is_named_on_the_button_and_the_wait_goes_on() -> bool:
 	button.grab_focus()
 	await tap(KEY_ENTER)
 	await tap(KEY_F3)
-	var names_f3: bool = button.text == ControlsMenu.REFUSED_TEXT % "F3"
-	var still_waiting: bool = menu.is_waiting_for_a_key()
+	var names_f3: bool = menu.status_text() == ControlsMenu.REFUSED_TEXT % "F3"
+	var still_waiting: bool = menu.is_waiting_for_a_key() and button.text == ControlsMenu.PRESS_TEXT
 	await tap(KEY_K)
-	var remapped: bool = settings.get_bindings(&"jump").has(InputProfiles.key(KEY_K))
-	var shows_keys: bool = not menu.is_waiting_for_a_key() and button.text.contains("K")
+	var remapped: bool = _keys(&"jump").has(InputProfiles.key(KEY_K))
+	var shows_keys: bool = not menu.is_waiting_for_a_key() and button.text == "K"
 	var text: String = button.text
 	await _back_to_default_controls()
 	await remove_main(main)
 	return report(names_f3 and still_waiting and remapped and shows_keys,
-			("F3 while Jump waits: the button names F3 as refused %s, still waiting %s; then K: "
-			+ "remapped %s, the button shows its keys %s (%s)")
+			("F3 while Jump waits: the screen names F3 as refused %s, still waiting %s; then K: "
+			+ "remapped %s, the cell shows it %s (%s)")
 			% [names_f3, still_waiting, remapped, shows_keys, text])
 
 
-## While Jump waits, F3 and then F4, both reserved, are refused: the button names F4, the last one.
+## While Jump waits, F3 and then F4, both reserved, are refused: the screen names F4, the last one.
 func _a_second_refused_key_takes_the_first_one_s_place() -> bool:
 	var main: Node = await _new_main_with_default_controls()
 	var controls: Control = _controls(await _open_controls_in_the_main_menu(main))
@@ -192,14 +317,13 @@ func _a_second_refused_key_takes_the_first_one_s_place() -> bool:
 	await tap(KEY_ENTER)
 	await tap(KEY_F3)
 	await tap(KEY_F4)
-	var text: String = button.text
+	var text: String = (controls as ControlsMenu).status_text()
 	var still_waiting: bool = (controls as ControlsMenu).is_waiting_for_a_key()
-	var unchanged: bool = settings.get_bindings(&"jump") == PackedStringArray(
-			[InputProfiles.key(KEY_SPACE)])
+	var unchanged: bool = _keys(&"jump") == PackedStringArray([InputProfiles.key(KEY_SPACE)])
 	await _back_to_default_controls()
 	await remove_main(main)
 	return report(text == ControlsMenu.REFUSED_TEXT % "F4" and still_waiting and unchanged,
-			"F3, then F4, while Jump waits: the button shows '%s', still waiting %s, Jump unchanged %s"
+			"F3, then F4, while Jump waits: the screen says '%s', still waiting %s, Jump unchanged %s"
 			% [text, still_waiting, unchanged])
 
 
@@ -212,20 +336,19 @@ func _a_key_with_no_name_is_refused_as_that_key() -> bool:
 	button.grab_focus()
 	await tap(KEY_ENTER)
 	await tap(KEY_NONE)
-	var text: String = button.text
+	var text: String = (controls as ControlsMenu).status_text()
 	var still_waiting: bool = (controls as ControlsMenu).is_waiting_for_a_key()
-	var unchanged: bool = settings.get_bindings(&"jump") == PackedStringArray(
-			[InputProfiles.key(KEY_SPACE)])
+	var unchanged: bool = _keys(&"jump") == PackedStringArray([InputProfiles.key(KEY_SPACE)])
 	await _back_to_default_controls()
 	await remove_main(main)
 	return report(text == ControlsMenu.REFUSED_TEXT % ControlsMenu.UNNAMED_KEY and still_waiting
 			and unchanged,
-			"A key with no name while Jump waits: the button shows '%s', still waiting %s, Jump unchanged %s"
+			"A key with no name while Jump waits: the screen says '%s', still waiting %s, Jump unchanged %s"
 			% [text, still_waiting, unchanged])
 
 
-## On the gamepad, A on Jump's button starts the wait, with its text.
-func _while_waiting_the_gamepad_is_refused_a_push_at_a_time() -> bool:
+## On the gamepad, A on Jump's first key starts the wait.
+func _a_key_cell_refuses_the_controller_a_push_at_a_time() -> bool:
 	var main: Node = await _new_main_with_default_controls()
 	var controls: Control = _controls(await _open_controls_in_the_main_menu(main))
 	await _pick_profile(controls, InputProfiles.CUSTOM)
@@ -235,7 +358,7 @@ func _while_waiting_the_gamepad_is_refused_a_push_at_a_time() -> bool:
 	menu.input_refused.connect(func() -> void: refusals.append(1))
 	button.grab_focus()
 	await tap_joypad(JOY_BUTTON_A)
-	var started: String = button.text
+	var started: String = menu.status_text()
 	var counts: Array[int] = []
 	await push_axis(JOY_AXIS_LEFT_Y)
 	counts.append(refusals.size())
@@ -243,22 +366,195 @@ func _while_waiting_the_gamepad_is_refused_a_push_at_a_time() -> bool:
 	counts.append(refusals.size())
 	await tap_joypad(JOY_BUTTON_A)
 	counts.append(refusals.size())
-	var refused: String = button.text
+	var refused: String = menu.status_text()
 	var width: float = button.get_combined_minimum_size().x
-	var still_waiting: bool = menu.is_waiting_for_a_key()
-	var unchanged: bool = settings.get_bindings(&"jump") == PackedStringArray(
-			[InputProfiles.key(KEY_SPACE)])
+	var still_waiting: bool = menu.is_waiting_for_a_key() and button.text == ControlsMenu.PRESS_TEXT
+	var unchanged: bool = (_keys(&"jump") == PackedStringArray([InputProfiles.key(KEY_SPACE)])
+			and _pads(&"jump") == PackedStringArray([InputProfiles.pad("a")]))
 	var still_open: bool = controls.is_visible_in_tree()
 	await tap_joypad(JOY_BUTTON_B)
 	await _back_to_default_controls()
 	await remove_main(main)
-	return report(started == ControlsMenu.WAITING_TEXT and counts == [1, 2, 3]
-			and refused == ControlsMenu.GAMEPAD_REFUSED_TEXT
-			and width <= ControlsMenu.BINDING_WIDTH and still_waiting and unchanged and still_open,
-			("The gamepad while Jump waits: A starts it with '%s'; refusals after the stick, the "
-			+ "right trigger and A %s ([1, 2, 3]); the button shows '%s', %.0f px wide (at most "
-			+ "%.0f), still waiting %s, Jump unchanged %s, screen open %s") % [started, counts,
-			refused, width, ControlsMenu.BINDING_WIDTH, still_waiting, unchanged, still_open])
+	return report(started == ControlsMenu.WAITING_KEY_TEXT and counts == [1, 2, 3]
+			and refused == ControlsMenu.PAD_IN_KEYS_TEXT
+			and width <= ControlsMenu.CELL_WIDTH and still_waiting and unchanged and still_open,
+			("The gamepad while Jump's key waits: A starts it with '%s'; refusals after the stick, "
+			+ "the right trigger and A %s ([1, 2, 3]); the screen says '%s'; the cell %.0f px wide "
+			+ "(at most %.0f), still waiting %s, Jump unchanged %s, screen open %s") % [started,
+			counts, refused, width, ControlsMenu.CELL_WIDTH, still_waiting, unchanged, still_open])
+
+
+func _the_controller_column_takes_a_button_and_b_is_one() -> bool:
+	var main: Node = await _new_main_with_default_controls()
+	var controls: Control = _controls(await _open_controls_in_the_main_menu(main))
+	await _pick_profile(controls, InputProfiles.CUSTOM)
+	var menu: ControlsMenu = controls as ControlsMenu
+	var cell: Button = _cell(controls, &"jump", InputProfiles.Column.PAD, 0)
+	cell.grab_focus()
+	await tap_joypad(JOY_BUTTON_A)
+	var status: String = menu.status_text()
+	var shown: String = cell.text
+	await tap_joypad(JOY_BUTTON_B)
+	var waiting: bool = menu.is_waiting_for_a_key()
+	var pads: PackedStringArray = _pads(&"jump")
+	var keys: PackedStringArray = _keys(&"jump")
+	var text: String = cell.text
+	var still_open: bool = controls.is_visible_in_tree()
+	await _back_to_default_controls()
+	await remove_main(main)
+	return report(status == ControlsMenu.WAITING_PAD_TEXT and shown == ControlsMenu.PRESS_TEXT
+			and not waiting and pads == PackedStringArray([InputProfiles.pad("b")])
+			and keys == PackedStringArray([InputProfiles.key(KEY_SPACE)]) and text == "B" and still_open,
+			("A on Jump's first button: the screen says '%s', the cell '%s'; B: still waiting %s, Jump's "
+			+ "buttons %s, keys %s, the cell shows '%s', screen open %s")
+			% [status, shown, waiting, pads, keys, text, still_open])
+
+
+func _a_push_of_a_stick_or_trigger_binds_and_swaps_in_the_controller_column() -> bool:
+	var main: Node = await _new_main_with_default_controls()
+	var controls: Control = _controls(await _open_controls_in_the_main_menu(main))
+	await _pick_profile(controls, InputProfiles.CUSTOM)
+	_cell(controls, &"interact", InputProfiles.Column.PAD, 1).grab_focus()
+	await tap(KEY_ENTER)
+	await move_axis(JOY_AXIS_RIGHT_Y, -1.0)
+	await move_axis(JOY_AXIS_RIGHT_Y, 0.0)
+	var added: PackedStringArray = _pads(&"interact")
+	var second_text: String = _cell(controls, &"interact", InputProfiles.Column.PAD, 1).text
+	_cell(controls, &"interact", InputProfiles.Column.PAD, 0).grab_focus()
+	await tap(KEY_ENTER)
+	await move_axis(JOY_AXIS_TRIGGER_RIGHT, 1.0)
+	await move_axis(JOY_AXIS_TRIGGER_RIGHT, 0.0)
+	var swapped: Array[PackedStringArray] = [_pads(&"interact"), _pads(&"crucifix")]
+	var waiting: bool = (controls as ControlsMenu).is_waiting_for_a_key()
+	await _back_to_default_controls()
+	await remove_main(main)
+	var expected_added: PackedStringArray = [InputProfiles.pad("x"), InputProfiles.pad("rs_up")]
+	var expected_swapped: Array[PackedStringArray] = [
+			PackedStringArray([InputProfiles.pad("rt"), InputProfiles.pad("rs_up")]),
+			PackedStringArray([InputProfiles.pad("x")])]
+	return report(added == expected_added and second_text == "RS ↑" and swapped == expected_swapped
+			and not waiting,
+			("The right stick up on Interact's empty second button: %s, shown '%s'; RT on its first, "
+			+ "Crucifix's: Interact and Crucifix %s (expected %s), still waiting %s")
+			% [added, second_text, swapped, expected_swapped, waiting])
+
+
+func _start_and_esc_stop_the_controller_wait_and_guide_keys_and_mouse_are_refused() -> bool:
+	var main: Node = await _new_main_with_default_controls()
+	var controls: Control = _controls(await _open_controls_in_the_main_menu(main))
+	await _pick_profile(controls, InputProfiles.CUSTOM)
+	var menu: ControlsMenu = controls as ControlsMenu
+	var cell: Button = _cell(controls, &"jump", InputProfiles.Column.PAD, 0)
+	var outcomes: Array[String] = []
+	cell.grab_focus()
+	await tap(KEY_ENTER)
+	await tap_joypad(JOY_BUTTON_GUIDE)
+	outcomes.append("%s, %s" % [menu.is_waiting_for_a_key(), menu.status_text()])
+	await tap(KEY_K)
+	outcomes.append("%s, %s" % [menu.is_waiting_for_a_key(), menu.status_text()])
+	await tap(KEY_ESCAPE)
+	outcomes.append(str(menu.is_waiting_for_a_key()))
+	cell.grab_focus()
+	await tap(KEY_ENTER)
+	await click(MOUSE_BUTTON_LEFT, cell.get_global_rect().get_center())
+	outcomes.append("%s, %s" % [menu.is_waiting_for_a_key(), menu.status_text()])
+	await tap_joypad(JOY_BUTTON_START)
+	outcomes.append(str(menu.is_waiting_for_a_key()))
+	var unchanged: bool = (_pads(&"jump") == PackedStringArray([InputProfiles.pad("a")])
+			and _keys(&"jump") == PackedStringArray([InputProfiles.key(KEY_SPACE)]))
+	var still_open: bool = controls.is_visible_in_tree()
+	await _back_to_default_controls()
+	await remove_main(main)
+	var expected: Array[String] = ["true, %s" % (ControlsMenu.PAD_REFUSED_TEXT % "Guide"),
+			"true, %s" % ControlsMenu.KEYS_IN_PAD_TEXT, "false",
+			"true, %s" % ControlsMenu.KEYS_IN_PAD_TEXT, "false"]
+	return report(outcomes == expected and unchanged and still_open,
+			("Jump's first button waits (waiting, the screen): Guide, K, Esc, then in a new wait a "
+			+ "click and Start: %s (expected %s); Jump unchanged %s, screen open %s")
+			% [outcomes, expected, unchanged, still_open])
+
+
+func _what_another_action_has_alone_is_refused_for_an_empty_cell() -> bool:
+	var main: Node = await _new_main_with_default_controls()
+	var controls: Control = _controls(await _open_controls_in_the_main_menu(main))
+	await _pick_profile(controls, InputProfiles.CUSTOM)
+	var menu: ControlsMenu = controls as ControlsMenu
+	var interact: String = InputProfiles.ACTIONS[&"interact"]
+	var outcomes: Array[String] = []
+	for column: int in [InputProfiles.Column.PAD, InputProfiles.Column.KEYBOARD]:
+		_cell(controls, &"jump", column, 1).grab_focus()
+		await tap(KEY_ENTER)
+		if column == InputProfiles.Column.PAD:
+			await tap_joypad(JOY_BUTTON_X)
+		else:
+			await tap(KEY_E)
+		outcomes.append("%s, %s" % [menu.is_waiting_for_a_key(), menu.status_text()])
+		await tap(KEY_ESCAPE)
+	var unchanged: bool = (settings.get_bindings(&"jump") == PackedStringArray(
+			[InputProfiles.key(KEY_SPACE), InputProfiles.pad("a")])
+			and settings.get_bindings(&"interact") == PackedStringArray(
+			[InputProfiles.key(KEY_E), InputProfiles.pad("x")]))
+	await _back_to_default_controls()
+	await remove_main(main)
+	var expected: Array[String] = ["true, %s" % (ControlsMenu.ONLY_ONE_TEXT % ["X", interact]),
+			"true, %s" % (ControlsMenu.ONLY_ONE_TEXT % ["E", interact])]
+	return report(outcomes == expected and unchanged,
+			("X, then E, on Jump's empty second cells, Interact's only ones (waiting, the screen): %s "
+			+ "(expected %s); Jump and Interact unchanged %s") % [outcomes, expected, unchanged])
+
+
+func _what_the_row_already_has_is_refused_for_its_empty_cell() -> bool:
+	var main: Node = await _new_main_with_default_controls()
+	var controls: Control = _controls(await _open_controls_in_the_main_menu(main))
+	await _pick_profile(controls, InputProfiles.CUSTOM)
+	var menu: ControlsMenu = controls as ControlsMenu
+	var jump: String = InputProfiles.ACTIONS[&"jump"]
+	var rebound: Array[StringName] = []
+	menu.rebound.connect(func(action: StringName) -> void: rebound.append(action))
+	var outcomes: Array[String] = []
+	for column: int in [InputProfiles.Column.PAD, InputProfiles.Column.KEYBOARD]:
+		_cell(controls, &"jump", column, 1).grab_focus()
+		await tap(KEY_ENTER)
+		if column == InputProfiles.Column.PAD:
+			await tap_joypad(JOY_BUTTON_A)
+		else:
+			await tap(KEY_SPACE)
+		outcomes.append("%s, %s" % [menu.is_waiting_for_a_key(), menu.status_text()])
+		await tap(KEY_ESCAPE)
+	var unchanged: bool = settings.get_bindings(&"jump") == PackedStringArray(
+			[InputProfiles.key(KEY_SPACE), InputProfiles.pad("a")])
+	await _back_to_default_controls()
+	await remove_main(main)
+	var expected: Array[String] = ["true, %s" % (ControlsMenu.ALREADY_TEXT % ["A", jump]),
+			"true, %s" % (ControlsMenu.ALREADY_TEXT % ["Space", jump])]
+	return report(outcomes == expected and unchanged and rebound.is_empty(),
+			("A, then Space, on Jump's empty second cells, which Jump has already (waiting, the "
+			+ "screen): %s (expected %s); Jump unchanged %s; rebound %s")
+			% [outcomes, expected, unchanged, rebound])
+
+
+func _the_description_says_what_to_press_while_a_cell_waits() -> bool:
+	var main: Node = await _new_main_with_default_controls()
+	var options: Node = await _open_controls_in_the_main_menu(main)
+	var controls: Control = _controls(options)
+	var description: Label = options.get_node_or_null(^"%Description") as Label
+	var cell: Button = _cell(controls, &"jump", InputProfiles.Column.PAD, 0)
+	cell.grab_focus()
+	await process_frame
+	var texts: Array[String] = [description.text]
+	await tap(KEY_ENTER)
+	texts.append(description.text)
+	await tap(KEY_K)
+	texts.append(description.text)
+	await tap(KEY_ESCAPE)
+	texts.append(description.text)
+	await _back_to_default_controls()
+	await remove_main(main)
+	var expected: Array[String] = [ControlsMenu.CELL_DESCRIPTIONS[1], ControlsMenu.WAITING_PAD_TEXT,
+			ControlsMenu.KEYS_IN_PAD_TEXT, ControlsMenu.CELL_DESCRIPTIONS[1]]
+	return report(texts == expected,
+			"The description on Jump's first button, waiting, after K, after Esc: %s (expected %s)"
+			% [texts, expected])
 
 
 ## The stick, pushed while Jump waits, is refused; B stops the wait with the stick held.
@@ -338,14 +634,13 @@ func _alt_tab_while_waiting_remaps_nothing_and_the_wait_goes_on() -> bool:
 		root.propagate_notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
 		await press_key(KEY_ALT, false)
 		var waiting: bool = (controls as ControlsMenu).is_waiting_for_a_key()
-		outcomes.append("%s, %s, %s" % [waiting, ", ".join(settings.get_bindings(&"jump")),
-				jump.text])
+		outcomes.append("%s, %s, %s" % [waiting, ", ".join(_keys(&"jump")), jump.text])
 		if waiting:
 			await tap(KEY_ESCAPE)
 		settings.reset_custom_bindings()
 	await _back_to_default_controls()
 	await remove_main(main)
-	var expected: String = "true, %s, %s" % [InputProfiles.key(KEY_SPACE), ControlsMenu.WAITING_TEXT]
+	var expected: String = "true, %s, %s" % [InputProfiles.key(KEY_SPACE), ControlsMenu.PRESS_TEXT]
 	return report(outcomes == [expected, expected],
 			"Alt+Tab while Jump waits (waiting, Jump, button): Alt first %s; focus lost first %s"
 			% [outcomes[0], outcomes[1]])
@@ -370,11 +665,11 @@ func _a_modifier_remaps_as_it_is_let_go_with_nothing_pressed_meanwhile() -> bool
 		jump.grab_focus()
 		await tap(KEY_ENTER)
 		await press_key(KEY_SHIFT, true)
-		var held: String = "%s, %s" % [menu.is_waiting_for_a_key(), jump.text]
+		var held: String = "%s, %s" % [menu.is_waiting_for_a_key(), menu.status_text()]
 		await meanwhile[what].call()
 		await press_key(KEY_SHIFT, false)
 		outcomes[what] = "%s; %s, %s" % [held, menu.is_waiting_for_a_key(),
-				", ".join(settings.get_bindings(&"jump"))]
+				", ".join(_keys(&"jump"))]
 		if menu.is_waiting_for_a_key():
 			await tap(KEY_ESCAPE)
 		settings.reset_custom_bindings()
@@ -389,7 +684,7 @@ func _a_modifier_remaps_as_it_is_let_go_with_nothing_pressed_meanwhile() -> bool
 		"with the stick": "%s; true, %s" % [held, InputProfiles.key(KEY_SPACE)],
 	}
 	return report(outcomes == expected,
-			("Shift while Jump waits (waiting with it down, the button; waiting after, Jump): %s "
+			("Shift while Jump waits (waiting with it down, the screen; waiting after, Jump): %s "
 			+ "(expected %s)") % [outcomes, expected])
 
 
@@ -405,7 +700,7 @@ func _each_modifier_alone_remaps_as_it_is_let_go() -> bool:
 		jump.grab_focus()
 		await tap(KEY_ENTER)
 		await tap(modifier)
-		bound.append(", ".join(settings.get_bindings(&"jump")))
+		bound.append(", ".join(_keys(&"jump")))
 		expected.append(InputProfiles.key(modifier))
 		if (controls as ControlsMenu).is_waiting_for_a_key():
 			await tap(KEY_ESCAPE)
@@ -426,16 +721,16 @@ func _the_windows_key_is_refused_as_it_goes_down() -> bool:
 	jump.grab_focus()
 	await tap(KEY_ENTER)
 	await press_key(KEY_META, true)
-	var down: String = jump.text
+	var down: String = (controls as ControlsMenu).status_text()
 	await press_key(KEY_META, false)
 	var still_waiting: bool = (controls as ControlsMenu).is_waiting_for_a_key()
-	var bindings: PackedStringArray = settings.get_bindings(&"jump")
+	var bindings: PackedStringArray = _keys(&"jump")
 	await tap(KEY_ESCAPE)
 	await _back_to_default_controls()
 	await remove_main(main)
 	return report(down == ControlsMenu.REFUSED_TEXT % OS.get_keycode_string(KEY_META)
 			and still_waiting and bindings == PackedStringArray([InputProfiles.key(KEY_SPACE)]),
-			"The Windows key while Jump waits: down, the button shows '%s'; let go, still waiting %s, Jump %s"
+			"The Windows key while Jump waits: down, the screen says '%s'; let go, still waiting %s, Jump %s"
 			% [down, still_waiting, bindings])
 
 
@@ -463,8 +758,7 @@ func _while_waiting_a_reserved_key_is_refused_and_b_stops() -> bool:
 	var waiting_after_f3: bool = menu.is_waiting_for_a_key()
 	await tap_joypad(JOY_BUTTON_B)
 	var waiting_after_b: bool = menu.is_waiting_for_a_key()
-	var unchanged: bool = settings.get_bindings(&"jump") == PackedStringArray(
-			[InputProfiles.key(KEY_SPACE)])
+	var unchanged: bool = _keys(&"jump") == PackedStringArray([InputProfiles.key(KEY_SPACE)])
 	var still_open: bool = controls.is_visible_in_tree()
 	await _back_to_default_controls()
 	await remove_main(main)
@@ -482,8 +776,7 @@ func _esc_while_waiting_changes_nothing_and_stays() -> bool:
 	await tap(KEY_ENTER)
 	await tap(KEY_ESCAPE)
 	var waiting: bool = (controls as ControlsMenu).is_waiting_for_a_key()
-	var unchanged: bool = settings.get_bindings(&"jump") == PackedStringArray(
-			[InputProfiles.key(KEY_SPACE)])
+	var unchanged: bool = _keys(&"jump") == PackedStringArray([InputProfiles.key(KEY_SPACE)])
 	var text: String = jump.text
 	var still_open: bool = controls.is_visible_in_tree()
 	await _back_to_default_controls()
@@ -505,18 +798,17 @@ func _esc_after_a_refused_key_stops_the_wait_and_the_next_starts_afresh() -> boo
 	await tap(KEY_F3)
 	await tap(KEY_ESCAPE)
 	var waiting: bool = menu.is_waiting_for_a_key()
-	var unchanged: bool = settings.get_bindings(&"jump") == PackedStringArray(
-			[InputProfiles.key(KEY_SPACE)])
+	var unchanged: bool = _keys(&"jump") == PackedStringArray([InputProfiles.key(KEY_SPACE)])
 	var text: String = jump.text
 	var still_open: bool = controls.is_visible_in_tree()
 	jump.grab_focus()
 	await tap(KEY_ENTER)
-	var next_text: String = jump.text
+	var next_text: String = menu.status_text()
 	await tap(KEY_ESCAPE)
 	await _back_to_default_controls()
 	await remove_main(main)
 	return report(not waiting and unchanged and text == "Space" and still_open
-			and next_text == ControlsMenu.WAITING_TEXT,
+			and next_text == ControlsMenu.WAITING_KEY_TEXT,
 			("F3, then Esc, while Jump waits: still waiting %s, Jump unchanged %s, shows '%s', screen "
 			+ "open %s; the next wait shows '%s'")
 			% [waiting, unchanged, text, still_open, next_text])
@@ -612,7 +904,7 @@ func _pick_profile(controls: Control, profile: StringName) -> void:
 	await tap(KEY_ENTER)
 
 
-## Enter on the action's button, then the key, as the player remaps it.
+## Enter on the action's first key, then the key, as the player remaps it.
 func _remap(controls: Control, action: StringName, key: Key) -> void:
 	_binding_button(controls, action).grab_focus()
 	await tap(KEY_ENTER)
@@ -624,5 +916,19 @@ func _controls(options: Node) -> Control:
 
 
 func _binding_button(controls: Control, action: StringName) -> Button:
-	var path: NodePath = NodePath("%%Bindings/%sButton" % String(action).to_pascal_case())
+	return _cell(controls, action, InputProfiles.Column.KEYBOARD, 0)
+
+
+func _cell(controls: Control, action: StringName, column: int, slot: int) -> Button:
+	var pascal: String = String(action).to_pascal_case()
+	var kind: String = "Key" if column == InputProfiles.Column.KEYBOARD else "Pad"
+	var path: NodePath = NodePath("%%Bindings/%s%ss/%s%s%d" % [pascal, kind, pascal, kind, slot + 1])
 	return controls.get_node_or_null(path) as Button if controls != null else null
+
+
+func _keys(action: StringName) -> PackedStringArray:
+	return InputProfiles.in_column(settings.get_bindings(action), InputProfiles.Column.KEYBOARD)
+
+
+func _pads(action: StringName) -> PackedStringArray:
+	return InputProfiles.in_column(settings.get_bindings(action), InputProfiles.Column.PAD)
