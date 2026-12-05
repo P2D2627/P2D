@@ -3758,7 +3758,7 @@ onde o fundo dos menus também corre, ou num teste sem ele, tudo funciona como a
 |---|---|---|
 | Flashes (Effects) | 100 % | multiplica a luz dos relâmpagos (`lightning_flash.gd`) e o branco da morte (`bramble_death.gd`); a 0 % nenhum acende, e a paragem do golpe mantém-se |
 | Motion blur (Effects) | ligado | o rasto das deslocações rápidas da câmara nas cenas de câmara (`GameCamera.set_motion_blur`) |
-| Reduce motion (Effects) | desligado | as cenas de câmara cortam para cada plano e de volta à personagem, sem viagem nem rasto, e cada plano fica o mesmo tempo (`camera_cutscene.gd`); na conversa, a câmara não se desloca (a partir da conversa seguinte, se mudar a meio de uma) e as barras entram por fade; a abertura do nível 1 e a lição do crucifixo não mudam a câmara (a partir do momento seguinte, se mudar a meio de um); a névoa da resposta apontada na roda fica parada |
+| Reduce motion (Effects) | desligado | as cenas de câmara cortam para cada plano e de volta à personagem, sem viagem nem rasto, e cada plano fica o mesmo tempo (`camera_cutscene.gd`); na conversa, a câmara não se desloca (a partir da conversa seguinte, se mudar a meio de uma) e as barras entram por fade; a abertura do nível 1 e a lição do crucifixo não mudam a câmara (a partir do momento seguinte, se mudar a meio de um); a névoa da resposta apontada na roda fica parada; as cruzes dos menus deixam de se afastar e voltar (`menu_crosses.gd`); o aviso do tutorial não pulsa quando chama a atenção (`prompt_band.gd`) |
 | Cinematic bars (Effects) | ligado | as barras pretas das conversas e as que um momento segura sem conversa, como a abertura do nível 1 e a espera da lição do crucifixo |
 | Background motion (Effects) | ligado | desligado, imobiliza o fumo, o brilho, os raios e a respiração da personagem no fundo dos menus e esconde as brasas; no nível, o vento e o fogo deixam de lançar brasas, as que estão no ar apagam-se e a poeira do ar esconde-se. A poeira de contacto mantém-se, porque responde à personagem e aos cães. Na roda das respostas, a névoa da apontada fica parada |
 | Fewer particles (Effects) | desligado | metade das partículas, arredondada e com pelo menos uma (`GameSettings.particle_amount`): poeira do ar e de contacto, brasas do vento e do fogo; as brasas do fundo dos menus não mudam |
@@ -3819,20 +3819,23 @@ contraste de 3,6:1 entre os dois, calculado com a luminância relativa das WCAG 
 `themes/ui_theme.tres` (`test_options.gd`). O rato por cima de outro separador clareia-o para um
 cinzento intermédio, a 1,9:1 do branco, para não parecer escolhido. A área das páginas tem a altura
 da maior, para o ecrã não saltar ao trocar de separador. A seleção é marcada por uma faixa atrás da
-linha, do separador ou do botão, e por duas cruzes iguais às do menu principal, uma de cada lado da
-linha.
-Num separador, as cruzes ficam de cada lado da linha de separadores, porque o separador com o foco é
-sempre o escolhido, o branco; no Reset e no Back, ficam de cada lado da tecla e da palavra, para
-nenhuma cruz tapar a tecla. A faixa e as cruzes desaparecem da seleção antiga e aparecem na nova,
-sem deslizar. A faixa é uma sombra parada do fumo do menu, quase preta, com as margens recortadas
+linha, do separador ou do botão, que desaparece da seleção antiga e aparece na nova, sem deslizar.
+Até 5 de dezembro de 2026, havia também duas cruzes iguais às do menu principal, uma de cada lado
+da linha. Saíram na triagem do playtest de 3 de dezembro (#354): as cruzes ficam nos menus de ações
+(principal, pausa, saves e perguntas) e a faixa nas listas de valores. Ficaram desligadas, e não
+apagadas, na propriedade `crosses_shown` do `OptionsMenu`, e os testes verificam-nas ligadas e
+ausentes por defeito. Ligadas, num separador, as cruzes ficam de cada lado da linha de separadores,
+porque o separador com o foco é sempre o escolhido, o branco; no Reset e no Back, ficam de cada lado
+da tecla e da palavra, para nenhuma cruz tapar a tecla. A faixa é uma sombra parada do fumo do menu, quase preta, com as margens recortadas
 pelo mesmo ruído do `menu_smoke.gdshader` e as pontas a esbater
 (`scenes/others/shaders/menu_row_shadow.gdshader`). As cruzes têm 24 px de altura, três quartos do
 texto das linhas, a proporção do menu principal, e ficam a 8 px da linha. Até 1 de dezembro de 2026,
 a marca era uma linha de 2 px ao fundo da faixa, na cor de osso do texto, e o separador escolhido
 tinha um sublinhado branco, que engrossava com o foco. As duas linhas brancas pesavam demasiado no
 ecrã e saíram, mas ficaram desligadas, e não apagadas, nas propriedades `band_line_shown` e
-`tab_underline_shown` do `OptionsMenu`; os testes continuam a verificá-las ligadas. O contraste das
-cruzes mediu-se com o `tests/measures/measure_options_highlight.gd` em janelas de 1600 × 900 e de
+`tab_underline_shown` do `OptionsMenu`; os testes continuam a verificá-las ligadas. Os números que
+se seguem valem para as cruzes ligadas; desligadas, a faixa é o único indicador da seleção, e o
+contraste dela ainda não foi medido. O contraste das cruzes mediu-se com o `tests/measures/measure_options_highlight.gd` em janelas de 1600 × 900 e de
 1280 × 720, em seis corridas, contra a zona do fundo de cada cruz com menos contraste, como o W3C
 indica para fundos com várias cores
 ([Understanding SC 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html)).
@@ -3860,8 +3863,8 @@ cruz. O `test_options.gd` verifica que nenhum píxel de nenhum nível, visível 
 deixa de ser branco, e que todas as cruzes do ecrã, as das opções e as do menu principal,
 leem a imagem com mipmaps. Os valores variam porque o fumo e os raios de luz do fundo se movem. O
 critério 2.4.13 (nível AAA), que pede também uma área mínima à volta do elemento, não foi o
-objetivo. Neste ecrã, as cruzes do menu principal não aparecem: o ecrã desenha as suas, presas
-à faixa, também nas linhas de três colunas. O rato por cima de um separador não o escolhe,
+objetivo. Neste ecrã, as cruzes do menu principal não aparecem; as do próprio ecrã, quando
+ligadas, ficam presas à faixa, também nas linhas de três colunas. O rato por cima de um separador não o escolhe,
 para não trocar de página a caminho de uma opção. Um clique escolhe-o e deixa a seleção no
 separador, como as setas; o Enter ou o A entram depois na página.
 Com o rato, a faixa marca a linha que está debaixo do ponteiro, em qualquer ponto dela (o título, o
@@ -3871,9 +3874,12 @@ entre duas linhas; os separadores, o Reset e o Back, lado a lado, contam só com
 linha recebe o foco sem o mostrar (`grab_focus(true)`, que a referência da classe `Control` do
 Godot traz desde a versão 4.6), e as teclas continuam a partir dela. O rato só tira a faixa às
 teclas depois de andar 8 px, para um toque na mesa não mudar a seleção de quem joga com o comando;
-um clique tira-a logo. Com o ponteiro fora das linhas, ou fora da janela, a faixa e a explicação
-desaparecem. A primeira seta, Enter, A ou direção do D-pad que vier depois só volta a mostrar a
-faixa onde está o foco, para nenhuma tecla mudar uma opção que o jogador não vê; a seguinte já atua.
+um clique tira-a logo. Com o ponteiro fora das linhas, num separador que não é o escolhido, ou fora
+da janela, a faixa e a explicação desaparecem e nenhuma linha fica com o foco. Até 5 de dezembro de
+2026, o foco ficava na última linha apontada e só a cor do texto o mostrava, quase igual à das
+outras linhas, pelo que havia uma seleção que o jogador não via (#354). A primeira seta, Enter, A
+ou direção do D-pad que vier depois devolve a faixa e o foco à linha onde estavam, para nenhuma
+tecla mudar uma opção que o jogador não vê; a seguinte já atua.
 Um botão do rato premido segura a faixa, para um slider arrastado para fora da sua linha não a
 perder. Um clique no nome ou na palavra de um interruptor (‹ On ›) muda-o, como um clique no próprio
 interruptor e com o mesmo som; um clique que começa no nome e acaba fora dele, ou que cai entre
