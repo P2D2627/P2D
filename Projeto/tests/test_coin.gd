@@ -14,7 +14,7 @@ func _initialize() -> void:
 	make_platform(-2000.0, 2000.0, FLOOR_Y)
 	var results: Array[bool] = []
 	results.append(await _walking_over_a_coin_takes_it_once())
-	results.append(await _a_coin_someone_holds_is_not_there())
+	results.append(await _a_coin_already_picked_is_not_there())
 	results.append(await _a_dropped_coin_comes_in_stolen())
 	finish(results)
 
@@ -26,17 +26,17 @@ func _walking_over_a_coin_takes_it_once() -> bool:
 	await wait_frames(5)
 	var gone: bool = not is_instance_valid(coin)
 	await remove_player(player)
-	return report(gone and _ledger.man_total() == 2500 and _ledger.owner_of(&"floor_coin") == CoinLedger.MAN,
+	return report(gone and _ledger.man_total() == 2500 and _ledger.was_picked(&"floor_coin"),
 			"Standing on a 2500 coin: gone %s, he holds %d" % [gone, _ledger.man_total()])
 
 
-func _a_coin_someone_holds_is_not_there() -> bool:
+func _a_coin_already_picked_is_not_there() -> bool:
 	_ledger.reset()
-	_ledger.give_to_imp(&"held_coin", 1000, &"imp_a")
-	var coin: Coin = _add_coin(&"held_coin", Vector2(500.0, FLOOR_Y - COIN_HEIGHT), 1000, false)
+	_ledger.pick(&"picked_coin", 1000, false)
+	var coin: Coin = _add_coin(&"picked_coin", Vector2(500.0, FLOOR_Y - COIN_HEIGHT), 1000, false)
 	await wait_frames(2)
-	return report(not is_instance_valid(coin) and _ledger.man_total() == 0,
-			"A coin the imp holds, put in the level: still there %s" % is_instance_valid(coin))
+	return report(not is_instance_valid(coin) and _ledger.man_total() == 1000,
+			"A coin he picked before, put in the level again: still there %s" % is_instance_valid(coin))
 
 
 func _a_dropped_coin_comes_in_stolen() -> bool:

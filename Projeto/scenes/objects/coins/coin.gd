@@ -1,7 +1,7 @@
 class_name Coin
 extends Area2D
 
-## A coin of level 3: he takes it by walking over it, and it lies there while nobody holds it.
+## A coin of level 3: he takes it by walking over it, once; picked up, it stays gone.
 
 ## The coin's name in the ledger; empty takes its place in the level.
 @export var id: StringName = &""
@@ -17,7 +17,7 @@ func _ready() -> void:
 		id = StringName("%s/%s" % [owner.name, owner.get_path_to(self)]) if owner != null \
 				else StringName(str(get_path()))
 	_ledger = (get_node(^"/root/GameState") as GameProgress).ledger
-	if not _ledger.owner_of(id).is_empty():
+	if _ledger.was_picked(id):
 		queue_free()
 		return
 	body_entered.connect(_on_body_entered)
@@ -25,5 +25,5 @@ func _ready() -> void:
 
 func _on_body_entered(body: Node2D) -> void:
 	if body is Player:
-		_ledger.give_to_man(id, value, stolen)
+		_ledger.pick(id, value, stolen)
 		queue_free()

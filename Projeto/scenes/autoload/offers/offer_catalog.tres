@@ -13,7 +13,10 @@
 [ext_resource type="Resource" path="res://scenes/autoload/offers/greed_both_1.tres" id="11_greed_both_1"]
 [ext_resource type="Resource" path="res://scenes/autoload/offers/greed_both_2.tres" id="12_greed_both_2"]
 [ext_resource type="Resource" path="res://scenes/autoload/offers/greed_both_3.tres" id="13_greed_both_3"]
+[ext_resource type="Resource" path="res://scenes/autoload/offers/greed_change_1.tres" id="14_greed_change_1"]
+[ext_resource type="Resource" path="res://scenes/autoload/offers/greed_change_2.tres" id="15_greed_change_2"]
+[ext_resource type="Resource" path="res://scenes/autoload/offers/greed_change_3.tres" id="16_greed_change_3"]
 
 [resource]
 script = ExtResource("1_catalog")
-offers = Array[ExtResource("2_data")]([ExtResource("3_lust_shortcut"), ExtResource("4_charm"), ExtResource("5_gluttony_shortcut"), ExtResource("6_stomach"), ExtResource("7_greed_toll_1"), ExtResource("8_greed_toll_2"), ExtResource("9_greed_toll_3"), ExtResource("10_claim"), ExtResource("11_greed_both_1"), ExtResource("12_greed_both_2"), ExtResource("13_greed_both_3")])
+offers = Array[ExtResource("2_data")]([ExtResource("3_lust_shortcut"), ExtResource("4_charm"), ExtResource("5_gluttony_shortcut"), ExtResource("6_stomach"), ExtResource("7_greed_toll_1"), ExtResource("8_greed_toll_2"), ExtResource("9_greed_toll_3"), ExtResource("10_claim"), ExtResource("11_greed_both_1"), ExtResource("12_greed_both_2"), ExtResource("13_greed_both_3"), ExtResource("14_greed_change_1"), ExtResource("15_greed_change_2"), ExtResource("16_greed_change_3")])

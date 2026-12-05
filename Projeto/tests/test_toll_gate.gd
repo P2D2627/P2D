@@ -28,7 +28,7 @@ func _initialize() -> void:
 
 
 func _with_the_price_the_count_opens_it() -> bool:
-	var parts: Array = await _set_up(TOLL_SCENE, 10000, [6000, 6000])
+	var parts: Array = await _set_up(TOLL_SCENE, 10000, [5000, 5000])
 	var toll: TollGate = parts[1]
 	toll.activate()
 	var counting: bool = toll.is_counting()
@@ -36,7 +36,7 @@ func _with_the_price_the_count_opens_it() -> bool:
 	var passed: bool = counting and parts[2].is_unlocked() and _ledger.man_total() == 0 \
 			and _state.has_event(&"test_toll_paid")
 	await _tear_down(parts)
-	return report(passed, "10 000 toll, he holds 12 000: counted, open, every coin taken, event marked")
+	return report(passed, "10 000 toll, he holds 10 000: counted, open, every coin taken, event marked")
 
 
 func _short_of_the_price_it_shows_what_he_has() -> bool:
@@ -114,7 +114,7 @@ func _set_up(scene: PackedScene, price: int, values: Array, unpaid: bool = true)
 		_state.forget_event(&"test_toll_paid")
 	_state.forget_event(&"test_past_toll")
 	for index: int in values.size():
-		_ledger.give_to_man(StringName("c%d" % index), values[index], false)
+		_ledger.receive(values[index], false)
 	var player: Player = await spawn_on_floor(Vector2(0.0, FLOOR_Y))
 	var gate: Gate = GATE_SCENE.instantiate() as Gate
 	gate.position = Vector2(300.0, FLOOR_Y)
