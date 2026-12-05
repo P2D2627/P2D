@@ -68,6 +68,9 @@ const CRUCIFIX_TITLE: String = "Crucifix"
 const HOLD_TEXT: String = "Hold"
 const TOGGLE_TEXT: String = "Toggle"
 const SHOW_HIDDEN_TITLE: String = "Show hidden dangers"
+const DISPLAY_EFFECTS: PackedStringArray = ["motion_blur", "reduced_particles"]
+const ACCESSIBILITY_EFFECTS: PackedStringArray = ["screen_shake", "flashes", "reduce_motion",
+		"background_motion", "cinematic_bars"]
 ## The game's pulses: the Vibration slider plays a hit's, the blow the player feels most often.
 const RUMBLE_STATS: RumbleStats = preload("res://scenes/others/feedback/rumble_stats.tres")
 ## How many lines the description keeps room for, so the screen never moves as the text changes.
@@ -94,6 +97,8 @@ const RESET_ALL_ANSWER: StringName = &"reset_all"
 const RESET_QUESTION: String = "Reset the %s tab, or every tab, to its defaults?"
 const CUSTOM_CONTROLS_EITHER: String = "\nEither one resets your custom controls too."
 const CUSTOM_CONTROLS_WITH_ALL: String = "\nRESET ALL resets your custom controls too."
+const REPLACE_CUSTOM_TEXT: String = ("Replace your custom controls with a copy of %s?\n"
+		+ "To change your own instead, pick Custom in Profile.")
 ## What each volume does, by bus; a bus missing here shows no line.
 const BUS_DESCRIPTIONS: Dictionary[StringName, String] = {
 	&"Master": "The volume of the whole game.",
@@ -170,9 +175,8 @@ var _flashes_slider: HSlider
 var _flashes_text: Label
 var _vibration_slider: HSlider
 var _vibration_text: Label
-## The last switch of the Effects, Audio, Display and Accessibility pages, over Reset and Back.
-var _fewer_particles_check: CheckButton
 var _crucifix_check: CheckButton
+## The last switch of the Audio, Display and Accessibility pages, over Reset and Back.
 var _background_sound_check: CheckButton
 var _pause_unfocused_check: CheckButton
 var _show_hidden_check: CheckButton
@@ -242,21 +246,19 @@ var _keep_timer: Timer
 @onready var _vsync_text: Label = %VSyncValue
 @onready var _fps_cap_option: OptionButton = %FpsCapOption
 @onready var _display: GridContainer = %Display
-@onready var _effects: GridContainer = %Effects
 @onready var _accessibility: GridContainer = %Accessibility
 @onready var _reset_button: Button = %ResetButton
 @onready var _reset_dialog: ConfirmationDialog = %ResetDialog
+@onready var _replace_custom_dialog: ConfirmationDialog = %ReplaceCustomDialog
 @onready var _back_button: Button = %BackButton
 @onready var _tabs: Container = %Tabs
 @onready var _audio_tab: Button = %AudioTab
 @onready var _display_tab: Button = %DisplayTab
-@onready var _effects_tab: Button = %EffectsTab
 @onready var _controls_tab: Button = %ControlsTab
 @onready var _accessibility_tab: Button = %AccessibilityTab
 @onready var _pages_box: Control = %Pages
 @onready var _audio_page: Control = %AudioPage
 @onready var _display_page: Control = %DisplayPage
-@onready var _effects_page: Control = %EffectsPage
 @onready var _accessibility_page: Control = %AccessibilityPage
 ## The band's look, this screen's own: the pause and the main menu each have one.
 @onready var _shadow: ShaderMaterial = material as ShaderMaterial
@@ -275,7 +277,6 @@ func _ready() -> void:
 	_background_sound_check = _add_switch_row(_volumes, BACKGROUND_SOUND_TITLE,
 			BACKGROUND_SOUND_DESCRIPTION, _settings.is_background_sound_on,
 			_settings.set_background_sound)
-	_add_effects_rows()
 	var control_options: GridContainer = _controls_menu.options_grid()
 	_crucifix_check = _add_switch_row(control_options, CRUCIFIX_TITLE, CRUCIFIX_DESCRIPTION,
 			_settings.is_crucifix_toggle_on, _settings.set_crucifix_toggle, TOGGLE_TEXT, HOLD_TEXT)
@@ -285,8 +286,8 @@ func _ready() -> void:
 	_add_switch_row(control_options, CONSTANT_VIBRATION_TITLE, CONSTANT_VIBRATION_DESCRIPTION,
 			_settings.is_constant_vibration_on, _settings.set_constant_vibration)
 	_controls_menu.link_options()
-	_show_hidden_check = _add_switch_row(_accessibility, SHOW_HIDDEN_TITLE, SHOW_HIDDEN_DESCRIPTION,
-			_settings.is_show_hidden_on, _settings.set_show_hidden)
+	_titles.append_array(_controls_menu.row_titles())
+	_add_accessibility_rows()
 	_say_on_or_off(_vsync_check, _vsync_text)
 	_switch_getters[_vsync_check] = _settings.is_vsync_on
 	# As wide as a slider, so the display grid's values line up with the other grids' values.
@@ -295,6 +296,10 @@ func _ready() -> void:
 	# The display grid's rows are in the scene: its titles are the first of each row.
 	for index: int in range(0, _display.get_child_count(), _display.columns):
 		_titles.append(_display.get_child(index) as Label)
+	_add_switch_row(_display, MOTION_BLUR_TITLE, MOTION_BLUR_DESCRIPTION, _settings.is_motion_blur_on,
+			_settings.set_motion_blur)
+	_add_switch_row(_display, FEWER_PARTICLES_TITLE, FEWER_PARTICLES_DESCRIPTION,
+			_settings.is_reduced_particles_on, _settings.set_reduced_particles)
 	_pause_unfocused_check = _add_switch_row(_display, PAUSE_UNFOCUSED_TITLE,
 			PAUSE_UNFOCUSED_DESCRIPTION, _settings.is_pause_on_focus_loss_on,
 			_settings.set_pause_on_focus_loss)
@@ -324,21 +329,25 @@ func _ready() -> void:
 	_reset_dialog.custom_action.connect(_on_reset_answer)
 	_reset_dialog.confirmed.connect(_on_reset_confirmed)
 	_reset_dialog.canceled.connect(_end_question)
+	_controls_menu.replace_custom_asked.connect(_ask_to_replace_custom)
+	_replace_custom_dialog.confirmed.connect(_on_replace_custom_confirmed)
+	_replace_custom_dialog.canceled.connect(_end_question)
 	_back_button.pressed.connect(_close)
 	_descriptions[_window_mode_option] = WINDOW_MODE_DESCRIPTION
 	_descriptions[_window_size_option] = WINDOW_SIZE_DESCRIPTION
 	_descriptions[_vsync_check] = VSYNC_DESCRIPTION
 	_descriptions[_fps_cap_option] = FPS_CAP_DESCRIPTION
-	_pages = {_audio_tab: _audio_page, _display_tab: _display_page, _effects_tab: _effects_page,
-			_controls_tab: _controls_menu, _accessibility_tab: _accessibility_page}
+	_descriptions.merge(_controls_menu.cell_descriptions())
+	_controls_menu.status_changed.connect(_on_controls_status_changed)
+	_pages = {_audio_tab: _audio_page, _display_tab: _display_page, _controls_tab: _controls_menu,
+			_accessibility_tab: _accessibility_page}
 	_first_controls = {_audio_page: _sliders[GameSettings.BUSES[0]],
-			_display_page: _window_mode_option, _effects_page: _screen_shake_slider,
-			_controls_menu: _crucifix_check, _accessibility_page: _show_hidden_check}
+			_display_page: _window_mode_option, _controls_menu: _crucifix_check,
+			_accessibility_page: _screen_shake_slider}
 	_last_controls = {_audio_page: _background_sound_check, _display_page: _pause_unfocused_check,
-			_effects_page: _fewer_particles_check, _controls_menu: _controls_menu.last_control(),
-			_accessibility_page: _show_hidden_check}
+			_controls_menu: _controls_menu.last_control(), _accessibility_page: _show_hidden_check}
 	_sections = {_audio_page: GameSettings.SECTION_AUDIO, _display_page: GameSettings.SECTION_DISPLAY,
-			_effects_page: GameSettings.SECTION_EFFECTS, _controls_menu: GameSettings.SECTION_CONTROLS,
+			_controls_menu: GameSettings.SECTION_CONTROLS,
 			_accessibility_page: GameSettings.SECTION_ACCESSIBILITY}
 	for tab: Button in _pages:
 		tab.focus_entered.connect(_select_tab.bind(tab))
@@ -531,12 +540,13 @@ func _link_the_tabs() -> void:
 		tab.focus_neighbor_right = tab.get_path_to(_tabs.get_child((index + 1) % count))
 
 
-## The pages take the tallest one's height, so the screen never moves as the tabs change.
+## The pages take the widest one's width and the tallest one's height, so the screen never moves
+## as the tabs change.
 func _size_the_pages() -> void:
-	var tallest: float = 0.0
+	var biggest: Vector2 = Vector2.ZERO
 	for tab: Button in _pages:
-		tallest = maxf(tallest, _pages[tab].get_combined_minimum_size().y)
-	_pages_box.custom_minimum_size.y = tallest
+		biggest = biggest.max(_pages[tab].get_combined_minimum_size())
+	_pages_box.custom_minimum_size = biggest
 
 
 ## The height of Description Lines lines of the description.
@@ -552,6 +562,11 @@ func _on_focus_changed(control: Control) -> void:
 		return
 	_description.text = _descriptions.get(control, "")
 	_highlighted = control
+
+
+func _on_controls_status_changed(status: String) -> void:
+	var focused: Control = get_viewport().gui_get_focus_owner()
+	_description.text = status if not status.is_empty() else _descriptions.get(focused, "")
 
 
 ## The band and the focus back on the row the mouse left, once it left the rows.
@@ -591,7 +606,7 @@ func _picks_by_pointer() -> bool:
 ## Whether the pointer may act on the rows now: not while the screen is hidden.
 func _pointer_acts_on_rows() -> bool:
 	if (not is_visible_in_tree() or _keep_dialog.visible or _reset_dialog.visible
-			or _controls_menu.is_waiting_for_a_key()):
+			or _replace_custom_dialog.visible or _controls_menu.is_waiting_for_a_key()):
 		return false
 	var list: OptionButton = get_viewport().gui_get_focus_owner() as OptionButton
 	return list == null or not list.get_popup().visible
@@ -632,6 +647,7 @@ func _switch_named_at(at: Vector2) -> CheckButton:
 func _row_under(at: Vector2) -> Control:
 	var nearest: Control = null
 	var nearest_distance: float = INF
+	var nearest_own: float = INF
 	var focused: Control = get_viewport().gui_get_focus_owner()
 	if focused == null:
 		focused = _left_by_pointer
@@ -646,9 +662,12 @@ func _row_under(at: Vector2) -> Control:
 		if not reach.has_point(at):
 			continue
 		var distance: float = at.distance_to(at.clamp(row.position, row.end))
-		if distance < nearest_distance:
+		var own: Rect2 = control.get_global_rect()
+		var own_distance: float = at.distance_to(at.clamp(own.position, own.end))
+		if distance < nearest_distance or (distance == nearest_distance and own_distance < nearest_own):
 			nearest = control
 			nearest_distance = distance
+			nearest_own = own_distance
 	return nearest
 
 
@@ -722,6 +741,9 @@ func _cross_row(control: Control) -> Rect2:
 ## The rect the band covers for control, in global coordinates: a grid's whole row.
 func _row_rect(control: Control) -> Rect2:
 	var row_box: Control = control.get_parent() as Control
+	if row_box is HBoxContainer and row_box.get_parent() is GridContainer:
+		control = row_box
+		row_box = row_box.get_parent() as Control
 	if row_box is HBoxContainer and _pages_box.is_ancestor_of(control):
 		return row_box.get_global_rect()
 	if not row_box is GridContainer:
@@ -753,28 +775,25 @@ func _add_volume_row(bus: StringName) -> void:
 	_descriptions[slider] = BUS_DESCRIPTIONS.get(bus, "")
 
 
-## The effects' rows: the screen shake's and the flashes', each a slider and its strength in %.
-func _add_effects_rows() -> void:
+## The accessibility rows: the screen shake's and the flashes', each a slider and its strength in %.
+func _add_accessibility_rows() -> void:
 	_screen_shake_slider = _new_slider(SCREEN_SHAKE_STEP)
 	_screen_shake_slider.value_changed.connect(_on_screen_shake_changed)
 	_screen_shake_text = _new_row_text()
-	_add_row(_effects, SCREEN_SHAKE_TITLE, SCREEN_SHAKE_DESCRIPTION, _screen_shake_slider,
+	_add_row(_accessibility, SCREEN_SHAKE_TITLE, SCREEN_SHAKE_DESCRIPTION, _screen_shake_slider,
 			_screen_shake_text)
 	_flashes_slider = _new_slider(FLASHES_STEP)
 	_flashes_slider.value_changed.connect(_on_flashes_changed)
 	_flashes_text = _new_row_text()
-	_add_row(_effects, FLASHES_TITLE, FLASHES_DESCRIPTION, _flashes_slider, _flashes_text)
-	_add_switch_row(_effects, MOTION_BLUR_TITLE, MOTION_BLUR_DESCRIPTION, _settings.is_motion_blur_on,
-			_settings.set_motion_blur)
-	_add_switch_row(_effects, REDUCE_MOTION_TITLE, REDUCE_MOTION_DESCRIPTION,
+	_add_row(_accessibility, FLASHES_TITLE, FLASHES_DESCRIPTION, _flashes_slider, _flashes_text)
+	_add_switch_row(_accessibility, REDUCE_MOTION_TITLE, REDUCE_MOTION_DESCRIPTION,
 			_settings.is_reduce_motion_on, _settings.set_reduce_motion)
-	_add_switch_row(_effects, CINEMATIC_BARS_TITLE, CINEMATIC_BARS_DESCRIPTION,
-			_settings.is_cinematic_bars_on, _settings.set_cinematic_bars)
-	_add_switch_row(_effects, BACKGROUND_MOTION_TITLE, BACKGROUND_MOTION_DESCRIPTION,
+	_add_switch_row(_accessibility, BACKGROUND_MOTION_TITLE, BACKGROUND_MOTION_DESCRIPTION,
 			_settings.is_background_motion_on, _settings.set_background_motion)
-	_fewer_particles_check = _add_switch_row(_effects, FEWER_PARTICLES_TITLE,
-			FEWER_PARTICLES_DESCRIPTION, _settings.is_reduced_particles_on,
-			_settings.set_reduced_particles)
+	_add_switch_row(_accessibility, CINEMATIC_BARS_TITLE, CINEMATIC_BARS_DESCRIPTION,
+			_settings.is_cinematic_bars_on, _settings.set_cinematic_bars)
+	_show_hidden_check = _add_switch_row(_accessibility, SHOW_HIDDEN_TITLE, SHOW_HIDDEN_DESCRIPTION,
+			_settings.is_show_hidden_on, _settings.set_show_hidden)
 
 
 ## The vibration's row of grid, the Controls tab's options: its name.
@@ -1033,7 +1052,7 @@ func _go_back() -> void:
 	_end_question()
 
 
-## Cancel, Esc or B on a reset's question, or a question about the window answered.
+## Cancel, Esc or B on a reset's or the custom controls' question, or a question answered.
 func _end_question() -> void:
 	_keep_timer.stop()
 	_show_display()
@@ -1052,6 +1071,18 @@ func _ask_to_reset(from: Control) -> void:
 	_reset_dialog.ok_button_text = RESET_TAB_TEXT % _selected_tab.text
 	_reset_dialog.popup_centered()
 	_reset_dialog.get_cancel_button().grab_focus()
+
+
+func _ask_to_replace_custom(profile: StringName, from: Control) -> void:
+	_asked_from = from
+	_replace_custom_dialog.dialog_text = REPLACE_CUSTOM_TEXT % InputProfiles.PROFILES.get(profile, "")
+	_replace_custom_dialog.popup_centered()
+	_replace_custom_dialog.get_cancel_button().grab_focus()
+
+
+func _on_replace_custom_confirmed() -> void:
+	_end_question()
+	_controls_menu.replace_custom()
 
 
 ## The question's RESET ALL: it shuts the question, as its other answers do, and resets every tab.
@@ -1096,9 +1127,13 @@ func _window_looks_new(mode_before: StringName, size_before: Vector2i) -> bool:
 			or (not _settings.is_fullscreen() and _settings.get_fitted_window_size() != size_before))
 
 
-## The options page shows, by Settings' section and key: every one of its section.
+## The options page shows, by Settings' section and key: every one of its section, and its effects.
 func _options_on(page: Control) -> Dictionary[String, PackedStringArray]:
 	var section: String = _sections[page]
 	var shown: Dictionary[String, PackedStringArray] = {}
 	shown[section] = PackedStringArray(GameSettings.OPTIONS[section].keys())
+	if page == _display_page:
+		shown[GameSettings.SECTION_EFFECTS] = DISPLAY_EFFECTS
+	elif page == _accessibility_page:
+		shown[GameSettings.SECTION_EFFECTS] = ACCESSIBILITY_EFFECTS
 	return shown

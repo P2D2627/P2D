@@ -9,8 +9,8 @@ const SETTLE_FRAMES: int = 30
 ## How far under the line's middle the shadow is read, in the screen's own px.
 const UNDER_LINE: float = 3.0
 ## The tabs, in their order, and those shot with the selection on them: the first and a middle one.
-const TABS: Array[String] = ["Audio", "Display", "Effects", "Controls", "Accessibility"]
-const SHOT_TABS: Array[String] = ["Audio", "Effects"]
+const TABS: Array[String] = ["Audio", "Display", "Controls", "Accessibility"]
+const SHOT_TABS: Array[String] = ["Audio", "Display"]
 ## The windows the shots are taken in: the README's earlier shots' and the smallest on offer.
 const WINDOW_SIZES: Array[Vector2i] = [Vector2i(1600, 900), Vector2i(1280, 720)]
 ## A pixel of the cross's picture is its stroke from this alpha up.

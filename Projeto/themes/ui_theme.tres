@@ -57,6 +57,38 @@ corner_radius_top_right = 14
 corner_radius_bottom_right = 14
 corner_radius_bottom_left = 14
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_binding"]
+content_margin_left = 12.0
+content_margin_top = 2.0
+content_margin_right = 12.0
+content_margin_bottom = 2.0
+draw_center = false
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.93, 0.89, 0.84, 0.3)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_binding_focus"]
+content_margin_left = 12.0
+content_margin_top = 2.0
+content_margin_right = 12.0
+content_margin_bottom = 2.0
+bg_color = Color(0.93, 0.89, 0.84, 0.12)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.93, 0.89, 0.84, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_prompt_plate"]
 content_margin_left = 28.0
 content_margin_top = 12.0
@@ -104,6 +136,11 @@ MenuSlot/base_type = &"Button"
 MenuSlot/font_sizes/font_size = 32
 OptionsBinding/base_type = &"Button"
 OptionsBinding/font_sizes/font_size = 32
+OptionsBinding/styles/focus = SubResource("StyleBoxFlat_binding_focus")
+OptionsBinding/styles/hover = SubResource("StyleBoxFlat_binding_focus")
+OptionsBinding/styles/hover_pressed = SubResource("StyleBoxFlat_binding_focus")
+OptionsBinding/styles/normal = SubResource("StyleBoxFlat_binding")
+OptionsBinding/styles/pressed = SubResource("StyleBoxFlat_binding")
 OptionsChoice/base_type = &"OptionButton"
 OptionsChoice/font_sizes/font_size = 32
 OptionsDescription/base_type = &"Label"
