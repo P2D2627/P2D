@@ -35,6 +35,7 @@ const SOURCE: StringName = &"crucifix_lesson"
 ## The man it holds.
 @export var player: Player
 @export var crucifix: Crucifix
+@export var hud: SoulHud
 ## The dog in his way, kept from noticing him until the lesson is over.
 @export var demon: Demon
 ## The tutorial's hint of the crucifix, the only one the band shows while it waits.
@@ -98,6 +99,8 @@ func _set_stage(stage: Stage) -> void:
 		set_deferred(&"monitoring", false)
 	if stage == Stage.DONE:
 		_solo.block_crucifix(false)
+		if is_instance_valid(hud):
+			hud.release_hidden(SOURCE)
 	stage_changed.emit(stage)
 
 
@@ -110,6 +113,8 @@ func _can_teach() -> bool:
 ## Holds him and says his lines, then waits for the crucifix.
 func _block() -> void:
 	_set_stage(Stage.BLOCKED)
+	if is_instance_valid(hud):
+		hud.hold_hidden(SOURCE)
 	_solo.hold()
 	_solo.frame_with(demon)
 	if not await _solo.talk(balloon_scene, dialogue_resource, blocking_cue, next_action):

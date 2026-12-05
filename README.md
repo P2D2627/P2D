@@ -1781,6 +1781,9 @@ godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_demon_a
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_parallax_activity.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_resources_load.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_soul_hud.gd
+godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_soul_hud_reveal.gd
+godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_soul_hud_reactions.gd
+godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_lesson_hides_hud.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_player_animation.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_player_cross_animations.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_footsteps.gd
@@ -4010,10 +4013,10 @@ onde o fundo dos menus também corre, ou num teste sem ele, tudo funciona como a
 |---|---|---|
 | Flashes (Accessibility) | 100 % | multiplica a luz dos relâmpagos (`lightning_flash.gd`) e o branco da morte (`bramble_death.gd`); a 0 % nenhum acende, e a paragem do golpe mantém-se |
 | Motion blur (Display) | ligado | o rasto das deslocações rápidas da câmara nas cenas de câmara (`GameCamera.set_motion_blur`) |
-| Reduce motion (Accessibility) | desligado | as cenas de câmara cortam para cada plano e de volta à personagem, sem viagem nem rasto, e cada plano fica o mesmo tempo (`camera_cutscene.gd`); na conversa, a câmara não se desloca (a partir da conversa seguinte, se mudar a meio de uma) e as barras entram por fade; a abertura do nível 1 e a lição do crucifixo não mudam a câmara (a partir do momento seguinte, se mudar a meio de um); a névoa da resposta apontada na roda fica parada; as cruzes dos menus deixam de se afastar e voltar (`menu_crosses.gd`); o aviso do tutorial não pulsa quando chama a atenção (`prompt_band.gd`) |
+| Reduce motion (Accessibility) | desligado | as cenas de câmara cortam para cada plano e de volta à personagem, sem viagem nem rasto, e cada plano fica o mesmo tempo (`camera_cutscene.gd`); na conversa, a câmara não se desloca (a partir da conversa seguinte, se mudar a meio de uma) e as barras entram por fade; a abertura do nível 1 e a lição do crucifixo não mudam a câmara (a partir do momento seguinte, se mudar a meio de um); a névoa da resposta apontada na roda fica parada; as cruzes dos menus deixam de se afastar e voltar (`menu_crosses.gd`); o aviso do tutorial não pulsa quando chama a atenção (`prompt_band.gd`); na barra de alma nada se mexe: a aura fica no primeiro desenho e saem o solavanco, os pulsos, os estalos, o brilho e as partículas, ficando as cores, a barra que fica para trás e o clarão (`soul_hud.gd`, `soul_bar_feedback.gd`) |
 | Cinematic bars (Accessibility) | ligado | as barras pretas das conversas e as que um momento segura sem conversa, como a abertura do nível 1 e a espera da lição do crucifixo |
 | Background motion (Accessibility) | ligado | desligado, imobiliza o fumo, o brilho, os raios e a respiração da personagem no fundo dos menus e esconde as brasas; no nível, o vento e o fogo deixam de lançar brasas, as que estão no ar apagam-se e a poeira do ar esconde-se. A poeira de contacto mantém-se, porque responde à personagem e aos cães. Na roda das respostas, a névoa da apontada fica parada |
-| Fewer particles (Display) | desligado | metade das partículas, arredondada e com pelo menos uma (`GameSettings.particle_amount`): poeira do ar e de contacto, brasas do vento e do fogo; as brasas do fundo dos menus não mudam |
+| Fewer particles (Display) | desligado | metade das partículas, arredondada e com pelo menos uma (`GameSettings.particle_amount`): poeira do ar e de contacto, brasas do vento e do fogo, partículas da barra de alma (no dano e à volta da cruz); as brasas do fundo dos menus não mudam |
 | Mono (Audio) | desligado | junta os dois canais no bus Master, para quem ouve de um só lado: um `AudioEffectStereoEnhance` chamado Mono, com Pan Pullout a 0, o valor que a [documentação do Godot](https://docs.godotengine.org/en/stable/classes/class_audioeffectstereoenhance.html) indica para passar o estéreo a mono |
 | Sound in background (Audio) | ligado | desligado, o Master fica em silêncio enquanto a janela não tem o foco |
 | Pause when unfocused (Display) | ligado | perder o foco pausa o jogo (ver "Menus, pausa e opções") |
@@ -4947,15 +4950,16 @@ crucifixo erguido, o que não garantia o momento, porque o crucifixo erguido gas
 cão chegar (ADR 0084).
 
 Antes da lição, desde o início do nível, o crucifixo fica em baixo e a faixa não mostra o seu
-aviso: o primeiro uso é o da lição, e nada o ensina antes. Na barra de alma, a cruz fica escurecida
-(a 40 % do brilho, Blocked Tint no `SoulHud`) sempre que alguma coisa mantém o crucifixo em baixo:
-a lição, mas também o agarrão ou uma cena de câmara. Escurecida, e não de outra cor, porque o azul já
-diz que a carga está a encher; a forma não muda, e a cruz escura lê-se como indisponível. Numa recarga
-bloqueada, a cruz azul escurece e os segundos ficam como estão. O `test_soul_hud.gd` verifica que a
-cruz bloqueada fica escura e não conta como pronta, e que volta a acender-se ao desbloquear. Premir o
-crucifixo bloqueado toca o som de recusa da recarga e dá um pulso à cruz escura: cresce 15 % à volta
-do centro e volta, em 0,18 s (Refuse Pulse Scale e Refuse Pulse Time, no `SoulHud`). Antes, a tecla
-não tinha resposta nenhuma, e o bloqueio dura do início do jogo até à lição. Nas conversas (as falas
+aviso: o primeiro uso é o da lição, e nada o ensina antes. Na barra de alma, a cruz só aparece
+depois do primeiro uso (ver «Barra de alma: o que mostra e como reage»). Daí em diante, fica
+escurecida (a 40 % do brilho, Blocked Tint no `SoulHud`) sempre que alguma coisa mantém o crucifixo
+em baixo: o agarrão ou uma cena de câmara. Escurecida, e não de outra cor, porque o cinzento já diz
+que o crucifixo está gasto e a recarregar; a forma não muda, e a cruz escura lê-se como
+indisponível. Numa recarga bloqueada, a cruz cinzenta escurece e os segundos ficam como estão. O
+`test_soul_hud.gd` verifica que a cruz bloqueada fica escura e não conta como pronta, e que volta a
+acender-se ao desbloquear. Premir o crucifixo bloqueado toca o som de recusa da recarga e dá um
+pulso à cruz: cresce 15 % à volta do centro e volta, em 0,18 s (Refuse Pulse Scale e Refuse Pulse
+Time, no `SoulHud`). Antes, a tecla não tinha resposta nenhuma. Nas conversas (as falas
 do homem sozinho, a Asmodeu e o demónio do tutorial) e nas cenas de câmara, o bloqueio é calado: a
 tecla não faz som nem pulso, porque aí ninguém espera nada dela, e a recusa ficaria como um erro no
 meio da fala. O bloqueio calado ganha a um bloqueio audível ao mesmo tempo, e o último bloqueio de
@@ -4967,7 +4971,9 @@ lição e nenhuma em três toques durante as primeiras e as últimas falas dela;
 conversas da Asmodeu e do demónio do tutorial e numa cena de câmara (cada um fica vermelho se a
 chamada deixar de ser calada); o `test_tutorial_room.gd` verifica também que, com o crucifixo
 perdido, o demónio do tutorial abre a conversa na mesma; e o `test_soul_hud.gd` verifica o pulso,
-que só acontece com o crucifixo bloqueado (na recarga, os segundos já dizem porquê). Nenhum cão vem
+que acontece com o crucifixo bloqueado e, desde o playtest de 3/12, também na recarga: antes,
+premir durante a recarga só tocava o som, e a barra não respondia (os segundos diziam porquê, mas não
+que a tecla tinha sido recebida). Nenhum cão vem
 antes deste. Nas posições
 do `level1.tscn`, os cães a menos de 3000 px de altura do chão do tutorial começam em x 6792, depois
 do fim do tutorial (x 4440), e os 13 de x mais pequeno estão pelo menos 4080 px acima, noutras
@@ -5030,6 +5036,81 @@ fala; que o cão desaparecido ou o crucifixo perdido durante a espera soltam o h
 frente quando a câmara volta; e, num jogo
 novo, que o crucifixo continua em baixo depois da abertura, que o fim da lição grava e que, depois de
 uma morte, ela não volta a tocar.
+
+#### Barra de alma: o que mostra e como reage
+
+No início da partida, a barra de alma mostra só a vida (#356). A cruz do crucifixo aparece no
+primeiro uso, e as setas de troca só quando há dois poderes para trocar (`count_powers()` do
+`GameState`, a partir de 2); como a troca de poderes ainda não existe, no nível 1 as setas nunca
+aparecem. O primeiro uso fica no `GameState` como o acontecimento `crucifix_raised`, que o
+`level.gd` marca quando o crucifixo sobe, e a gravação guarda-o: depois de uma morte ou de um
+Continue, a cruz já está lá. A cruz também aparece logo numa partida que já passou a lição
+(`crucifix_lesson` ou `tutorial_done`), como uma gravação de antes desta versão ou o salto de fase
+da depuração (Cross Shown After, no `SoulHud`). A barra só lê os acontecimentos, porque a interface
+não altera o estado do jogo.
+
+O primeiro uso acontece sempre na lição do crucifixo, e a lição esconde a barra desde que o homem
+entra na zona dela, junto ao cão, até ao fim, com o mesmo esconder por nome da abertura do nível. Por isso, a entrada da cruz
+espera pelo fim do fade de 0,5 s: a cruz cresce de zero até 1,2 vezes o seu tamanho e volta, em
+0,3 s, com 12 partículas douradas à volta. Feita durante o fade ou com a barra escondida, a entrada
+não se via.
+
+Gasta, a cruz fica a preto e branco. É a cruz dourada com um shader de dessaturação
+(`desaturate.gdshader`, com os pesos de luminância 0,299, 0,587 e 0,114), em vez da segunda imagem,
+`cross_spent.png`, que deixou de ser usada. Assim, a forma e o lugar são os mesmos nos dois estados,
+e a cor pode voltar aos poucos. Os segundos da recarga ficam centrados no desenho da cruz e não no
+centro da imagem, porque o desenho não está centrado nela: ocupa x 26 a 266 e y 15 a 261 da imagem
+de 300 × 300 px, com o centro em (146, 138) (Cross Centre). Antes, o centro dos segundos ficava
+12 px abaixo do centro do desenho, num ecrã de 1920 × 1080.
+
+| Acontecimento | Reação | Com Reduce motion |
+|---|---|---|
+| Dano | a barra brilha (a 1,8 vezes, de volta em 0,12 s); uma barra clara fica na largura de antes durante 0,4 s e desce até à nova em 0,4 s; a barra de alma desloca-se 5 px para a direita, 2,5 px para a esquerda e volta, em 0,15 s; 16 partículas ciano saltam do pedaço perdido e caem em 0,6 s | ficam o brilho e a barra clara |
+| SP baixo (25 SP ou menos) | a barra passa a laranja-avermelhado (`#e0603a`) e o brilho desce 8 % e volta, uma vez por segundo | fica a cor |
+| SP cheio outra vez | um reflexo de 20 px atravessa a barra em 0,3 s | a barra brilha, como no dano |
+| Primeiro uso | a cruz cresce de zero até 1,2 vezes e volta, em 0,3 s, com 12 partículas douradas | a cruz aparece pela opacidade, em 0,3 s |
+| Fim da recarga | a cor volta à cruz em 0,25 s; a cruz cresce até 1,2 vezes e volta, em 0,22 s, com 12 partículas douradas | a cor volta |
+| Recusa (bloqueado ou na recarga) | a cruz cresce 15 % e volta, em 0,18 s | a cruz brilha (a 1,6 vezes, de volta em 0,18 s) |
+| Últimos 3 s da recarga | cada número novo entra a 1,3 vezes o tamanho e encolhe em 0,2 s | os números mudam sem crescer |
+| Sempre | a aura anima a 12 fps | a aura fica no primeiro desenho |
+
+Os valores da barra estão no nó `BarFeedback` da cena da barra (grupos Hit, Low e Full), e os da
+cruz no `SoulHud` (grupo Power). Com Fewer particles, as partículas passam a metade, 8 no dano e 6 à
+volta da cruz. Cada reação guarda um sinal parado (a cor, a barra clara, o brilho ou os números; a
+recusa e o fim da recarga têm também som), por isso o Reduce motion tira o movimento sem tirar a
+informação. O pulso do SP baixo
+repete-se enquanto o SP estiver baixo e pode passar dos 5 s; o critério 2.2.2 das WCAG 2.2 pede uma
+forma de o parar, e aqui é o Reduce motion. O pulso também não conta como clarão: a luminância
+relativa da barra laranja desce de 0,245 para 0,204, menos do que a variação de 0,1 a partir da
+qual o critério 2.3.1 conta um clarão, e uma vez por segundo, abaixo do limite de três
+([Understanding 2.3.1](https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold.html)).
+Os brilhos (no dano, no SP cheio com Reduce motion e na recusa com Reduce motion) ficam no máximo
+um a cada 0,4 s, contados em conjunto (Hit Gap, no `BarFeedback`, que o Inspector não deixa baixar
+de 0,34 s), por isso nunca passam de três por segundo, nem numa perda contínua de SP, como as silvas
+ou o vómito, que tiram SP em cada frame. No mesmo intervalo ficam o solavanco e as partículas do
+dano; a barra clara acompanha a perda em todos os frames. Antes desta regra, uma perda contínua
+reiniciava as reações 60 vezes por segundo: a barra ficava deslocada e acesa enquanto a perda
+durasse. Os brilhos ficam também numa área pequena, com 262 × 14 px num ecrã de 1920 × 1080, muito
+abaixo da área a partir da qual o mesmo critério conta clarões (um quarto de um campo de visão de
+10°, que as WCAG dão como 341 × 256 px num ecrã de 1024 × 768). As partículas são nós
+da cena, disparados de novo a cada acontecimento (`restart()`), sem criar nada durante o jogo, e
+param na pausa, como a barra clara.
+
+Ficaram fora desta versão uma vinheta nos cantos do ecrã com o SP baixo e a barra a desvanecer
+quando nada muda. A arte nova da barra é decisão do grupo.
+
+O `test_soul_hud_reveal.gd` verifica que, antes do primeiro uso, só a barra se vê, sem cruz, sem o
+marcador e sem setas; que a cruz aparece no primeiro uso, cresce e volta ao seu tamanho; que um uso
+de antes mostra a cruz logo, sem crescer, e uma partida que já passou a lição também; que um uso
+com a barra escondida espera pelo fim do fade; que, com Reduce motion, a cruz entra pela opacidade
+sem mudar de tamanho; que a cruz desenha a imagem posta em Cross Ready; e que as setas só aparecem
+com dois poderes, também numa barra nova. O `test_soul_hud_reactions.gd` verifica as outras linhas
+da tabela, com e sem Reduce motion, o pulso que pára quando o Reduce motion se liga a meio, a barra
+clara parada na pausa, os segundos centrados no desenho a menos de 1 px, as partículas a metade e,
+num segundo de perda contínua, entre dois e três brilhos, com a barra de volta ao lugar entre os
+solavancos. O `test_lesson_hides_hud.gd` joga a lição do nível 1 e
+verifica que a opacidade da barra fica a 0 do início ao fim dela e que, depois, a barra volta com a
+cruz no seu tamanho.
 
 #### Estatísticas da partida: mortes, zonas e tempo
 
@@ -5990,6 +6071,8 @@ da equipa sem dizer quem fez cada peça (decisão do grupo, 3 de dezembro de 202
 - `soul_frame.png`, `soul_aura_1.png` a `soul_aura_8.png`, `cross_ready.png`, `cross_spent.png` e
   `power_arrow.png`, em `Projeto/assets/sprites/hud/`: a barra de alma (moldura, aura animada, as duas
   cruzes do crucifixo e a seta dos poderes), desenhadas pelo grupo, usadas tal como foram entregues.
+  Desde a #356, a cruz gasta é a `cross_ready.png` a preto e branco, e a `cross_spent.png` ficou sem
+  uso.
 - `dialogue_box.png`, `option_platform.png`, `option_link_1.png`, `option_link_2.png`,
   `option_link_3.png`, `option_link_3_with_4.png` e `option_link_4_with_3.png`, em
   `Projeto/assets/ui/dialogue/`: a caixa do balão de diálogo e as plataformas e ligações da roda das

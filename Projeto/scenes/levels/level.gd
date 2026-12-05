@@ -232,6 +232,7 @@ func _follow_the_crucifix() -> void:
 		return
 	if progress.has_crucifix:
 		crucifix.lost.connect(progress.lose_crucifix)
+		crucifix.raised.connect(progress.mark_event.bind(GameProgress.CRUCIFIX_RAISED))
 		progress.upgrade_granted.connect(_on_upgrade_granted.bind(crucifix))
 	else:
 		crucifix.lose()
