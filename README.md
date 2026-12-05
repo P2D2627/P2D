@@ -1500,12 +1500,15 @@ Os ficheiros movem-se e renomeiam-se no painel FileSystem do editor, que atualiz
 entre cenas e recursos; no fim, uma pesquisa pelo caminho antigo em todo o projeto confirma que
 nenhum script, incluindo os testes, ficou a apontar para ele.
 
-A pasta `tests/` e as pastas `builders/` ficam à parte, para que a exportação as possa excluir com
-um filtro por pasta. Os jogos exportados vão para `export/`, na raiz do repositório, fora do projeto
-Godot e do git. Os ficheiros com `_prototype` no nome também ficam fora da exportação (filtro
-`*_prototype*`): o nome marca um asset provisório, que se usa no editor e não se publica. O
-`test_build_settings.gd` verifica os filtros do preset «Windows Desktop» e a feature tag da versão
-do itch.io.
+A pasta `tests/` e as pastas `builders/` ficam à parte, e a exportação exclui-as com um filtro por
+pasta (`tests/*` e `*/builders/*`). Os jogos exportados vão para `export/`, na raiz do repositório,
+fora do projeto Godot e do git. Os ficheiros com `_prototype` no nome também ficam fora da
+exportação (filtro `*_prototype*`): o nome marca um asset provisório, que se pode usar no editor e
+não se publica. Nenhum ficheiro do repositório tem hoje esse nome; os assets que este README chama
+provisórios, como as formas e os bips dos demónios, vão no jogo exportado. O
+`test_build_settings.gd` verifica os filtros do preset «Windows Desktop», a feature tag da versão
+do itch.io e que nenhum recurso de que o jogo depende (a cena principal, os autoloads e o que eles
+carregam) cai num filtro de exclusão, o que deixaria o jogo exportado sem esse recurso.
 
 A passagem para esta estrutura fez-se por script, em três commits. Em Windows, o git não distingue
 maiúsculas (`core.ignorecase`), e o `git add` não vê uma mudança que só as troca. Por isso, o
@@ -1563,9 +1566,9 @@ desenha, com luz ou sem ela. A lista desses efeitos está em `effects.tres`. Dur
 nível fica parado, para que o frame longo não lhe chegue. Do clique até o nível aparecer, o menu
 deixa de responder ao teclado, ao comando e ao rato, e um segundo pedido para entrar num nível é
 ignorado. Se a janela perder o foco durante a espera, o jogo entra em pausa logo que o nível
-aparece, como durante o jogo (opção Pause when unfocused, ver "Menus, pausa e opções"). Se o
-jogador fechar a janela antes de o nível de um jogo novo aparecer, o save que ia ser substituído
-fica como estava.
+aparece, como durante o jogo (opção Pause when unfocused, ver "Menus, pausa e opções"). Num jogo
+novo, o save grava-se logo que o ecrã fica preto, com o nível já criado; se o jogador fechar a
+janela antes disso, o save que ia ser substituído fica como estava.
 
 Medido com o `measure_shader_warmup.gd` (nível 1, sem cache de shaders, uma execução antes e duas
 depois, 2026-12-03), numa NVIDIA GeForce RTX 5090 Laptop (driver 621.14), em janela de 1280 × 720.
@@ -1591,14 +1594,17 @@ entra logo que o ecrã fica preto. O pré-aquecimento desliga-se no Inspector do
 `test_level_entry.gd`.
 
 Cada shader novo tem de ficar classificado, ou o `test_shader_coverage.gd` falha. Dos 32 ficheiros
-`.gdshader`, 22 compilam antes de o jogador os ver: estão na lista de efeitos ou são desenhados pelo
-menu ou pelo nível 1. Os outros 10 ficam frios de propósito, cada um com o motivo escrito no teste.
+`.gdshader`, 22 contam como aquecidos: estão na lista de efeitos ou são desenhados pelo menu ou pelo
+nível 1. Os outros 10 ficam frios de propósito, cada um com o motivo escrito no teste.
 O `background_fire_blur` está desligado de vez. O `sink` é substituído pelo `proto_rim` no modo de
 luz do jogo. Seis só ligam na página de iluminação da depuração, que não existe no jogo exportado
 sem debug. O `bramble_cut_piece` só aparece se as silvas cortarem o homem (`cut_apart`), e no jogo
 puxam-no. O `depth_fade` não é usado por nenhuma cena nem script. Se alguém ligar um destes, um teste
 falha: este ou o `test_level1_lit.gd`, que fixa as opções da luz. O teste verifica cada ficheiro, mas não cada variante (com luz ou sem ela, retângulo
-ou polígono); para as variantes, a prova continua a ser a medida.
+ou polígono); para as variantes, a prova continua a ser a medida. Também não verifica onde o nível
+desenha cada shader: a vista do pré-aquecimento cobre o mundo dentro dos limites dos
+`TileMapLayer`, e o que está numa `CanvasLayer`, ou fora desses limites, só compila atrás do preto
+se estiver no ecrã à entrada.
 
 Na primeira abertura, o Godot gera a pasta `Projeto/.godot/` com a cache de importação. Esta pasta
 não é versionada e pode ser apagada sem perda de trabalho.
@@ -1608,6 +1614,25 @@ depois de o editor o importar outra vez: até lá, o jogo e os testes que o carr
 antigas. O `test_dialogue_imported.gd` compila o texto de cada ficheiro e compara-o com a
 importação, e falha com as linhas que diferem. Abrir o projeto no editor resolve, desde que o texto
 compile: com erros, o editor mantém a importação antiga (o `test_dialogue_compiles.gd` indica onde).
+
+### Exportação para Windows
+
+O jogo publicado no itch.io sai do preset «Windows Desktop» (`export_presets.cfg`): x86_64, com o
+`.pck` ao lado do executável, e o nome, a empresa e a descrição nos metadados do `.exe`. Exporta-se
+para `export/windows/`; o zip publicado leva o `P2D.exe`, o `P2D.pck` e o `LICENSES.txt` (ver
+"Testes e medidas").
+
+- **Versão.** A versão do jogo (`application/config/version`, hoje 0.1.0) aparece no canto do menu
+  principal e no registo de cada execução, logo no arranque (`P2D 0.1.0`), para que um registo
+  enviado por um jogador diga de que versão é.
+- **Pasta dos dados.** As opções, os saves e os registos ficam em `%APPDATA%\P2D\`, uma pasta de
+  nome fixo (ver "Menus, pausa e opções"). Os saves feitos antes desta mudança, em
+  `%APPDATA%\Godot\app_userdata\P2D\`, não passam para a pasta nova.
+- **Registo.** O jogo exportado escreve o registo em `%APPDATA%\P2D\logs\godot.log`. É a opção do
+  Godot ligada por omissão no PC (`debug/file_logging/enable_file_logging`); o
+  `test_build_settings.gd` confirma que continua ligada e o caminho.
+- **O que fica de fora.** Os testes, os construtores e os assets com `_prototype` no nome (ver
+  "Estrutura"). O jogo exportado acaba no nível 1 (ver "Menus, pausa e opções").
 
 ### Testes e medidas
 
@@ -4213,9 +4238,9 @@ está aberto.
   colunas. No ecrã, as linhas de cada parágrafo juntam-se numa só, que o ecrã quebra à sua largura.
   Os itens de lista, as linhas de copyright e as réguas mantêm linha própria.
   Só mudam os espaços: um teste confirma que as palavras dos 24 textos ficam todas, pela mesma
-  ordem. As licenças passam de 2558 para 1522 linhas.
+  ordem. As licenças passam de 2559 para 1523 linhas.
 - **Quando se monta.** As licenças montam-se na primeira vez que se abrem, e não com o menu, e ficam
-  guardadas para as seguintes. A disposição do texto (101 554 caracteres) faz-se num thread próprio
+  guardadas para as seguintes. A disposição do texto (cerca de 101 700 caracteres) faz-se num thread próprio
   do campo de texto (propriedade `threaded` do `RichTextLabel`). Sem ele, a primeira abertura levava
   254 a 278 ms num só frame, e o jogo parava um quarto de segundo; a montagem do texto leva 7 a 8 ms,
   e o resto era a disposição.
@@ -4223,8 +4248,16 @@ está aberto.
   filtro de inclusão da exportação (`addons/dialogue_manager/LICENSE` e `assets/fonts/*-OFL.txt`).
   Sem ele, ficavam de fora (0 ocorrências no `.pck`); um teste confirma que cada texto de licença
   que os créditos leem está no filtro. Fora do jogo, o zip publicado leva o mesmo
-  texto num `LICENSES.txt`, com as linhas originais das licenças (2636 linhas, feito pelo
+  texto num `LICENSES.txt`, com as linhas originais das licenças (2637 linhas, feito pelo
   `tests/tools/make_licenses.gd`; ver "Testes e medidas").
+- **FreeType.** O Godot desenha o texto com o FreeType, cuja licença pede que a documentação de quem
+  o distribui reconheça o seu uso e sugere uma frase para isso. A página «Complying with licenses»
+  do Godot exigia essa frase até à versão 3.6
+  (https://docs.godotengine.org/en/3.6/about/complying_with_licenses.html); a da versão 4.7 já não
+  a refere. Os componentes do motor trazem a frase, com os anos lidos do próprio motor
+  (`Engine.get_copyright_info`, hoje 1996-2025), para que acompanhe cada versão do Godot; o
+  `test_credits.gd` confirma-a. No texto da licença do FreeType, tal como o Godot 4.7.2 o devolve,
+  o símbolo © aparece como «Â©»; o ecrã e o `LICENSES.txt` mostram-no sem alterações.
 
 Medido com o `measure_credits.gd` (RTX 5090 Laptop, sincronização vertical desligada, quatro
 execuções com o ecrã e três antes dele, 4 de dezembro de 2026). Os tempos por frame são a mediana e

@@ -8,6 +8,8 @@ const Warmup = preload("res://scenes/others/shader_warmup/shader_warmup.gd")
 ## The feature tag of a build that plays the run's first level alone, as the itch.io one of level
 ## 1: in its export preset (Features, Custom), so the scene is the same in every build.
 const FIRST_LEVEL_ONLY_FEATURE: String = "first_level_only"
+const NAME_SETTING: String = "application/config/name"
+const VERSION_SETTING: String = "application/config/version"
 
 ## The levels the main menu offers, in this order: each one a title and a scene.
 @export var levels: Array[LevelEntry] = []
@@ -61,6 +63,7 @@ var _quitting: bool = false
 
 
 func _ready() -> void:
+	print("%s %s" % [ProjectSettings.get_setting(NAME_SETTING), ProjectSettings.get_setting(VERSION_SETTING)])
 	if OS.has_feature(FIRST_LEVEL_ONLY_FEATURE):
 		first_level_only = true
 	var titles: PackedStringArray = []

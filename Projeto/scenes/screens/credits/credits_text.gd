@@ -8,6 +8,9 @@ const ENGINE_HEADING: String = "GODOT ENGINE"
 const ENGINE_INTRO: String = "This game uses Godot Engine, available under the following license:"
 const COMPONENTS_HEADING: String = "GODOT ENGINE THIRD-PARTY COMPONENTS"
 const LICENSE_TEXTS_HEADING: String = "LICENSE TEXTS"
+const FREETYPE_COMPONENT: String = "The FreeType Project"
+const FREETYPE_NOTICE: String = ("Portions of this software are copyright © %s The FreeType Project"
+		+ " (https://freetype.org). All rights reserved.")
 const SECTION_GAP: String = "\n\n\n"
 const ENTRY_GAP: String = "\n\n"
 const SHORT_LINE_SHARE: float = 0.6
@@ -55,6 +58,8 @@ static func engine_components() -> String:
 			for owner: String in part["copyright"]:
 				lines.append("© " + owner)
 			lines.append("License: " + str(part["license"]))
+		if str(component["name"]) == FREETYPE_COMPONENT:
+			lines.append(FREETYPE_NOTICE % _first_years(component))
 		entries.append("\n".join(lines))
 	return COMPONENTS_HEADING + ENTRY_GAP + ENTRY_GAP.join(entries)
 
@@ -88,6 +93,10 @@ static func reflow(text: String) -> String:
 
 static func _body(text: String, reflowed: bool) -> String:
 	return reflow(text) if reflowed else text.strip_edges()
+
+
+static func _first_years(component: Dictionary) -> String:
+	return str(component["parts"][0]["copyright"][0]).get_slice(",", 0)
 
 
 static func _joined(lines: PackedStringArray) -> String:

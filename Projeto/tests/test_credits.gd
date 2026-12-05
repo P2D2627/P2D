@@ -10,6 +10,9 @@ const LICENSES_THAT_SHIP_THEIR_TEXT: PackedStringArray = ["MIT", "Open Font Lice
 const SKIPPED_DIRS: PackedStringArray = ["res://.godot", "res://tests"]
 const PRESETS_PATH: String = "res://export_presets.cfg"
 const PRESET_NAME: String = "Windows Desktop"
+const FREETYPE_COMPONENT: String = "The FreeType Project"
+const FREETYPE_NOTICE: String = ("Portions of this software are copyright © %s The FreeType Project"
+		+ " (https://freetype.org). All rights reserved.")
 
 
 func _initialize() -> void:
@@ -25,6 +28,7 @@ func _initialize() -> void:
 	_every_third_party_entry_is_in_the_credits(data, credits, results)
 	_licenses_that_ask_for_their_text_carry_it(data, text, results)
 	_the_engine_license_and_its_components_are_in_the_text(text, results)
+	_the_freetype_notice_names_its_years(text, results)
 	_every_license_text_is_packed_by_the_export(data, results)
 	_every_font_is_credited(data, results)
 	_every_addon_is_credited_with_its_license_text(data, results)
@@ -83,6 +87,19 @@ func _the_engine_license_and_its_components_are_in_the_text(text: String,
 	results.append(report(missing_licenses.is_empty(),
 			"all %d engine license texts are in full (missing: %s)"
 			% [licenses.size(), ", ".join(missing_licenses)]))
+
+
+func _the_freetype_notice_names_its_years(text: String, results: Array[bool]) -> void:
+	var years := RegEx.create_from_string("^[0-9]{4}(-[0-9]{4})?")
+	var found: RegExMatch = null
+	for component: Dictionary in Engine.get_copyright_info():
+		if str(component["name"]) == FREETYPE_COMPONENT:
+			found = years.search(str(component["parts"][0]["copyright"][0]))
+	results.append(report(found != null, "the engine gives the years of %s" % FREETYPE_COMPONENT))
+	if found == null:
+		return
+	results.append(report(text.contains(FREETYPE_NOTICE % found.get_string()),
+			"the licenses carry the FreeType notice with its years (%s)" % found.get_string()))
 
 
 func _every_license_text_is_packed_by_the_export(data: CreditsData, results: Array[bool]) -> void:
