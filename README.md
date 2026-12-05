@@ -873,7 +873,7 @@ tabela seguinte descreve a forma com as zonas.
 | Limite horizontal | com a opção Limit Horizontally desligada (por omissão), a zona limita o ecrã só em cima e em baixo, e na horizontal a câmara segue a personagem como fora das zonas; ligada, limita-o dos quatro lados, para uma sala em que a câmara deve ficar parada | numa zona de 1200 px de largura, com a personagem a 1100 px da borda esquerda, a câmara fica no centro da zona (x 600) com a opção ligada e acompanha a personagem (x 1036) com a opção desligada, com o mesmo enquadramento vertical |
 | Âncora vertical | numa zona mais baixa do que o ecrã, a âncora da zona escolhe onde fica o ecrã: em baixo (1), o fundo do ecrã coincide com o fundo da zona; em cima (0), o topo do ecrã coincide com o topo da zona; ao centro (0,5, o valor por omissão), o excesso divide-se pelos dois lados | numa zona de 400 px de altura, o ecrã mostra 680 px acima da zona com a âncora em baixo e 340 px de cada lado com a âncora ao centro; numa zona mais alta do que o ecrã, a âncora não altera a posição da câmara |
 | Cenas de câmara | uma cena de câmara (`CameraCutscene`) leva a câmara a mostrar, por ordem, os enquadramentos (`CameraShot`) que tem como filhos, cada um com uma Vista (um `ReferenceRect` filho), um tempo de viagem e um tempo de paragem, e volta depois à personagem; começa quando a personagem entra pela primeira vez na sua zona de câmara (Trigger Zone), quando outro elemento a pede, como um desbloqueador, ou quando acaba uma conversa com a deixa escolhida (Talk Cue), como a oferta da Asmodeu; o mundo continua a correr, mas a personagem fica parada, sem crucifixo e sem receber golpes; o que está no caminho da câmara acorda antes de ela lá chegar (ver "Atividade fora do ecrã"); a câmara desloca-se com aceleração e travagem suaves e muda o zoom em proporção constante; um enquadramento com Keep Zoom mantém o zoom que a câmara tinha e só a centra na Vista; entre dois sítios que não cabem no mesmo ecrã, pode afastar-se a meio caminho até os dois caberem (Zoom Out To Travel); com Motion Blur, a imagem arrasta-se na direção da deslocação, tanto mais quanto mais depressa, até Max Blur, num ecrã por cima do nível e por baixo dos menus (`MotionBlur`, na câmara); cada enquadramento avisa quando a câmara lá chega (arrived), para um portão fechar ou abrir à vista; com um evento (Event), só se vê uma vez em todo o jogo, e o jogo grava nesse momento, como com um upgrade aceite, para uma morte não a repetir; sem evento, vê-se sempre que é pedida, como a do desbloqueador B do nível 1, também depois de cada morte; com uma fase de repetição (Replay Phase) e um evento de repetição (Replay Event), uma cena já vista volta a ver-se uma única vez, quando o nível recomeça nessa fase depois da primeira morte nela, passado o tempo de Replay Delay (0,8 s, para o ecrã já ter voltado do negro); as mortes contam-se nas estatísticas da partida (`RunStats`), que uma morte não desfaz, e o evento de repetição grava-se no momento, para a segunda morte não a repetir; nenhum nível a usa: a cena da fase 2 do nível 1, que mostra o portão B a fechar, já se repetiu assim, e o grupo decidiu que passa a ver-se só depois da conversa da oferta; o salto termina-a, passado meio segundo; com a opção Reduce motion do jogador, cada viagem passa a um corte, sem rasto, e cada plano fica o mesmo tempo | uma viagem de 1 s chegou ao enquadramento em 59 passos de física (60 previstos); entre duas Vistas a 24 000 px uma da outra, com zooms de 1,2 e 0,6 nos extremos, a câmara afastou-se até ao zoom 0,070 a meio; com Keep Zoom, o zoom não mudou (diferença abaixo de 0,0001); com Motion Blur 0,5 e Max Blur 30 px, o arrastamento chegou a 30 px durante a viagem e foi 0 na paragem e no fim; um elemento adormecido junto da Vista acordou dois frames depois do início, antes de a câmara chegar; a cena da fase 2 do nível 1 durou 3,00 s; com o nível recomeçado na fase 2, tal como é entregue, não se repetiu depois da primeira morte nessa fase; com a repetição ligada no teste, não se repetiu sem mortes nessa fase, repetiu-se depois da primeira, 47 passos de física após o recomeço (48 previstos), e não se repetiu depois da segunda; a cena do desbloqueador B, de 3 s, viu-se nas quatro cópias seguidas do nível, sem mudar o zoom (diferença abaixo de 0,001); no fim, a câmara ficou exatamente onde estava antes de começar |
-| Conversas em cena | quando um balão de diálogo começa (#284), entram barras pretas em cima e em baixo, por cima do nível e por baixo da interface e do balão (camada 4, abaixo da 5 da barra de alma e da faixa dos avisos, para a faixa se ver sobre as barras quando um momento as segura sem balão, como a espera da lição do crucifixo), com a proporção dos filmes em ecrã largo, 2,39:1 (cada barra com 12,8 % da altura): deslizam com travagem ao entrar (0,8 s) e com aceleração ao sair (0,6 s); a barra de alma esconde-se, como já acontecia; a câmara deixa a personagem e enquadra-a com quem lhe fala (`TalkFraming`, na câmara), num movimento de 1,4 s que começa e acaba devagar, com os pés logo acima da barra de baixo e as cabeças abaixo da roda das respostas, até ao zoom 2,0; o zoom pára onde as cabeças passariam para trás da roda, medido a partir das figuras desenhadas das duas personagens (o retângulo de cada imagem); com as barras de 2,39:1 e as respostas no tamanho que se lê (ver «Legibilidade das respostas»), há 221 px livres entre a roda e a barra de baixo: a conversa com a Velvet fica no zoom 2,0 e a da Asmodeu, mais alta, abaixo dele; quem fala pode pedir um plano mais perto para uma conversa (`get_talk_zoom()`), como a Asmodeu no primeiro encontro com a personagem (Close Cues, com a deixa `asmodeus_offer`, e Close Zoom, 2,0, no Inspector da Asmodeu): aí o zoom é o maior, até ao Close Zoom, em que as duas figuras cabem inteiras entre as barras, com os pés logo acima da barra de baixo e as cabeças livres para subir acima do fundo da roda; como as cabeças ficam então à altura da fila de baixo das respostas, nesse plano as respostas esperam que a câmara acabe de se inclinar para a personagem, o que começa logo que a fala com respostas acaba de se escrever e leva 0,7 s (Lean Time), para nunca aparecerem por cima das figuras (no `level1.tscn`, a terceira resposta tapava os cornos da Asmodeu durante a primeira metade da inclinação); com o Reduce Motion, a câmara não se inclina e as respostas aparecem logo; as outras conversas dela continuam no plano que as mostra inteiras; a Asmodeu aparece a 300 px da personagem, para as duas figuras se lerem como duas, à direita ou, se aí a figura dela ficar dentro da rocha, como no fundo do poço da fase 2, à esquerda e espelhada para olhar para a personagem (`appear_clear_of`); uma conversa que comece enquanto a câmara volta de outra parte de onde a câmara está e, no fim, volta à posição de antes da primeira, contando com o que a personagem andou entretanto; o primeiro plano mantém-se parado 2 s; depois, a câmara desvia-se 10 % da largura do ecrã para quem tem a vez, e de novo logo que a vez muda, depois de pelo menos 0,5 s no lado onde está (o demónio enquanto fala, também numa fala que acaba em respostas, enquanto está a ser escrita; a personagem quando fala e quando aparecem as respostas); durante a conversa a personagem não recebe golpes e nenhum cão começa um ataque; ao fechar o balão, as barras saem e a câmara volta em 1,2 s, com a mesma suavização, à posição e ao zoom que tinha sobre a personagem, contando com o que ela se tenha mexido, e só então é devolvida; uma cena de câmara que comece durante esse regresso toma a câmara no sítio onde está; uma cena de câmara que comece no fim da conversa, como a da fase 2 depois da oferta da Asmodeu, parte do plano da conversa e volta à posição e ao zoom que a câmara tinha sobre a personagem antes da conversa; com Reduce Motion a conversa não muda a câmara, que continua a seguir a personagem como fora dela, e as barras aparecem por fade (0,2 s), com a altura toda; com Show Bars desligado não há barras; os dois valores ficam no Inspector do nó `TalkFraming`, e as opções Reduce motion e Cinematic bars do jogador (separador Accessibility) ligam o primeiro e tiram as barras, também as que um momento segura sem conversa; numa conversa durante uma cena de câmara, a câmara e a proteção ficam com a cena, e uma proteção que já estava ligada antes da conversa (por exemplo, a personagem agarrada) continua ligada depois | barras de 138,2 px a 1080 px (12,8 % da altura); conversa com a Velvet ao zoom 2,0, com as duas figuras entre a roda e a barra; a câmara não se mexeu (0,000 px) nos primeiros 1,8 s do plano e depois desviou-se 96,0 px do nível para cada lado (192 px do ecrã ao zoom 2,0); no fim, 1,2 s depois de fechar o balão, a câmara estava a 0,002 px da posição de antes e no zoom 1,000 de antes; fundo da roda, as plataformas de baixo, em y 696,8; com o zoom máximo subido para 4,0, o plano da Asmodeu parou em 1,432, os 221 px livres a dividir pelos 154 px das duas figuras (era 1,971 com as respostas pequenas); no primeiro encontro com a Asmodeu, medido no nível 1 com os limites da câmara (`tests/measures/shoot_asmodeus_close.gd`), ao zoom 2,0, as duas figuras ficaram inteiras, de y 617,2 a 925,8, com os pés 16 px acima da barra de baixo, que começa em y 941,8 (antes, as cabeças ficavam em y 704,8 e os pés em y 1013,4, atrás da barra); a cabeça da personagem fica em y 719,8, abaixo do fundo da roda, e a da Asmodeu, mais alta, sobe à altura da roda ao lado das respostas, sem lhes tocar; noutra conversa dela, o zoom ficou em 1,432, com os pés em y 925,8; uma cena de câmara no fim da conversa terminou no zoom 1,249, o de antes da conversa (1,432 durante a conversa), e a 0,002 px da posição de antes; com Reduce Motion, a meio do fade as barras tinham a altura toda e opacidade 0,50, e a câmara nunca saiu da personagem; no primeiro encontro com a Asmodeu, as respostas apareceram 42 a 44 frames depois de devidas (uma inclinação são 42), tanto a meio da entrada como durante o primeiro plano ou a meio da inclinação para ela, sem nenhuma figura sobre uma resposta à vista; com Reduce Motion, no Inspector ou na opção do jogador, e nas outras conversas dela, apareceram no próprio frame (`test_talk_close_shot.gd`) |
+| Conversas em cena | quando um balão de diálogo começa (#284), entram barras pretas em cima e em baixo, por cima do nível e por baixo da interface e do balão (camada 4, abaixo da 5 da barra de alma e da faixa dos avisos, para a faixa se ver sobre as barras quando um momento as segura sem balão, como a espera da lição do crucifixo), com a proporção dos filmes em ecrã largo, 2,39:1 (cada barra com 12,8 % da altura): deslizam com travagem ao entrar (0,8 s) e com aceleração ao sair (0,6 s); a barra de alma esconde-se, como já acontecia; a câmara deixa a personagem e enquadra-a com quem lhe fala (`TalkFraming`, na câmara), num movimento de 1,4 s que começa e acaba devagar, com os pés logo acima da barra de baixo e as cabeças abaixo da roda das respostas, até ao zoom 2,0; o zoom pára onde as cabeças passariam para trás da roda, medido a partir das figuras desenhadas das duas personagens (o retângulo de cada imagem); com as barras de 2,39:1 e as respostas no tamanho que se lê (ver «Legibilidade das respostas»), há 221 px livres entre a roda e a barra de baixo: a conversa com a Velvet fica no zoom 2,0 e a da Asmodeu, mais alta, abaixo dele; quem fala pode pedir um plano mais perto para uma conversa (`get_talk_zoom()`), como a Asmodeu no primeiro encontro com a personagem (Close Cues, com a deixa `asmodeus_offer`, e Close Zoom, 2,2, no Inspector da Asmodeu): aí o zoom é o maior, até ao Close Zoom, em que as duas figuras cabem inteiras entre as barras, com os pés logo acima da barra de baixo e as cabeças livres para subir acima do fundo da roda; como as cabeças ficam então à altura da fila de baixo das respostas, nesse plano as respostas esperam que a câmara acabe de se inclinar para a personagem, o que começa logo que a fala com respostas acaba de se escrever e leva 0,7 s (Lean Time), para, com o texto a 100 %, nunca aparecerem por cima das figuras (no `level1.tscn`, a terceira resposta tapava os cornos da Asmodeu durante a primeira metade da inclinação); com o Reduce Motion, a câmara não se inclina e as respostas aparecem logo; as outras conversas dela continuam no plano que as mostra inteiras; a Asmodeu aparece a 300 px da personagem, para as duas figuras se lerem como duas, à direita ou, se aí a figura dela ficar dentro da rocha, como no fundo do poço da fase 2, à esquerda e espelhada para olhar para a personagem (`appear_clear_of`); uma conversa que comece enquanto a câmara volta de outra parte de onde a câmara está e, no fim, volta à posição de antes da primeira, contando com o que a personagem andou entretanto; o primeiro plano mantém-se parado 2 s; depois, a câmara desvia-se 10 % da largura do ecrã para quem tem a vez, e de novo logo que a vez muda, depois de pelo menos 0,5 s no lado onde está (o demónio enquanto fala, também numa fala que acaba em respostas, enquanto está a ser escrita; a personagem quando fala e quando aparecem as respostas); durante a conversa a personagem não recebe golpes e nenhum cão começa um ataque; ao fechar o balão, as barras saem e a câmara volta em 1,2 s, com a mesma suavização, à posição e ao zoom que tinha sobre a personagem, contando com o que ela se tenha mexido, e só então é devolvida; uma cena de câmara que comece durante esse regresso toma a câmara no sítio onde está; uma cena de câmara que comece no fim da conversa, como a da fase 2 depois da oferta da Asmodeu, parte do plano da conversa e volta à posição e ao zoom que a câmara tinha sobre a personagem antes da conversa; com Reduce Motion a conversa não muda a câmara, que continua a seguir a personagem como fora dela, e as barras aparecem por fade (0,2 s), com a altura toda; com Show Bars desligado não há barras; os dois valores ficam no Inspector do nó `TalkFraming`, e as opções Reduce motion e Cinematic bars do jogador (separador Accessibility) ligam o primeiro e tiram as barras, também as que um momento segura sem conversa; numa conversa durante uma cena de câmara, a câmara e a proteção ficam com a cena, e uma proteção que já estava ligada antes da conversa (por exemplo, a personagem agarrada) continua ligada depois | barras de 138,2 px a 1080 px (12,8 % da altura); conversa com a Velvet ao zoom 2,0, com as duas figuras entre a roda e a barra; a câmara não se mexeu (0,000 px) nos primeiros 1,8 s do plano e depois desviou-se 96,0 px do nível para cada lado (192 px do ecrã ao zoom 2,0); no fim, 1,2 s depois de fechar o balão, a câmara estava a 0,002 px da posição de antes e no zoom 1,000 de antes; fundo da roda, as plataformas de baixo, em y 696,8; com o zoom máximo subido para 4,0, o plano da Asmodeu parou em 1,432, os 221 px livres a dividir pelos 154 px das duas figuras (era 1,971 com as respostas pequenas); no primeiro encontro com a Asmodeu, medido no nível 1 com os limites da câmara (`tests/measures/shoot_asmodeus_close.gd`), ao zoom 2,0, as duas figuras ficaram inteiras, de y 617,2 a 925,8, com os pés 16 px acima da barra de baixo, que começa em y 941,8 (antes, as cabeças ficavam em y 704,8 e os pés em y 1013,4, atrás da barra); a cabeça da personagem fica em y 719,8, abaixo do fundo da roda, e a da Asmodeu, mais alta, sobe à altura da roda ao lado das respostas, sem lhes tocar; noutra conversa dela, o zoom ficou em 1,432, com os pés em y 925,8; uma cena de câmara no fim da conversa terminou no zoom 1,249, o de antes da conversa (1,432 durante a conversa), e a 0,002 px da posição de antes; com Reduce Motion, a meio do fade as barras tinham a altura toda e opacidade 0,50, e a câmara nunca saiu da personagem; no primeiro encontro com a Asmodeu, as respostas apareceram 42 a 44 frames depois de devidas (uma inclinação são 42), tanto a meio da entrada como durante o primeiro plano ou a meio da inclinação para ela, sem nenhuma figura sobre uma resposta à vista; com Reduce Motion, no Inspector ou na opção do jogador, e nas outras conversas dela, apareceram no próprio frame (`test_talk_close_shot.gd`) |
 | Miradouros | antes de uma queda, de uma subida ou de um entroncamento, um miradouro (`CameraLookout`) afasta a câmara para mostrar esse troço: enquanto a personagem estiver no retângulo do miradouro, e depois durante o salto ou a queda até aterrar, o ecrã enche a Vista (um `ReferenceRect` filho) e nunca mostra nada fora dela, pelo que a Vista se desenha só sobre esse troço do caminho; tem prioridade sobre as zonas; no chão, deixa de valer quando o corpo fica a mais de um tile (48 px) do retângulo | numa Vista de 2400 × 1350 px, o zoom fica em 0,8 e o ecrã coincide com a Vista; numa Vista de 6000 × 5000 px, o zoom para em 0,7 e o ecrã segue a personagem sem sair dela; ao sair de um rebordo, o miradouro mantém-se durante toda a queda e acaba na aterragem |
 
 As zonas de câmara definem-se na cena de cada nível (ver "Câmara" em "Para quem programa"). Cada
@@ -3788,6 +3788,8 @@ onde o fundo dos menus também corre, ou num teste sem ele, tudo funciona como a
 | Mono (Audio) | desligado | junta os dois canais no bus Master, para quem ouve de um só lado: um `AudioEffectStereoEnhance` chamado Mono, com Pan Pullout a 0, o valor que a [documentação do Godot](https://docs.godotengine.org/en/stable/classes/class_audioeffectstereoenhance.html) indica para passar o estéreo a mono |
 | Sound in background (Audio) | ligado | desligado, o Master fica em silêncio enquanto a janela não tem o foco |
 | Pause when unfocused (Display) | ligado | perder o foco pausa o jogo (ver "Menus, pausa e opções") |
+| Brightness (Display) | 50 % | a luz ambiente do nível 1, o único com o sistema de luz, de 0,20 a 0,50; a 50 %, 0,35, o aspeto de antes da opção (ver "Tamanho do texto e brilho") |
+| Text size (Accessibility) | 100 % | 100, 125 ou 140 % nos textos lidos durante o jogo (ver "Tamanho do texto e brilho") |
 
 Os testes mudam cada opção e repõem o valor predefinido no fim: `test_settings.gd` (metade das
 partículas, mono e silêncio sem foco), `test_thunder.gd`, `test_bramble_death.gd`,
@@ -3799,6 +3801,101 @@ conversa, e as duas opções mudadas na pausa com as barras seguradas ou numa co
 `test_wind_embers.gd`, `test_rising_embers.gd`,
 `test_level1_lit.gd` (poeira do nível 1) e `test_pause.gd`. O fundo dos menus e o nível 1 são testados também com as opções já escolhidas
 quando entram, como acontece com as opções lidas do ficheiro.
+
+#### Tamanho do texto e brilho
+
+Mínimo legível (#341). Todo o texto do jogo tem pelo menos 26 px de altura de tinta num ecrã de
+1080 linhas e um contraste de 4,5:1 com o fundo. A altura de tinta vai do topo das hastes (b, d, h)
+ao fundo das descendentes (g, p, y). É a medida das diretrizes de acessibilidade da Xbox (XAG 101).
+Os 26 px são o valor que essas diretrizes indicam para consolas; para PC indicam 18 px. Escolheu-se
+o valor de consola porque o jogo se joga também com comando, a uma distância maior do ecrã. A tinta
+mede-se nas próprias fontes: ocupa 91 % do tamanho de letra. Para chegar aos 26 px, subiram:
+
+- a descrição das opções, de 28 para 30 px;
+- o nome das teclas nos avisos, de 39 para 40 px;
+- as legendas do nível, de 40 para 42 px, e o aviso de agarrar, que passou a ter tamanho próprio, 42 px;
+- as falas do balão, de 34 para 37 px, sem encolherem abaixo disso (antes até 28 px);
+- o mínimo das respostas da roda, de 34 para 36 px (26,2 px de tinta no ecrã). As caixas das
+  respostas passaram de 280 para 290 px, para todas as respostas do nível 1 caberem em duas linhas.
+
+Os nomes dos separadores não escolhidos das opções passaram a uma cor mais clara, para chegarem
+aos 4,5:1. Testes:
+`test_text_floor.gd`, sem janela (alturas de tinta, as 22 respostas do nível 1, as legendas no zoom
+mais afastado), e `tests/measures/measure_text.gd`, com janela (contraste medido nas capturas).
+
+Tamanho do texto. A opção amplia só os textos lidos durante o jogo: o balão das falas, a roda das
+respostas, os avisos do tutorial, as legendas do nível e os avisos de agarrar, de falar e de abrir
+portões. Os menus
+ficam fixos, mas cumprem o mínimo acima. O HUD ainda não acompanha a opção. Os passos são 100, 125 e
+140 %. O teto de 140 % vem do balão: amplia-se inteiro, com o retrato e a roda, e a 140 % a caixa
+da fala ocupa 1864 dos 1920 px do ecrã. A caixa desliza para dentro do ecrã com 16 px de margem
+(Screen Margin) e volta ao lugar quando a opção desce ou a largura do ecrã muda, também sem uma fala
+nova. Cada texto do nível recebe um componente, o `TextScaler`, que o amplia a partir do centro de
+baixo dos seus textos, para crescer para cima e não tapar o que assinala. Nos avisos do tutorial, a
+origem do nó fica até 780 px acima do texto; o componente compensa a posição para o fundo do texto
+ficar no mesmo sítio. Medido a 140 % nos 10 grupos de texto do nível 1: deslocam-se menos de 1 px
+(antes desciam até 323 px). A opção muda na pausa e aplica-se logo, também com o balão aberto.
+
+Nas conversas, a roda das respostas cresce para baixo com a opção: acaba em y 697 a 100 %, 871 a
+125 % e 975 a 140 %, num ecrã de 1080 linhas. A câmara guarda sempre pelo menos 221 px de altura para
+as personagens (Min Room Height, no `TalkFraming`), o espaço que tinham a 100 %. Assim, o plano é o
+mesmo nos três tamanhos e as personagens ficam inteiras acima da barra de baixo. Os 221 px são o
+espaço a 100 % com as afinações de hoje e não se recalculam: se o Feet Gap, o Head Gap ou as barras
+mudarem, o mínimo tem de mudar com eles. Na vez do homem, a 125 e a 140 %, as respostas de baixo
+passam por cima das personagens, e a 140 % a última linha da roda entra 34 px na barra de baixo.
+Sem mais nada, o contraste caía: medido no píxel mais claro atrás das letras de cada resposta, o
+pior caso na conversa com a Velvet era 1,1:1 a 125 % (uma resposta sobre o corpo claro do homem) e
+3,0:1 a 140 %, e no plano perto da Asmodeu era 1,1:1 nos dois tamanhos. Por isso,
+acima de 100 %, todas as respostas ficam sobre a névoa escura que a 100 % só a apontada tem. A das
+não apontadas é mais clara: 0,60 (Unpointed Plate Darkness), contra 0,70 da apontada. É o passo
+mais baixo que mantém os 4,5:1 mesmo sobre branco puro, com a tinta medida no ecrã (0,92): dá
+5,3:1, e 0,55 daria 4,4:1. Com 0,35, o primeiro valor experimentado, o pior caso a 125 % ficava em
+2,7:1 na conversa com a Velvet, a única medida com esse valor. Com 0,60, o pior caso medido é
+6,7:1 a 125 % e 11,8:1 a 140 % na conversa com a Velvet, e 7,3:1 e 6,1:1 no plano perto da
+Asmodeu. A apontada continua a distinguir-se sem depender do escuro: cresce, e a plataforma e a
+ligação invertem-se. As névoas seguem todas o mesmo relógio e param com as opções Reduce motion e
+Background motion. Se o texto maior for escolhido na pausa, as névoas novas aparecem logo no
+relógio da roda e não saltam ao retomar. O custo, medido com a roda sozinha numa janela de
+1920 × 1080 sem vsync, são 4 draw calls a mais (de 22 para 26) e cerca de 0,04 ms por frame (de
+0,30 para 0,34 ms, na média de três rondas; `tests/measures/measure_wheel_mists.gd`, que corre com
+janela). Testes: `test_text_size.gd`, `test_talk_framing.gd` e `test_wheel_legibility.gd`; capturas
+e contraste: `tests/measures/shoot_velvet_text_size.gd` e `tests/measures/shoot_asmodeus_close.gd`.
+
+O plano perto do primeiro encontro com a Asmodeu segue a mesma regra: não depende do tamanho do
+texto. Fica no zoom 2,20, com as duas figuras inteiras entre as barras. A 125 e a 140 %, a roda
+maior passa por cima das figuras quando chega a vez do homem. Medido no retângulo desenhado de cada
+figura: as respostas cobrem 46 % do homem e 16 % da Asmodeu a 125 %, e 52 % e 39 % a 140 %. Este
+custo foi aceite. As alternativas eram inclinar mais a câmara ou aproximar menos acima de 100 %, e
+ambas davam um plano diferente a quem usa texto maior. As outras conversas com ela mantêm o plano
+dos 100 % (zoom 1,43), com a roda por cima das figuras, como na conversa com a Velvet. O
+`test_talk_close_shot.gd` fixa o aceite a 125 e a 140 %: falha se o plano mudar com a opção, se as
+respostas esperarem mais do que uma inclinação da câmara ou se cobrirem, em qualquer das duas
+figuras, mais do que o medido, com 2 pontos percentuais de folga.
+
+Brilho. A opção muda a luz ambiente do nível 1, o único com o sistema de luz (`LightingRig`), a cor
+que escurece tudo o que nenhuma luz ilumina,
+entre 0,20 e 0,50. A 50 % fica em 0,35, o valor de antes da opção. O teto de 0,50 é metade da luz
+plena e é provisório: quer manter escuro o que está fora da luz, por causa do pilar «julgado sem
+saber», e falta confirmá-lo a jogar. A luz do
+homem e das fogueiras não muda. A cor do escuro calcula-se num só sítio, o `GameSettings`, que o
+nível e a vista de calibração usam. As teclas de depuração F5 e F6 mudam a luz do nível, mas não a
+da vista.
+
+Ao escolher o brilho, aparece por baixo das opções do Display uma vista de calibração:
+
+- à esquerda, um recorte da gruta do nível 1 com a luz ambiente escolhida, sem a sombra pintada que
+  o nível lhe junta; por isso, fica um pouco mais claro do que no jogo;
+- à direita, uma placa no tom de sombra da gruta (12 % do ambiente), com duas cruzes. A da esquerda
+  tem 30 % do ambiente e deve ver-se mal. A da direita é preta pura e deve ficar escondida.
+
+O jogador sobe o brilho até ver mal a cruz da esquerda. Medido no ecrã a 0, 50 e 100 %: a placa vale
+6, 10 e 15 (vermelho, de 0 a 255), a cruz da esquerda 15, 26 e 38, e a cruz preta 0. A vista
+desenha-se acima do fumo e dos raios do fundo dos menus: na primeira versão ficava por baixo, e o
+fumo levava o preto puro a 11. A vista carrega o recorte da gruta só quando aparece pela primeira
+vez (28 ms, uma vez). Na primeira versão, o menu das opções carregava com ela o sistema de luz dos
+níveis e a imagem da gruta inteira, e demorava 602 ms a carregar; agora demora 111 ms (mediana de 5
+medições sem janela, `tests/measures/measure_options_load.gd`). Testes: `test_brightness.gd` e
+`tests/measures/measure_brightness_calibration.gd` (capturas e tons medidos).
 
 #### Aviso de fotossensibilidade
 
@@ -4015,7 +4112,7 @@ Accessibility, as da secção `effects` que passaram para eles (`test_options.gd
   as cores, texto preto com contorno branco, o que fechava o interior das letras e baixava o
   contraste contra o nível para 3,0 a 3,3:1. As diretrizes de acessibilidade da Xbox (XAG 101) pedem
   26 px de corpo a 1080p numa consola e 18 px num PC; as Game Accessibility Guidelines pedem 4,5:1.
-  As respostas passaram à Atkinson Hyperlegible Next, com 32 px no ecrã (27,2 px quando encolhem),
+  As respostas passaram à Atkinson Hyperlegible Next, com 32 px no ecrã (28,8 px quando encolhem, desde a #341),
   num só tamanho por roda, o maior a que todas cabem em duas linhas, e o texto fica sempre branco
   com contorno preto, com 5,0 a 5,9:1 no pior fundo medido. Cada texto fica centrado por cima da
   sua plataforma, nas duas filas, como na arte original, e, em repouso, nenhum toca noutra
@@ -4034,7 +4131,8 @@ Accessibility, as da secção `effects` que passaram para eles (`test_options.gd
   shader, não medido), e cada resposta lê o ruído noutro sítio, para não serem iguais. Os cantos da
   parte escura arredondam no máximo 38,7 px, o raio cuja curva passa pelos cantos das linhas de texto
   (18 + 6 + √(2 × 18 × 6)); com o raio pedido, 64 px, sem este limite, os cantos do texto ficavam até
-  6,2 px fora da parte escura. A névoa só se move enquanto há uma resposta apontada e pára com a pausa, porque avança com o
+  6,2 px fora da parte escura. A névoa só se move enquanto está à mostra (a 100 %, enquanto há uma
+  resposta apontada) e pára com a pausa, porque avança com o
   tempo de jogo da roda e não com o relógio do shader, que continuava a correr na pausa. Desenha-a um
   shader (`scenes/others/shaders/soft_shadow.gdshader`) num retângulo 56 px maior do que a placa de
   cada lado. No playtest de 1/12, a caixa de borda dura lia-se como um botão, e a primeira sombra
@@ -4042,9 +4140,9 @@ Accessibility, as da secção `effects` que passaram para eles (`test_options.gd
   1280 × 720, o brilho sob a placa fica entre 0,07 e 0,13, e para fora sobe até ao do fundo, 0,44,
   entre 26 e 32 px da borda da placa na janela, conforme a altura e o momento. Nos quatro cantos do
   texto, o píxel mais escuro à volta de cada canto perde 75 % a 85 % do brilho do fundo; é uma leitura
-  por cima, e o que garante os 70 % é o teste geométrico do `test_wheel_legibility.gd`. A névoa não
-  escurece nenhum píxel das figuras (`tests/measures/shoot_mist_over_figures.gd`, cada resposta
-  apontada à vez). Nos planos normais, com a Asmodeu, a figura mais alta, e as quatro respostas mais
+  por cima, e o que garante os 70 % é o teste geométrico do `test_wheel_legibility.gd`. Com o texto
+  a 100 %, a névoa não escurece nenhum píxel das figuras (`tests/measures/shoot_mist_over_figures.gd`,
+  cada resposta apontada à vez). Nos planos normais, com a Asmodeu, a figura mais alta, e as quatro respostas mais
   compridas do nível 1, a névoa da fila de baixo chega no máximo a 5,4 px da cabeça dela. No plano
   perto do primeiro encontro, a cabeça dela sobe à altura da fila de baixo, mas fica 207 px à direita
   da névoa da terceira resposta, e a cabeça da personagem fica 20 px abaixo dessa névoa. A mesma
@@ -4057,7 +4155,8 @@ Accessibility, as da secção `effects` que passaram para eles (`test_options.gd
   avança um frame e não salta (antes, saltava 0,5 s no teste). O pulso da cruz do HUD fica fora
   destas opções, porque só responde ao toque e é a pista visual da recusa para quem não ouve
   o som. Ficaram de lado: só aumentar a letra, que mantinha o contraste baixo da apontada;
-  placas de fundo em todas as respostas, que tapavam o nível durante a conversa; e esticar as
+  placas de fundo em todas as respostas, que tapavam o nível durante a conversa (com o texto acima
+  de 100 % a névoa passa a todas, ver «Tamanho do texto e brilho»); e esticar as
   ligações de cima até às plataformas afastadas, que punha a ponta da ligação em cima do texto. As
   respostas mais compridas do nível 1 cabem em duas linhas. Apontada, a placa pode tapar a ponta
   da ligação da sua resposta, nunca a de outra, e as linhas de texto não tocam em nenhuma ligação
@@ -4175,8 +4274,9 @@ e remapeamento por captura da tecla ou do botão seguinte.
 - Nos testes, o `Settings` guarda as opções só em memória e não lê nem escreve o ficheiro do
   jogador (`GameSettings.ignore_player_file`, ver "Testes e medidas").
 
-O tamanho da letra e os espaços entre elementos estão num único tema, `themes/ui_theme.tres`, e nenhum
-nó define o seu próprio tamanho de letra: uma futura opção de tamanho do texto altera apenas o tema.
+O tamanho da letra e os espaços entre elementos de quase todo o texto estão num único tema,
+`themes/ui_theme.tres`; as legendas e os avisos do nível têm tamanho próprio. A opção Text size não altera o tema: amplia os textos lidos
+durante o jogo (ver "Tamanho do texto e brilho").
 
 #### Avisos do tutorial: faixa em baixo e último aparelho
 
@@ -4421,8 +4521,9 @@ continuam a marcar a intenção. O itálico é uma inclinação de 0,2 da Atkins
 da mesma família pode substituí-la no Inspector (Intent Font), sem mudar código. Sem os parênteses,
 a primeira linha de uma resposta longa passou a ocupar a caixa inteira, e a caixa de 300 px,
 ampliada 1,1 vezes quando apontada, tocava em 2 píxeis do desenho da sua ligação. As caixas passaram
-a 280 px, e as respostas mais longas da Velvet descem de 37 para 34 px (27,2 px no ecrã, acima do
-mínimo de 26 px).
+a 280 px, e as respostas mais longas da Velvet descem de 37 para 34 px (27,2 px no ecrã). Na #341,
+o mínimo passou a medir-se pela altura de tinta, e 34 px davam só 24,8 px de tinta; o mínimo subiu
+para 36 px e as caixas para 290 px (ver "Tamanho do texto e brilho").
 
 Depois de a fala ficar inteira, avançar não conta durante 0,3 s (Whole Line Guard Time), e a seta
 de avançar só aparece quando esse tempo acaba. Assim, um

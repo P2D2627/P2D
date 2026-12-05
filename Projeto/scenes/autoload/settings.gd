@@ -81,6 +81,15 @@ const DEFAULT_HOLD_TO_ESCAPE: bool = false
 const DEFAULT_CRUCIFIX_TOGGLE: bool = false
 ## Whether the demons and the spikes are drawn even where the man does not see them (SightReveal).
 const DEFAULT_SHOW_HIDDEN: bool = false
+const BRIGHTNESS_KEY: String = "brightness"
+const DEFAULT_BRIGHTNESS: float = 0.5
+const DARKEST_AMBIENT: float = 0.2
+const BRIGHTEST_AMBIENT: float = 0.5
+const DEFAULT_AMBIENT: float = DARKEST_AMBIENT + (BRIGHTEST_AMBIENT - DARKEST_AMBIENT) * DEFAULT_BRIGHTNESS
+const LEVEL_TINT: Color = Color(1.0, 0.68, 1.0)
+const TEXT_SIZE_KEY: String = "text_size"
+const TEXT_SIZES: Array[float] = [1.0, 1.25, 1.4]
+const DEFAULT_TEXT_SIZE: float = 1.0
 ## How the prompts draw a gamepad's buttons: AUTO from the pad's own name (LastDevice).
 const PAD_BUTTONS_AUTO: StringName = &"auto"
 const PAD_BUTTONS_XBOX: StringName = &"xbox"
@@ -123,6 +132,7 @@ const OPTIONS: Dictionary[String, Dictionary] = {
 		"vsync": {"default": DEFAULT_VSYNC, "accepts": Accepts.BOOL},
 		"fps_cap": {"default": DEFAULT_FPS_CAP, "accepts": Accepts.ONE_OF, "of": FPS_CAPS},
 		"pause_on_focus_loss": {"default": DEFAULT_PAUSE_ON_FOCUS_LOSS, "accepts": Accepts.BOOL},
+		BRIGHTNESS_KEY: {"default": DEFAULT_BRIGHTNESS, "accepts": Accepts.UNIT},
 	},
 	SECTION_EFFECTS: {
 		"screen_shake": {"default": DEFAULT_SCREEN_SHAKE, "accepts": Accepts.UNIT},
@@ -144,6 +154,7 @@ const OPTIONS: Dictionary[String, Dictionary] = {
 		"crucifix_toggle": {"default": DEFAULT_CRUCIFIX_TOGGLE, "accepts": Accepts.BOOL},
 	},
 	SECTION_ACCESSIBILITY: {
+		TEXT_SIZE_KEY: {"default": DEFAULT_TEXT_SIZE, "accepts": Accepts.ONE_OF, "of": TEXT_SIZES},
 		"show_hidden": {"default": DEFAULT_SHOW_HIDDEN, "accepts": Accepts.BOOL},
 	},
 }
@@ -434,6 +445,34 @@ func is_crucifix_toggle_on() -> bool:
 ## Nothing to apply: the crucifix reads the option on each physics frame.
 func set_crucifix_toggle(on: bool) -> void:
 	_choose(SECTION_CONTROLS, "crucifix_toggle", on)
+
+
+func get_brightness() -> float:
+	return _value(SECTION_DISPLAY, BRIGHTNESS_KEY)
+
+
+func set_brightness(brightness: float) -> void:
+	_choose(SECTION_DISPLAY, BRIGHTNESS_KEY, _valid_strength(brightness, DEFAULT_BRIGHTNESS))
+
+
+func get_ambient() -> float:
+	return lerpf(DARKEST_AMBIENT, BRIGHTEST_AMBIENT, get_brightness())
+
+
+func get_darkness() -> Color:
+	return darkness_at(get_ambient())
+
+
+static func darkness_at(ambient: float) -> Color:
+	return Color(LEVEL_TINT.r * ambient, LEVEL_TINT.g * ambient, LEVEL_TINT.b * ambient)
+
+
+func get_text_size() -> float:
+	return _value(SECTION_ACCESSIBILITY, TEXT_SIZE_KEY)
+
+
+func set_text_size(size: float) -> void:
+	_choose(SECTION_ACCESSIBILITY, TEXT_SIZE_KEY, size if size in TEXT_SIZES else null)
 
 
 func is_show_hidden_on() -> bool:

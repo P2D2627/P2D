@@ -15,6 +15,7 @@ const TALK_WATCHERS: StringName = &"talk_watchers"
 ## The width the layout is drawn for, which the box mirrors across.
 const STAGE_WIDTH: float = 1920.0
 const ASKS_FIRST_TAG: String = "confirm"
+const SETTINGS_PATH: NodePath = ^"/root/Settings"
 
 @export var dialogue_resource: DialogueResource
 ## Where the lines start when it starts on its own, with Auto Start.
@@ -61,6 +62,7 @@ const ASKS_FIRST_TAG: String = "confirm"
 @export_range(16, 48, 1, "suffix:px") var max_text_size: int = 34
 ## The smallest a long line may shrink to, so it still fits the box.
 @export_range(16, 48, 1, "suffix:px") var min_text_size: int = 26
+@export_range(0.0, 200.0, 1.0, "suffix:px") var screen_margin: float = 16.0
 
 ## Values the lines can read and change for as long as the balloon shows, as {{locals.x}}.
 var locals: Dictionary = {}
@@ -112,8 +114,12 @@ var _answers_due: bool = false
 var _watched: bool = false
 var _guard_left: float = 0.0
 var _asked: DialogueResponse
+var _stage_scale: Vector2 = Vector2.ONE
+var _stage_offsets: Vector2 = Vector2.ZERO
+var _settings: GameSettings
 
 @onready var _balloon: Control = %Balloon
+@onready var _stage: Control = $Balloon/Stage
 @onready var _box: TextureRect = %Box
 @onready var _vignette: Control = %Vignette
 @onready var _pop_out: Control = %PopOut
@@ -149,6 +155,13 @@ func _ready() -> void:
 		_right_x[part] = part.position.x
 	_scene_pop_out = Rect2(_pop_out.position - _vignette.position, _pop_out.size)
 	_next_inset = _text_area.position.x + _text_area.size.x - _next.position.x
+	_stage_scale = _stage.scale
+	_stage_offsets = Vector2(_stage.offset_left, _stage.offset_right)
+	_settings = get_node_or_null(SETTINGS_PATH) as GameSettings
+	if _settings != null:
+		_settings.option_changed.connect(_on_option_changed)
+	_balloon.resized.connect(_fit_stage)
+	_fit_stage()
 	Engine.get_singleton("DialogueManager").mutated.connect(_on_mutated)
 	_wheel.next_action = next_action
 	_wheel.pointed.connect(_answer_feedback.play_move.unbind(1))
@@ -334,6 +347,30 @@ func _place_side(on_left: bool) -> void:
 		var x: float = _right_x[part]
 		part.position.x = STAGE_WIDTH - x - part.size.x if on_left else x
 	_next.position.x = _text_area.position.x + _text_area.size.x - _next_inset
+	_fit_stage()
+
+
+func _fit_stage() -> void:
+	var text_size: float = _settings.get_text_size() if _settings != null else GameSettings.DEFAULT_TEXT_SIZE
+	_stage.scale = _stage_scale * text_size
+	_stage.offset_left = _stage_offsets.x
+	_stage.offset_right = _stage_offsets.y
+	var box: Rect2 = _box.get_global_rect()
+	var room: Rect2 = _balloon.get_global_rect()
+	var shift: float = 0.0
+	var past_right: float = box.end.x - (room.end.x - screen_margin)
+	var past_left: float = room.position.x + screen_margin - box.position.x
+	if past_right > 0.0:
+		shift = -past_right
+	elif past_left > 0.0:
+		shift = past_left
+	_stage.offset_left = _stage_offsets.x + shift
+	_stage.offset_right = _stage_offsets.y + shift
+
+
+func _on_option_changed(section: String, key: String) -> void:
+	if section == GameSettings.SECTION_ACCESSIBILITY and key == GameSettings.TEXT_SIZE_KEY:
+		_fit_stage()
 
 
 ## Hides, or shows again, what the box would cover, as the soul bar.
