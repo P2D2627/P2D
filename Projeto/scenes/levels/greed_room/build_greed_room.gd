@@ -8,6 +8,9 @@ const COIN_SCENE: PackedScene = preload("res://scenes/objects/coins/coin.tscn")
 const TOLL_GATE_SCENE: PackedScene = preload("res://scenes/objects/gates/toll_gate.tscn")
 const CHEAP_GATE_SCENE: PackedScene = preload("res://scenes/objects/gates/cheap_gate.tscn")
 const SAVE_POINT_SCRIPT: Script = preload("res://scenes/levels/save_point.gd")
+const IMP_SCENE: PackedScene = preload("res://scenes/characters/demon/imp/imp.tscn")
+## An imp's stats, by the phase it stands in.
+const IMP_STATS_PATH: String = "res://scenes/characters/demon/imp/imp_stats_phase%d.tres"
 
 
 func _init() -> void:
@@ -16,7 +19,7 @@ func _init() -> void:
 	_root_name = "GreedRoom"
 
 
-## Only what the room has: the rock, the coins, the coin steps, the paid gates, the man, the camera, the HUDs and the overlay.
+## Only what the room has: the rock, the coins, the coin steps, the imps, the paid gates, the man, the camera, the HUDs and the overlay.
 func _build() -> Error:
 	var starts: Array[Vector2i] = _find(START)
 	if starts.size() != 1:
@@ -75,6 +78,17 @@ func _build() -> Error:
 	root.add_child(player)
 	root.set("player", player)
 
+	# An "imp: column row phase left|right" line is an imp standing on that tile, facing that way.
+	var imps: Node2D = _group("Imps", root)
+	for value: String in _values_of("imp"):
+		var words: PackedStringArray = value.split(" ", false)
+		var imp: Imp = IMP_SCENE.instantiate(EDIT_STATE) as Imp
+		imp.name = "Imp%d" % (imps.get_child_count() + 1)
+		imp.position = _feet(Vector2i(words[0].to_int(), words[1].to_int()))
+		imp.stats = load(IMP_STATS_PATH % words[2].to_int()) as ImpStats
+		imp.faces_left = words[3] == "left"
+		imps.add_child(imp)
+
 	var saves_node: Node2D = _group("SavePoints", root)
 	for value: String in _values_of("save"):
 		saves_node.add_child(_save_point(value.split(" ", false), player))
@@ -116,6 +130,13 @@ func _build() -> Error:
 	overlay.camera = camera
 	root.add_child(overlay)
 	root.add_child(camera)
+	var imp_view: ImpDebugView = ImpDebugView.new()
+	imp_view.name = "ImpDebugView"
+	imp_view.overlay = overlay
+	var shown: Array[Imp] = []
+	shown.assign(imps.get_children())
+	imp_view.imps = shown
+	root.add_child(imp_view)
 
 	for child: Node in root.get_children():
 		_own(child, root)
