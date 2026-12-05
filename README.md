@@ -4038,7 +4038,8 @@ Cada separador repõe as linhas que mostra, todas da sua secção do ficheiro
   sistema (no Windows existe sempre). A sua licença não
   permite incluí-la no jogo, por isso, onde não existir, entra a Tinos, com as mesmas medidas. As
   exceções são os avisos do tutorial (secção Avisos do tutorial) e as respostas das falas, em
-  Atkinson Hyperlegible Next (Answer Font, no nó `Wheel` do balão).
+  Atkinson Hyperlegible Next (Answer Font, no nó `Wheel` do balão); as respostas de intenção usam a
+  mesma letra, inclinada (Intent Font).
 - **Tamanhos:** a primeira opção visível é sempre a maior (110 px, a variação MenuFirstOption do
   tema): Continue quando há gravação, New Game quando não há, Resume na pausa. As outras têm 64 px
   (MenuOption). Os tamanhos vêm todos do tema, nunca de um nó, e os testes dos menus confirmam-no.
@@ -4302,7 +4303,7 @@ nome que o jogador lhe deu (`{{GameState.player_name}}`). O balão não escreve 
 parênteses (`DialogueBalloon.is_intent()`) e passa logo à fala seguinte; uma resposta com palavras,
 como as dos níveis 2 e 3, continua a ser escrita como fala do homem. Assim, o menu fica curto e a
 frase só se lê depois de escolhida. Os parênteses foram preferidos a uma etiqueta do Dialogue
-Manager porque já se leem no menu e no guião. A roda tem quatro lugares, e a Velvet chega a ter
+Manager porque se leem no guião; na roda, passam a itálico (#353). A roda tem quatro lugares, e a Velvet chega a ter
 cinco respostas. Com mais de quatro, a roda mostra as três primeiras e a última, e a saída é a
 última resposta da Velvet: fica sempre na roda e sempre no último lugar, e as perguntas do meio
 entram à medida que as já feitas se escondem. Antes, a saída era a quarta e a roda cortava as
@@ -4323,6 +4324,32 @@ mortes, as falas do homem com o nome dele e as falas cortadas a 1 de dezembro, q
 O `test_dialogue_skip.gd` verifica que o salto para nas respostas sem escolher nenhuma, que a oferta
 das falas saltadas é apresentada, que um toque curto não salta, que uma conversa sem respostas
 termina e que o retrato provisório mostra a inicial.
+
+Leitura das respostas e confirmação das ofertas (#353). Na roda, uma resposta de intenção aparece sem
+os parênteses e em itálico; uma resposta com palavras fica direita. No guião, os parênteses
+continuam a marcar a intenção. O itálico é uma inclinação de 0,2 da Atkinson Hyperlegible Next
+(`assets/fonts/answer_intent_font.tres`), o que evita um ficheiro de fonte novo; a variante itálica
+da mesma família pode substituí-la no Inspector (Intent Font), sem mudar código. Sem os parênteses,
+a primeira linha de uma resposta longa passou a ocupar a caixa inteira, e a caixa de 300 px,
+ampliada 1,1 vezes quando apontada, tocava em 2 píxeis do desenho da sua ligação. As caixas passaram
+a 280 px, e as respostas mais longas da Velvet descem de 37 para 34 px (27,2 px no ecrã, acima do
+mínimo de 26 px).
+
+Depois de a fala ficar inteira, avançar não conta durante 0,3 s (Whole Line Guard Time), e a seta
+de avançar só aparece quando esse tempo acaba. Assim, um
+duplo toque, em que o primeiro toque mostra a fala inteira, já não salta a fala seguinte por ler. Um
+toque durante a escrita continua a mostrar a fala inteira, e manter a tecla continua a saltar.
+
+Aceitar uma oferta pede confirmação («Are you sure?»), com o NO em foco. A pergunta é a dos menus
+(`MenuDialog`), com o desfoque por trás e os mesmos sons. NO volta à roda, sem nenhuma resposta
+apontada; YES segue. Responde-se com as teclas dos menus ou com as da conversa (as de apontar na
+roda e a de avançar, remapeadas ou não). Se o jogo entrar em pausa com a pergunta aberta, ela
+esconde-se e volta quando a pausa acaba. As outras respostas não pedem confirmação. No guião, as respostas que aceitam uma oferta levam
+a etiqueta `[#confirm]`. Reconhecer a aceitação pelo texto («Accept») foi posto de lado, porque
+falharia em respostas como «Take it.» ou «Steal again.», dos níveis 2 e 3. O `test_offer_confirm.gd`
+verifica a pergunta e, nos três guiões, que cada resposta que aceita uma oferta, e só essas, leva a
+etiqueta (16 respostas). O `test_dialogue_double_tap.gd` verifica o duplo toque e o
+`test_dialogue_intent_look.gd` o itálico.
 
 Conversa em cena (#284). O balão avisa do início e do fim de cada conversa os nós do grupo
 `talk_watchers`, e passa o nó onde foi colocado, que é quem fala. O `TalkFraming` da câmara pertence

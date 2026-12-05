@@ -1,0 +1,7 @@
+[gd_resource type="FontVariation" format=3]
+
+[ext_resource type="FontFile" path="res://assets/fonts/AtkinsonHyperlegibleNext-Variable.ttf" id="1_base"]
+
+[resource]
+base_font = ExtResource("1_base")
+variation_transform = Transform2D(1, 0.2, 0, 1, 0, 0)

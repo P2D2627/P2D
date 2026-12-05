@@ -122,8 +122,9 @@ func _the_wheel_shows_three_questions_and_the_way_out() -> bool:
 	wheel.response_selected.connect(func(response: DialogueResponse) -> void: chosen.append(response.text))
 	wheel.point(Vector2(0.7, 0.7))
 	wheel.confirm()
-	var expected: Array[String] = VELVET_QUESTIONS.slice(0, 3)
-	expected.append(WAY_OUT)
+	var expected: Array[String] = []
+	for answer: String in VELVET_QUESTIONS.slice(0, 3) + [WAY_OUT]:
+		expected.append(DialogueBalloon.intent_text(answer))
 	balloon.queue_free()
 	await process_frame
 	return report(shown == expected and chosen == [WAY_OUT],
@@ -159,12 +160,13 @@ func _lust_is_spoken_by_its_demons_and_its_answers_are_plain() -> bool:
 		return report(false, "%s opens as text" % LUST_PATH)
 	var other_speakers: Array[String] = []
 	var marked_answers: Array[String] = []
+	var tags: RegEx = RegEx.create_from_string("\\[#[^\\]]*\\]")
 	for raw: String in file.get_as_text().split("\n"):
 		var line: String = raw.strip_edges()
 		if line.is_empty():
 			continue
 		if line.begins_with("- "):
-			var answer: String = line.get_slice("[if ", 0)
+			var answer: String = tags.sub(line.get_slice("[if ", 0), "", true)
 			if answer.contains("["):
 				marked_answers.append(answer)
 			continue

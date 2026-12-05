@@ -60,11 +60,11 @@ Mammon: But if you insist on leaving, there are three gates between you and the 
 Mammon: Two ways to pay. Beside every gate there is a vault, and up in it, old coins nobody has found. Climb for them, if you have the legs. It's a long way up, and a longer way down.
 $> Offers.present(&"greed_toll_1")
 Mammon: Or take them from my imps. There are always a couple by the gate, counting what they skimmed. Much quicker. Both pay the same.
-- They would do the same to me. I just have to do it first.
+- They would do the same to me. I just have to do it first. [#confirm]
 	$> Moral.record_tone(&"arrogant")
 	$> Offers.accept(&"greed_toll_1")
 	Mammon: Everyone down here says that. It's a lovely mistake.
-- I hate it. But I do not see another way.
+- I hate it. But I do not see another way. [#confirm]
 	$> Moral.record_tone(&"humble")
 	$> Offers.accept(&"greed_toll_1")
 	Mammon: [i](smiling)[/i] Hate it all you like. You'll still do it. Everybody steals in the end.
@@ -112,10 +112,10 @@ if Moral.has_taken(&"greed_toll_1")
 else
 	{{GameState.player_name}}: [i](staring at the next vault)[/i] I cannot climb like that again. I can barely stand.
 	Mammon: Then sit. Stay. Nobody is making you climb.
-- Steal again. You make it too easy.
+- Steal again. You make it too easy. [#confirm]
 	$> Moral.record_tone(&"arrogant")
 	$> Offers.accept(&"greed_toll_2")
-- Steal again... I am so tired.
+- Steal again... I am so tired. [#confirm]
 	$> Moral.record_tone(&"humble")
 	$> Offers.accept(&"greed_toll_2")
 - I will climb again. I will do it right.
@@ -154,10 +154,10 @@ Mammon: One more gate. The last one, I promise. And interest, of course. Twenty-
 {{GameState.player_name}}: [i](sinking to his knees)[/i] Sixty... I have nothing left. I cannot even stand.
 $> Offers.present(&"greed_toll_3")
 Mammon: Then stay down there. Sit, count, pay. It's a quiet life. It never ends.
-- Then I will take it from your imps. All of it.
+- Then I will take it from your imps. All of it. [#confirm]
 	$> Moral.record_tone(&"arrogant")
 	$> Offers.accept(&"greed_toll_3")
-- I will steal again. God forgive me, I will steal again.
+- I will steal again. God forgive me, I will steal again. [#confirm]
 	$> Moral.record_tone(&"humble")
 	$> Offers.accept(&"greed_toll_3")
 - I will climb one last time. I will do it honestly.
@@ -204,7 +204,7 @@ Mammon: Or you go back to it. One thought, and you are standing on it again, whe
 Mammon: The cost? Hardly anything. A little of your soul for every trip back. And after a while, nothing feels like yours until you have marked it.
 if GameState.has_crucifix
 	Mammon: And the cross will burn as long as you carry my coin. One or the other.
-- Take it.
+- Take it. [#confirm]
 	if Moral.stage() >= 1
 		{{GameState.player_name}}: About time something on this floor paid me back.
 	else
