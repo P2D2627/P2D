@@ -32,6 +32,7 @@ func _initialize() -> void:
 	results.append(await _no_swap_leaves_an_action_without_a_binding())
 	results.append(await _a_second_key_is_added_and_kept_in_the_file())
 	results.append(await _customizing_starts_custom_as_a_copy_of_the_profile_on())
+	results.append(await _customizing_loses_only_a_custom_no_fixed_profile_has())
 	results.append(await _a_file_list_keeps_two_of_each_column_and_fills_a_missing_one())
 	await _back_to_the_default_controls()
 	_delete_test_file()
@@ -479,6 +480,35 @@ func _customizing_starts_custom_as_a_copy_of_the_profile_on() -> bool:
 	return report(custom and wrong.is_empty() and pad_kept and kept.is_empty(),
 			"Customize from Arrows: custom %s, Input Map differs in %s, pad kept %s; again in Custom, differs in %s"
 			% [custom, wrong, pad_kept, kept])
+
+
+func _customizing_loses_only_a_custom_no_fixed_profile_has() -> bool:
+	_delete_test_file()
+	var settings: GameSettings = await _new_settings()
+	var answers: Array[bool] = []
+	for profile: StringName in [InputProfiles.WASD, InputProfiles.ARROWS_AND_QWEASD]:
+		settings.set_input_profile(profile)
+		answers.append(settings.customize_loses_custom())
+	settings.customize()
+	answers.append(settings.customize_loses_custom())
+	settings.set_input_profile(InputProfiles.WASD)
+	answers.append(settings.customize_loses_custom())
+	settings.set_input_profile(InputProfiles.CUSTOM)
+	settings.set_custom_binding(&"jump", InputProfiles.key(KEY_J))
+	for profile: StringName in [InputProfiles.WASD, InputProfiles.ARROWS_AND_QWEASD]:
+		settings.set_input_profile(profile)
+		answers.append(settings.customize_loses_custom())
+	settings.reset_custom_bindings()
+	settings.set_input_profile(InputProfiles.CUSTOM)
+	settings.set_custom_binding(&"jump", InputProfiles.pad("y"))
+	settings.set_input_profile(InputProfiles.WASD)
+	answers.append(settings.customize_loses_custom())
+	settings.queue_free()
+	return report(answers == [false, false, false, false, true, true, true],
+			("Customize loses the Custom: as the default, on WASD and Arrows %s; on Custom %s; as a "
+			+ "copy of Arrows, on WASD %s; with J on Jump, on WASD and Arrows %s; with Y on Jump, "
+			+ "on WASD %s")
+			% [answers.slice(0, 2), answers[2], answers[3], answers.slice(4, 6), answers[6]])
 
 
 func _a_file_list_keeps_two_of_each_column_and_fills_a_missing_one() -> bool:

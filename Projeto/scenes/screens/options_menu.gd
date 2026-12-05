@@ -97,6 +97,8 @@ const RESET_ALL_ANSWER: StringName = &"reset_all"
 const RESET_QUESTION: String = "Reset the %s tab, or every tab, to its defaults?"
 const CUSTOM_CONTROLS_EITHER: String = "\nEither one resets your custom controls too."
 const CUSTOM_CONTROLS_WITH_ALL: String = "\nRESET ALL resets your custom controls too."
+const REPLACE_CUSTOM_TEXT: String = ("Replace your custom controls with a copy of %s?\n"
+		+ "To change your own instead, pick Custom in Profile.")
 ## What each volume does, by bus; a bus missing here shows no line.
 const BUS_DESCRIPTIONS: Dictionary[StringName, String] = {
 	&"Master": "The volume of the whole game.",
@@ -247,6 +249,7 @@ var _keep_timer: Timer
 @onready var _accessibility: GridContainer = %Accessibility
 @onready var _reset_button: Button = %ResetButton
 @onready var _reset_dialog: ConfirmationDialog = %ResetDialog
+@onready var _replace_custom_dialog: ConfirmationDialog = %ReplaceCustomDialog
 @onready var _back_button: Button = %BackButton
 @onready var _tabs: Container = %Tabs
 @onready var _audio_tab: Button = %AudioTab
@@ -326,6 +329,9 @@ func _ready() -> void:
 	_reset_dialog.custom_action.connect(_on_reset_answer)
 	_reset_dialog.confirmed.connect(_on_reset_confirmed)
 	_reset_dialog.canceled.connect(_end_question)
+	_controls_menu.replace_custom_asked.connect(_ask_to_replace_custom)
+	_replace_custom_dialog.confirmed.connect(_on_replace_custom_confirmed)
+	_replace_custom_dialog.canceled.connect(_end_question)
 	_back_button.pressed.connect(_close)
 	_descriptions[_window_mode_option] = WINDOW_MODE_DESCRIPTION
 	_descriptions[_window_size_option] = WINDOW_SIZE_DESCRIPTION
@@ -600,7 +606,7 @@ func _picks_by_pointer() -> bool:
 ## Whether the pointer may act on the rows now: not while the screen is hidden.
 func _pointer_acts_on_rows() -> bool:
 	if (not is_visible_in_tree() or _keep_dialog.visible or _reset_dialog.visible
-			or _controls_menu.is_waiting_for_a_key()):
+			or _replace_custom_dialog.visible or _controls_menu.is_waiting_for_a_key()):
 		return false
 	var list: OptionButton = get_viewport().gui_get_focus_owner() as OptionButton
 	return list == null or not list.get_popup().visible
@@ -1046,7 +1052,7 @@ func _go_back() -> void:
 	_end_question()
 
 
-## Cancel, Esc or B on a reset's question, or a question about the window answered.
+## Cancel, Esc or B on a reset's or the custom controls' question, or a question answered.
 func _end_question() -> void:
 	_keep_timer.stop()
 	_show_display()
@@ -1065,6 +1071,18 @@ func _ask_to_reset(from: Control) -> void:
 	_reset_dialog.ok_button_text = RESET_TAB_TEXT % _selected_tab.text
 	_reset_dialog.popup_centered()
 	_reset_dialog.get_cancel_button().grab_focus()
+
+
+func _ask_to_replace_custom(profile: StringName, from: Control) -> void:
+	_asked_from = from
+	_replace_custom_dialog.dialog_text = REPLACE_CUSTOM_TEXT % InputProfiles.PROFILES.get(profile, "")
+	_replace_custom_dialog.popup_centered()
+	_replace_custom_dialog.get_cancel_button().grab_focus()
+
+
+func _on_replace_custom_confirmed() -> void:
+	_end_question()
+	_controls_menu.replace_custom()
 
 
 ## The question's RESET ALL: it shuts the question, as its other answers do, and resets every tab.

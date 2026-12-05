@@ -13,6 +13,7 @@ func _initialize() -> void:
 	results.append(await _each_action_shows_two_keys_and_two_controller_parts())
 	results.append(await _every_default_key_and_every_controller_part_fits_its_cell_uncut())
 	results.append(await _a_cell_on_a_fixed_profile_starts_custom_as_a_copy_of_it())
+	results.append(await _a_cell_on_a_fixed_profile_asks_before_it_replaces_an_own_custom())
 	results.append(await _in_custom_a_key_or_mouse_button_remaps_an_action())
 	results.append(await _while_waiting_r_remaps_and_asks_nothing())
 	results.append(await _a_key_another_action_had_swaps_over_on_the_screen())
@@ -145,6 +146,51 @@ func _a_cell_on_a_fixed_profile_starts_custom_as_a_copy_of_it() -> bool:
 			("WASD shows Jump and Crucifix as %s; Enter on a cell of Arrows and QWEASD: profile %s, "
 			+ "waiting %s; after Esc, Custom is a copy of Arrows and QWEASD %s")
 			% [texts, profile, waiting, copied])
+
+
+func _a_cell_on_a_fixed_profile_asks_before_it_replaces_an_own_custom() -> bool:
+	var main: Node = await _new_main_with_default_controls()
+	var options: Node = await _open_controls_in_the_main_menu(main)
+	var controls: Control = _controls(options)
+	var menu: ControlsMenu = controls as ControlsMenu
+	await _pick_profile(controls, InputProfiles.CUSTOM)
+	await _remap(controls, &"jump", KEY_J)
+	await _pick_profile(controls, InputProfiles.DEFAULT_PROFILE)
+	var crucifix: Button = _binding_button(controls, &"crucifix")
+	crucifix.grab_focus()
+	await tap(KEY_ENTER)
+	var dialog: ConfirmationDialog = options.get_node_or_null(^"%ReplaceCustomDialog") as ConfirmationDialog
+	var asked: bool = dialog != null and dialog.visible
+	var while_asked: Array = [settings.get_input_profile(), menu.is_waiting_for_a_key()]
+	if asked:
+		await tap_joypad(JOY_BUTTON_B)
+	var after_cancel: Array = [settings.get_input_profile(), menu.is_waiting_for_a_key(),
+			has_focus(crucifix)]
+	await _pick_profile(controls, InputProfiles.CUSTOM)
+	var own_kept: bool = _keys(&"jump") == PackedStringArray([InputProfiles.key(KEY_J)])
+	await _pick_profile(controls, InputProfiles.DEFAULT_PROFILE)
+	crucifix.grab_focus()
+	await tap(KEY_ENTER)
+	var asked_again: bool = dialog != null and dialog.visible
+	if asked_again:
+		dialog.get_ok_button().grab_focus()
+		await tap(KEY_ENTER)
+	var after_ok: Array = [settings.get_input_profile(), menu.is_waiting_for_a_key(),
+			has_focus(crucifix), crucifix.text, _keys(&"jump")]
+	await tap(KEY_K)
+	var crucifix_keys: PackedStringArray = _keys(&"crucifix")
+	await _back_to_default_controls()
+	await remove_main(main)
+	var unchanged: Array = [InputProfiles.DEFAULT_PROFILE, false]
+	return report(asked and while_asked == unchanged and after_cancel == unchanged + [true]
+			and own_kept and asked_again
+			and after_ok == [InputProfiles.CUSTOM, true, true, ControlsMenu.PRESS_TEXT,
+				PackedStringArray([InputProfiles.key(KEY_SPACE)])]
+			and crucifix_keys == PackedStringArray([InputProfiles.key(KEY_K)]),
+			("Own Custom, then a cell on WASD: asked %s, profile and waiting %s; B gives %s and "
+			+ "the cell's focus, the Custom kept %s; asked again %s, Enter on REPLACE gives profile, "
+			+ "waiting, focus, the cell's text and Jump's keys %s; then K gives Crucifix %s")
+			% [asked, while_asked, after_cancel, own_kept, asked_again, after_ok, crucifix_keys])
 
 
 ## Custom is picked from the list with the arrows and Enter.

@@ -534,6 +534,21 @@ func customize() -> void:
 	_apply_input()
 
 
+func customize_loses_custom() -> bool:
+	if get_input_profile() == InputProfiles.CUSTOM:
+		return false
+	for profile: StringName in InputProfiles.PROFILES:
+		if profile == InputProfiles.CUSTOM:
+			continue
+		var preset: Dictionary[StringName, PackedStringArray] = InputProfiles.preset(profile)
+		var same: bool = true
+		for action: StringName in InputProfiles.ACTIONS:
+			same = same and _custom_bindings(action) == preset.get(action, PackedStringArray())
+		if same:
+			return false
+	return true
+
+
 func holder_of(binding: String, besides: StringName) -> StringName:
 	for action: StringName in InputProfiles.ACTIONS:
 		if action != besides and binding in _custom_bindings(action):

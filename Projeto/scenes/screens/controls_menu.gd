@@ -10,6 +10,7 @@ signal wait_cancelled
 ## What was pressed or pushed while a cell waited cannot be that cell's binding.
 signal input_refused
 signal status_changed(text: String)
+signal replace_custom_asked(profile: StringName, from: Control)
 
 ## Where the autoload Settings is in the tree, looked up once the screen is ready.
 const SETTINGS_PATH: NodePath = ^"/root/Settings"
@@ -67,6 +68,7 @@ var _held_modifier: Key = KEY_NONE
 ## The list that picks how the prompts draw the gamepad's buttons, made in _ready.
 var _pad_buttons_option: OptionButton
 var _status: String = ""
+var _asked_wait: Callable = Callable()
 
 @onready var _settings: GameSettings = get_node(SETTINGS_PATH) as GameSettings
 @onready var _last_device: GameLastDevice = get_node_or_null(LAST_DEVICE_PATH) as GameLastDevice
@@ -111,12 +113,14 @@ func _notification(what: int) -> void:
 
 ## Shows the tab with what Settings holds; the options screen gives the focus.
 func open() -> void:
+	_asked_wait = Callable()
 	_stop_waiting()
 	show()
 
 
 ## Hides the tab, and a waiting cell stops waiting.
 func close() -> void:
+	_asked_wait = Callable()
 	_stop_waiting()
 	hide()
 
@@ -173,6 +177,14 @@ func link_options() -> void:
 ## The tab's last control, over the options screen's Reset and Back: the gamepad buttons' list.
 func last_control() -> Control:
 	return _pad_buttons_option
+
+
+func replace_custom() -> void:
+	if not _asked_wait.is_valid():
+		return
+	var wait: Callable = _asked_wait
+	_asked_wait = Callable()
+	wait.call()
 
 
 func _on_key_cell_input(event: InputEvent) -> void:
@@ -314,6 +326,14 @@ func _pad_family() -> GameLastDevice.PadFamily:
 
 
 func _start_waiting(action: StringName, column: InputProfiles.Column, slot: int) -> void:
+	if _settings.customize_loses_custom():
+		_asked_wait = _wait_on.bind(action, column, slot)
+		replace_custom_asked.emit(_settings.get_input_profile(), cell(action, column, slot))
+		return
+	_wait_on(action, column, slot)
+
+
+func _wait_on(action: StringName, column: InputProfiles.Column, slot: int) -> void:
 	_settings.customize()
 	_waiting_action = action
 	_waiting_column = column

@@ -4116,9 +4116,12 @@ e remapeamento por captura da tecla ou do botão seguinte.
   colunas, Keyboard e Controller, e duas células em cada uma (#355). No andar, as duas do comando
   são o stick esquerdo e o D-pad. Uma célula vazia mostra «—». Escolher uma célula com um perfil
   predefinido ligado passa ao Custom, como cópia desse perfil, mesmo que a espera seja depois
-  cancelada, para o jogador não ter de ir antes à lista dos perfis. A cópia substitui o Custom que
-  estivesse gravado. A célula escolhida mostra «Press…» e a linha de explicação, por baixo das
-  páginas, diz o que carregar e como cancelar.
+  cancelada, para o jogador não ter de ir antes à lista dos perfis. Se o Custom gravado for
+  diferente de todos os perfis predefinidos, o ecrã pergunta antes de o substituir («Replace your
+  custom controls with a copy of WASD?»): REPLACE faz a cópia e a célula fica à espera; CANCEL deixa
+  o perfil e o Custom como estavam e devolve o foco à célula. Um Custom igual a um perfil
+  predefinido não se perde com a cópia, e por isso não há pergunta. A célula escolhida mostra
+  «Press…» e a linha de explicação, por baixo das páginas, diz o que carregar e como cancelar.
 - Coluna Keyboard: a célula espera pela próxima tecla ou botão do rato. O Esc ou o B cancelam sem
   alterar nada. Uma tecla que não pode ser usada (as reservadas, como o F3 do overlay de depuração
   ou a tecla Windows) é recusada: a explicação diz qual foi, soa o som de recusa, e a espera
