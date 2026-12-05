@@ -62,6 +62,7 @@ func _initialize() -> void:
 	settings.preview_window_mode(GameSettings.WINDOW_WINDOWED)
 	await press_on(main.get_node_or_null(^"%MainMenu"), ^"%OptionsButton", KEY_ENTER)
 	var options: OptionsMenu = main_menu_node(main, ^"%OptionsMenu") as OptionsMenu
+	options.crosses_shown = true
 	var worst_by_window: Array[String] = []
 	for window_size: Vector2i in WINDOW_SIZES:
 		settings.preview_window_size(window_size)

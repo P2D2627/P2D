@@ -452,6 +452,7 @@ func _a_death_after_it_does_not_play_it_again() -> bool:
 	var main: Node = await new_main(_level_1_entry())
 	await tap(KEY_ENTER)
 	await tap(KEY_ENTER)
+	await wait_for_the_change(main)
 	var level: Level = level_in(main) as Level
 	var opening: Node = level.get_node_or_null(OPENING_PATH) if level != null else null
 	if opening == null or _lesson_of(level) == null:

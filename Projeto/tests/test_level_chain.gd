@@ -110,8 +110,10 @@ func _continue_comes_back_to_the_level_reached() -> bool:
 	var main: Node = await _main_in_a_new_game(_entries(true, true))
 	var change: Dictionary = await _end_the_level_and_wait_for(main, 1)
 	main.call(&"_on_main_menu_requested")
+	await wait_for_the_change(main)
 	await process_frame
 	_main_menu(main).continue_requested.emit()
+	await wait_for_the_change(main)
 	var back: bool = await wait_until(func() -> bool: return _is_in(main, 1), CHANGE_FRAMES)
 	await remove_main(main)
 	_progress().reset()
@@ -220,6 +222,7 @@ func _the_game_s_own_run_goes_lust_gluttony_greed() -> bool:
 	var main: Node = await new_main()
 	await tap(KEY_ENTER)
 	await tap(KEY_ENTER)
+	await wait_for_the_change(main)
 	var outcomes: PackedStringArray = []
 	var all_good: bool = level_in(main) != null and level_in(main).scene_file_path == RUN_PATHS[0]
 	var done_by: StringName = _director_s_done_event(level_in(main))
@@ -309,9 +312,11 @@ func _continue_from_a(next_on: bool, done: bool) -> Dictionary:
 		_progress().arrival_point = AN_ARRIVAL
 	main.call(&"_save_the_current_phase")
 	main.call(&"_on_main_menu_requested")
+	await wait_for_the_change(main)
 	_progress().reset()
 	await process_frame
 	_main_menu(main).continue_requested.emit()
+	await wait_for_the_change(main)
 	await wait_until(func() -> bool: return level_in(main) != null, CHANGE_FRAMES)
 	var outcome: Dictionary = {
 		"into": LEVEL_NAMES.find(level_in(main).name) if level_in(main) != null else -1,
@@ -328,6 +333,7 @@ func _main_in_a_new_game(entries: Array[LevelEntry]) -> Node:
 	var main: Node = await new_main(entries)
 	await tap(KEY_ENTER)
 	await tap(KEY_ENTER)
+	await wait_for_the_change(main)
 	return main
 
 

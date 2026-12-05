@@ -148,6 +148,7 @@ func _a_restart_through_main_brings_the_rig_back_with_its_settings() -> bool:
 	var levels: Array[LevelEntry] = [entry]
 	var main: Node = await new_main(levels)
 	(main.get_node(^"%MainMenu") as MainMenu).level_chosen.emit(0)
+	await wait_for_the_change(main)
 	var first: Node = level_in(main)
 	var first_rig: LightingRig = null
 	if first != null:
@@ -209,6 +210,7 @@ func _lust_s_shortcut_keeps_the_light_and_saves_the_lit_level() -> bool:
 	var main: Node = await new_main(levels)
 	await tap(KEY_ENTER)
 	await tap(KEY_ENTER)
+	await wait_for_the_change(main)
 	var first: Node = level_in(main)
 	var first_rig: LightingRig = await _rig_in(first) if first != null else null
 	var first_set_up: bool = first_rig != null
