@@ -16,7 +16,7 @@ func _init() -> void:
 	_root_name = "GreedRoom"
 
 
-## Only what the room has: the rock, the coins, the paid gates, the man, the camera, the HUDs and the overlay.
+## Only what the room has: the rock, the coins, the coin steps, the paid gates, the man, the camera, the HUDs and the overlay.
 func _build() -> Error:
 	var starts: Array[Vector2i] = _find(START)
 	if starts.size() != 1:
@@ -51,6 +51,22 @@ func _build() -> Error:
 		coin.name = "Coin%d" % (coins.get_child_count() + 1)
 		coin.position = _feet(Vector2i(words[0].to_int(), words[1].to_int())) - Vector2(0.0, TILE / 2.0)
 		coin.value = words[2].to_int()
+		coins.add_child(coin)
+
+	# A "step: column row width value" line is a collapsing platform with a coin over its middle.
+	var steps: Node2D = _group("CoinSteps", root)
+	for value: String in _values_of("step"):
+		var words: PackedStringArray = value.split(" ", false)
+		var cell: Vector2i = Vector2i(words[0].to_int(), words[1].to_int())
+		var step: CollapsingPlatform = COLLAPSING_SCENE.instantiate(EDIT_STATE) as CollapsingPlatform
+		step.name = "Step%d" % (steps.get_child_count() + 1)
+		step.position = Vector2(cell) * TILE
+		step.width_tiles = words[2].to_int()
+		steps.add_child(step)
+		var coin: Coin = COIN_SCENE.instantiate(EDIT_STATE) as Coin
+		coin.name = "StepCoin%d" % steps.get_child_count()
+		coin.position = step.position + Vector2(step.width_tiles * TILE / 2.0, -TILE / 2.0)
+		coin.value = words[3].to_int()
 		coins.add_child(coin)
 
 	var player: Player = PLAYER_SCENE.instantiate(EDIT_STATE) as Player

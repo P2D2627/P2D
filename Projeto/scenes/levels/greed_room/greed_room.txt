@@ -4,11 +4,17 @@ is the top row. Build the scene with scenes/levels/greed_room/build_greed_room.g
 at column, row (0 first), worth value: one on each ledge's edge, one in the chimney, two on the floor.
 A toll line is a paid gate: name, phase or cheap, its gate's first column, row, last column, row, the
 statue's column on the floor, the price and the event. A save line: name, event, first column, row,
-last column, row, and where he starts again, on the floor.
+last column, row, and where he starts again, on the floor. A step line is a coin step past the toll:
+column, row, width in tiles and its coin's value; it falls under him and comes back without the coin.
 map: greed_room
 toll: Phase phase 16 39 17 42 20 10000 greed_room_toll_paid
 toll: Chimney cheap 74 38 75 42 71 2000 greed_room_chimney_paid
 save: AfterToll greed_room_past_toll 8 37 10 42 9
+step: 4 40 2 5000
+step: 10 37 2 5000
+step: 4 34 2 5000
+step: 10 31 2 5000
+step: 4 28 2 5000
 coin: 34 42 1000
 coin: 36 42 1000
 coin: 54 37 1000
