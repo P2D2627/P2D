@@ -11,7 +11,7 @@ func _initialize() -> void:
 	results.append(_keeping_the_change_pays_oldest_first_and_rounds_up())
 	results.append(_short_of_the_price_pays_nothing())
 	results.append(_sources_say_clean_stolen_or_both())
-	results.append(_coins_spent_at_a_cheap_gate_still_count_for_its_area())
+	results.append(_what_he_took_counts_for_its_phase_even_once_spent())
 	results.append(_a_snatched_coin_goes_to_the_imp_and_comes_back_stolen())
 	results.append(_a_save_brings_every_coin_back())
 	finish(results)
@@ -29,14 +29,14 @@ func _coins_off_the_floor_add_up_once() -> bool:
 
 func _paying_takes_every_coin_without_the_change() -> bool:
 	var ledger: CoinLedger = _man_with([1000, 1000, 1000])
-	var paid: bool = ledger.pay(2000, 1, false)
+	var paid: bool = ledger.pay(2000, false)
 	return report(paid and ledger.man_total() == 0 and ledger.owner_of(&"c3") == CoinLedger.SPENT,
 			"Paying 2000 with 3000, giving the change: paid %s, left %d" % [paid, ledger.man_total()])
 
 
 func _keeping_the_change_pays_oldest_first_and_rounds_up() -> bool:
 	var ledger: CoinLedger = _man_with([2500, 2500, 1000])
-	var paid: bool = ledger.pay(4000, 2, true)
+	var paid: bool = ledger.pay(4000, true)
 	return report(paid and ledger.man_total() == 1000 and ledger.owner_of(&"c1") == CoinLedger.SPENT
 			and ledger.owner_of(&"c3") == CoinLedger.MAN,
 			"Paying 4000 with 2500, 2500, 1000, keeping the change: left %d" % ledger.man_total())
@@ -44,7 +44,7 @@ func _keeping_the_change_pays_oldest_first_and_rounds_up() -> bool:
 
 func _short_of_the_price_pays_nothing() -> bool:
 	var ledger: CoinLedger = _man_with([1000])
-	var paid: bool = ledger.pay(2000, 1, false)
+	var paid: bool = ledger.pay(2000, false)
 	return report(not paid and ledger.man_total() == 1000,
 			"Paying 2000 with 1000: paid %s, left %d" % [paid, ledger.man_total()])
 
@@ -61,15 +61,15 @@ func _sources_say_clean_stolen_or_both() -> bool:
 			"Sources: clean %d, stolen %d, both %d" % [clean.sources(1), stolen.sources(1), both.sources(1)])
 
 
-func _coins_spent_at_a_cheap_gate_still_count_for_its_area() -> bool:
+func _what_he_took_counts_for_its_phase_even_once_spent() -> bool:
 	var ledger: CoinLedger = CoinLedger.new()
 	ledger.give_to_man(&"bag1", 1000, true)
-	ledger.pay(1000, 2, true)
+	ledger.pay(1000, true)
+	ledger.phase = 2
 	ledger.give_to_man(&"c1", 1000, false)
-	return report(ledger.sources(2) == CoinLedger.CLEAN | CoinLedger.STOLEN
-			and ledger.sources(3) == CoinLedger.CLEAN,
-			"A stolen coin spent at a cheap gate of area 2: area 2 %d, area 3 %d"
-			% [ledger.sources(2), ledger.sources(3)])
+	return report(ledger.sources(1) == CoinLedger.STOLEN and ledger.sources(2) == CoinLedger.CLEAN,
+			"A stolen coin spent in phase 1, then a clean one in phase 2: phase 1 %d, phase 2 %d"
+			% [ledger.sources(1), ledger.sources(2)])
 
 
 func _a_snatched_coin_goes_to_the_imp_and_comes_back_stolen() -> bool:
@@ -88,7 +88,8 @@ func _a_save_brings_every_coin_back() -> bool:
 	var ledger: CoinLedger = _man_with([1000, 2500])
 	ledger.give_to_man(&"bag1", 5000, true)
 	ledger.give_to_imp(&"bag2", 5000, IMP)
-	ledger.pay(1000, 1, true)
+	ledger.pay(1000, true)
+	ledger.phase = 2
 	var file: ConfigFile = ConfigFile.new()
 	file.set_value("run", "coins", ledger.to_save())
 	var copy: ConfigFile = ConfigFile.new()
@@ -97,7 +98,7 @@ func _a_save_brings_every_coin_back() -> bool:
 	back.from_save(copy.get_value("run", "coins"))
 	var held: int = back.man_total()
 	return report(held == 7500 and back.owner_of(&"c1") == CoinLedger.SPENT
-			and back.imp_coins(IMP) == [&"bag2"] and back.sources(1) == ledger.sources(1)
+			and back.imp_coins(IMP) == [&"bag2"] and back.sources(1) == ledger.sources(1) and back.phase == 2
 			and back.take_last_from_man() == &"bag1",
 			"Through a save: %d held, c1 '%s', the imp's %s" % [held, back.owner_of(&"c1"), back.imp_coins(IMP)])
 
