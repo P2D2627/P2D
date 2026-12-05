@@ -207,16 +207,16 @@ func _each_slot_reads_on_its_own() -> bool:
 
 func _continue_takes_the_slot_played_last() -> bool:
 	_delete_slots()
-	var none: bool = SaveSlots.last_played() == 0
+	var none: bool = SaveSlots.latest_of(SaveSlots.summaries()) == 0
 	_write_text(2, "this is not [ a config file = ")
-	var only_damaged: bool = SaveSlots.last_played() == 0
+	var only_damaged: bool = SaveSlots.latest_of(SaveSlots.summaries()) == 0
 	_file_at(1, 300.0).write(PHASE_2_PATH, {}, 1)
 	_file_at(3, 200.0).write(PHASE_2_PATH, {}, 1)
-	var saved_last: bool = SaveSlots.last_played() == 1
+	var saved_last: bool = SaveSlots.latest_of(SaveSlots.summaries()) == 1
 	_file_at(3, 500.0).write_run({})
-	var played_last: bool = SaveSlots.last_played() == 3
+	var played_last: bool = SaveSlots.latest_of(SaveSlots.summaries()) == 3
 	_file_at(1, 500.0).write_run({})
-	var tie: bool = SaveSlots.last_played() == 1
+	var tie: bool = SaveSlots.latest_of(SaveSlots.summaries()) == 1
 	_delete_slots()
 	return report(none and only_damaged and saved_last and played_last and tie,
 			("Continue: none with no save %s, nor with a damaged one %s; the slot saved last %s, the "

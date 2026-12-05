@@ -1,0 +1,79 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/screens/credits/credits_screen.gd" id="1_script"]
+[ext_resource type="Theme" path="res://themes/ui_theme.tres" id="2_theme"]
+[ext_resource type="Resource" path="res://scenes/screens/credits/credits.tres" id="3_data"]
+[ext_resource type="PackedScene" path="res://scenes/levels/prompt_glyph.tscn" id="4_glyph"]
+
+[node name="CreditsScreen" type="PanelContainer" groups=["menu_no_crosses", "menu_no_hover_focus"]]
+visible = false
+custom_minimum_size = Vector2(900, 920)
+focus_mode = 2
+theme = ExtResource("2_theme")
+theme_type_variation = &"CreditsPanel"
+script = ExtResource("1_script")
+data = ExtResource("3_data")
+
+[node name="Layout" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_type_variation = &"OptionsList"
+
+[node name="Heading" type="Label" parent="Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "CREDITS"
+horizontal_alignment = 1
+
+[node name="CreditsText" type="RichTextLabel" parent="Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+focus_mode = 0
+theme_type_variation = &"CreditsText"
+
+[node name="LicensesText" type="RichTextLabel" parent="Layout"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
+focus_mode = 0
+theme_type_variation = &"LicensesText"
+threaded = true
+
+[node name="Prompts" type="HBoxContainer" parent="Layout"]
+layout_mode = 2
+
+[node name="LicensesRow" type="HBoxContainer" parent="Layout/Prompts"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"PromptRow"
+
+[node name="LicensesGlyph" parent="Layout/Prompts/LicensesRow" instance=ExtResource("4_glyph")]
+layout_mode = 2
+size_flags_vertical = 4
+action = &"ui_accept"
+
+[node name="LicensesButton" type="Button" parent="Layout/Prompts/LicensesRow"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"OptionsPrompt"
+text = "LICENSES"
+
+[node name="BackRow" type="HBoxContainer" parent="Layout/Prompts"]
+layout_mode = 2
+size_flags_horizontal = 10
+theme_type_variation = &"PromptRow"
+
+[node name="BackGlyph" parent="Layout/Prompts/BackRow" instance=ExtResource("4_glyph")]
+layout_mode = 2
+size_flags_vertical = 4
+action = &"ui_cancel"
+
+[node name="BackButton" type="Button" parent="Layout/Prompts/BackRow"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"OptionsPrompt"
+text = "BACK"
