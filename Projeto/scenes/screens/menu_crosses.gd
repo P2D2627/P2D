@@ -76,7 +76,7 @@ func _process(delta: float) -> void:
 			* (font_size * height_share / CROSS.get_height())
 	var box: Rect2 = focused.get_global_rect()
 	var middle: Vector2 = box.get_center()
-	_breath_time = 0.0 if focused != _last else _breath_time + delta
+	_breath_time = fmod(_breath_time + delta, breath_period)
 	var side: float = text_width / 2.0 + gap + _drift()
 	var left: Vector2 = Vector2(middle.x - side - cross_size.x, middle.y - cross_size.y / 2.0)
 	var right: Vector2 = Vector2(middle.x + side, middle.y - cross_size.y / 2.0)
