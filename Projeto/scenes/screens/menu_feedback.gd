@@ -32,6 +32,7 @@ const MADE_MIX_DB: Dictionary[StringName, float] = {&"move": -14.0, &"confirm": 
 @export var menu: CanvasLayer
 ## With no menu, it listens to nothing and plays only what play_move() and play_confirm() ask.
 @export var only_asked: bool = false
+@export var back_answers: Array[StringName] = [&"discard"]
 
 @export_group("Sounds")
 ## The selection's click; empty, it is made in code.
@@ -203,6 +204,7 @@ func _listen_to(node: Node) -> void:
 		if not dialog.confirmed.is_connected(_play_confirm):
 			dialog.confirmed.connect(_play_confirm)
 			dialog.canceled.connect(_play_back)
+			dialog.custom_action.connect(_on_custom_answer)
 			dialog.gui_focus_changed.connect(_on_focus_changed)
 			dialog.window_input.connect(_note_input)
 	elif node is ControlsMenu and not (node as ControlsMenu).rebound.is_connected(_on_rebound):
@@ -252,13 +254,24 @@ func _on_pressed(button: BaseButton) -> void:
 		_play_confirm()
 
 
-## Only a slider the player is on, and only right after their input.
+## Only a slider the player is on, and only right after their input or while they hold a side.
 func _on_slid(value: float, slider: Range) -> void:
-	var now: int = _now()
-	if not _is_showing() or not slider.has_focus() or now - _input_msec > INPUT_WINDOW_MS:
+	var by_the_player: bool = _now() - _input_msec <= INPUT_WINDOW_MS or _holds_a_side()
+	if not _is_showing() or not slider.has_focus() or not by_the_player:
 		return
 	var share: float = inverse_lerp(slider.min_value, slider.max_value, value)
 	_play_move(_tick_player, lerpf(slider_pitch.x, slider_pitch.y, share), &"slider")
+
+
+func _holds_a_side() -> bool:
+	return Input.is_action_pressed(&"ui_left") or Input.is_action_pressed(&"ui_right")
+
+
+func _on_custom_answer(answer: StringName) -> void:
+	if answer in back_answers:
+		_play_back()
+	else:
+		_play_confirm()
 
 
 func _on_list_opening() -> void:

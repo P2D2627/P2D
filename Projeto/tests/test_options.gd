@@ -180,12 +180,12 @@ func _a_band_marks_the_selection_and_the_crosses_stay_away() -> bool:
 		covers.append(_band_covers(band, [volumes.get_child(3), volumes.get_child(4),
 				volumes.get_child(5)]) and not _band_covers(band, [volumes.get_child(7)]))
 		lines.append(_band_line_shows(band))
-		# One Down per row of the Audio grid: the menu counts its rows the same way.
-		var volumes_grid: GridContainer = volumes as GridContainer
-		for _row: int in range(0, volumes_grid.get_child_count(), volumes_grid.columns):
+		for _row: int in _focusable_rows(volumes as GridContainer) - 1:
 			await tap(KEY_DOWN)
+		var reset_before_the_last_down: bool = has_focus(options.get_node(^"%ResetButton"))
+		await tap(KEY_DOWN)
 		await _settle()
-		covers.append(has_focus(options.get_node(^"%ResetButton"))
+		covers.append(not reset_before_the_last_down and has_focus(options.get_node(^"%ResetButton"))
 				and _band_covers(band, [options.get_node(^"%ResetButton")]))
 		lines.append(_band_line_shows(band))
 		crosses_on_the_screen = _crosses_show(main)
@@ -1738,6 +1738,22 @@ func _asked_about(dialog: ConfirmationDialog) -> String:
 func _band_line_shows(options: OptionsMenu) -> bool:
 	var shadow: ShaderMaterial = options.material as ShaderMaterial
 	return shadow != null and shadow.get_shader_parameter(&"line_shown") == true
+
+
+func _focusable_rows(grid: GridContainer) -> int:
+	var rows: int = 0
+	for first: int in range(0, grid.get_child_count(), grid.columns):
+		var cells: Array[Node] = grid.get_children().slice(first, first + grid.columns)
+		if cells.any(_takes_focus):
+			rows += 1
+	return rows
+
+
+static func _takes_focus(cell: Node) -> bool:
+	var nodes: Array[Node] = cell.find_children("*", "Control", true, false)
+	nodes.append(cell)
+	return nodes.any(func(node: Node) -> bool:
+			return node is Control and (node as Control).focus_mode != Control.FOCUS_NONE)
 
 
 ## Moves a row of each tab off its default, the window aside: Music at 30%, V-Sync off.

@@ -4,6 +4,7 @@ extends VBoxContainer
 ## The options screen, the same in the main menu and in the pause.
 
 signal closed
+signal resume_requested
 
 ## Where the autoload Settings is in the tree.
 const SETTINGS_PATH: NodePath = ^"/root/Settings"
@@ -20,7 +21,7 @@ const VOLUME_STEP: float = 0.01
 ## The width of a volume slider, in px: the longest title.
 const SLIDER_WIDTH: float = 400.0
 const HoldRepeat = preload("res://scenes/screens/hold_repeat.gd")
-const HOLD_SWEEP_STEPS: int = 100
+const HOLD_SWEEP_STEPS: int = roundi(1.0 / VOLUME_STEP)
 const SECTION_LOOK: StringName = &"OptionsSection"
 const VOLUME_HEADING: String = "VOLUME"
 const SOUND_HEADING: String = "SOUND"
@@ -212,7 +213,7 @@ var _flashes_text: Label
 var _vibration_slider: HSlider
 var _vibration_text: Label
 var _crucifix_check: CheckButton
-## The last switch of the Audio, Display and Accessibility pages, over Reset and Back.
+## The last switch of the Audio, Display and Accessibility pages, over Reset, Apply and Back.
 var _background_sound_check: CheckButton
 var _fewer_particles_check: CheckButton
 var _show_hidden_check: CheckButton
@@ -236,7 +237,7 @@ var _descriptions: Dictionary[Control, String] = {}
 var _pages: Dictionary[Button, Control] = {}
 ## Each page's first control, where the focus goes into the page.
 var _first_controls: Dictionary[Control, Control] = {}
-## Each page's last control, over Reset and Back.
+## Each page's last control, over Reset, Apply and Back.
 var _last_controls: Dictionary[Control, Control] = {}
 ## Each page's section of Settings, whose options it shows.
 var _sections: Dictionary[Control, String] = {}
@@ -268,6 +269,7 @@ var _pointer_rows: Dictionary[Control, Array] = {}
 var _window_sizes: Array[Vector2i] = []
 ## The control the focus was on when a question was asked, where it goes back once it is answered.
 var _asked_from: Control
+var _resume_after_leaving: bool = false
 ## The seconds the question has left before it goes back.
 var _keep_seconds_left: int = 0
 ## Ticks each second of the question, in the pause too and whatever the engine's time scale.
@@ -310,7 +312,7 @@ var _owns_draft: bool = false
 
 
 func _ready() -> void:
-	_hold = HoldRepeat.new(hold_delay, hold_start_rate, hold_sweep_time, HOLD_SWEEP_STEPS)
+	_hold = _new_hold()
 	for bus: StringName in GameSettings.BUSES:
 		_add_volume_row(bus)
 	for mode: StringName in GameSettings.WINDOW_MODES:
@@ -502,17 +504,21 @@ func _input(event: InputEvent) -> void:
 			return
 
 
-## Esc or B leave the screen from any tab while it shows, and the event stops here: in the pause.
+## Esc or B leave the screen from any tab while it shows, as Start does in the pause with changes to
+## apply, and then the game resumes; F, X or Square apply. The event stops here: in the pause.
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_visible_in_tree():
 		return
-	if (event.is_action_pressed(&"ui_cancel")
-			or (event.is_action_pressed(PAUSE_ACTION) and _settings.has_draft_changes())):
+	var going_back: bool = event.is_action_pressed(&"ui_cancel")
+	var start_with_changes: bool = (not going_back and event.is_action_pressed(PAUSE_ACTION)
+			and get_tree().paused and _settings.has_draft_changes())
+	if going_back or start_with_changes:
 		var focused: Control = get_viewport().gui_get_focus_owner()
-		_leave(focused if focused != null else _back_button)
+		_leave(focused if focused != null else _back_button, start_with_changes)
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(APPLY_ACTION):
-		_apply()
+		if not _apply_button.disabled:
+			_apply_button.pressed.emit()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(PREVIOUS_TAB_ACTION):
 		_step_tab(-1)
@@ -584,11 +590,12 @@ func _drop_draft() -> void:
 		_settings.close_draft()
 
 
-func _leave(from: Control) -> void:
+func _leave(from: Control, then_resume: bool = false) -> void:
 	if not _settings.has_draft_changes():
 		_close()
 		return
 	_asked_from = from
+	_resume_after_leaving = then_resume
 	_leave_dialog.popup_centered()
 	_leave_dialog.get_ok_button().grab_focus()
 
@@ -596,6 +603,7 @@ func _leave(from: Control) -> void:
 func _on_leave_confirmed() -> void:
 	_settings.apply_draft()
 	_close()
+	_resume_if_asked()
 
 
 func _on_leave_answer(answer: StringName) -> void:
@@ -603,6 +611,13 @@ func _on_leave_answer(answer: StringName) -> void:
 		return
 	_leave_dialog.hide()
 	_close()
+	_resume_if_asked()
+
+
+func _resume_if_asked() -> void:
+	if _resume_after_leaving:
+		_resume_after_leaving = false
+		resume_requested.emit()
 
 
 func _apply() -> void:
@@ -741,12 +756,15 @@ func _picks_by_pointer() -> bool:
 
 ## Whether the pointer may act on the rows now: not while the screen is hidden.
 func _pointer_acts_on_rows() -> bool:
-	if (not is_visible_in_tree() or _keep_dialog.visible or _reset_dialog.visible
-			or _replace_custom_dialog.visible or _leave_dialog.visible
-			or _controls_menu.is_waiting_for_a_key()):
+	if not is_visible_in_tree() or _asks_a_question() or _controls_menu.is_waiting_for_a_key():
 		return false
 	var list: OptionButton = get_viewport().gui_get_focus_owner() as OptionButton
 	return list == null or not list.get_popup().visible
+
+
+func _asks_a_question() -> bool:
+	return (_keep_dialog.visible or _reset_dialog.visible or _replace_custom_dialog.visible
+			or _leave_dialog.visible)
 
 
 ## A click on a switch's name or word switches it, as a click on the switch does.
@@ -1079,7 +1097,12 @@ func _on_slider_input(event: InputEvent, slider: HSlider) -> void:
 	slider.value += direction * slider.step
 	_held_slider = slider
 	_held_direction = direction
+	_hold = _new_hold()
 	_hold.press()
+
+
+func _new_hold() -> HoldRepeat:
+	return HoldRepeat.new(hold_delay, hold_start_rate, hold_sweep_time, HOLD_SWEEP_STEPS)
 
 
 func _advance_hold(delta: float) -> void:
@@ -1087,7 +1110,7 @@ func _advance_hold(delta: float) -> void:
 		return
 	var action: StringName = &"ui_right" if _held_direction > 0 else &"ui_left"
 	if (not is_instance_valid(_held_slider) or not _held_slider.has_focus()
-			or not Input.is_action_pressed(action)):
+			or not Input.is_action_pressed(action) or _asks_a_question()):
 		_hold.release()
 		return
 	var real_delta: float = delta / Engine.time_scale if Engine.time_scale > 0.0 else delta
@@ -1287,8 +1310,9 @@ func _go_back() -> void:
 	_end_question()
 
 
-## Cancel, Esc or B on a reset's or the custom controls' question, or a question answered.
+## Cancel, Esc or B on a reset's, the custom controls' or the leaving question, or a question answered.
 func _end_question() -> void:
+	_resume_after_leaving = false
 	_keep_timer.stop()
 	_show_display()
 	# The answer may have come from the keys, which the question's window takes.

@@ -7,6 +7,7 @@ const DISCARD_TEXT: String = "DISCARD"
 const KEY_NAME: String = "F"
 const SHOWN: String = "shown"
 const UNSEEN: String = "unseen"
+const OFF_GRID_MUSIC: Array[float] = [0.35, 0.7]
 
 
 func _initialize() -> void:
@@ -21,6 +22,11 @@ func _initialize() -> void:
 	results.append(await _a_reset_waits_for_apply())
 	results.append(await _start_in_the_pause_asks_only_with_changes())
 	results.append(await _hidden_any_other_way_the_screen_drops_its_draft())
+	results.append(await _a_saved_volume_the_slider_steps_away_from_and_back_is_no_change())
+	results.append(await _either_answer_to_start_s_question_resumes_the_game())
+	results.append(await _either_answer_to_esc_s_question_goes_back_to_the_pause())
+	results.append(await _start_on_the_main_menu_s_options_asks_nothing())
+	results.append(await _leaving_the_tree_with_changes_keeps_what_was_saved())
 	finish(results)
 
 
@@ -235,11 +241,136 @@ func _hidden_any_other_way_the_screen_drops_its_draft() -> bool:
 			% [free, back, file_kept])
 
 
-func _open_with_saved_music(main: Node) -> Control:
+func _a_saved_volume_the_slider_steps_away_from_and_back_is_no_change() -> bool:
+	var steps: Array[String] = []
+	for saved: float in OFF_GRID_MUSIC:
+		var main: Node = await new_main()
+		var options: Control = await _open_with_saved_music(main, saved)
+		var slider: HSlider = _volume_slider(options, &"Music")
+		if slider == null:
+			await remove_main(main)
+			return report(false, "A volume stepped away and back is no change (no Music slider)")
+		slider.grab_focus()
+		await process_frame
+		await tap(KEY_RIGHT)
+		await tap(KEY_LEFT)
+		var state: String = _apply_state(options)
+		await tap(KEY_ESCAPE)
+		await wait_frames(2)
+		var dialog: ConfirmationDialog = options.get_node_or_null(^"%LeaveDialog") as ConfirmationDialog
+		var asked: bool = dialog != null and dialog.visible
+		steps.append("%.2f: %s, asked %s, closed %s" % [saved, state, asked, not options.is_visible_in_tree()])
+		await remove_main(main)
+	var expected: Array[String] = []
+	for saved: float in OFF_GRID_MUSIC:
+		expected.append("%.2f: %s, asked false, closed true" % [saved, UNSEEN])
+	return report(steps == expected, "A saved volume the slider steps away from and back is no change: %s (%s)"
+			% [steps, expected])
+
+
+func _either_answer_to_start_s_question_resumes_the_game() -> bool:
+	var steps: Array[String] = []
+	for answer: String in [APPLY_TEXT, DISCARD_TEXT]:
+		await main_scene()
+		settings.reset_to_defaults()
+		settings.set_volume(&"Music", SAVED_MUSIC)
+		var main: Node = await new_main_in_a_level()
+		await tap(KEY_ESCAPE)
+		await press_on(main.get_node_or_null(^"%PauseMenu"), ^"%OptionsButton", KEY_ENTER)
+		var options: Control = pause_node(main, ^"%OptionsMenu") as Control
+		var dialog: ConfirmationDialog = options.get_node_or_null(^"%LeaveDialog") as ConfirmationDialog
+		settings.set_volume(&"Music", DRAFT_MUSIC)
+		await tap_joypad(JOY_BUTTON_START)
+		var asked: bool = dialog != null and dialog.visible
+		if asked:
+			var picked: Button = dialog.get_ok_button() if answer == APPLY_TEXT else _discard_button(dialog)
+			picked.grab_focus()
+			await tap(KEY_ENTER)
+			await wait_frames(2)
+		var kept: float = DRAFT_MUSIC if answer == APPLY_TEXT else SAVED_MUSIC
+		steps.append("%s: asked %s, resumed %s, no draft %s, Music %s" % [answer, asked, not paused,
+				not settings.is_drafting(), is_equal_approx(settings.get_volume(&"Music"), kept)
+				and is_equal_approx(_saved_music(), kept)])
+		await remove_main(main)
+	var expected: Array[String] = []
+	for answer: String in [APPLY_TEXT, DISCARD_TEXT]:
+		expected.append("%s: asked true, resumed true, no draft true, Music true" % answer)
+	return report(steps == expected, "Start's question in the pause, then the game goes on: %s (%s)"
+			% [steps, expected])
+
+
+func _either_answer_to_esc_s_question_goes_back_to_the_pause() -> bool:
+	var steps: Array[String] = []
+	for answer: String in [APPLY_TEXT, DISCARD_TEXT]:
+		await main_scene()
+		settings.reset_to_defaults()
+		settings.set_volume(&"Music", SAVED_MUSIC)
+		var main: Node = await new_main_in_a_level()
+		await tap(KEY_ESCAPE)
+		var pause: Node = main.get_node_or_null(^"%PauseMenu")
+		await press_on(pause, ^"%OptionsButton", KEY_ENTER)
+		var options: Control = pause_node(main, ^"%OptionsMenu") as Control
+		var dialog: ConfirmationDialog = options.get_node_or_null(^"%LeaveDialog") as ConfirmationDialog
+		settings.set_volume(&"Music", DRAFT_MUSIC)
+		await tap(KEY_ESCAPE)
+		var asked: bool = dialog != null and dialog.visible
+		if asked:
+			var picked: Button = dialog.get_ok_button() if answer == APPLY_TEXT else _discard_button(dialog)
+			picked.grab_focus()
+			await tap(KEY_ENTER)
+			await wait_frames(2)
+		var on_the_pause: bool = (paused and not options.is_visible_in_tree()
+				and (pause_node(main, ^"%Panel") as Control).is_visible_in_tree())
+		steps.append("%s: asked %s, on the pause %s, no draft %s" % [answer, asked, on_the_pause,
+				not settings.is_drafting()])
+		await remove_main(main)
+	var expected: Array[String] = []
+	for answer: String in [APPLY_TEXT, DISCARD_TEXT]:
+		expected.append("%s: asked true, on the pause true, no draft true" % answer)
+	return report(steps == expected, "Esc's question in the pause, then back on the pause: %s (%s)"
+			% [steps, expected])
+
+
+func _start_on_the_main_menu_s_options_asks_nothing() -> bool:
+	var main: Node = await new_main()
+	var options: Control = await _open_with_saved_music(main)
+	var dialog: ConfirmationDialog = options.get_node_or_null(^"%LeaveDialog") as ConfirmationDialog
+	settings.set_volume(&"Music", DRAFT_MUSIC)
+	await tap_joypad(JOY_BUTTON_START)
+	await wait_frames(2)
+	var asked: bool = dialog != null and dialog.visible
+	var stayed: bool = options.is_visible_in_tree() and settings.has_draft_changes()
+	await remove_main(main)
+	return report(not asked and stayed, "Start on the main menu's options asks nothing %s and the changes wait %s"
+			% [not asked, stayed])
+
+
+func _leaving_the_tree_with_changes_keeps_what_was_saved() -> bool:
+	var main: Node = await new_main()
+	await _open_with_saved_music(main)
+	settings.set_volume(&"Music", DRAFT_MUSIC)
+	await remove_main(main)
+	var free: bool = not settings.is_drafting()
+	var back: bool = is_equal_approx(settings.get_volume(&"Music"), SAVED_MUSIC)
+	var file_kept: bool = is_equal_approx(_saved_music(), SAVED_MUSIC)
+	return report(free and back and file_kept, "Out of the tree with changes, the draft goes %s, Music back %s, file kept %s"
+			% [free, back, file_kept])
+
+
+func _open_with_saved_music(main: Node, music: float = SAVED_MUSIC) -> Control:
 	settings.reset_to_defaults()
-	settings.set_volume(&"Music", SAVED_MUSIC)
+	settings.set_volume(&"Music", music)
 	await press_on(main.get_node_or_null(^"%MainMenu"), ^"%OptionsButton", KEY_ENTER)
 	return main_menu_node(main, ^"%OptionsMenu") as Control
+
+
+func _volume_slider(options: Control, bus: StringName) -> HSlider:
+	var volumes: Node = options.get_node_or_null(^"%Volumes") if options != null else null
+	var index: int = GameSettings.BUSES.find(bus)
+	if volumes == null or index < 0:
+		return null
+	var sliders: Array[Node] = volumes.find_children("*", "HSlider", false, false)
+	return sliders[index] as HSlider if index < sliders.size() else null
 
 
 func _leave_by(options: Control, way: String) -> Control:

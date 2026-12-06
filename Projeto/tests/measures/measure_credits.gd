@@ -9,6 +9,7 @@ const OPEN_FRAME_LIMIT: int = 120
 const SETTLE_FRAMES: int = 30
 const SLOW_SHARE: float = 0.95
 const USEC_PER_MSEC: float = 1000.0
+const UNTHREADED_ARG: String = "--unthreaded"
 
 
 class MouseBlock:
@@ -39,6 +40,9 @@ func _initialize() -> void:
 	var credits: RichTextLabel = screen.get_node(^"%CreditsText") as RichTextLabel
 	print("Credits, Down held: %s" % _figures(await _scroll(credits)))
 	var licenses: RichTextLabel = screen.get_node(^"%LicensesText") as RichTextLabel
+	if UNTHREADED_ARG in OS.get_cmdline_user_args():
+		licenses.threaded = false
+		print("Licenses laid out on the main thread (%s)" % UNTHREADED_ARG)
 	_time_the_text_alone(screen.get(&"data") as Resource)
 	var openings: Array[float] = []
 	for round_index: int in OPEN_ROUNDS:

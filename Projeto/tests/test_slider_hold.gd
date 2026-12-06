@@ -31,6 +31,7 @@ func _initialize() -> void:
 	results.append(await _the_system_s_key_repeat_moves_nothing(slider))
 	results.append(await _a_held_key_repeats_as_the_hold_says(slider, hold))
 	results.append(await _a_held_d_pad_crosses_the_slider_in_the_sweep_time(slider, options.hold_sweep_time))
+	results.append(await _the_question_to_leave_stops_a_held_d_pad(options, slider))
 	options.queue_free()
 	await process_frame
 	finish(results)
@@ -142,3 +143,26 @@ func _a_held_d_pad_crosses_the_slider_in_the_sweep_time(slider: HSlider, sweep_t
 	var seconds: float = frames * FRAME_TIME
 	return report(absf(seconds - sweep_time) <= SWEEP_TOLERANCE,
 			"A held D-pad crosses 0 to 100 %% in %.2f s (%.1f s ± %.1f)" % [seconds, sweep_time, SWEEP_TOLERANCE])
+
+
+func _the_question_to_leave_stops_a_held_d_pad(options: OptionsMenu, slider: HSlider) -> bool:
+	settings.set_volume(BUS, 0.0)
+	slider.set_value_no_signal(0.0)
+	slider.grab_focus()
+	await process_frame
+	Input.parse_input_event(_joypad_event(JOY_BUTTON_DPAD_RIGHT, true))
+	for _frame: int in HOLD_FRAMES:
+		await process_frame
+	await tap_joypad(JOY_BUTTON_B)
+	var dialog: ConfirmationDialog = options.get_node_or_null(^"%LeaveDialog") as ConfirmationDialog
+	var asked: bool = dialog != null and dialog.visible
+	var at_the_question: float = settings.get_volume(BUS)
+	for _frame: int in HOLD_FRAMES:
+		await process_frame
+	var later: float = settings.get_volume(BUS)
+	await press_joypad(JOY_BUTTON_DPAD_RIGHT, false)
+	if asked:
+		await tap(KEY_ESCAPE)
+	return report(asked and at_the_question > 0.0 and is_equal_approx(later, at_the_question),
+			"With the D-pad held, B asks %s and the volume stays put under the question (%.2f, then %.2f)"
+			% [asked, at_the_question, later])

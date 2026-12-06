@@ -1968,10 +1968,34 @@ cada frame com o menu parado (300 frames). Abre os créditos e mede cada frame e
 desloca com a seta para baixo premida. Mede a montagem do texto das licenças à parte e abre as
 licenças cinco vezes: em cada uma, mede o tempo desde o Enter até ao fim do primeiro frame desenhado
 com o texto todo disposto e o frame mais longo pelo meio; na primeira, mede também os frames a
-deslocar. Dá a mediana, o percentil 95 e o pior. Os números estão em "Ecrã dos créditos e licenças".
+deslocar. Dá a mediana, o percentil 95 e o pior. Com `-- --unthreaded`, as licenças dispõem-se no
+thread principal, para medir o que o thread próprio do campo de texto poupa. Os números estão em
+"Ecrã dos créditos e licenças".
 
 ```
 godot --path Projeto --script res://tests/measures/measure_credits.gd
+godot --path Projeto --script res://tests/measures/measure_credits.gd -- --unthreaded
+```
+
+O `shoot_prompt_band.gd` também corre com janela e não verifica resultados. Abre o nível 1 com o
+Reduce motion ligado, espera pelo primeiro aviso da faixa e fotografa o ecrã inteiro e a placa. Na
+imagem, mede o contraste da legenda e do nome de cada tecla contra a placa, e o do contorno de cada
+tecla contra a placa logo acima dela. Para o contorno, calcula também o contraste com um ecrã preto
+e com um ecrã branco atrás da placa, que é semitransparente. As imagens vão para a pasta indicada
+depois do `--`. Os números estão em "Avisos do tutorial: faixa em baixo e último aparelho".
+
+```
+godot --path Projeto --script res://tests/measures/shoot_prompt_band.gd -- <pasta>
+```
+
+O `shoot_dialog_plate.gd` também corre com janela e não verifica resultados. Mostra a pergunta dos
+menus sobre um ecrã branco e depois sobre um preto, e fotografa cada um. Na imagem mede a placa por
+dentro do esbatimento e junto à borda, contra o fundo, e o contraste do texto da pergunta contra a
+placa. Sobre o branco, calcula também a opacidade com que a placa foi desenhada. Os números estão em
+"Formato do ficheiro das opções", no parágrafo do modo da janela no separador Display.
+
+```
+godot --path Projeto --script res://tests/measures/shoot_dialog_plate.gd -- <pasta>
 ```
 
 O `measure_joypads.gd` precisa de um comando ligado e também corre sem `--headless`, porque
@@ -3972,7 +3996,11 @@ da pergunta, que se via como um quadrado preto (`test_menu_response.gd`). No lug
 atrás do texto e dos cantos, fica uma placa escura, opaca a 75 % no centro, que se esbate ao longo
 de 90 px até desaparecer na borda da pergunta (MenuDialog › Theme Overrides › Styles › Panel), para o
 texto se ler sobre qualquer fundo. Serve todas as perguntas dos menus, também a do Reset, que é mais
-larga (`test_menu_dialog_plate.gd`). O Godot só fecha um diálogo com o `ui_cancel` de uma tecla,
+larga (`test_menu_dialog_plate.gd`). Esse teste lê as propriedades da placa, porque sem janela não se
+desenha nada; os píxeis mediram-se com janela a 6/12 (`tests/measures/shoot_dialog_plate.gd`). Com um
+ecrã branco por trás, a placa sai opaca a 76 % no centro, a pergunta lê-se a 9,8:1 e, junto à borda,
+a placa já não se distingue do fundo (1,04:1). Com um ecrã preto por trás, a pergunta lê-se a
+20,6:1. O mínimo da WCAG para texto é 4,5:1. O Godot só fecha um diálogo com o `ui_cancel` de uma tecla,
 pelo que o `MenuDialog` trata também o B do comando, que antes não fechava a pergunta do menu
 principal.
 
@@ -4258,12 +4286,19 @@ altura numa linha de 36 px, pelo que mais de metade da linha não apanhava o cli
 tem a altura da linha (`test_options.gd`), e o Godot continua a desenhá-lo ao meio, como mostram as
 capturas da medida.
 Os sliders andam de 1 em 1 %, de 0 a 100; o Text size mantém os seus três tamanhos. Um toque na seta
-ou no D-pad anda 1. Mantida, a seta repete ao fim de 0,35 s, a 10 passos por segundo, e acelera até
-atravessar o slider inteiro em 2,5 s (OptionsMenu › Slider Hold: Hold Delay, Hold Start Rate e Hold
-Sweep Time). A repetição é do jogo, e não do sistema operativo, que só repete o teclado e a um ritmo
-que muda de PC para PC: o teclado e o comando repetem igual, os passos não dependem da frequência de
-imagem e as repetições do sistema ignoram-se. A conta vive na classe pura `hold_repeat.gd`. Antes,
-os passos eram de 5 % nos volumes e de 10 % nos outros sliders (`test_slider_hold.gd`).
+ou no D-pad anda 1. Mantida, a seta repete ao fim de 0,35 s, começa a 10 passos por segundo e
+acelera, cerca de 33 passos/s², até perto de 81 passos por segundo, para atravessar o slider inteiro
+em 2,5 s (OptionsMenu › Slider Hold: Hold Delay, Hold Start Rate e Hold Sweep Time). Os três valores
+leem-se a cada toque, por isso afinam-se ao vivo no separador Remote. Se não deixarem acelerar (um
+Hold Sweep Time mais curto do que o Hold Delay, ou um ritmo inicial que já atravessa o slider nesse
+tempo), o jogo avisa na consola e repete sempre ao ritmo inicial. A repetição é do jogo, e não do
+sistema operativo, que só repete o teclado e a um ritmo que muda de PC para PC: o teclado e o
+comando repetem igual, os passos não dependem da frequência de imagem e as repetições do sistema
+ignoram-se. A conta vive na classe pura `hold_repeat.gd`. Cada passo dá o tique do slider, que sobe
+de tom com o valor, com pelo menos 35 ms entre dois tiques (MenuFeedback › Move Gap Ms), para a
+repetição rápida soar a uma catraca e não a um zumbido (`test_menu_feedback.gd`). Com uma pergunta
+aberta por cima, a repetição para. Antes, os passos eram de 5 % nos volumes e de 10 % nos outros
+sliders (`test_slider_hold.gd`).
 Dentro de cada aba, as opções agrupam-se em secções, cada uma com um cabeçalho em maiúsculas, mais
 pequeno e na cor da linha de descrição (tema › OptionsSection, 30 px: a tinta ocupa 91 % da letra, e
 o mínimo de 26 px de tinta pede 29 px). AUDIO tem VOLUME e SOUND; DISPLAY tem WINDOW (modo, tamanho e
@@ -4308,8 +4343,13 @@ gravadas; sem alterações, o lugar fica reservado, invisível e sem foco, para 
 Uma mudança desfeita à mão, como um volume que volta ao valor de antes, não conta como alteração.
 Sair com alterações por aplicar, pelo Back, pelo Esc, pelo B ou pelo Start na pausa, pergunta
 primeiro: APPLY, já selecionado, grava e sai; DISCARD repõe as escolhas gravadas, que se veem e
-ouvem logo, e sai; o Esc e o B fecham a pergunta e ficam nas opções. Sem alterações, o Back, o Esc
-e o B saem logo, e o Start na pausa retoma o jogo, como antes. Se o ecrã das opções deixar de se ver
+ouvem logo, e sai; o Esc e o B fecham a pergunta e ficam nas opções. Quando a pergunta veio do
+Start na pausa, o jogo retoma depois da resposta, porque era isso que o Start pedia. Sem alterações,
+o Back, o Esc e o B saem logo, e o Start na pausa retoma o jogo, como antes. Nas opções do menu
+principal, onde não há jogo para retomar, o Start não faz nada, haja ou não alterações. O APPLY e o
+RESET ALL soam como uma escolha, e o DISCARD como um regresso, para que as duas respostas da
+pergunta se distingam de ouvido. Se a gravação falhar, o APPLY continua à vista e as alterações
+continuam por aplicar. Se o ecrã das opções deixar de se ver
 por outro caminho, o rascunho é descartado, para nunca ficar aberto e impedir que o resto do jogo
 grave as opções (`test_options_apply.gd`, `test_settings_draft.gd`).
 
@@ -4500,18 +4540,20 @@ está aberto.
 - **Linhas das licenças.** Os ficheiros das licenças trazem quebras de linha fixas, a cerca de 72
   colunas. No ecrã, as linhas de cada parágrafo juntam-se numa só, que o ecrã quebra à sua largura.
   Os itens de lista, as linhas de copyright e as réguas mantêm linha própria.
-  Só mudam os espaços: um teste confirma que as palavras dos 24 textos ficam todas, pela mesma
-  ordem. As licenças passam de 2559 para 1523 linhas.
+  Só mudam os espaços: um teste confirma que as palavras dos 23 textos ficam todas, pela mesma
+  ordem. As licenças passam de 2462 para 1473 linhas.
 - **Quando se monta.** As licenças montam-se na primeira vez que se abrem, e não com o menu, e ficam
-  guardadas para as seguintes. A disposição do texto (cerca de 101 700 caracteres) faz-se num thread próprio
-  do campo de texto (propriedade `threaded` do `RichTextLabel`). Sem ele, a primeira abertura levava
-  254 a 278 ms num só frame, e o jogo parava um quarto de segundo; a montagem do texto leva 7 a 8 ms,
-  e o resto era a disposição.
-- **Exportação.** Os quatro textos de licença que não são recursos do Godot entram no pacote pelo
+  guardadas para as seguintes. A disposição do texto (cerca de 97 200 caracteres) faz-se num thread
+  próprio do campo de texto (propriedade `threaded` do `RichTextLabel`). Sem ele, a primeira abertura
+  leva 223 a 231 ms num só frame, e o jogo para cerca de um quarto de segundo; com ele, leva 54 a
+  61 ms, sem nenhum frame acima de 12 ms. A montagem do texto leva 6 a 7 ms, e o resto é a
+  disposição. Medido a 6/12 com o `measure_credits.gd`, duas execuções com o thread e duas sem ele
+  (`-- --unthreaded`).
+- **Exportação.** Os três textos de licença que não são recursos do Godot entram no pacote pelo
   filtro de inclusão da exportação (`addons/dialogue_manager/LICENSE` e `assets/fonts/*-OFL.txt`).
   Sem ele, ficavam de fora (0 ocorrências no `.pck`); um teste confirma que cada texto de licença
   que os créditos leem está no filtro. Fora do jogo, o zip publicado leva o mesmo
-  texto num `LICENSES.txt`, com as linhas originais das licenças (2637 linhas, feito pelo
+  texto num `LICENSES.txt`, com as linhas originais das licenças (2535 linhas, feito pelo
   `tests/tools/make_licenses.gd`; ver "Testes e medidas").
 - **FreeType.** O Godot desenha o texto com o FreeType, cuja licença pede que a documentação de quem
   o distribui reconheça o seu uso e sugere uma frase para isso. A página «Complying with licenses»
@@ -4643,11 +4685,20 @@ capturas das quatro zonas do tutorial no nível com luz.
   Reduce motion deixa a faixa parada. Move-se a camada inteira e não a placa, pelo que a posição da
   placa, que outros testes medem, não muda (`test_prompt_band_attention.gd`).
 - Leitura. Desde a #380, a legenda (36 px) e o nome da tecla (42 px) usam a letra dos menus, e a
-  tecla tem o contorno das teclas da aba Controls (2 px creme a 30 %, sem fundo), para que todos os
-  avisos tenham o mesmo desenho. Com esta letra, o nome da tecla passou de 40 para 42 px: a 40 px,
-  no zoom mais afastado (0,70), as teclas do cenário ficavam com 25,5 px de altura de letra, abaixo
-  do mínimo de 26 px (`test_text_floor.gd`). A placa é escura e semitransparente. O contraste da legenda medido nas capturas é de 16:1. Sobre um fundo branco
-  seria de 6,8:1, acima do mínimo de 4,5:1 que a WCAG recomenda para texto.
+  tecla tem o contorno das teclas da aba Controls (2 px creme a 55 %, sem fundo), para que todos os
+  avisos tenham o mesmo desenho. Antes, os avisos usavam a Atkinson Hyperlegible Next, uma letra
+  desenhada para leitores com baixa visão, que continua nas respostas das falas, onde há texto
+  corrido. Num aviso, o texto é uma letra ou uma palavra, grande e com contraste alto, e a coerência
+  com o resto da interface pesou mais. Para que a troca não custe legibilidade, os avisos cumprem três
+  mínimos: o texto tem pelo menos 4,5:1 contra a placa, o mínimo que a WCAG recomenda para texto; o
+  contorno da tecla tem pelo menos 3:1 no pior caso, com um ecrã branco atrás da placa, o mínimo da
+  WCAG para elementos gráficos (`test_prompt_look.gd`); e o nome da tecla não desce abaixo de 26 px
+  de altura de letra (`test_text_floor.gd`). Com esta letra, o nome da tecla passou de 40 para 42 px:
+  a 40 px, no zoom mais afastado (0,70), as teclas do cenário ficavam com 25,5 px. O contorno estava
+  a 30 % e dava 2,2:1; subiu para 55 %, também na aba Controls, onde o desenho é o mesmo. Medido numa
+  captura do início do nível 1, a 6/12 (`tests/measures/shoot_prompt_band.gd`): a legenda e o nome da
+  tecla dão 16,2:1 contra a placa, e o contorno 5,1:1. Com um ecrã branco atrás da placa, que é
+  semitransparente, a legenda daria 6,8:1 e o contorno 3,3:1.
 - Teclado e comando. No teclado, o aviso desenha uma tecla com o nome da tecla do perfil escolhido.
   No comando, mostra o ícone do botão (Kenney Input Prompts, tingido com o bege da interface). Um
   botão sem ícone mostra o nome numa tecla. As letras, as cores e as molduras estão no tema

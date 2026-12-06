@@ -3,7 +3,7 @@ extends Node
 
 ## The player's options: the volume of each audio bus, the window's mode and size, V-Sync.
 
-## An option's value changed, by its section and key in OPTIONS: from its setter or a reset.
+## An option's value changed, by its section and key in OPTIONS: from its setter, a reset or a discard.
 signal option_changed(section: String, key: String)
 signal draft_changed
 
@@ -250,7 +250,7 @@ func get_fitted_window_size() -> Vector2i:
 	return fit_window_size(_window_size, _screen_room(), _window_frame())
 
 
-## Shows the window in mode without saving it: keep_window saves it, revert_window goes back.
+## Shows the window in mode without saving it: keep_window keeps it, revert_window goes back.
 func preview_window_mode(mode: StringName) -> void:
 	if mode not in WINDOW_MODES:
 		push_error("Settings: %s is not a window mode." % mode)
@@ -639,6 +639,8 @@ func reset_options(options: Dictionary[String, PackedStringArray], bindings: boo
 
 
 func open_draft() -> void:
+	if _drafting:
+		return
 	_drafting = true
 	_saved = _copy_of(_choices)
 
@@ -652,9 +654,8 @@ func has_draft_changes() -> bool:
 
 
 func apply_draft() -> void:
-	if not _drafting:
+	if not _drafting or save_to_file() != OK:
 		return
-	save_to_file()
 	_saved = _copy_of(_choices)
 	draft_changed.emit()
 
@@ -703,13 +704,14 @@ func load_from_file() -> void:
 
 
 ## Saves the choices to the file at path, with the file's version; with no path, nothing is saved.
-func save_to_file() -> void:
+func save_to_file() -> Error:
 	if path.is_empty():
-		return
+		return OK
 	_choices.set_value(SECTION_META, "version", _file_version)
 	var error: Error = _choices.save(path)
 	if error != OK:
 		push_error("Settings: could not save %s (error %d)." % [path, error])
+	return error
 
 
 ## The size the window takes for the chosen one: the biggest of window_sizes_that_fit.

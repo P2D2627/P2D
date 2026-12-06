@@ -1,5 +1,7 @@
 extends RefCounted
 
+const SHORTEST_RAMP: float = 0.001
+
 var delay: float
 var start_rate: float
 var acceleration: float
@@ -11,8 +13,13 @@ var _holding: bool = false
 func _init(repeat_delay: float, rate_at_start: float, sweep_time: float, sweep_steps: int) -> void:
 	delay = repeat_delay
 	start_rate = rate_at_start
-	var ramp: float = maxf(sweep_time - repeat_delay, 0.001)
-	var after_first_repeat: float = float(sweep_steps - 2) - rate_at_start * ramp
+	var ramp: float = sweep_time - repeat_delay
+	var after_first_repeat: float = float(sweep_steps - 2) - rate_at_start * maxf(ramp, SHORTEST_RAMP)
+	if ramp < SHORTEST_RAMP or after_first_repeat < 0.0:
+		push_warning(("HoldRepeat: %d steps in %.2f s, after a %.2f s delay and from %.1f steps/s, "
+				+ "cannot speed up; it stays at %.1f steps/s.")
+				% [sweep_steps, sweep_time, repeat_delay, rate_at_start, rate_at_start])
+	ramp = maxf(ramp, SHORTEST_RAMP)
 	acceleration = maxf(2.0 * after_first_repeat / (ramp * ramp), 0.0)
 
 

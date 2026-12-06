@@ -2,9 +2,11 @@ extends "res://tests/support/player_test.gd"
 
 const SETTINGS_SCRIPT: GDScript = preload("res://scenes/autoload/settings.gd")
 const TEST_PATH: String = "user://test_settings_draft.cfg"
+const UNWRITABLE_PATH: String = "user://no_such_folder/test_settings_draft.cfg"
 const SAVED_SFX: float = 0.4
 const DRAFT_SFX: float = 0.7
 const SAVED_MUSIC: float = 0.3
+const DB_PRECISION: float = 0.001
 
 var _changed: Array[String] = []
 var _draft_changes: int = 0
@@ -18,6 +20,9 @@ func _initialize() -> void:
 	results.append(await _keep_reset_and_remap_go_into_the_draft())
 	results.append(await _a_choice_set_back_is_no_change())
 	results.append(await _closing_drops_what_was_not_applied_and_saving_comes_back())
+	results.append(await _opening_the_draft_again_keeps_what_was_saved())
+	results.append(await _an_apply_that_cannot_save_leaves_the_changes_pending())
+	results.append(await _discard_brings_back_the_input_map_and_every_bus_level())
 	_delete_test_file()
 	finish(results)
 
@@ -130,6 +135,83 @@ func _closing_drops_what_was_not_applied_and_saving_comes_back() -> bool:
 	return report(dropped and saved_at_once,
 			"Closing a draft drops what was not applied %s; with no draft, a change is saved at once %s"
 			% [dropped, saved_at_once])
+
+
+func _opening_the_draft_again_keeps_what_was_saved() -> bool:
+	_delete_test_file()
+	var settings: GameSettings = await _new_settings()
+	settings.set_volume(&"SFX", SAVED_SFX)
+	settings.open_draft()
+	settings.set_volume(&"SFX", DRAFT_SFX)
+	settings.open_draft()
+	var pending: bool = settings.has_draft_changes()
+	settings.discard_draft()
+	var back: bool = is_equal_approx(settings.get_volume(&"SFX"), SAVED_SFX)
+	settings.close_draft()
+	settings.queue_free()
+	return report(pending and back, "Opening the draft again keeps the saved copy: still pending %s, discard goes back %s"
+			% [pending, back])
+
+
+func _an_apply_that_cannot_save_leaves_the_changes_pending() -> bool:
+	_delete_test_file()
+	var settings: GameSettings = await _new_settings()
+	settings.open_draft()
+	settings.set_volume(&"SFX", DRAFT_SFX)
+	settings.path = UNWRITABLE_PATH
+	settings.apply_draft()
+	var pending: bool = settings.has_draft_changes()
+	settings.path = TEST_PATH
+	settings.apply_draft()
+	var saved: bool = (is_equal_approx(_file_value(GameSettings.SECTION_AUDIO, "SFX", 0.0), DRAFT_SFX)
+			and not settings.has_draft_changes())
+	settings.close_draft()
+	settings.queue_free()
+	return report(pending and saved, "An apply that cannot save leaves the changes pending %s; the next one saves %s"
+			% [pending, saved])
+
+
+func _discard_brings_back_the_input_map_and_every_bus_level() -> bool:
+	_delete_test_file()
+	var settings: GameSettings = await _new_settings()
+	for bus: StringName in GameSettings.BUSES:
+		settings.set_volume(bus, SAVED_SFX)
+	var levels_before: Array[float] = _bus_levels()
+	var jump_before: Array[String] = _events_of(&"jump")
+	settings.open_draft()
+	for bus: StringName in GameSettings.BUSES:
+		settings.set_volume(bus, DRAFT_SFX)
+	settings.set_input_profile(InputProfiles.CUSTOM)
+	settings.set_custom_binding(&"jump", InputProfiles.key(KEY_J))
+	var levels_in_the_draft: Array[float] = _bus_levels()
+	var jump_in_the_draft: Array[String] = _events_of(&"jump")
+	settings.discard_draft()
+	var levels_after: Array[float] = _bus_levels()
+	var jump_after: Array[String] = _events_of(&"jump")
+	settings.close_draft()
+	settings.queue_free()
+	var levels_moved: bool = levels_in_the_draft != levels_before
+	var jump_moved: bool = jump_in_the_draft != jump_before
+	return report(levels_moved and jump_moved and levels_after == levels_before
+			and jump_after == jump_before,
+			"Discard brings back every bus's dB %s (%s, in the draft %s, after %s) and Jump's events %s (%s, in the draft %s, after %s)"
+			% [levels_after == levels_before, levels_before, levels_in_the_draft, levels_after,
+			jump_after == jump_before, jump_before, jump_in_the_draft, jump_after])
+
+
+func _bus_levels() -> Array[float]:
+	var levels: Array[float] = []
+	for bus: StringName in GameSettings.BUSES:
+		levels.append(snappedf(AudioServer.get_bus_volume_db(AudioServer.get_bus_index(bus)), DB_PRECISION))
+	return levels
+
+
+func _events_of(action: StringName) -> Array[String]:
+	var texts: Array[String] = []
+	for event: InputEvent in InputMap.action_get_events(action):
+		texts.append(event.as_text())
+	texts.sort()
+	return texts
 
 
 func _new_settings() -> GameSettings:
