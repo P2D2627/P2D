@@ -22,3 +22,8 @@ func exit() -> void:
 ## What the imp does in this state on a physics frame of delta seconds: after gravity pulls it.
 func physics_update(_delta: float) -> void:
 	pass
+
+
+## What pulls the imp down in this state: the world's gravity, as a dog's DemonState.
+func get_gravity() -> Vector2:
+	return _imp.get_gravity()

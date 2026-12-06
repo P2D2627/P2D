@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scenes/characters/demon/imp/imp.gd" id="1_script"]
 [ext_resource type="Resource" path="res://scenes/characters/demon/imp/imp_stats_phase1.tres" id="2_stats"]
 [ext_resource type="PackedScene" path="res://scenes/characters/components/hitbox.tscn" id="3_hitbox"]
+[ext_resource type="PackedScene" path="res://scenes/characters/components/repellable.tscn" id="4_repellable"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
 size = Vector2(48, 56)
@@ -81,6 +82,17 @@ editor_description = "Its hand, on only while it chases: Snatch Reach ahead of i
 unique_name_in_owner = true
 position = Vector2(28, -28)
 shape = SubResource("RectangleShape2D_hand")
+
+[node name="Repellable" parent="." node_paths=PackedStringArray("target") instance=ExtResource("4_repellable")]
+unique_name_in_owner = true
+target = NodePath("..")
+along_floor = true
+weight = 8.0
+keeps_to_floor = true
+
+[node name="RepellableShape" type="CollisionShape2D" parent="Repellable"]
+position = Vector2(0, -28)
+shape = SubResource("RectangleShape2D_body")
 
 [node name="OnScreen" type="VisibleOnScreenEnabler2D" parent="."]
 editor_description = "Stops the imp while it is off the screen, for slow PCs."

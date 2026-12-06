@@ -63,6 +63,10 @@ extends Resource
 ## Seconds it stops to pocket the coin.
 @export_range(0.0, 3.0, 0.05, "suffix:s") var snatch_time: float = 0.5
 
+@export_group("Crucifix")
+## Seconds it lies still once it lands, before it counts with its back to the man.
+@export_range(0.0, 3.0, 0.05, "suffix:s") var stunned_time: float = 0.5
+
 
 ## A count of share of the way from Count Time Min to Max, share from 0 to 1.
 func get_count_frames(share: float) -> int:
@@ -87,6 +91,10 @@ func get_give_up_frames() -> int:
 
 func get_snatch_frames() -> int:
 	return _to_frames(snatch_time)
+
+
+func get_stunned_frames() -> int:
+	return _to_frames(stunned_time)
 
 
 func _to_frames(seconds: float) -> int:

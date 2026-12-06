@@ -9,12 +9,14 @@ signal state_changed(previous: State, current: State)
 signal robbed(value: int)
 
 ## What the imp is doing.
-enum State { COUNT, LOOK, GUARD, ROBBED, CHASE, SNATCH, RETURN }
+enum State { COUNT, LOOK, GUARD, ROBBED, CHASE, SNATCH, RETURN, THROWN, STUNNED }
 
 ## Every imp of the level, for the squeal of a robbed one.
 const GROUP: StringName = &"greed_imps"
 ## How near, in px, a spot it walks to counts as reached.
 const ARRIVE_REACH: float = 4.0
+## A common dog's stats: the crucifix throws an imp as it throws a dog, only further for its lighter Weight.
+const DOG_STATS: DemonStats = preload("res://scenes/characters/demon/lust_demon_stats.tres")
 
 @export var stats: ImpStats
 ## The man's key to take its bag, from behind its back.
@@ -35,6 +37,8 @@ var _id: StringName = &""
 var _ledger: CoinLedger
 ## Where it stands to count, which it goes back to.
 var _post_x: float = 0.0
+## Where the crucifix that threw it was, along the floor.
+var _crucifix_x: float = 0.0
 
 ## Sees ahead of it only: the code puts it on the side it faces.
 @onready var _sight_area: Area2D = %SightArea
@@ -49,6 +53,8 @@ var _post_x: float = 0.0
 ## Its hand, on while it chases: snatches a coin and SP off the man it touches.
 @onready var _hand: Hitbox = %Hand
 @onready var _hand_shape: CollisionShape2D = %HandShape
+## What the crucifix pushes.
+@onready var _repellable: Repellable = %Repellable
 
 
 func _enter_tree() -> void:
@@ -70,6 +76,7 @@ func _ready() -> void:
 	_steal_area.body_entered.connect(_on_steal_area_body_entered)
 	_steal_area.body_exited.connect(_on_steal_area_body_exited)
 	_hand.hit_landed.connect(_on_hand_hit_landed)
+	_repellable.repelled.connect(_on_repellable_repelled)
 	stats.changed.connect(_apply_stats)
 	_post_x = global_position.x
 	turn_to(post_facing())
@@ -80,7 +87,7 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	if not is_on_floor():
-		velocity += get_gravity() * delta
+		velocity += _current.get_gravity() * delta
 	_current.physics_update(delta)
 	move_and_slide()
 	if is_instance_valid(_man_behind) and Input.is_action_just_pressed(use_action):
@@ -155,6 +162,11 @@ func turn_round() -> void:
 	turn_to(-_facing)
 
 
+## For STUNNED: turns its back on where the crucifix was, so the man can come at its bag.
+func turn_back_on_the_crucifix() -> void:
+	turn_to(global_position.x - _crucifix_x)
+
+
 ## For its states: true while the man holds any money.
 func man_has_money() -> bool:
 	return _ledger.man_total() > 0
@@ -214,6 +226,8 @@ func _make_states() -> void:
 	_states[State.CHASE] = ImpChaseState.new(self)
 	_states[State.SNATCH] = ImpSnatchState.new(self)
 	_states[State.RETURN] = ImpReturnState.new(self)
+	_states[State.THROWN] = ImpThrownState.new(self)
+	_states[State.STUNNED] = ImpStunnedState.new(self)
 	assert(not _states.has(null), "Imp: every State needs its object in _make_states.")
 	_current = _states[_state]
 
@@ -259,6 +273,16 @@ func _on_steal_area_body_entered(body: Node2D) -> void:
 func _on_steal_area_body_exited(body: Node2D) -> void:
 	if body == _man_behind:
 		_man_behind = null
+
+
+## The crucifix at origin touched it: thrown off away from it, unless already flying.
+func _on_repellable_repelled(origin: Vector2) -> void:
+	if _state == State.THROWN:
+		return
+	_crucifix_x = origin.x
+	var away: float = 1.0 if global_position.x >= origin.x else -1.0
+	(_states[State.THROWN] as ImpThrownState).aim(away, _repellable.get_push_share())
+	change_state(State.THROWN)
 
 
 ## Its hand touched the man: a coin of his goes into its bag.
