@@ -4,3 +4,7 @@
 
 [resource]
 script = ExtResource("1_script")
+regen_delay = 2.0
+regen_start_per_second = 1.5
+regen_top_per_second = 6.0
+regen_ramp_time = 5.0

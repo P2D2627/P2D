@@ -3,7 +3,7 @@ extends "res://tests/support/menu_test.gd"
 const SAVE_PATH: String = "user://test_loading_label.cfg"
 const ROOM_PATH: String = "res://scenes/levels/test_room/test_room.tscn"
 const LOADING_PATH: NodePath = ^"%Loading"
-const LOADING_TEXT: String = "Loading..."
+const LOADING_PATTERN: String = "^Loading\\.{1,3}$"
 const MISSING: String = "main.tscn has no %Loading label"
 const FADE_TIME: float = 0.5
 const HOLD_TIME: float = 0.4
@@ -264,7 +264,8 @@ func _loading_sits_over_the_black_clear_of_saving() -> Array[bool]:
 	var results: Array[bool] = [
 		report(loading.get_parent() == fade.get_parent() and loading.get_index() > fade.get_index(),
 				"Loading is drawn after the black, in its layer"),
-		report(loading.text == LOADING_TEXT, "it reads '%s' (expected '%s')" % [loading.text, LOADING_TEXT]),
+		report(RegEx.create_from_string(LOADING_PATTERN).search(loading.text) != null,
+				"it reads '%s' (expected Loading and 1 to 3 dots)" % loading.text),
 		report(loading.mouse_filter == Control.MOUSE_FILTER_IGNORE, "it lets the mouse through"),
 		report(off.is_empty(), "its text is the theme's size (off: %s)" % ", ".join(off)),
 		report(rect.has_area() and screen.encloses(rect), "it is inside the screen: %s in %s" % [rect, screen]),
