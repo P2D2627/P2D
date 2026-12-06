@@ -9,10 +9,12 @@ signal state_changed(previous: State, current: State)
 signal robbed(value: int)
 
 ## What the imp is doing.
-enum State { COUNT, LOOK, GUARD, ROBBED }
+enum State { COUNT, LOOK, GUARD, ROBBED, CHASE, SNATCH, RETURN }
 
 ## Every imp of the level, for the squeal of a robbed one.
 const GROUP: StringName = &"greed_imps"
+## How near, in px, a spot it walks to counts as reached.
+const ARRIVE_REACH: float = 4.0
 
 @export var stats: ImpStats
 ## The man's key to take its bag, from behind its back.
@@ -31,6 +33,8 @@ var _man_behind: Player = null
 ## Its purse's name in the ledger.
 var _id: StringName = &""
 var _ledger: CoinLedger
+## Where it stands to count, which it goes back to.
+var _post_x: float = 0.0
 
 ## Sees ahead of it only: the code puts it on the side it faces.
 @onready var _sight_area: Area2D = %SightArea
@@ -42,6 +46,9 @@ var _ledger: CoinLedger
 @onready var _art: Node2D = %Art
 ## Shown while it counts a bag that holds something.
 @onready var _bag: CanvasItem = %Bag
+## Its hand, on while it chases: snatches a coin and SP off the man it touches.
+@onready var _hand: Hitbox = %Hand
+@onready var _hand_shape: CollisionShape2D = %HandShape
 
 
 func _enter_tree() -> void:
@@ -62,8 +69,11 @@ func _ready() -> void:
 	_sight_area.body_exited.connect(_on_sight_area_body_exited)
 	_steal_area.body_entered.connect(_on_steal_area_body_entered)
 	_steal_area.body_exited.connect(_on_steal_area_body_exited)
+	_hand.hit_landed.connect(_on_hand_hit_landed)
 	stats.changed.connect(_apply_stats)
+	_post_x = global_position.x
 	turn_to(post_facing())
+	_face()
 	_current.enter()
 	_show_state()
 
@@ -87,6 +97,10 @@ func change_state(new_state: State) -> void:
 	_current.exit()
 	_state = new_state
 	_current = _states[new_state]
+	if new_state == State.CHASE:
+		_hand.activate()
+	else:
+		_hand.deactivate()
 	_current.enter()
 	_show_state()
 	state_changed.emit(previous, new_state)
@@ -141,15 +155,52 @@ func turn_round() -> void:
 	turn_to(-_facing)
 
 
+## For its states: true while the man holds any money.
+func man_has_money() -> bool:
+	return _ledger.man_total() > 0
+
+
+## For CHASE: true while it sees the man no further than its Leash from its post.
+func sees_the_man_within_leash() -> bool:
+	return sees_the_man() and absf(_man.global_position.x - _post_x) <= stats.leash
+
+
+## For CHASE: where the man it sees is, along the floor.
+func get_man_x() -> float:
+	return _man.global_position.x
+
+
+func get_post_x() -> float:
+	return _post_x
+
+
+## For its states: walks to x at speed, never off a ledge nor into a wall; true once there or stopped.
+func walk_toward(x: float, speed: float, delta: float) -> bool:
+	var gap: float = x - global_position.x
+	var direction: float = signf(gap)
+	if absf(gap) <= ARRIVE_REACH or is_edge_ahead(direction) or is_against_a_wall(direction):
+		velocity.x = 0.0
+		return true
+	turn_to(direction)
+	velocity.x = direction * minf(speed, absf(gap) / delta)
+	return false
+
+
 ## For the debug view: what it sees, in the world.
 func get_sight_rect() -> Rect2:
 	var left: float = global_position.x if _facing > 0.0 else global_position.x - stats.sight_distance
 	return Rect2(left, global_position.y - stats.sight_height, stats.sight_distance, stats.sight_height)
 
 
-## Faces gap's side, and its sight, its back and its drawing with it.
+## Faces gap's side, and its sight, its back, its hand and its drawing with it.
 func turn_to(gap: float) -> void:
+	var before: float = _facing
 	super.turn_to(gap)
+	if _facing != before:
+		_face()
+
+
+func _face() -> void:
 	_art.scale.x = _facing
 	_apply_stats()
 
@@ -160,11 +211,14 @@ func _make_states() -> void:
 	_states[State.LOOK] = ImpLookState.new(self)
 	_states[State.GUARD] = ImpGuardState.new(self)
 	_states[State.ROBBED] = ImpRobbedState.new(self)
+	_states[State.CHASE] = ImpChaseState.new(self)
+	_states[State.SNATCH] = ImpSnatchState.new(self)
+	_states[State.RETURN] = ImpReturnState.new(self)
 	assert(not _states.has(null), "Imp: every State needs its object in _make_states.")
 	_current = _states[_state]
 
 
-## Its sight ahead, Sight Distance by Sight Height, and Steal Reach behind its back, as tall as its body.
+## Its sight ahead, Sight Distance by Sight Height; Steal Reach behind its back and Snatch Reach ahead, as tall as its body.
 func _apply_stats() -> void:
 	var sight: RectangleShape2D = _sight_shape.shape as RectangleShape2D
 	sight.size = Vector2(stats.sight_distance, stats.sight_height)
@@ -172,6 +226,13 @@ func _apply_stats() -> void:
 	var back: RectangleShape2D = _steal_shape.shape as RectangleShape2D
 	back.size = Vector2(stats.steal_reach, 2.0 * _half_size.y)
 	_steal_shape.position = Vector2(-(_half_size.x + stats.steal_reach / 2.0) * _facing, -_half_size.y)
+	var hand: RectangleShape2D = _hand_shape.shape as RectangleShape2D
+	hand.size = Vector2(stats.snatch_reach, 2.0 * _half_size.y)
+	_hand_shape.position = Vector2(stats.snatch_reach / 2.0 * _facing, -_half_size.y)
+	_hand.damage = stats.snatch_damage
+	_hand.knockback_distance = stats.snatch_knockback_distance
+	_hand.knockback_height = stats.snatch_knockback_height
+	_hand.grabs = false
 
 
 func _show_state() -> void:
@@ -198,3 +259,9 @@ func _on_steal_area_body_entered(body: Node2D) -> void:
 func _on_steal_area_body_exited(body: Node2D) -> void:
 	if body == _man_behind:
 		_man_behind = null
+
+
+## Its hand touched the man: a coin of his goes into its bag.
+func _on_hand_hit_landed(_hurtbox: Hurtbox) -> void:
+	_ledger.snatch(_id, stats.snatch_value)
+	change_state(State.SNATCH)

@@ -37,6 +37,32 @@ extends Resource
 ## How near, in px, the other imps hear its squeal and turn to the man.
 @export_range(0.0, 3000.0, 10.0, "suffix:px") var alarm_radius: float = 600.0
 
+@export_group("Chase")
+## How fast, in px/s, it runs after the man who robbed it; he runs at 600.
+@export_range(0.0, 2000.0, 10.0, "suffix:px/s") var chase_speed: float = 480.0
+## How far from its post, in px, it goes after him.
+@export_range(0.0, 5000.0, 10.0, "suffix:px") var leash: float = 700.0
+## Seconds without seeing him within its Leash before it gives up.
+@export_range(0.0, 10.0, 0.1, "suffix:s") var give_up_time: float = 1.5
+## How fast, in px/s, it walks back to its post.
+@export_range(0.0, 2000.0, 10.0, "suffix:px/s") var return_speed: float = 250.0
+
+@export_group("Snatch")
+## How far ahead of its middle, in px, its hand reaches the man.
+@export_range(1.0, 300.0, 1.0, "suffix:px") var snatch_reach: float = 56.0:
+	set(value):
+		snatch_reach = value
+		emit_changed()
+## What one snatch takes from him into its bag: a coin of its phase.
+@export_range(0, 100000, 500) var snatch_value: int = 1000
+## SP one snatch takes; it never grabs him.
+@export_range(0.0, 100.0, 0.5, "suffix:SP") var snatch_damage: float = 5.0
+## How far and how high, in px, a snatch throws him.
+@export_range(0.0, 1000.0, 10.0, "suffix:px") var snatch_knockback_distance: float = 300.0
+@export_range(1.0, 400.0, 1.0, "suffix:px") var snatch_knockback_height: float = 150.0
+## Seconds it stops to pocket the coin.
+@export_range(0.0, 3.0, 0.05, "suffix:s") var snatch_time: float = 0.5
+
 
 ## A count of share of the way from Count Time Min to Max, share from 0 to 1.
 func get_count_frames(share: float) -> int:
@@ -53,6 +79,14 @@ func get_guard_frames() -> int:
 
 func get_robbed_frames() -> int:
 	return _to_frames(robbed_time)
+
+
+func get_give_up_frames() -> int:
+	return _to_frames(give_up_time)
+
+
+func get_snatch_frames() -> int:
+	return _to_frames(snatch_time)
 
 
 func _to_frames(seconds: float) -> int:

@@ -28,16 +28,21 @@ func _behind_it_the_use_key_takes_the_bag() -> bool:
 	var player: Player = await spawn_on_floor(Vector2(BEHIND_X, FLOOR_Y))
 	var robbed_of: Array[int] = []
 	imp.robbed.connect(func(value: int) -> void: robbed_of.append(value))
+	var facing_at_chase: Array[float] = []
+	imp.state_changed.connect(func(_from: Imp.State, to: Imp.State) -> void:
+		if to == Imp.State.CHASE:
+			facing_at_chase.append(imp.get_facing()))
 	await _press_use()
 	var squealing: bool = imp.get_state() == Imp.State.ROBBED and not imp.get_node(^"%Bag").visible
+	var held: int = _ledger.man_total()
 	await wait_frames(imp.stats.get_robbed_frames() + SPARE_FRAMES)
-	var turned: bool = imp.get_state() == Imp.State.GUARD and imp.get_facing() == -1.0
+	var turned: bool = facing_at_chase.slice(0, 1) == [-1.0]
 	var passed: bool = squealing and turned and robbed_of == [imp.stats.bag] \
-			and _ledger.man_total() == imp.stats.bag and _ledger.sources(1) == CoinLedger.STOLEN
+			and held == imp.stats.bag and _ledger.sources(1) == CoinLedger.STOLEN
 	await remove_player(player)
 	imp.queue_free()
-	return report(passed, "Behind it, Use: squeals %s, then faces him and guards %s, he holds %d (stolen %s)"
-			% [squealing, turned, _ledger.man_total(), _ledger.sources(1) == CoinLedger.STOLEN])
+	return report(passed, "Behind it, Use: squeals %s, then faces him and chases %s, he took %d (stolen %s)"
+			% [squealing, turned, held, _ledger.sources(1) == CoinLedger.STOLEN])
 
 
 func _behind_one_facing_left_the_use_key_takes_the_bag() -> bool:
