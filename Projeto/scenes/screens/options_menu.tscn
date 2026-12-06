@@ -194,6 +194,24 @@ layout_mode = 2
 theme_type_variation = &"OptionsPrompt"
 text = "RESET AUDIO"
 
+[node name="ApplyRow" type="HBoxContainer" parent="Prompts"]
+modulate = Color(1, 1, 1, 0)
+layout_mode = 2
+theme_type_variation = &"PromptRow"
+
+[node name="ApplyGlyph" parent="Prompts/ApplyRow" instance=ExtResource("3_glyph")]
+layout_mode = 2
+size_flags_vertical = 4
+action = &"menu_apply"
+
+[node name="ApplyButton" type="Button" parent="Prompts/ApplyRow"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"OptionsPrompt"
+disabled = true
+text = "APPLY"
+
 [node name="BackRow" type="HBoxContainer" parent="Prompts"]
 layout_mode = 2
 theme_type_variation = &"PromptRow"
@@ -236,4 +254,12 @@ unique_name_in_owner = true
 title = "CONTROLS"
 ok_button_text = "REPLACE"
 cancel_button_text = "CANCEL"
+blur = NodePath("../Blur")
+
+[node name="LeaveDialog" parent="." node_paths=PackedStringArray("blur") instance=ExtResource("4_dialog")]
+unique_name_in_owner = true
+title = "SETTINGS"
+ok_button_text = "APPLY"
+dialog_text = "Apply your changes before leaving?
+DISCARD brings back the settings you had."
 blur = NodePath("../Blur")

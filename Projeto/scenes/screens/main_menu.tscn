@@ -141,9 +141,10 @@ blur = NodePath("../Blur")
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="CreditsScreen" parent="Center" instance=ExtResource("10_credits")]
+[node name="CreditsScreen" parent="Center" node_paths=PackedStringArray("align_with") instance=ExtResource("10_credits")]
 unique_name_in_owner = true
 layout_mode = 2
+align_with = NodePath("../OptionsMenu")
 
 [node name="Crosses" type="Control" parent="." node_paths=PackedStringArray("menu")]
 layout_mode = 3

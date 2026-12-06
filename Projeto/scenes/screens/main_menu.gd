@@ -63,6 +63,7 @@ var _slots_opener: Button = null
 @onready var _options_menu: OptionsMenu = %OptionsMenu
 @onready var _credits_screen: CreditsScreen = %CreditsScreen
 @onready var _backdrop: MenuBackdrop = $MenuBackdrop
+@onready var _feedback: MenuFeedback = $MenuFeedback
 @onready var _replace_save_dialog: ConfirmationDialog = %ReplaceSaveDialog
 @onready var _crosses: MenuCrosses = $Crosses
 
@@ -86,6 +87,7 @@ func _ready() -> void:
 	_back_button.pressed.connect(_show_main_panel.bind(_play_button))
 	_options_menu.closed.connect(_show_main_panel.bind(_options_button))
 	_credits_screen.closed.connect(_show_main_panel.bind(_credits_button))
+	_credits_screen.tab_changed.connect(_feedback.play_move)
 	_replace_save_dialog.confirmed.connect(_on_replace_save_confirmed)
 	_replace_save_dialog.canceled.connect(_on_replace_save_canceled)
 	_replace_save_dialog.visibility_changed.connect(_on_replace_save_visibility_changed)

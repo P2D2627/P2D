@@ -27,6 +27,7 @@ func _ready() -> void:
 	_main_menu_dialog.canceled.connect(_on_leaving_canceled)
 	_main_menu_dialog.visibility_changed.connect(_on_dialog_visibility_changed)
 	_options_menu.closed.connect(_on_options_closed)
+	_options_menu.resume_requested.connect(resume_requested.emit)
 
 
 ## Back (B on the gamepad) closes the pause when it is let go, as the buttons do.

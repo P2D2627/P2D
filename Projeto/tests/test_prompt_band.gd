@@ -192,17 +192,32 @@ func _the_caption_reads_over_a_white_screen() -> bool:
 	var band: PromptBand = BAND_SCENE.instantiate() as PromptBand
 	root.add_child(band)
 	var plate: Color = band.get_plate_color()
-	var ratio: float = _contrast(band.get_caption_color(), Color.WHITE.lerp(Color(plate, 1.0), plate.a))
+	var under_plate: Color = Color.WHITE.lerp(Color(plate, 1.0), plate.a)
+	var ratio: float = _contrast(band.get_caption_color(), under_plate)
 	var glyph: PromptGlyph = await _new_glyph(&"jump")
-	var frame: Color = (glyph.get_theme_stylebox(&"panel") as StyleBoxFlat).bg_color
-	var key_name: Color = (glyph.get_node(^"%Label") as Label).get_theme_color(&"font_color")
-	var key_ratio: float = _contrast(key_name, Color.WHITE.lerp(Color(frame, 1.0), frame.a))
+	var key_ratio: float = _contrast(_key_name_color(glyph), under_plate)
+	var key_prompt: KeyPrompt = KEY_PROMPT_SCENE.instantiate() as KeyPrompt
+	key_prompt.action = &"jump"
+	root.add_child(key_prompt)
+	await process_frame
+	var world_glyph: PromptGlyph = key_prompt.get_node(^"%Glyph") as PromptGlyph
+	var world_frame: StyleBoxFlat = world_glyph.get_theme_stylebox(&"panel") as StyleBoxFlat
+	var world_ratio: float = 0.0
+	if world_frame != null and world_frame.draw_center:
+		var fill: Color = world_frame.bg_color
+		world_ratio = _contrast(_key_name_color(world_glyph), Color.WHITE.lerp(Color(fill, 1.0), fill.a))
 	band.queue_free()
 	glyph.queue_free()
+	key_prompt.queue_free()
 	await process_frame
-	return _report(ratio >= MIN_CONTRAST and key_ratio >= MIN_CONTRAST,
-			"Over white: caption against the plate %.2f:1, key's name against its frame %.2f:1 (at least %.1f:1)"
-			% [ratio, key_ratio, MIN_CONTRAST])
+	return _report(ratio >= MIN_CONTRAST and key_ratio >= MIN_CONTRAST and world_ratio >= MIN_CONTRAST,
+			("Over white: caption against the plate %.2f:1, the band's key name against the plate %.2f:1, "
+			+ "a world key's name against its fill %.2f:1 (at least %.1f:1)")
+			% [ratio, key_ratio, world_ratio, MIN_CONTRAST])
+
+
+static func _key_name_color(glyph: PromptGlyph) -> Color:
+	return (glyph.get_node(^"%Label") as Label).get_theme_color(&"font_color")
 
 
 func _with_a_band_the_hints_show_there_one_at_a_time() -> bool:

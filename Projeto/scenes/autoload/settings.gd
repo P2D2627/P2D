@@ -3,8 +3,9 @@ extends Node
 
 ## The player's options: the volume of each audio bus, the window's mode and size, V-Sync.
 
-## An option's value changed, by its section and key in OPTIONS: from its setter or a reset.
+## An option's value changed, by its section and key in OPTIONS: from its setter, a reset or a discard.
 signal option_changed(section: String, key: String)
+signal draft_changed
 
 ## What an option accepts, from the file or from its setter: a bool, a number put into 0 to 1.
 enum Accepts { BOOL, UNIT, ONE_OF }
@@ -193,6 +194,8 @@ var _default_bindings: Dictionary[StringName, PackedStringArray] = \
 		InputProfiles.preset(InputProfiles.DEFAULT_PROFILE)
 ## Each bus's volume in the bus layout, in dB, by name: the mix the volume options scale.
 var _mix_db: Dictionary[StringName, float] = {}
+var _drafting: bool = false
+var _saved: ConfigFile = null
 
 
 func _ready() -> void:
@@ -247,7 +250,7 @@ func get_fitted_window_size() -> Vector2i:
 	return fit_window_size(_window_size, _screen_room(), _window_frame())
 
 
-## Shows the window in mode without saving it: keep_window saves it, revert_window goes back.
+## Shows the window in mode without saving it: keep_window keeps it, revert_window goes back.
 func preview_window_mode(mode: StringName) -> void:
 	if mode not in WINDOW_MODES:
 		push_error("Settings: %s is not a window mode." % mode)
@@ -271,11 +274,11 @@ func is_window_pending() -> bool:
 			or _window_size != _value(SECTION_DISPLAY, "window_size"))
 
 
-## Saves the mode and size being tried, as the ones kept.
+## Keeps the mode and size being tried: saved, or in the draft while one is open.
 func keep_window() -> void:
 	_set_choice(SECTION_DISPLAY, "window_mode", String(_window_mode))
 	_set_choice(SECTION_DISPLAY, "window_size", _window_size)
-	save_to_file()
+	_store()
 
 
 ## Brings back the mode and size kept before, and shows them.
@@ -558,7 +561,7 @@ func set_custom_binding(action: StringName, binding: String, slot: int = 0) -> v
 		own[slot] = binding
 	_set_column(action, column, own)
 	_apply_input()
-	save_to_file()
+	_store()
 
 
 func customize() -> void:
@@ -599,7 +602,7 @@ func holder_of(binding: String, besides: StringName) -> StringName:
 func reset_custom_bindings() -> void:
 	_erase_custom_bindings()
 	_apply_input()
-	save_to_file()
+	_store()
 
 
 ## Every option back to its default, the controls profile.
@@ -632,7 +635,47 @@ func reset_options(options: Dictionary[String, PackedStringArray], bindings: boo
 		_erase_custom_bindings()
 	_apply_options()
 	_apply_input()
-	save_to_file()
+	_store()
+
+
+func open_draft() -> void:
+	if _drafting:
+		return
+	_drafting = true
+	_saved = _copy_of(_choices)
+
+
+func is_drafting() -> bool:
+	return _drafting
+
+
+func has_draft_changes() -> bool:
+	return _drafting and _choices_in(_choices) != _choices_in(_saved)
+
+
+func apply_draft() -> void:
+	if not _drafting or save_to_file() != OK:
+		return
+	_saved = _copy_of(_choices)
+	draft_changed.emit()
+
+
+func discard_draft() -> void:
+	if not _drafting:
+		return
+	var draft: ConfigFile = _choices
+	_choices = _copy_of(_saved)
+	_take_window_from_choices()
+	_apply_options()
+	_apply_input()
+	_say_changes_since(draft)
+	draft_changed.emit()
+
+
+func close_draft() -> void:
+	discard_draft()
+	_drafting = false
+	_saved = null
 
 
 ## Reads the file at path and applies what it says.
@@ -661,13 +704,14 @@ func load_from_file() -> void:
 
 
 ## Saves the choices to the file at path, with the file's version; with no path, nothing is saved.
-func save_to_file() -> void:
+func save_to_file() -> Error:
 	if path.is_empty():
-		return
+		return OK
 	_choices.set_value(SECTION_META, "version", _file_version)
 	var error: Error = _choices.save(path)
 	if error != OK:
 		push_error("Settings: could not save %s (error %d)." % [path, error])
+	return error
 
 
 ## The size the window takes for the chosen one: the biggest of window_sizes_that_fit.
@@ -779,10 +823,40 @@ func _set_choice(section: String, key: String, value: Variant) -> void:
 		option_changed.emit(section, key)
 
 
-## The same as _set_choice, then saves.
+## The same as _set_choice, then saves, or tells the draft changed while one is open.
 func _choose(section: String, key: String, value: Variant) -> void:
 	_set_choice(section, key, value)
-	save_to_file()
+	_store()
+
+
+func _store() -> void:
+	if _drafting:
+		draft_changed.emit()
+	else:
+		save_to_file()
+
+
+static func _copy_of(file: ConfigFile) -> ConfigFile:
+	var copy: ConfigFile = ConfigFile.new()
+	copy.parse(file.encode_to_text())
+	return copy
+
+
+static func _choices_in(file: ConfigFile) -> Dictionary[String, Variant]:
+	var choices: Dictionary[String, Variant] = {}
+	for section: String in file.get_sections():
+		for key: String in file.get_section_keys(section):
+			choices["%s/%s" % [section, key]] = file.get_value(section, key)
+	return choices
+
+
+func _say_changes_since(before: ConfigFile) -> void:
+	for section: String in OPTIONS:
+		for key: String in OPTIONS[section]:
+			var was: Variant = before.get_value(section, key, OPTIONS[section][key]["default"])
+			var now: Variant = _value(section, key)
+			if typeof(was) != typeof(now) or was != now:
+				option_changed.emit(section, key)
 
 
 ## The custom profile's bindings of action, column by column: the chosen ones, or, for a column

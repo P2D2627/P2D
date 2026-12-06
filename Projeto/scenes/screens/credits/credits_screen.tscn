@@ -4,34 +4,79 @@
 [ext_resource type="Theme" path="res://themes/ui_theme.tres" id="2_theme"]
 [ext_resource type="Resource" path="res://scenes/screens/credits/credits.tres" id="3_data"]
 [ext_resource type="PackedScene" path="res://scenes/levels/prompt_glyph.tscn" id="4_glyph"]
-
-[node name="CreditsScreen" type="PanelContainer" groups=["menu_no_crosses", "menu_no_hover_focus"]]
+[node name="CreditsScreen" type="VBoxContainer" groups=["menu_no_crosses", "menu_no_hover_focus"]]
 visible = false
 custom_minimum_size = Vector2(900, 920)
 focus_mode = 2
 theme = ExtResource("2_theme")
-theme_type_variation = &"CreditsPanel"
+theme_type_variation = &"OptionsList"
 script = ExtResource("1_script")
 data = ExtResource("3_data")
 
-[node name="Layout" type="VBoxContainer" parent="."]
-layout_mode = 2
-theme_type_variation = &"OptionsList"
-
-[node name="Heading" type="Label" parent="Layout"]
+[node name="Heading" type="Label" parent="."]
 unique_name_in_owner = true
 layout_mode = 2
 text = "CREDITS"
 horizontal_alignment = 1
 
-[node name="CreditsText" type="RichTextLabel" parent="Layout"]
+[node name="Tabs" type="HBoxContainer" parent="."]
+layout_mode = 2
+alignment = 1
+
+[node name="TeamTab" type="Button" parent="Tabs"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+button_mask = 0
+theme_type_variation = &"OptionsTabSelected"
+text = "TEAM"
+
+[node name="ThirdPartyTab" type="Button" parent="Tabs"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+button_mask = 0
+theme_type_variation = &"OptionsTab"
+text = "THIRD PARTY"
+
+[node name="LicensesTab" type="Button" parent="Tabs"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+button_mask = 0
+theme_type_variation = &"OptionsTab"
+text = "LICENSES"
+
+[node name="TeamPage" type="ScrollContainer" parent="."]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 focus_mode = 0
-theme_type_variation = &"CreditsText"
+theme_type_variation = &"CreditsPage"
+horizontal_scroll_mode = 0
 
-[node name="LicensesText" type="RichTextLabel" parent="Layout"]
+[node name="TeamList" type="GridContainer" parent="TeamPage"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"OptionsGrid"
+
+[node name="ThirdPartyPage" type="ScrollContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
+focus_mode = 0
+theme_type_variation = &"CreditsPage"
+horizontal_scroll_mode = 0
+
+[node name="ThirdPartyGrid" type="GridContainer" parent="ThirdPartyPage"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+columns = 2
+
+[node name="LicensesText" type="RichTextLabel" parent="."]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
@@ -40,38 +85,20 @@ focus_mode = 0
 theme_type_variation = &"LicensesText"
 threaded = true
 
-[node name="Prompts" type="HBoxContainer" parent="Layout"]
+[node name="Prompts" type="HBoxContainer" parent="."]
 layout_mode = 2
 
-[node name="LicensesRow" type="HBoxContainer" parent="Layout/Prompts"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-theme_type_variation = &"PromptRow"
-
-[node name="LicensesGlyph" parent="Layout/Prompts/LicensesRow" instance=ExtResource("4_glyph")]
-layout_mode = 2
-size_flags_vertical = 4
-action = &"ui_accept"
-
-[node name="LicensesButton" type="Button" parent="Layout/Prompts/LicensesRow"]
-unique_name_in_owner = true
-layout_mode = 2
-focus_mode = 0
-theme_type_variation = &"OptionsPrompt"
-text = "LICENSES"
-
-[node name="BackRow" type="HBoxContainer" parent="Layout/Prompts"]
+[node name="BackRow" type="HBoxContainer" parent="Prompts"]
 layout_mode = 2
 size_flags_horizontal = 10
 theme_type_variation = &"PromptRow"
 
-[node name="BackGlyph" parent="Layout/Prompts/BackRow" instance=ExtResource("4_glyph")]
+[node name="BackGlyph" parent="Prompts/BackRow" instance=ExtResource("4_glyph")]
 layout_mode = 2
 size_flags_vertical = 4
 action = &"ui_cancel"
 
-[node name="BackButton" type="Button" parent="Layout/Prompts/BackRow"]
+[node name="BackButton" type="Button" parent="Prompts/BackRow"]
 unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
