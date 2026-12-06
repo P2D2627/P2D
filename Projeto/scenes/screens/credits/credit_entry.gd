@@ -1,5 +1,6 @@
 extends Resource
 
+@export var section: String = ""
 @export var title: String = ""
 @export var author: String = ""
 @export var license: String = ""

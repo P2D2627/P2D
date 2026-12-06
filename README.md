@@ -1964,11 +1964,11 @@ godot --path Projeto --script res://tests/measures/measure_options_highlight.gd 
 
 O `measure_credits.gd` também corre com janela e não verifica resultados. Durante a medição desliga
 a sincronização vertical e ignora o rato real. Mede o tempo até o menu principal ficar à vista e
-cada frame com o menu parado (300 frames). Abre os créditos e mede cada frame em que o texto se
-desloca com a seta para baixo premida. Mede a montagem do texto das licenças à parte e abre as
-licenças cinco vezes: em cada uma, mede o tempo desde o Enter até ao fim do primeiro frame desenhado
-com o texto todo disposto e o frame mais longo pelo meio; na primeira, mede também os frames a
-deslocar. Dá a mediana, o percentil 95 e o pior. Com `-- --unthreaded`, as licenças dispõem-se no
+cada frame com o menu parado (300 frames). Abre os créditos no separador THIRD PARTY e mede cada
+frame em que a lista se desloca com a seta para baixo premida. Mede a montagem do texto das licenças
+à parte e abre as licenças cinco vezes: em cada uma, mede o tempo desde a seta para a direita, que
+passa de THIRD PARTY para LICENSES, até ao fim do primeiro frame desenhado com o texto todo disposto
+e o frame mais longo pelo meio; na primeira, mede também os frames a deslocar. Dá a mediana, o percentil 95 e o pior. Com `-- --unthreaded`, as licenças dispõem-se no
 thread principal, para medir o que o thread próprio do campo de texto poupa. Os números estão em
 "Ecrã dos créditos e licenças".
 
@@ -1996,6 +1996,16 @@ placa. Sobre o branco, calcula também a opacidade com que a placa foi desenhada
 
 ```
 godot --path Projeto --script res://tests/measures/shoot_dialog_plate.gd -- <pasta>
+```
+
+O `shoot_menu_screens.gd` também corre com janela e não verifica resultados. Com um ficheiro de
+opções à parte, fotografa o menu principal, as opções e os três separadores dos créditos, e junta
+numa só imagem o THIRD PARTY ao lado das opções, para comparar o alinhamento. As imagens vão para a
+pasta indicada depois do `--`. O contraste da barra de deslocação mediu-se nos píxeis destas
+imagens; os números estão em "Ecrã dos créditos e licenças".
+
+```
+godot --path Projeto --script res://tests/measures/shoot_menu_screens.gd -- <pasta>
 ```
 
 O `measure_joypads.gd` precisa de um comando ligado e também corre sem `--headless`, porque
@@ -2287,7 +2297,7 @@ teclado, e não pela letra impressa, pelo que o WASD se mantém num teclado AZER
 | `debug_phase_1` / `debug_phase_2` / `debug_phase_3` | 1 / 2 / 3 (só na página dos números do overlay) | — |
 | `ui_accept` | Enter, Espaço | A / Cross |
 | `ui_cancel` | Escape | B / Circle |
-| `menu_previous_tab` / `menu_next_tab` | — | LB / L1, RB / R1 (separadores das opções) |
+| `menu_previous_tab` / `menu_next_tab` | — | LB / L1, RB / R1 (separadores das opções e dos créditos) |
 | `menu_reset` | R | Y / Triangle (repor o separador das opções) |
 | `menu_apply` | F | X / Square (gravar as alterações das opções) |
 
@@ -4516,12 +4526,14 @@ grave as opções (`test_options_apply.gd`, `test_settings_draft.gd`).
 
 #### Ecrã dos créditos e licenças
 
-O menu principal tem a opção CREDITS, entre SETTINGS e QUIT. O ecrã mostra primeiro os créditos: a
-equipa e as obras de terceiros, cada uma com autor, licença e fonte (dados em
-`scenes/screens/credits/credits.tres`). O botão LICENSES (Enter ou A) mostra as licenças: a do
+O menu principal tem a opção CREDITS, entre SETTINGS e QUIT. O ecrã tem três separadores: TEAM, a
+equipa; THIRD PARTY, as obras de terceiros por secção (código, fontes, arte e sons), cada uma com
+autor, licença e fonte (dados em `scenes/screens/credits/credits.tres`); e LICENSES, a licença do
 Godot, os componentes do motor e as suas licenças, e os textos completos das licenças das fontes e
-do plugin de diálogo. Esc ou B voltam um nível. Como nas opções, a personagem recua enquanto o ecrã
-está aberto.
+do plugin de diálogo. As setas para os lados, LB e RB, ou um clique no separador, mudam de
+separador, com o som de mudança das opções. Cada toque ou empurrão do stick muda um só separador:
+manter a tecla, ou o stick inclinado, não continua a mudar. Esc ou B voltam ao menu com um só toque, em qualquer
+separador. Como nas opções, a personagem recua enquanto o ecrã está aberto.
 
 - **Deslocação só à mão.** O texto nunca se desloca sozinho: é quem lê que controla o ritmo
   (WCAG 2.2, critério 2.2.2, «Pause, Stop, Hide»:
@@ -4533,10 +4545,23 @@ está aberto.
   esquerdo. Se a barra for movida por outro meio com a seta mantida (um salto, a roda do rato), a
   deslocação continua a partir daí. O ecrã fica com o foco, para as setas nunca o levarem para os
   botões.
-- **Texto.** Os créditos têm 32 px e as licenças 28 px, num painel opaco, para o fundo animado não
-  competir com a leitura (variações CreditsPanel, CreditsText e LicensesText do tema). O texto
-  mostra-se tal como está escrito, sem formatação, porque a licença Apache contém `[yyyy]`, que um
-  texto formatado leria como etiqueta.
+- **Aspeto.** O ecrã não tem painel e usa as variações do tema das opções: OptionsLabel nos nomes e
+  nos títulos, OptionsDescription no autor, na licença e na fonte, e OptionsSection (30 px) nas
+  secções e nos títulos das licenças; o corpo das licenças tem 28 px (LicensesText). O texto das licenças mostra-se tal como
+  está escrito, sem formatação, porque a licença Apache contém `[yyyy]`, que um texto formatado leria
+  como etiqueta. As ligações ficam escritas por inteiro, porque a licença CC BY do logótipo do Godot
+  pede a ligação.
+- **Alinhamento.** Ao abrir, o ecrã toma o tamanho mínimo das opções (CreditsScreen › Align With),
+  para o título, os separadores e o BACK ficarem no mesmo sítio nos dois ecrãs. A página dos
+  controlos das opções só preenchia as células na primeira abertura e crescia 28 px; agora
+  preenche-as ao ser criada. O `test_credits_screen.gd` confirma o alinhamento com os créditos
+  abertos antes e depois das opções.
+- **Barra de deslocação.** Uma barra fina, cor de creme (variação CreditsScrollBar), a 24 px do
+  texto (CreditsPage › scrollbar_h_separation e margem direita da LicensesText). O cursor da barra
+  tem um contraste de 10,4:1 a 11,1:1 com o fundo e de 9,2:1 com a calha, acima dos 3:1 que a
+  WCAG 2.2 pede aos componentes da interface (critério 1.4.11, «Non-text Contrast»:
+  https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html). Medido a 6/12, nos píxeis da
+  captura do `shoot_menu_screens.gd`.
 - **Linhas das licenças.** Os ficheiros das licenças trazem quebras de linha fixas, a cerca de 72
   colunas. No ecrã, as linhas de cada parágrafo juntam-se numa só, que o ecrã quebra à sua largura.
   Os itens de lista, as linhas de copyright e as réguas mantêm linha própria.
@@ -4545,10 +4570,10 @@ está aberto.
 - **Quando se monta.** As licenças montam-se na primeira vez que se abrem, e não com o menu, e ficam
   guardadas para as seguintes. A disposição do texto (cerca de 97 200 caracteres) faz-se num thread
   próprio do campo de texto (propriedade `threaded` do `RichTextLabel`). Sem ele, a primeira abertura
-  leva 223 a 231 ms num só frame, e o jogo para cerca de um quarto de segundo; com ele, leva 54 a
-  61 ms, sem nenhum frame acima de 12 ms. A montagem do texto leva 6 a 7 ms, e o resto é a
-  disposição. Medido a 6/12 com o `measure_credits.gd`, duas execuções com o thread e duas sem ele
-  (`-- --unthreaded`).
+  leva 55 a 57 ms, quase toda num só frame, de 52 a 54 ms, e o jogo para três frames; com ele, leva
+  58 a 62 ms, sem nenhum frame acima de 12 ms. A montagem do texto leva 6 a 8 ms, e o resto é a
+  disposição. Medido a 6/12 com o `measure_credits.gd`, com o ecrã de separadores: quatro execuções
+  com o thread e duas sem ele (`-- --unthreaded`).
 - **Exportação.** Os três textos de licença que não são recursos do Godot entram no pacote pelo
   filtro de inclusão da exportação (`addons/dialogue_manager/LICENSE` e `assets/fonts/*-OFL.txt`).
   Sem ele, ficavam de fora (0 ocorrências no `.pck`); um teste confirma que cada texto de licença
@@ -4564,21 +4589,22 @@ está aberto.
   `test_credits.gd` confirma-a. No texto da licença do FreeType, tal como o Godot 4.7.2 o devolve,
   o símbolo © aparece como «Â©»; o ecrã e o `LICENSES.txt` mostram-no sem alterações.
 
-Medido com o `measure_credits.gd` (RTX 5090 Laptop, sincronização vertical desligada, quatro
-execuções com o ecrã e três antes dele, 4 de dezembro de 2026). Os tempos por frame são a mediana e
-o percentil 95:
+Medido com o `measure_credits.gd` (RTX 5090 Laptop, sincronização vertical desligada): três
+execuções antes do ecrã, a 4 de dezembro de 2026, e quatro com o ecrã de separadores, a 6 de
+dezembro de 2026. Os tempos por frame são a mediana e o percentil 95:
 
 | Medida | Antes do ecrã | Com o ecrã |
 |---|---|---|
-| Menu carregado e à vista | 1,47 a 1,50 s | 1,47 a 1,58 s |
-| Menu parado, ms por frame | 1,14 a 1,45 / 1,50 a 2,02 | 1,20 a 1,30 / 1,53 a 1,92 |
-| Créditos a deslocar, ms por frame | — | 1,35 a 1,53 / 1,53 a 2,00 |
-| Licenças a deslocar, ms por frame | — | 1,43 a 1,72 / 1,68 a 3,23 |
-| Primeira abertura das licenças | — | 60 a 64 ms; frame mais longo 11,3 a 11,6 ms |
-| Aberturas seguintes | — | 3,5 a 5,7 ms |
+| Menu carregado e à vista | 1,47 a 1,50 s | 1,32 a 1,35 s |
+| Menu parado, ms por frame | 1,14 a 1,45 / 1,50 a 2,02 | 1,27 a 1,42 / 1,58 a 1,86 |
+| THIRD PARTY a deslocar, ms por frame | — | 1,42 a 1,51 / 1,68 a 2,22 |
+| Licenças a deslocar, ms por frame | — | 1,71 a 1,91 / 1,95 a 2,36 |
+| Primeira abertura das licenças | — | 58 a 62 ms; frame mais longo 10,6 a 11,7 ms |
+| Aberturas seguintes | — | 4,1 a 4,6 ms |
 
-A diferença no carregamento do menu está dentro da variação entre execuções. Todos os frames ficam
-abaixo dos 16,6 ms de um frame a 60 fps.
+As duas colunas foram medidas em dias diferentes, e o menu carregou mais depressa no segundo; o
+ecrã não atrasa o carregamento nem os frames parados. Todos os frames ficam abaixo dos 16,6 ms de um
+frame a 60 fps.
 
 #### Controlos: perfis e remapeamento
 

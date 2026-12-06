@@ -35,10 +35,10 @@ func _initialize() -> void:
 		print("No credits screen in the main menu yet: only the baseline was measured.")
 		finish([true])
 		return
-	await press_on(main.get_node_or_null(^"%MainMenu"), ^"%CreditsButton", KEY_ENTER)
-	await _settle()
-	var credits: RichTextLabel = screen.get_node(^"%CreditsText") as RichTextLabel
-	print("Credits, Down held: %s" % _figures(await _scroll(credits)))
+	var menu: Node = main.get_node_or_null(^"%MainMenu")
+	await _open_third_party(menu)
+	var third_party: ScrollContainer = screen.get_node(^"%ThirdPartyPage") as ScrollContainer
+	print("Third party, Down held: %s" % _figures(await _scroll(third_party.get_v_scroll_bar())))
 	var licenses: RichTextLabel = screen.get_node(^"%LicensesText") as RichTextLabel
 	if UNTHREADED_ARG in OS.get_cmdline_user_args():
 		licenses.threaded = false
@@ -52,10 +52,17 @@ func _initialize() -> void:
 				% [opening.x, opening.y, round_index])
 		await _settle()
 		if round_index == 0:
-			print("Licenses, Down held: %s" % _figures(await _scroll(licenses)))
+			print("Licenses, Down held: %s" % _figures(await _scroll(licenses.get_v_scroll_bar())))
 		await tap(KEY_ESCAPE)
 		await _settle()
+		await _open_third_party(menu)
 	finish([report(openings.max() < INF, "The licenses showed in every round")])
+
+
+func _open_third_party(menu: Node) -> void:
+	await press_on(menu, ^"%CreditsButton", KEY_ENTER)
+	await tap(KEY_RIGHT)
+	await _settle()
 
 
 func _time_the_text_alone(data: Resource) -> void:
@@ -68,7 +75,7 @@ func _time_the_text_alone(data: Resource) -> void:
 
 func _time_opening(licenses: RichTextLabel) -> Vector2:
 	var started: int = Time.get_ticks_usec()
-	Input.parse_input_event(_key_event(KEY_ENTER, true))
+	Input.parse_input_event(_key_event(KEY_RIGHT, true))
 	var opening: Vector2 = Vector2(INF, 0.0)
 	var last: int = started
 	for _frame: int in OPEN_FRAME_LIMIT:
@@ -79,14 +86,14 @@ func _time_opening(licenses: RichTextLabel) -> Vector2:
 		if licenses.is_visible_in_tree() and licenses.is_finished() and licenses.get_line_count() > 0:
 			opening.x = _msec_since(started)
 			break
-	Input.parse_input_event(_key_event(KEY_ENTER, false))
+	Input.parse_input_event(_key_event(KEY_RIGHT, false))
 	return opening
 
 
-func _scroll(label: RichTextLabel) -> Dictionary:
+func _scroll(bar: ScrollBar) -> Dictionary:
 	await tap(KEY_HOME)
 	await press_key(KEY_DOWN, true)
-	var times: Dictionary = await _time_frames(SCROLL_FRAMES, label.get_v_scroll_bar())
+	var times: Dictionary = await _time_frames(SCROLL_FRAMES, bar)
 	await press_key(KEY_DOWN, false)
 	return times
 

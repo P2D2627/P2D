@@ -31,7 +31,16 @@ static func credits(data: CreditsData) -> String:
 
 
 static func licenses(data: CreditsData, reflowed: bool = false) -> String:
-	return SECTION_GAP.join([engine(reflowed), engine_components(), license_texts(data, reflowed)])
+	var titled: PackedStringArray = []
+	for section: PackedStringArray in license_sections(data, reflowed):
+		titled.append(section[0] + ENTRY_GAP + section[1])
+	return SECTION_GAP.join(titled)
+
+
+static func license_sections(data: CreditsData, reflowed: bool = false) -> Array[PackedStringArray]:
+	return [PackedStringArray([ENGINE_HEADING, _engine(reflowed)]),
+			PackedStringArray([COMPONENTS_HEADING, _engine_components()]),
+			PackedStringArray([LICENSE_TEXTS_HEADING, _license_texts(data, reflowed)])]
 
 
 static func team(data: CreditsData) -> String:
@@ -43,38 +52,6 @@ static func third_party(data: CreditsData) -> String:
 	for entry: CreditEntry in data.third_party:
 		entries.append("%s\nby %s\n%s\n%s" % [entry.title, entry.author, entry.license, entry.source])
 	return THIRD_PARTY_HEADING + ENTRY_GAP + ENTRY_GAP.join(entries)
-
-
-static func engine(reflowed: bool = false) -> String:
-	return (ENGINE_HEADING + ENTRY_GAP + ENGINE_INTRO + ENTRY_GAP
-			+ _body(Engine.get_license_text(), reflowed))
-
-
-static func engine_components() -> String:
-	var entries: PackedStringArray = []
-	for component: Dictionary in Engine.get_copyright_info():
-		var lines: PackedStringArray = [str(component["name"])]
-		for part: Dictionary in component["parts"]:
-			for owner: String in part["copyright"]:
-				lines.append("© " + owner)
-			lines.append("License: " + str(part["license"]))
-		if str(component["name"]) == FREETYPE_COMPONENT:
-			lines.append(FREETYPE_NOTICE % _first_years(component))
-		entries.append("\n".join(lines))
-	return COMPONENTS_HEADING + ENTRY_GAP + ENTRY_GAP.join(entries)
-
-
-static func license_texts(data: CreditsData, reflowed: bool = false) -> String:
-	var entries: PackedStringArray = []
-	for entry: CreditEntry in data.third_party:
-		if entry.license_text_path.is_empty():
-			continue
-		var text: String = _body(FileAccess.get_file_as_string(entry.license_text_path), reflowed)
-		entries.append("%s (%s)%s%s" % [entry.title, entry.license, ENTRY_GAP, text])
-	var engine_licenses: Dictionary = Engine.get_license_info()
-	for license: String in engine_licenses:
-		entries.append(license + ENTRY_GAP + _body(str(engine_licenses[license]), reflowed))
-	return LICENSE_TEXTS_HEADING + ENTRY_GAP + SECTION_GAP.join(entries)
 
 
 static func reflow(text: String) -> String:
@@ -89,6 +66,37 @@ static func reflow(text: String) -> String:
 	if not lines.is_empty():
 		paragraphs.append(_joined(lines))
 	return ENTRY_GAP.join(paragraphs)
+
+
+static func _engine(reflowed: bool) -> String:
+	return ENGINE_INTRO + ENTRY_GAP + _body(Engine.get_license_text(), reflowed)
+
+
+static func _engine_components() -> String:
+	var entries: PackedStringArray = []
+	for component: Dictionary in Engine.get_copyright_info():
+		var lines: PackedStringArray = [str(component["name"])]
+		for part: Dictionary in component["parts"]:
+			for owner: String in part["copyright"]:
+				lines.append("© " + owner)
+			lines.append("License: " + str(part["license"]))
+		if str(component["name"]) == FREETYPE_COMPONENT:
+			lines.append(FREETYPE_NOTICE % _first_years(component))
+		entries.append("\n".join(lines))
+	return ENTRY_GAP.join(entries)
+
+
+static func _license_texts(data: CreditsData, reflowed: bool) -> String:
+	var entries: PackedStringArray = []
+	for entry: CreditEntry in data.third_party:
+		if entry.license_text_path.is_empty():
+			continue
+		var text: String = _body(FileAccess.get_file_as_string(entry.license_text_path), reflowed)
+		entries.append("%s (%s)%s%s" % [entry.title, entry.license, ENTRY_GAP, text])
+	var engine_licenses: Dictionary = Engine.get_license_info()
+	for license: String in engine_licenses:
+		entries.append(license + ENTRY_GAP + _body(str(engine_licenses[license]), reflowed))
+	return SECTION_GAP.join(entries)
 
 
 static func _body(text: String, reflowed: bool) -> String:

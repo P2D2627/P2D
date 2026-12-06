@@ -28,16 +28,35 @@ draw_center = false
 border_width_bottom = 3
 border_color = Color(1, 1, 1, 1)
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_credits_panel"]
-content_margin_left = 40.0
-content_margin_top = 32.0
-content_margin_right = 40.0
-content_margin_bottom = 28.0
-bg_color = Color(0.03, 0.02, 0.04, 1)
-corner_radius_top_left = 14
-corner_radius_top_right = 14
-corner_radius_bottom_right = 14
-corner_radius_bottom_left = 14
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_scroll_track"]
+content_margin_left = 3.0
+content_margin_right = 3.0
+bg_color = Color(0.93, 0.89, 0.84, 0.15)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_scroll_grabber"]
+content_margin_left = 3.0
+content_margin_right = 3.0
+bg_color = Color(0.93, 0.89, 0.84, 0.75)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_scroll_grabber_held"]
+content_margin_left = 3.0
+content_margin_right = 3.0
+bg_color = Color(0.93, 0.89, 0.84, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_scroll_gap"]
+content_margin_right = 24.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_binding"]
 content_margin_left = 12.0
@@ -122,12 +141,14 @@ Button/styles/hover = SubResource("StyleBoxEmpty_none")
 Button/styles/hover_pressed = SubResource("StyleBoxEmpty_none")
 Button/styles/normal = SubResource("StyleBoxEmpty_none")
 Button/styles/pressed = SubResource("StyleBoxEmpty_none")
-CreditsPanel/base_type = &"PanelContainer"
-CreditsPanel/styles/panel = SubResource("StyleBoxFlat_credits_panel")
-CreditsText/base_type = &"RichTextLabel"
-CreditsText/colors/default_color = Color(0.93, 0.89, 0.84, 1)
-CreditsText/constants/line_separation = 8
-CreditsText/font_sizes/normal_font_size = 32
+CreditsPage/base_type = &"ScrollContainer"
+CreditsPage/constants/scrollbar_h_separation = 24
+CreditsScrollBar/base_type = &"VScrollBar"
+CreditsScrollBar/styles/grabber = SubResource("StyleBoxFlat_scroll_grabber")
+CreditsScrollBar/styles/grabber_highlight = SubResource("StyleBoxFlat_scroll_grabber_held")
+CreditsScrollBar/styles/grabber_pressed = SubResource("StyleBoxFlat_scroll_grabber_held")
+CreditsScrollBar/styles/scroll = SubResource("StyleBoxFlat_scroll_track")
+CreditsScrollBar/styles/scroll_focus = SubResource("StyleBoxFlat_scroll_track")
 GridContainer/constants/h_separation = 32
 GridContainer/constants/v_separation = 20
 HBoxContainer/constants/separation = 24
@@ -135,6 +156,7 @@ LicensesText/base_type = &"RichTextLabel"
 LicensesText/colors/default_color = Color(0.93, 0.89, 0.84, 1)
 LicensesText/constants/line_separation = 6
 LicensesText/font_sizes/normal_font_size = 28
+LicensesText/styles/normal = SubResource("StyleBoxEmpty_scroll_gap")
 MenuFirstOption/base_type = &"Button"
 MenuFirstOption/font_sizes/font_size = 110
 MenuOption/base_type = &"Button"
