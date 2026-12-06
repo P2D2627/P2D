@@ -16,9 +16,22 @@ const BUS_TITLES: Dictionary[StringName, String] = {
 	&"UI": "Interface",
 }
 ## How much one press of the left or right arrow moves a volume.
-const VOLUME_STEP: float = 0.05
+const VOLUME_STEP: float = 0.01
 ## The width of a volume slider, in px: the longest title.
 const SLIDER_WIDTH: float = 400.0
+const HoldRepeat = preload("res://scenes/screens/hold_repeat.gd")
+const HOLD_SWEEP_STEPS: int = 100
+const SECTION_LOOK: StringName = &"OptionsSection"
+const VOLUME_HEADING: String = "VOLUME"
+const SOUND_HEADING: String = "SOUND"
+const WINDOW_HEADING: String = "WINDOW"
+const FRAMES_HEADING: String = "FRAMES"
+const PICTURE_HEADING: String = "PICTURE"
+const PLAYING_HEADING: String = "PLAYING"
+const VIBRATION_HEADING: String = "VIBRATION"
+const MOTION_HEADING: String = "MOTION"
+const SCREEN_HEADING: String = "SCREEN"
+const HELP_HEADING: String = "HELP"
 ## The theme's look for the rows' text: smaller than the menu's, so every row fits a 1080 px screen.
 const ROW_TEXT: StringName = &"OptionsLabel"
 ## What the frame rate list shows for no cap, for the display's rate with its frames a second.
@@ -46,7 +59,7 @@ const SWITCH_ICONS: Array[StringName] = [&"checked", &"unchecked", &"checked_dis
 		&"checked_disabled_mirrored", &"unchecked_disabled_mirrored"]
 const Calibration = preload("res://scenes/screens/brightness_calibration.gd")
 const BRIGHTNESS_TITLE: String = "Brightness"
-const BRIGHTNESS_STEP: float = 0.1
+const BRIGHTNESS_STEP: float = 0.01
 const BRIGHTNESS_DESCRIPTION: String = ("How much the dark of the levels lets through. Raise it until the "
 		+ "left cross is barely seen; the right one should stay hidden.")
 const TEXT_SIZE_TITLE: String = "Text size"
@@ -55,10 +68,10 @@ const TEXT_SIZE_DESCRIPTION: String = ("How big the texts read while playing are
 		+ "the prompts. The menus keep their size.")
 const SCREEN_SHAKE_TITLE: String = "Screen shake"
 ## How much one press of the left or right arrow moves the screen shake.
-const SCREEN_SHAKE_STEP: float = 0.1
+const SCREEN_SHAKE_STEP: float = 0.01
 const FLASHES_TITLE: String = "Flashes"
 ## How much one press of the left or right arrow moves the flashes.
-const FLASHES_STEP: float = 0.1
+const FLASHES_STEP: float = 0.01
 const MOTION_BLUR_TITLE: String = "Motion blur"
 const REDUCE_MOTION_TITLE: String = "Reduce motion"
 const CINEMATIC_BARS_TITLE: String = "Cinematic bars"
@@ -69,7 +82,7 @@ const BACKGROUND_SOUND_TITLE: String = "Sound in background"
 const PAUSE_UNFOCUSED_TITLE: String = "Pause when unfocused"
 const VIBRATION_TITLE: String = "Vibration"
 ## How much one press of the left or right arrow moves the vibration.
-const VIBRATION_STEP: float = 0.1
+const VIBRATION_STEP: float = 0.01
 const CONSTANT_VIBRATION_TITLE: String = "Constant vibration"
 const HOLD_TO_ESCAPE_TITLE: String = "Hold to escape"
 ## The crucifix's row says Hold or Toggle, as a switch says On or Off.
@@ -97,6 +110,10 @@ const RESET_TAB_TEXT: String = "RESET %s"
 const RESET_ALL_TEXT: String = "RESET ALL"
 ## R on the keyboard and Y on the controller ask to reset, from anywhere on the screen.
 const RESET_ACTION: StringName = &"menu_reset"
+const APPLY_ACTION: StringName = &"menu_apply"
+const PAUSE_ACTION: StringName = &"pause"
+const DISCARD_TEXT: String = "DISCARD"
+const DISCARD_ANSWER: StringName = &"discard"
 ## The actions that move the focus or act on what holds it: after the mouse left the band nowhere.
 const FOCUS_ACTIONS: Array[StringName] = [&"ui_up", &"ui_down", &"ui_left", &"ui_right",
 		&"ui_accept", &"ui_focus_next", &"ui_focus_prev"]
@@ -176,6 +193,11 @@ const SHOW_HIDDEN_DESCRIPTION: String = "Demons and spikes show even out of sigh
 ## How long the question waits for a key before it brings back the mode or size kept before.
 @export_range(3, 30, 1, "suffix:s") var keep_seconds: int = 10
 
+@export_group("Slider hold")
+@export_range(0.1, 1.0, 0.05, "suffix:s") var hold_delay: float = 0.35
+@export_range(1.0, 40.0, 1.0, "suffix:steps/s") var hold_start_rate: float = 10.0
+@export_range(0.5, 10.0, 0.1, "suffix:s") var hold_sweep_time: float = 2.5
+
 var _sliders: Dictionary[StringName, HSlider] = {}
 var _volume_texts: Dictionary[StringName, Label] = {}
 var _screen_shake_slider: HSlider
@@ -192,7 +214,7 @@ var _vibration_text: Label
 var _crucifix_check: CheckButton
 ## The last switch of the Audio, Display and Accessibility pages, over Reset and Back.
 var _background_sound_check: CheckButton
-var _pause_unfocused_check: CheckButton
+var _fewer_particles_check: CheckButton
 var _show_hidden_check: CheckButton
 ## Each switch with the Settings getter it shows.
 var _switch_getters: Dictionary[CheckButton, Callable] = {}
@@ -250,6 +272,10 @@ var _asked_from: Control
 var _keep_seconds_left: int = 0
 ## Ticks each second of the question, in the pause too and whatever the engine's time scale.
 var _keep_timer: Timer
+var _hold: HoldRepeat
+var _held_slider: HSlider
+var _held_direction: int = 0
+var _owns_draft: bool = false
 
 @onready var _settings: GameSettings = get_node(SETTINGS_PATH) as GameSettings
 @onready var _volumes: GridContainer = %Volumes
@@ -264,6 +290,9 @@ var _keep_timer: Timer
 @onready var _reset_button: Button = %ResetButton
 @onready var _reset_dialog: ConfirmationDialog = %ResetDialog
 @onready var _replace_custom_dialog: ConfirmationDialog = %ReplaceCustomDialog
+@onready var _leave_dialog: ConfirmationDialog = %LeaveDialog
+@onready var _apply_button: Button = %ApplyButton
+@onready var _apply_row: Control = _apply_button.get_parent() as Control
 @onready var _back_button: Button = %BackButton
 @onready var _tabs: Container = %Tabs
 @onready var _audio_tab: Button = %AudioTab
@@ -281,24 +310,34 @@ var _keep_timer: Timer
 
 
 func _ready() -> void:
+	_hold = HoldRepeat.new(hold_delay, hold_start_rate, hold_sweep_time, HOLD_SWEEP_STEPS)
 	for bus: StringName in GameSettings.BUSES:
 		_add_volume_row(bus)
 	for mode: StringName in GameSettings.WINDOW_MODES:
 		_window_mode_option.add_item(WINDOW_MODE_TITLES[mode])
 	for fps_cap: StringName in GameSettings.FPS_CAPS:
 		_fps_cap_option.add_item(_fps_cap_text(fps_cap))
-	_add_switch_row(_volumes, MONO_TITLE, MONO_DESCRIPTION, _settings.is_mono_on, _settings.set_mono)
+	var mono_check: CheckButton = _add_switch_row(_volumes, MONO_TITLE, MONO_DESCRIPTION,
+			_settings.is_mono_on, _settings.set_mono)
 	_background_sound_check = _add_switch_row(_volumes, BACKGROUND_SOUND_TITLE,
 			BACKGROUND_SOUND_DESCRIPTION, _settings.is_background_sound_on,
 			_settings.set_background_sound)
+	var audio_rows: Array = [VOLUME_HEADING]
+	for bus: StringName in GameSettings.BUSES:
+		audio_rows.append(_sliders[bus])
+	audio_rows.append_array([SOUND_HEADING, mono_check, _background_sound_check])
+	_arrange(_volumes, audio_rows)
 	var control_options: GridContainer = _controls_menu.options_grid()
 	_crucifix_check = _add_switch_row(control_options, CRUCIFIX_TITLE, CRUCIFIX_DESCRIPTION,
 			_settings.is_crucifix_toggle_on, _settings.set_crucifix_toggle, TOGGLE_TEXT, HOLD_TEXT)
-	_add_switch_row(control_options, HOLD_TO_ESCAPE_TITLE, HOLD_TO_ESCAPE_DESCRIPTION,
-			_settings.is_hold_to_escape_on, _settings.set_hold_to_escape)
+	var hold_to_escape_check: CheckButton = _add_switch_row(control_options, HOLD_TO_ESCAPE_TITLE,
+			HOLD_TO_ESCAPE_DESCRIPTION, _settings.is_hold_to_escape_on, _settings.set_hold_to_escape)
 	_add_vibration_row(control_options)
-	_add_switch_row(control_options, CONSTANT_VIBRATION_TITLE, CONSTANT_VIBRATION_DESCRIPTION,
+	var constant_vibration_check: CheckButton = _add_switch_row(control_options,
+			CONSTANT_VIBRATION_TITLE, CONSTANT_VIBRATION_DESCRIPTION,
 			_settings.is_constant_vibration_on, _settings.set_constant_vibration)
+	_arrange(control_options, [PLAYING_HEADING, _crucifix_check, hold_to_escape_check,
+			VIBRATION_HEADING, _vibration_slider, constant_vibration_check])
 	_controls_menu.link_options()
 	_titles.append_array(_controls_menu.row_titles())
 	_add_accessibility_rows()
@@ -319,13 +358,16 @@ func _ready() -> void:
 	_display.get_parent().add_child(_calibration)
 	_brightness_slider.focus_entered.connect(_calibration.show)
 	_brightness_slider.focus_exited.connect(_calibration.hide)
-	_add_switch_row(_display, MOTION_BLUR_TITLE, MOTION_BLUR_DESCRIPTION, _settings.is_motion_blur_on,
-			_settings.set_motion_blur)
-	_add_switch_row(_display, FEWER_PARTICLES_TITLE, FEWER_PARTICLES_DESCRIPTION,
-			_settings.is_reduced_particles_on, _settings.set_reduced_particles)
-	_pause_unfocused_check = _add_switch_row(_display, PAUSE_UNFOCUSED_TITLE,
+	var motion_blur_check: CheckButton = _add_switch_row(_display, MOTION_BLUR_TITLE,
+			MOTION_BLUR_DESCRIPTION, _settings.is_motion_blur_on, _settings.set_motion_blur)
+	_fewer_particles_check = _add_switch_row(_display, FEWER_PARTICLES_TITLE,
+			FEWER_PARTICLES_DESCRIPTION, _settings.is_reduced_particles_on, _settings.set_reduced_particles)
+	var pause_unfocused_check: CheckButton = _add_switch_row(_display, PAUSE_UNFOCUSED_TITLE,
 			PAUSE_UNFOCUSED_DESCRIPTION, _settings.is_pause_on_focus_loss_on,
 			_settings.set_pause_on_focus_loss)
+	_arrange(_display, [WINDOW_HEADING, _window_mode_option, _window_size_option, pause_unfocused_check,
+			FRAMES_HEADING, _vsync_check, _fps_cap_option,
+			PICTURE_HEADING, _brightness_slider, motion_blur_check, _fewer_particles_check])
 	_line_up_titles()
 	_sample_rumble = ControllerRumble.new()
 	_sample_rumble.process_mode = Node.PROCESS_MODE_ALWAYS
@@ -355,7 +397,16 @@ func _ready() -> void:
 	_controls_menu.replace_custom_asked.connect(_ask_to_replace_custom)
 	_replace_custom_dialog.confirmed.connect(_on_replace_custom_confirmed)
 	_replace_custom_dialog.canceled.connect(_end_question)
-	_back_button.pressed.connect(_close)
+	var discard_on_the_right: bool = (_leave_dialog.get_cancel_button().get_index()
+			> _leave_dialog.get_ok_button().get_index())
+	_leave_dialog.get_cancel_button().hide()
+	_leave_dialog.add_button(DISCARD_TEXT, discard_on_the_right, DISCARD_ANSWER)
+	_leave_dialog.custom_action.connect(_on_leave_answer)
+	_leave_dialog.confirmed.connect(_on_leave_confirmed)
+	_leave_dialog.canceled.connect(_end_question)
+	_apply_button.pressed.connect(_apply)
+	_settings.draft_changed.connect(_show_apply)
+	_back_button.pressed.connect(_leave.bind(_back_button))
 	_descriptions[_window_mode_option] = WINDOW_MODE_DESCRIPTION
 	_descriptions[_window_size_option] = WINDOW_SIZE_DESCRIPTION
 	_descriptions[_vsync_check] = VSYNC_DESCRIPTION
@@ -367,7 +418,7 @@ func _ready() -> void:
 	_first_controls = {_audio_page: _sliders[GameSettings.BUSES[0]],
 			_display_page: _window_mode_option, _controls_menu: _crucifix_check,
 			_accessibility_page: _screen_shake_slider}
-	_last_controls = {_audio_page: _background_sound_check, _display_page: _pause_unfocused_check,
+	_last_controls = {_audio_page: _background_sound_check, _display_page: _fewer_particles_check,
 			_controls_menu: _controls_menu.last_control(), _accessibility_page: _show_hidden_check}
 	_sections = {_audio_page: GameSettings.SECTION_AUDIO, _display_page: GameSettings.SECTION_DISPLAY,
 			_controls_menu: GameSettings.SECTION_CONTROLS,
@@ -383,9 +434,7 @@ func _ready() -> void:
 	_right_cross = MenuCrosses.new_cross(true)
 	add_child(_left_cross)
 	add_child(_right_cross)
-	# Across the bar's gap, Godot's pick by position misses the other prompt.
-	_reset_button.focus_neighbor_right = _reset_button.get_path_to(_back_button)
-	_back_button.focus_neighbor_left = _back_button.get_path_to(_reset_button)
+	_show_apply()
 	_description.custom_minimum_size.y = _description_room()
 	_size_the_pages()
 	for tab: Button in _pages:
@@ -395,7 +444,8 @@ func _ready() -> void:
 
 
 ## The band behind the selected row follows it, also as the layout moves, in place at once.
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_advance_hold(delta)
 	if _pointing and _picks_by_pointer():
 		_mark_pointed(_row_under(_pointer_at) if _pointer_in_window else null)
 	if _highlighted == null:
@@ -452,12 +502,17 @@ func _input(event: InputEvent) -> void:
 			return
 
 
-## Esc or B close the screen from any tab while it shows, and the event stops here: in the pause.
+## Esc or B leave the screen from any tab while it shows, and the event stops here: in the pause.
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_visible_in_tree():
 		return
-	if event.is_action_pressed(&"ui_cancel"):
-		_close()
+	if (event.is_action_pressed(&"ui_cancel")
+			or (event.is_action_pressed(PAUSE_ACTION) and _settings.has_draft_changes())):
+		var focused: Control = get_viewport().gui_get_focus_owner()
+		_leave(focused if focused != null else _back_button)
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed(APPLY_ACTION):
+		_apply()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(PREVIOUS_TAB_ACTION):
 		_step_tab(-1)
@@ -481,6 +536,9 @@ func _step_tab(steps: int) -> void:
 
 ## Shows the screen with what Settings holds, on Audio with its tab selected.
 func open() -> void:
+	_settings.open_draft()
+	_owns_draft = true
+	_show_apply()
 	_left_by_pointer = null
 	_show_settings()
 	_select_tab(_audio_tab)
@@ -504,11 +562,66 @@ func cross_rects() -> Array[Rect2]:
 
 
 func _close() -> void:
+	_drop_draft()
 	_controls_menu.close()
 	_hand_band_to_keys()
 	_hide_highlight()
 	hide()
 	closed.emit()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_EXIT_TREE or (what == NOTIFICATION_VISIBILITY_CHANGED
+			and not is_visible_in_tree()):
+		_drop_draft()
+
+
+func _drop_draft() -> void:
+	if not _owns_draft:
+		return
+	_owns_draft = false
+	if is_instance_valid(_settings):
+		_settings.close_draft()
+
+
+func _leave(from: Control) -> void:
+	if not _settings.has_draft_changes():
+		_close()
+		return
+	_asked_from = from
+	_leave_dialog.popup_centered()
+	_leave_dialog.get_ok_button().grab_focus()
+
+
+func _on_leave_confirmed() -> void:
+	_settings.apply_draft()
+	_close()
+
+
+func _on_leave_answer(answer: StringName) -> void:
+	if answer != DISCARD_ANSWER:
+		return
+	_leave_dialog.hide()
+	_close()
+
+
+func _apply() -> void:
+	if _settings.has_draft_changes():
+		_settings.apply_draft()
+
+
+func _show_apply() -> void:
+	var changed: bool = _settings.has_draft_changes()
+	_apply_row.modulate.a = 1.0 if changed else 0.0
+	_apply_button.disabled = not changed
+	if not changed and _apply_button.has_focus():
+		_back_button.grab_focus(_pointing)
+	_apply_button.focus_mode = Control.FOCUS_ALL if changed else Control.FOCUS_NONE
+	# Across the bar's gap, Godot's pick by position misses the other prompt.
+	_reset_button.focus_neighbor_right = _reset_button.get_path_to(_apply_button if changed else _back_button)
+	_back_button.focus_neighbor_left = _back_button.get_path_to(_apply_button if changed else _reset_button)
+	_apply_button.focus_neighbor_left = _apply_button.get_path_to(_reset_button)
+	_apply_button.focus_neighbor_right = _apply_button.get_path_to(_back_button)
 
 
 ## With Tab Underline Shown off, every tab takes the plain tab's look in each of its states.
@@ -543,7 +656,7 @@ func _select_tab(tab: Button) -> void:
 		other.focus_neighbor_bottom = other.get_path_to(first)
 	first.focus_neighbor_top = first.get_path_to(tab)
 	last.focus_neighbor_bottom = last.get_path_to(_reset_button)
-	for prompt: Button in [_reset_button, _back_button]:
+	for prompt: Button in [_reset_button, _apply_button, _back_button]:
 		prompt.focus_neighbor_top = prompt.get_path_to(last)
 	_reset_button.text = RESET_TAB_TEXT % tab.text
 	_description.text = ""
@@ -629,7 +742,8 @@ func _picks_by_pointer() -> bool:
 ## Whether the pointer may act on the rows now: not while the screen is hidden.
 func _pointer_acts_on_rows() -> bool:
 	if (not is_visible_in_tree() or _keep_dialog.visible or _reset_dialog.visible
-			or _replace_custom_dialog.visible or _controls_menu.is_waiting_for_a_key()):
+			or _replace_custom_dialog.visible or _leave_dialog.visible
+			or _controls_menu.is_waiting_for_a_key()):
 		return false
 	var list: OptionButton = get_viewport().gui_get_focus_owner() as OptionButton
 	return list == null or not list.get_popup().visible
@@ -704,6 +818,7 @@ func _pointable_in(page: Control) -> Array[Control]:
 	for tab: Button in _pages:
 		rows.append(tab)
 	rows.append(_reset_button)
+	rows.append(_apply_button)
 	rows.append(_back_button)
 	return rows
 
@@ -749,7 +864,7 @@ func _cross_row(control: Control) -> Rect2:
 	var parts: Array[Control] = []
 	if control is Button and _pages.has(control as Button):
 		parts.assign(_pages.keys())
-	elif control == _reset_button or control == _back_button:
+	elif control in [_reset_button, _apply_button, _back_button]:
 		for part: Node in control.get_parent().get_children():
 			if part is Control and (part as Control).visible:
 				parts.append(part as Control)
@@ -809,12 +924,13 @@ func _add_accessibility_rows() -> void:
 	_flashes_slider.value_changed.connect(_on_flashes_changed)
 	_flashes_text = _new_row_text()
 	_add_row(_accessibility, FLASHES_TITLE, FLASHES_DESCRIPTION, _flashes_slider, _flashes_text)
-	_add_switch_row(_accessibility, REDUCE_MOTION_TITLE, REDUCE_MOTION_DESCRIPTION,
-			_settings.is_reduce_motion_on, _settings.set_reduce_motion)
-	_add_switch_row(_accessibility, BACKGROUND_MOTION_TITLE, BACKGROUND_MOTION_DESCRIPTION,
-			_settings.is_background_motion_on, _settings.set_background_motion)
-	_add_switch_row(_accessibility, CINEMATIC_BARS_TITLE, CINEMATIC_BARS_DESCRIPTION,
-			_settings.is_cinematic_bars_on, _settings.set_cinematic_bars)
+	var reduce_motion_check: CheckButton = _add_switch_row(_accessibility, REDUCE_MOTION_TITLE,
+			REDUCE_MOTION_DESCRIPTION, _settings.is_reduce_motion_on, _settings.set_reduce_motion)
+	var background_motion_check: CheckButton = _add_switch_row(_accessibility, BACKGROUND_MOTION_TITLE,
+			BACKGROUND_MOTION_DESCRIPTION, _settings.is_background_motion_on,
+			_settings.set_background_motion)
+	var cinematic_bars_check: CheckButton = _add_switch_row(_accessibility, CINEMATIC_BARS_TITLE,
+			CINEMATIC_BARS_DESCRIPTION, _settings.is_cinematic_bars_on, _settings.set_cinematic_bars)
 	_text_size_slider = _new_slider(TEXT_SIZE_STEP)
 	_text_size_slider.max_value = GameSettings.TEXT_SIZES.size() - 1
 	_text_size_slider.value_changed.connect(_on_text_size_changed)
@@ -822,6 +938,42 @@ func _add_accessibility_rows() -> void:
 	_add_row(_accessibility, TEXT_SIZE_TITLE, TEXT_SIZE_DESCRIPTION, _text_size_slider, _text_size_text)
 	_show_hidden_check = _add_switch_row(_accessibility, SHOW_HIDDEN_TITLE, SHOW_HIDDEN_DESCRIPTION,
 			_settings.is_show_hidden_on, _settings.set_show_hidden)
+	_arrange(_accessibility, [MOTION_HEADING, _screen_shake_slider, reduce_motion_check,
+			background_motion_check, SCREEN_HEADING, _flashes_slider, cinematic_bars_check, _text_size_slider,
+			HELP_HEADING, _show_hidden_check])
+
+
+func _arrange(grid: GridContainer, rows: Array) -> void:
+	var cells: Array[Node] = []
+	for row: Variant in rows:
+		if row is String:
+			cells.append_array(_new_heading_cells(row as String, grid.columns))
+		else:
+			cells.append_array(_row_cells(row as Control, grid))
+	for index: int in cells.size():
+		if cells[index].get_parent() == null:
+			grid.add_child(cells[index])
+		grid.move_child(cells[index], index)
+
+
+func _new_heading_cells(text: String, columns: int) -> Array[Node]:
+	var heading: Label = Label.new()
+	heading.theme_type_variation = SECTION_LOOK
+	heading.text = text
+	var cells: Array[Node] = [heading]
+	for _cell: int in columns - 1:
+		var blank: Control = Control.new()
+		blank.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cells.append(blank)
+	return cells
+
+
+func _row_cells(control: Control, grid: GridContainer) -> Array[Node]:
+	var cell: Node = control
+	while cell.get_parent() != grid:
+		cell = cell.get_parent()
+	var first: int = cell.get_index() - cell.get_index() % grid.columns
+	return grid.get_children().slice(first, first + grid.columns)
 
 
 ## The vibration's row of grid, the Controls tab's options: its name.
@@ -908,7 +1060,40 @@ func _new_slider(step: float) -> HSlider:
 	slider.step = step
 	slider.custom_minimum_size.x = SLIDER_WIDTH
 	slider.size_flags_vertical = Control.SIZE_FILL
+	slider.gui_input.connect(_on_slider_input.bind(slider))
 	return slider
+
+
+func _on_slider_input(event: InputEvent, slider: HSlider) -> void:
+	var direction: int = 0
+	if event.is_action_pressed(&"ui_right", true):
+		direction = 1
+	elif event.is_action_pressed(&"ui_left", true):
+		direction = -1
+	if direction == 0:
+		return
+	slider.accept_event()
+	var already_held: bool = _hold.is_holding() and _held_slider == slider and _held_direction == direction
+	if event.is_echo() or already_held:
+		return
+	slider.value += direction * slider.step
+	_held_slider = slider
+	_held_direction = direction
+	_hold.press()
+
+
+func _advance_hold(delta: float) -> void:
+	if not _hold.is_holding():
+		return
+	var action: StringName = &"ui_right" if _held_direction > 0 else &"ui_left"
+	if (not is_instance_valid(_held_slider) or not _held_slider.has_focus()
+			or not Input.is_action_pressed(action)):
+		_hold.release()
+		return
+	var real_delta: float = delta / Engine.time_scale if Engine.time_scale > 0.0 else delta
+	var steps: int = _hold.advance(real_delta)
+	if steps > 0:
+		_held_slider.value += _held_direction * steps * _held_slider.step
 
 
 ## Sets every control to what Settings holds, without the controls handing it back as a change.

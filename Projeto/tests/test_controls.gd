@@ -47,10 +47,10 @@ func _the_controls_tab_shows_the_controls_and_esc_closes_the_options() -> bool:
 	var options: Control = await _open_controls_in_the_main_menu(main) as Control
 	var controls: Control = _controls(options)
 	var shown: bool = controls != null and controls.is_visible_in_tree()
-	# The options grid's first row is the crucifix's: its title, its switch and its value.
+	# The options grid opens with the PLAYING heading; the crucifix's row comes next: its title, its switch and its value.
 	var grid: Node = controls.get_node_or_null(^"%ControlOptions") if controls != null else null
-	var crucifix_selected: bool = (grid != null and grid.get_child_count() > 1
-			and has_focus(grid.get_child(1)))
+	var crucifix_selected: bool = (grid != null and grid.get_child_count() > 4
+			and has_focus(grid.get_child(4)))
 	await tap(KEY_ESCAPE)
 	var closed: bool = options != null and not options.is_visible_in_tree()
 	var on_settings: bool = has_focus(main_menu_node(main, ^"%OptionsButton"))
@@ -840,6 +840,7 @@ func _with_arrows_and_qweasd_q_raises_the_crucifix_and_ctrl_interacts() -> bool:
 	await _pick_profile(_controls(await _open_controls_in_the_pause(main)),
 			InputProfiles.ARROWS_AND_QWEASD)
 	await tap(KEY_ESCAPE)
+	await tap(KEY_ENTER)
 	await tap(KEY_ESCAPE)
 	var resumed: bool = not paused
 	await press_key(KEY_SHIFT, true)

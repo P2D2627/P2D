@@ -30,15 +30,6 @@ source = "https://github.com/googlefonts/atkinson-hyperlegible-next"
 covers = PackedStringArray("res://assets/fonts/AtkinsonHyperlegibleNext-*")
 license_text_path = "res://assets/fonts/AtkinsonHyperlegibleNext-OFL.txt"
 
-[sub_resource type="Resource" id="Resource_literata"]
-script = ExtResource("2_entry")
-title = "Literata"
-author = "The Literata Project Authors"
-license = "SIL Open Font License 1.1"
-source = "https://github.com/googlefonts/literata"
-covers = PackedStringArray("res://assets/fonts/Literata-*")
-license_text_path = "res://assets/fonts/Literata-OFL.txt"
-
 [sub_resource type="Resource" id="Resource_godot_logo"]
 script = ExtResource("2_entry")
 title = "Godot Engine logo (window and executable icon)"
@@ -114,4 +105,4 @@ covers = PackedStringArray("res://assets/audio/ui/menu_switch.wav")
 [resource]
 script = ExtResource("1_data")
 team = PackedStringArray("Cisco", "Joaquim", "Sofia", "Veríssimo", "von Hafe")
-third_party = Array[ExtResource("2_entry")]([SubResource("Resource_dialogue_manager"), SubResource("Resource_tinos"), SubResource("Resource_atkinson"), SubResource("Resource_literata"), SubResource("Resource_godot_logo"), SubResource("Resource_input_prompts"), SubResource("Resource_kenney_ui_sounds"), SubResource("Resource_kenney_interface_sounds"), SubResource("Resource_six_ways_click"), SubResource("Resource_pbimal_click"), SubResource("Resource_aphom000_click"), SubResource("Resource_lynx_bass_drum"), SubResource("Resource_rudmer_switch")])
+third_party = Array[ExtResource("2_entry")]([SubResource("Resource_dialogue_manager"), SubResource("Resource_tinos"), SubResource("Resource_atkinson"), SubResource("Resource_godot_logo"), SubResource("Resource_input_prompts"), SubResource("Resource_kenney_ui_sounds"), SubResource("Resource_kenney_interface_sounds"), SubResource("Resource_six_ways_click"), SubResource("Resource_pbimal_click"), SubResource("Resource_aphom000_click"), SubResource("Resource_lynx_bass_drum"), SubResource("Resource_rudmer_switch")])

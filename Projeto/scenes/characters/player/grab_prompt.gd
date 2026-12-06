@@ -1,10 +1,10 @@
 class_name GrabPrompt
-extends VBoxContainer
+extends PanelContainer
 
 ## A stand-in prompt for the grab, until its art comes: while a demon holds the man.
 
-const PRESS_TEXT: String = "Break free!"
-const HOLD_TEXT: String = "Hold to break free"
+const PRESS_TEXT: String = "BREAK FREE"
+const HOLD_TEXT: String = "HOLD TO BREAK FREE"
 ## The death's words: the demons count deaths as falls ("Three falls on the way to me").
 const DIED_TEXT: String = "Another fall."
 const Scaler = preload("res://scenes/others/text_size/text_scaler.gd")

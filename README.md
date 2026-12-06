@@ -511,7 +511,8 @@ Para quem não consegue premir depressa, a opção Hold to escape (separador Con
 Crucifix) troca os toques por manter o salto premido: 1,2 s com um demónio, mais 0,9 s com o
 segundo, o que cabe nos 3 s do agarrão. Só conta a partir de um toque dado já durante o agarrão,
 para que um salto que vinha premido de antes não solte a personagem sozinho, e o texto passa de
-"Break free!" a "Hold to break free". O texto não escreve o nome da ação: ao lado aparece a tecla do
+"BREAK FREE" a "HOLD TO BREAK FREE", em maiúsculas como os menus, sobre a placa da faixa do tutorial,
+com a barra reduzida a uma linha creme de 3 px (#380). O texto não escreve o nome da ação: ao lado aparece a tecla do
 salto no aparelho usado por último, como na faixa do tutorial (`PromptGlyph`, #284,
 `test_grab_prompt_glyph.gd`). O texto desenha-se por cima da rocha (z 10), embora a
 personagem fique atrás dela, para se ver sempre (#284, `test_grab_prompt_over_rock.gd`). Largar o salto esvazia a barra como parar de premir: ao fim de 0,25 s,
@@ -1441,7 +1442,7 @@ Remote; os restantes valores são lidos sempre que são usados.
     ├── addons/        plugins de terceiros: o Dialogue Manager, que dá as falas
     ├── assets/        arte e som
     │   ├── audio/       som, por tipo: os efeitos sonoros em sfx/ e os ambientes em ambience/
-    │   ├── fonts/       tipos de letra: a Tinos, de reserva para a Times New Roman dos menus, a Atkinson Hyperlegible Next, das respostas das falas e dos avisos do tutorial, e a Literata dos avisos
+    │   ├── fonts/       tipos de letra: a Tinos, de reserva para a Times New Roman dos menus, e a Atkinson Hyperlegible Next, das respostas das falas
     │   ├── sprites/     uma pasta por grupo: player/, demon_lust/, environment/, backgrounds/, ramps/ e menu/ (a arte dos menus)
     │   └── ui/          imagens da interface: os ícones dos botões do comando nos avisos (prompts/)
     ├── dialogue/      as falas, um ficheiro .dialogue por nível
@@ -2264,6 +2265,7 @@ teclado, e não pela letra impressa, pelo que o WASD se mantém num teclado AZER
 | `ui_cancel` | Escape | B / Circle |
 | `menu_previous_tab` / `menu_next_tab` | — | LB / L1, RB / R1 (separadores das opções) |
 | `menu_reset` | R | Y / Triangle (repor o separador das opções) |
+| `menu_apply` | F | X / Square (gravar as alterações das opções) |
 
 O `ui_accept` e o `ui_cancel` são ações que o Godot já traz para os menus; acrescentou-se-lhes o A e o
 B do comando, que não tinham.
@@ -3951,9 +3953,10 @@ no Windows 11, 16 × 39 px (medido a 2026-11-30), escalada pelos dpi do ecrã. N
 com a barra de tarefas, a área útil é 1920×1032, e a lista oferece 1280×720 e 1600×900. Numa área
 útil de 2048×1104, 1920×1080 caberia sem a moldura, mas com ela não.
 Um modo ou um tamanho novos experimentam-se primeiro (`preview_window_mode`, `preview_window_size`)
-e só se gravam quando o jogador os mantém (`keep_window`); `revert_window` repõe os anteriores. Um
-modo por confirmar nunca é gravado: se o jogo fechar antes da confirmação, arranca no último modo
-mantido.
+e só passam a escolha quando o jogador os mantém (`keep_window`); `revert_window` repõe os
+anteriores. Com o ecrã das opções aberto, o que se mantém entra no rascunho e só se grava com o
+Apply (ver Aplicar, mais abaixo). Um modo por confirmar ou por aplicar nunca é gravado: se o jogo
+fechar antes, arranca no último modo gravado.
 
 No separador Display, o modo escolhe-se numa lista (Fullscreen, Borderless, Windowed) e o tamanho
 noutra, com os tamanhos que cabem no ecrã onde o jogo está. Em ecrã inteiro, a lista dos tamanhos
@@ -3965,7 +3968,11 @@ vê. Go back, Esc ou B repõem o anterior, e a pergunta repõe-no sozinha ao fim
 ecrã, e assim ninguém perde a escolha por ler devagar. A contagem segue com o jogo em pausa e com o
 tempo do motor abrandado. A pergunta é a mesma cena do menu principal (`scenes/screens/menu_dialog.tscn`), com os
 cantos, as cruzes e o desfoque por trás, que cobre o ecrã inteiro (#354); antes, cobria só a caixa
-da pergunta, que se via como um quadrado preto (`test_menu_response.gd`). O Godot só fecha um diálogo com o `ui_cancel` de uma tecla,
+da pergunta, que se via como um quadrado preto (`test_menu_response.gd`). No lugar desse quadrado,
+atrás do texto e dos cantos, fica uma placa escura, opaca a 75 % no centro, que se esbate ao longo
+de 90 px até desaparecer na borda da pergunta (MenuDialog › Theme Overrides › Styles › Panel), para o
+texto se ler sobre qualquer fundo. Serve todas as perguntas dos menus, também a do Reset, que é mais
+larga (`test_menu_dialog_plate.gd`). O Godot só fecha um diálogo com o `ui_cancel` de uma tecla,
 pelo que o `MenuDialog` trata também o B do comando, que antes não fechava a pergunta do menu
 principal.
 
@@ -4070,7 +4077,7 @@ nova. Cada texto do nível recebe um componente, o `TextScaler`, que o amplia a 
 baixo dos seus textos, para crescer para cima e não tapar o que assinala. Nos avisos do tutorial, a
 origem do nó fica até 780 px acima do texto; o componente compensa a posição para o fundo do texto
 ficar no mesmo sítio. Medido a 140 % nos 10 grupos de texto do nível 1: deslocam-se menos de 1 px
-(antes desciam até 323 px). A opção muda na pausa e aplica-se logo, também com o balão aberto.
+(antes desciam até 323 px). A opção muda na pausa e vê-se logo, também com o balão aberto.
 
 Nas conversas, a roda das respostas cresce para baixo com a opção: acaba em y 697 a 100 %, 871 a
 125 % e 975 a 140 %, num ecrã de 1080 linhas. A câmara guarda sempre pelo menos 221 px de altura para
@@ -4249,13 +4256,31 @@ duas linhas, não muda nada (`test_options.gd`).
 Antes, só os botões recebiam o foco com o rato, e os sliders não; e cada slider tinha 16 px de
 altura numa linha de 36 px, pelo que mais de metade da linha não apanhava o clique. Agora o slider
 tem a altura da linha (`test_options.gd`), e o Godot continua a desenhá-lo ao meio, como mostram as
-capturas da medida. Por
-baixo das páginas, uma linha explica a opção selecionada. O Reset e o Back ficam numa barra à parte,
-em baixo e em letra mais pequena, o Reset à esquerda e o Back à direita, cada um com a sua tecla à
-frente, a do aparelho usado por último (R e Escape no teclado, Y e B no comando; `test_options.gd`,
-`test_options_back_key.gd`). O Escape é uma tecla reservada, que
-o ecrã dos controlos não oferece, e por isso a tecla mostra-o pelo nome dele. O Esc ou o B fecham as
-opções a partir de qualquer separador.
+capturas da medida.
+Os sliders andam de 1 em 1 %, de 0 a 100; o Text size mantém os seus três tamanhos. Um toque na seta
+ou no D-pad anda 1. Mantida, a seta repete ao fim de 0,35 s, a 10 passos por segundo, e acelera até
+atravessar o slider inteiro em 2,5 s (OptionsMenu › Slider Hold: Hold Delay, Hold Start Rate e Hold
+Sweep Time). A repetição é do jogo, e não do sistema operativo, que só repete o teclado e a um ritmo
+que muda de PC para PC: o teclado e o comando repetem igual, os passos não dependem da frequência de
+imagem e as repetições do sistema ignoram-se. A conta vive na classe pura `hold_repeat.gd`. Antes,
+os passos eram de 5 % nos volumes e de 10 % nos outros sliders (`test_slider_hold.gd`).
+Dentro de cada aba, as opções agrupam-se em secções, cada uma com um cabeçalho em maiúsculas, mais
+pequeno e na cor da linha de descrição (tema › OptionsSection, 30 px: a tinta ocupa 91 % da letra, e
+o mínimo de 26 px de tinta pede 29 px). AUDIO tem VOLUME e SOUND; DISPLAY tem WINDOW (modo, tamanho e
+Pause when unfocused), FRAMES (V-Sync e limite) e PICTURE (Brightness, Motion blur e Fewer
+particles); CONTROLS tem PLAYING, VIBRATION e KEYS; ACCESSIBILITY tem MOTION, SCREEN e HELP. Os
+cabeçalhos são linhas da própria grelha, sem foco nem rato, para as colunas continuarem alinhadas e
+as setas passarem por cima deles; a ordem de cada grelha está numa lista só, no `options_menu.gd`
+(`_arrange`). Medido a 1080 px, o ecrã das opções passou de 951 px para 1045 px. Para caber, o KEYS
+ocupa a linha da lista dos perfis, no lugar da palavra Profile: com uma linha própria, o ecrã
+chegava aos 1101 px (`test_options_sections.gd`). Por
+baixo das páginas, uma linha explica a opção selecionada. O Reset, o Apply e o Back ficam numa
+barra à parte, em baixo e em letra mais pequena, o Reset à esquerda e o Apply e o Back à direita,
+cada um com a sua tecla à frente, a do aparelho usado por último (R, F e Escape no teclado; Y, X e B
+no comando; `test_options.gd`, `test_options_back_key.gd`, `test_options_apply.gd`). O Escape é uma
+tecla reservada, que o ecrã dos controlos não oferece, e por isso a tecla mostra-o pelo nome dele.
+O Esc ou o B saem das opções a partir de qualquer separador; com alterações por aplicar, perguntam
+antes (ver Aplicar).
 
 Reposição. O Reset da barra diz qual é o separador aberto (RESET AUDIO, RESET DISPLAY…); o R ou o
 Y fazem o mesmo a partir de qualquer ponto do ecrã. Antes de repor, pergunta (`MenuDialog`), com
@@ -4270,6 +4295,23 @@ a pergunta sobre manter o ecrã, com os mesmos 10 s da escolha na lista, porque 
 pode não se ver no monitor do jogador. Respondidas as perguntas, a seleção volta para onde estava.
 Cada separador repõe as linhas que mostra: as da sua secção do ficheiro e, no Display e no
 Accessibility, as da secção `effects` que passaram para eles (`test_options.gd`, `test_settings.gd`).
+A reposição vê-se logo e, como qualquer outra mudança, só se grava com o Apply.
+
+Aplicar (#380, ADR 0086, que emenda o ADR 0015). Antes, cada opção gravava-se no momento em que
+mudava. Agora, todas as mudanças feitas no ecrã das opções se veem e ouvem logo, mas só se gravam
+no `settings.cfg` com o Apply: o jogador experimenta à vontade e decide no fim, e um volume ou um
+brilho experimentados não ficam gravados por engano. Ao abrir o ecrã, o `Settings` guarda uma cópia
+das escolhas gravadas (`open_draft`), e as mudanças, incluindo o Reset, o Keep do modo de ecrã e o
+remapeamento das teclas, ficam num rascunho, um só para o ecrã inteiro. O APPLY da barra (F no
+teclado, X ou Square no comando, ação `menu_apply`) só aparece quando o rascunho difere das escolhas
+gravadas; sem alterações, o lugar fica reservado, invisível e sem foco, para a barra não se mexer.
+Uma mudança desfeita à mão, como um volume que volta ao valor de antes, não conta como alteração.
+Sair com alterações por aplicar, pelo Back, pelo Esc, pelo B ou pelo Start na pausa, pergunta
+primeiro: APPLY, já selecionado, grava e sai; DISCARD repõe as escolhas gravadas, que se veem e
+ouvem logo, e sai; o Esc e o B fecham a pergunta e ficam nas opções. Sem alterações, o Back, o Esc
+e o B saem logo, e o Start na pausa retoma o jogo, como antes. Se o ecrã das opções deixar de se ver
+por outro caminho, o rascunho é descartado, para nunca ficar aberto e impedir que o resto do jogo
+grave as opções (`test_options_apply.gd`, `test_settings_draft.gd`).
 
 - **Fundo partilhado** (`scenes/screens/menu_backdrop.tscn`): o preto (Background Alpha), os raios
   de luz e a personagem. Os raios são um shader (`scenes/others/shaders/god_rays.gdshader`), somado
@@ -4600,9 +4642,11 @@ capturas das quatro zonas do tutorial no nível com luz.
   opacidade. Cada série dura menos de 5 s, mas repete-se enquanto o aviso espera, e por isso o
   Reduce motion deixa a faixa parada. Move-se a camada inteira e não a placa, pelo que a posição da
   placa, que outros testes medem, não muda (`test_prompt_band_attention.gd`).
-- Leitura. A legenda usa a Literata (peso 600, 36 px) e o nome da tecla usa a Atkinson Hyperlegible
-  Next (peso 700), uma letra desenhada para leitores com baixa visão. A placa é escura e
-  semitransparente. O contraste da legenda medido nas capturas é de 16:1. Sobre um fundo branco
+- Leitura. Desde a #380, a legenda (36 px) e o nome da tecla (42 px) usam a letra dos menus, e a
+  tecla tem o contorno das teclas da aba Controls (2 px creme a 30 %, sem fundo), para que todos os
+  avisos tenham o mesmo desenho. Com esta letra, o nome da tecla passou de 40 para 42 px: a 40 px,
+  no zoom mais afastado (0,70), as teclas do cenário ficavam com 25,5 px de altura de letra, abaixo
+  do mínimo de 26 px (`test_text_floor.gd`). A placa é escura e semitransparente. O contraste da legenda medido nas capturas é de 16:1. Sobre um fundo branco
   seria de 6,8:1, acima do mínimo de 4,5:1 que a WCAG recomenda para texto.
 - Teclado e comando. No teclado, o aviso desenha uma tecla com o nome da tecla do perfil escolhido.
   No comando, mostra o ícone do botão (Kenney Input Prompts, tingido com o bege da interface). Um
@@ -4639,8 +4683,9 @@ capturas das quatro zonas do tutorial no nível com luz.
 - No `project.godot`, a opção `ignore_joypad_on_unfocused_application` está ligada, para que um
   comando pousado não mexa no jogo com a janela em segundo plano.
 - A tecla da Velvet e a do portão continuam no cenário, com o desenho da faixa e a mesma troca: o
-  `KeyPrompt` usa o mesmo `PromptGlyph`. Por isso, todas as teclas do cenário passaram de 80 px, com
-  a letra dos menus, para 56 px, com a Atkinson Hyperlegible Next. Sem faixa, o `TutorialHints`
+  `KeyPrompt` usa o mesmo `PromptGlyph`. Por isso, todas as teclas do cenário passaram de 80 px para 56 px. No
+  cenário não há placa por trás, e por isso a tecla leva dentro do contorno o fundo escuro da placa
+  (72 %): o nome fica a 6,8:1 sobre um fundo branco (`test_prompt_band.gd`). Sem faixa, o `TutorialHints`
   desenha os avisos no cenário, como antes, e é o que acontece nas cenas antigas do nível 1.
 - Testes: `test_last_device.gd` (o que conta, o que não conta, a pausa e os comandos) e
   `test_prompt_band.gd` (a tecla e o ícone, o sítio da faixa, o contraste, um aviso de cada vez e a
@@ -6217,12 +6262,11 @@ da equipa sem dizer quem fez cada peça (decisão do grupo, 3 de dezembro de 202
 - Tinos, de The Tinos Project Authors. SIL Open Font License 1.1. Letra de reserva dos menus, com as
   medidas da Times New Roman, em `Projeto/assets/fonts/` (com a licença em `Tinos-OFL.txt`).
   https://github.com/googlefonts/tinos
-- Atkinson Hyperlegible Next, de The Atkinson Hyperlegible Next Project Authors, e Literata, de The
-  Literata Project Authors. SIL Open Font License 1.1. Letras dos avisos do tutorial, em
-  `Projeto/assets/fonts/` (com as licenças em `AtkinsonHyperlegibleNext-OFL.txt` e
-  `Literata-OFL.txt`), copiadas do repositório google/fonts (https://github.com/google/fonts), que
-  as publica a partir dos repositórios de origem: https://github.com/googlefonts/atkinson-hyperlegible-next
-  e https://github.com/googlefonts/literata
+- Atkinson Hyperlegible Next, de The Atkinson Hyperlegible Next Project Authors. SIL Open Font
+  License 1.1. Letra das respostas das falas, em `Projeto/assets/fonts/` (com a licença em
+  `AtkinsonHyperlegibleNext-OFL.txt`), copiada do repositório google/fonts
+  (https://github.com/google/fonts), que a publica a partir do repositório de origem:
+  https://github.com/googlefonts/atkinson-hyperlegible-next
 - Kenney Input Prompts 1.5A, de Kenney (www.kenney.nl). Domínio público (CC0). O pacote inteiro,
   uma pasta por família de comando, em `Projeto/assets/ui/prompts/` (com a licença em
   `Kenney-License.txt`); o jogo usa os ícones de 128 px das famílias Xbox, PlayStation, Nintendo

@@ -1,8 +1,6 @@
 [gd_resource type="Theme" format=3 uid="uid://3eomvr5xiahg"]
 
 [ext_resource type="SystemFont" path="res://themes/main_font.tres" id="1_font"]
-[ext_resource type="FontVariation" path="res://assets/fonts/prompt_key_font.tres" id="2_key_font"]
-[ext_resource type="FontVariation" path="res://assets/fonts/prompt_caption_font.tres" id="3_caption_font"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_none"]
 
@@ -29,22 +27,6 @@ content_margin_bottom = 10.0
 draw_center = false
 border_width_bottom = 3
 border_color = Color(1, 1, 1, 1)
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_prompt_key"]
-content_margin_left = 14.0
-content_margin_top = 0.0
-content_margin_right = 14.0
-content_margin_bottom = 0.0
-bg_color = Color(0.1, 0.07, 0.12, 0.9)
-border_width_left = 3
-border_width_top = 3
-border_width_right = 3
-border_width_bottom = 3
-border_color = Color(0.93, 0.89, 0.84, 1)
-corner_radius_top_left = 8
-corner_radius_top_right = 8
-corner_radius_bottom_right = 8
-corner_radius_bottom_left = 8
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_credits_panel"]
 content_margin_left = 40.0
@@ -100,6 +82,31 @@ corner_radius_top_right = 14
 corner_radius_bottom_right = 14
 corner_radius_bottom_left = 14
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_prompt_key_world"]
+content_margin_left = 12.0
+content_margin_top = 2.0
+content_margin_right = 12.0
+content_margin_bottom = 2.0
+bg_color = Color(0.03, 0.02, 0.04, 0.72)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.93, 0.89, 0.84, 0.3)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_prompt_bar_track"]
+bg_color = Color(0.93, 0.89, 0.84, 0.3)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_prompt_bar_fill"]
+bg_color = Color(0.93, 0.89, 0.84, 1)
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_section"]
+content_margin_top = 4.0
+
 [resource]
 default_font = ExtResource("1_font")
 default_font_size = 40
@@ -154,6 +161,10 @@ OptionsList/base_type = &"VBoxContainer"
 OptionsList/constants/separation = 12
 OptionsPrompt/base_type = &"Button"
 OptionsPrompt/font_sizes/font_size = 30
+OptionsSection/base_type = &"Label"
+OptionsSection/colors/font_color = Color(0.66, 0.6, 0.54, 1)
+OptionsSection/font_sizes/font_size = 30
+OptionsSection/styles/normal = SubResource("StyleBoxEmpty_section")
 OptionsTab/base_type = &"Button"
 OptionsTab/colors/font_color = Color(0.6, 0.57, 0.54, 1)
 OptionsTab/colors/font_hover_color = Color(0.76, 0.73, 0.7, 1)
@@ -173,13 +184,16 @@ OptionsTabSelected/styles/pressed = SubResource("StyleBoxFlat_tab_selected")
 PromptCaption/base_type = &"Label"
 PromptCaption/colors/font_color = Color(0.93, 0.89, 0.84, 1)
 PromptCaption/font_sizes/font_size = 36
-PromptCaption/fonts/font = ExtResource("3_caption_font")
+PromptBar/base_type = &"ProgressBar"
+PromptBar/styles/background = SubResource("StyleBoxFlat_prompt_bar_track")
+PromptBar/styles/fill = SubResource("StyleBoxFlat_prompt_bar_fill")
 PromptKey/base_type = &"PanelContainer"
-PromptKey/styles/panel = SubResource("StyleBoxFlat_prompt_key")
+PromptKey/styles/panel = SubResource("StyleBoxFlat_binding")
 PromptKeyName/base_type = &"Label"
 PromptKeyName/colors/font_color = Color(0.93, 0.89, 0.84, 1)
-PromptKeyName/font_sizes/font_size = 40
-PromptKeyName/fonts/font = ExtResource("2_key_font")
+PromptKeyName/font_sizes/font_size = 42
+PromptKeyWorld/base_type = &"PanelContainer"
+PromptKeyWorld/styles/panel = SubResource("StyleBoxFlat_prompt_key_world")
 PromptPlate/base_type = &"PanelContainer"
 PromptPlate/styles/panel = SubResource("StyleBoxFlat_prompt_plate")
 PromptRow/base_type = &"HBoxContainer"
