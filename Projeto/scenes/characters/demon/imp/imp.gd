@@ -88,7 +88,7 @@ func _physics_process(delta: float) -> void:
 		velocity += _current.get_gravity() * delta
 	_current.physics_update(delta)
 	move_and_slide()
-	if is_instance_valid(_man_behind) and Input.is_action_just_pressed(use_action):
+	if is_instance_valid(_man_behind) and Input.is_action_just_pressed(use_action) and not _a_toll_takes_the_press():
 		steal()
 
 
@@ -245,6 +245,14 @@ func _apply_stats() -> void:
 	_hand.knockback_distance = stats.snatch_knockback_distance
 	_hand.knockback_height = stats.snatch_knockback_height
 	_hand.grabs = false
+
+
+## True when the key he pressed pays a toll by him instead: only asked on a press.
+func _a_toll_takes_the_press() -> bool:
+	for node: Node in get_tree().get_nodes_in_group(TollGate.GROUP):
+		if (node as TollGate).takes_the_press():
+			return true
+	return false
 
 
 func _show_state() -> void:

@@ -17,6 +17,8 @@ const BOTH_OFFER: String = "greed_both_%d"
 const CHANGE_OFFER: String = "greed_change_%d"
 ## Name of its hold on him while Mammon asks about the change.
 const CHANGE_SOURCE: StringName = &"toll_change"
+## Every toll of the level, for an imp to ask whether a press of the key pays one.
+const GROUP: StringName = &"toll_gates"
 
 ## The phase of the level it closes, 1 to 3: how he got his coins there and its offers.
 @export_range(1, 3) var phase: int = 1
@@ -56,6 +58,7 @@ func _ready() -> void:
 	super._ready()
 	if Engine.is_editor_hint():
 		return
+	add_to_group(GROUP)
 	_progress = get_node(^"/root/GameState") as GameProgress
 	_ledger = _progress.ledger
 	_offers = get_node(^"/root/Offers") as GameOffers
@@ -96,6 +99,12 @@ func activate() -> void:
 
 func is_counting() -> bool:
 	return _count_frames >= 0
+
+
+## True while a press of the key by it pays it, or it is already being paid: before an imp's bag, the toll he can pay comes first.
+func takes_the_press() -> bool:
+	return _player_near and not _is_activated \
+			and (_asking or is_counting() or (_ledger.man_total() >= price and not _crucifix_up()))
 
 
 func is_asking() -> bool:
