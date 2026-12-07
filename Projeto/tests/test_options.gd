@@ -177,15 +177,15 @@ func _a_band_marks_the_selection_and_the_crosses_stay_away() -> bool:
 		lines.append(_band_line_shows(band))
 		await tap(KEY_DOWN)
 		await _settle()
-		covers.append(_band_covers(band, [volumes.get_child(0), volumes.get_child(1),
-				volumes.get_child(2)]) and not _band_covers(band, [volumes.get_child(4)]))
+		covers.append(_band_covers(band, [volumes.get_child(3), volumes.get_child(4),
+				volumes.get_child(5)]) and not _band_covers(band, [volumes.get_child(7)]))
 		lines.append(_band_line_shows(band))
-		# One Down per row of the Audio grid: the menu counts its rows the same way.
-		var volumes_grid: GridContainer = volumes as GridContainer
-		for _row: int in range(0, volumes_grid.get_child_count(), volumes_grid.columns):
+		for _row: int in _focusable_rows(volumes as GridContainer) - 1:
 			await tap(KEY_DOWN)
+		var reset_before_the_last_down: bool = has_focus(options.get_node(^"%ResetButton"))
+		await tap(KEY_DOWN)
 		await _settle()
-		covers.append(has_focus(options.get_node(^"%ResetButton"))
+		covers.append(not reset_before_the_last_down and has_focus(options.get_node(^"%ResetButton"))
 				and _band_covers(band, [options.get_node(^"%ResetButton")]))
 		lines.append(_band_line_shows(band))
 		crosses_on_the_screen = _crosses_show(main)
@@ -359,6 +359,7 @@ func _after_the_mouse_left_the_rows_a_first_key_only_shows_the_focus() -> bool:
 		await _point_at(blur)
 		await _point_at(heading)
 		await tap(KEY_ESCAPE)
+		await tap(KEY_ENTER)
 		steps.append("Esc closed" if not band.is_visible_in_tree() else "Esc left it open")
 		await _open_options_in_the_main_menu(main)
 		steps.append("reopened on Audio" if _band_covers(band, [band.get_node(^"%AudioTab")])
@@ -570,8 +571,8 @@ func _each_control_changes_settings() -> bool:
 	var master: HSlider = _slider(options, &"Master")
 	await press_on(options, ^"%AudioTab", KEY_ENTER)
 	await tap(KEY_LEFT)
-	var volume_changed: bool = (is_equal_approx(settings.get_volume(&"Master"), 0.95)
-			and _value_label(master) == "95%")
+	var volume_changed: bool = (is_equal_approx(settings.get_volume(&"Master"),
+			1.0 - OptionsMenu.VOLUME_STEP) and _value_label(master) == "99%")
 	await press_on(options, ^"%DisplayTab", KEY_ENTER)
 	await _pick_next_in_list(options, ^"%WindowModeOption")
 	var dialog: ConfirmationDialog = _keep_dialog(options)
@@ -674,6 +675,7 @@ func _esc_and_b_go_back_and_keep_keeps() -> bool:
 		await tap(KEY_LEFT if ok.global_position.x < cancel.global_position.x else KEY_RIGHT)
 		var on_keep: bool = dialog.gui_get_focus_owner() == ok
 		await tap(KEY_ENTER)
+		await tap(KEY_F)
 		var kept: bool = (on_keep and not dialog.visible
 				and settings.get_window_mode() == GameSettings.WINDOW_BORDERLESS
 				and not settings.is_window_pending() and _file_holds(&"window_mode")
@@ -751,7 +753,7 @@ func _the_crucifix_row_switches_between_hold_and_toggle() -> bool:
 	var first_row: bool = false
 	var steps: Array = []
 	if found:
-		first_row = switch.get_index() == 1
+		first_row = switch.get_index() == 4
 		steps.append(_crucifix_shown_and_held(switch))
 		switch.grab_focus()
 		await tap(KEY_ENTER)
@@ -785,8 +787,8 @@ func _hold_to_escape_switches_with_keys_controller_and_mouse() -> bool:
 	var second_row: bool = false
 	var steps: Array = []
 	if found:
-		# Three cells a row: the second row's switch is the fifth cell.
-		second_row = switch.get_index() == 4
+		# Three cells a row, under the PLAYING heading: the second option's switch is the eighth cell.
+		second_row = switch.get_index() == 7
 		steps.append(_hold_to_escape_shown_and_held(switch))
 		switch.grab_focus()
 		await tap(KEY_ENTER)
@@ -1054,12 +1056,14 @@ func _each_tab_s_reset_brings_back_only_the_rows_it_shows() -> bool:
 		for tab_name: String in PAGES:
 			await press_on(options, NodePath("%" + tab_name + "Tab"), KEY_ENTER)
 			var asked: bool = await _reset_through_the_question(options, ^"%ResetButton")
+			await tap(KEY_F)
 			done.append_array(_rows_of(tab_name))
 			steps.append([tab_name, asked, has_focus(reset), _rows_at_default()])
 			expected.append([tab_name, true, true, done.duplicate()])
 		_move_every_row_off_its_default()
 		await press_on(options, ^"%AccessibilityTab", KEY_ENTER)
 		await _reset_through_the_question(options, ^"%ResetButton")
+		await tap(KEY_F)
 		steps.append(["Accessibility again", _rows_at_default()])
 		expected.append(["Accessibility again", _rows_of("Accessibility")])
 	settings.reset_custom_bindings()
@@ -1095,6 +1099,7 @@ func _a_reset_that_changes_the_window_asks_to_keep_it() -> bool:
 		var cancel: Button = keep.get_cancel_button()
 		await tap(KEY_LEFT if ok.global_position.x < cancel.global_position.x else KEY_RIGHT)
 		await tap(KEY_ENTER)
+		await tap(KEY_F)
 		steps.append("Keep: the default kept %s, focus on Reset %s" % [
 				settings.get_window_mode() == GameSettings.DEFAULT_WINDOW_MODE
 				and not settings.is_window_pending() and not _file_holds(&"window_mode")
@@ -1120,6 +1125,7 @@ func _a_reset_the_screen_does_not_show_asks_nothing() -> bool:
 	if keep != null and reset != null:
 		await press_on(options, ^"%DisplayTab", KEY_ENTER)
 		asked = await _reset_through_the_question(options, ^"%ResetButton")
+		await tap(KEY_F)
 		outcome = "Keep? %s, tried %s, size saved %s, focus on Reset %s" % [keep.visible,
 				settings.is_window_pending(), _file_holds(&"window_size"), has_focus(reset)]
 		if keep.visible:
@@ -1146,6 +1152,7 @@ func _reset_all_brings_back_every_default_the_controls_too() -> bool:
 		var cancel: Button = keep.get_cancel_button()
 		await tap(KEY_LEFT if ok.global_position.x < cancel.global_position.x else KEY_RIGHT)
 		await tap(KEY_ENTER)
+	await tap(KEY_F)
 	var in_settings: bool = (_tabs_at_default().size() == PAGES.size()
 			and settings.get_window_mode() == GameSettings.DEFAULT_WINDOW_MODE
 			and not settings.is_window_pending())
@@ -1733,6 +1740,22 @@ func _band_line_shows(options: OptionsMenu) -> bool:
 	return shadow != null and shadow.get_shader_parameter(&"line_shown") == true
 
 
+func _focusable_rows(grid: GridContainer) -> int:
+	var rows: int = 0
+	for first: int in range(0, grid.get_child_count(), grid.columns):
+		var cells: Array[Node] = grid.get_children().slice(first, first + grid.columns)
+		if cells.any(_takes_focus):
+			rows += 1
+	return rows
+
+
+static func _takes_focus(cell: Node) -> bool:
+	var nodes: Array[Node] = cell.find_children("*", "Control", true, false)
+	nodes.append(cell)
+	return nodes.any(func(node: Node) -> bool:
+			return node is Control and (node as Control).focus_mode != Control.FOCUS_NONE)
+
+
 ## Moves a row of each tab off its default, the window aside: Music at 30%, V-Sync off.
 func _move_every_row_off_its_default() -> void:
 	settings.set_crucifix_toggle(true)
@@ -1801,28 +1824,33 @@ func _tabs_at_default() -> Array[String]:
 	return at_default
 
 
-## Accessibility holds its seven rows in order; Audio ends with Mono and Sound in background, Display
-## with Motion blur, Fewer particles and Pause when unfocused.
+## Accessibility holds its seven rows in order under their headings; Audio ends with the SOUND
+## heading, Mono and Sound in background; Display has Pause when unfocused last under WINDOW and ends
+## with the PICTURE heading, Brightness, Motion blur and Fewer particles.
 func _the_new_rows_sit_in_their_tabs_and_each_changes_settings() -> bool:
 	var main: Node = await _new_main_with_defaults()
 	await _open_options_in_the_main_menu(main)
 	var options: Control = _options_in_the_main_menu(main)
+	var display_titles: Array[String] = _row_titles(options, ^"%Display")
 	var titles: Array = [_row_titles(options, ^"%Accessibility"),
-			_row_titles(options, ^"%Volumes").slice(-2), _row_titles(options, ^"%Display").slice(-3)]
-	var expected_titles: Array = [[OptionsMenu.SCREEN_SHAKE_TITLE, OptionsMenu.FLASHES_TITLE,
+			_row_titles(options, ^"%Volumes").slice(-3), display_titles.slice(3, 4),
+			display_titles.slice(-4)]
+	var expected_titles: Array = [[OptionsMenu.MOTION_HEADING, OptionsMenu.SCREEN_SHAKE_TITLE,
 			OptionsMenu.REDUCE_MOTION_TITLE, OptionsMenu.BACKGROUND_MOTION_TITLE,
-			OptionsMenu.CINEMATIC_BARS_TITLE, OptionsMenu.TEXT_SIZE_TITLE, OptionsMenu.SHOW_HIDDEN_TITLE],
-			[OptionsMenu.MONO_TITLE, OptionsMenu.BACKGROUND_SOUND_TITLE],
-			[OptionsMenu.MOTION_BLUR_TITLE, OptionsMenu.FEWER_PARTICLES_TITLE,
-			OptionsMenu.PAUSE_UNFOCUSED_TITLE]]
+			OptionsMenu.SCREEN_HEADING, OptionsMenu.FLASHES_TITLE, OptionsMenu.CINEMATIC_BARS_TITLE,
+			OptionsMenu.TEXT_SIZE_TITLE, OptionsMenu.HELP_HEADING, OptionsMenu.SHOW_HIDDEN_TITLE],
+			[OptionsMenu.SOUND_HEADING, OptionsMenu.MONO_TITLE, OptionsMenu.BACKGROUND_SOUND_TITLE],
+			[OptionsMenu.PAUSE_UNFOCUSED_TITLE],
+			[OptionsMenu.PICTURE_HEADING, OptionsMenu.BRIGHTNESS_TITLE, OptionsMenu.MOTION_BLUR_TITLE,
+			OptionsMenu.FEWER_PARTICLES_TITLE]]
 	await press_on(options, ^"%AccessibilityTab", KEY_ENTER)
 	var flashes: Control = _control_titled(options, ^"%Accessibility", OptionsMenu.FLASHES_TITLE)
 	var flashes_lowered: bool = false
 	if flashes is HSlider:
 		flashes.grab_focus()
 		await tap(KEY_LEFT)
-		flashes_lowered = (is_equal_approx(settings.get_flashes(), 0.9)
-				and _value_label(flashes as HSlider) == "90%")
+		flashes_lowered = (is_equal_approx(settings.get_flashes(), 1.0 - OptionsMenu.FLASHES_STEP)
+				and _value_label(flashes as HSlider) == "99%")
 	var switched: Array = []
 	var expected_switched: Array = []
 	for row: Array in _new_switch_rows():
@@ -1838,7 +1866,7 @@ func _the_new_rows_sit_in_their_tabs_and_each_changes_settings() -> bool:
 	settings.reset_to_defaults()
 	await remove_main(main)
 	return report(titles == expected_titles and flashes_lowered and switched == expected_switched,
-			("The rows: %s (expected %s); Left on Flashes to 90%% %s; Enter on each new switch, "
+			("The rows: %s (expected %s); Left on Flashes to 99%% %s; Enter on each new switch, "
 			+ "[title, in Settings, shown]: %s (expected %s)")
 			% [titles, expected_titles, flashes_lowered, switched, expected_switched])
 

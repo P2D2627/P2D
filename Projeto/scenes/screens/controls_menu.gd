@@ -88,6 +88,7 @@ func _ready() -> void:
 	_profile_option.item_selected.connect(_on_profile_selected)
 	if _last_device != null:
 		_last_device.pad_changed.connect(_show_settings)
+	_show_settings()
 
 
 ## While a cell waits, the next press of its column is its new binding.
