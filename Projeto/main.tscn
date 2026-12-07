@@ -14,6 +14,7 @@
 [ext_resource type="PackedScene" path="res://scenes/levels/gluttony/level2.tscn" id="12_level2"]
 [ext_resource type="PackedScene" path="res://scenes/levels/greed/level3.tscn" id="13_level3"]
 [ext_resource type="Theme" path="res://themes/ui_theme.tres" id="14_ui_theme"]
+[ext_resource type="Script" path="res://scenes/screens/dots_label.gd" id="15_dots"]
 
 [sub_resource type="Resource" id="Resource_test_room"]
 script = ExtResource("2_level_entry")
@@ -109,5 +110,5 @@ grow_vertical = 0
 mouse_filter = 2
 theme = ExtResource("14_ui_theme")
 text = "Loading..."
-horizontal_alignment = 2
 vertical_alignment = 2
+script = ExtResource("15_dots")

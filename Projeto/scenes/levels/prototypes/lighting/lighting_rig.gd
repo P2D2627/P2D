@@ -642,7 +642,7 @@ func _add_fires() -> void:
 		fire.add_lights(_falloff, FIRE_COLOR, FIRE_ENERGY, FIRE_RADIUS, FIRE_LIGHT_HEIGHT,
 				MASK_WORLD | MASK_PARALLAX | MASK_MAN, MASK_ROCK)
 		fire.hide_when_unseen()
-		_add_fire_sound(fire)
+		_add_fire_sound(fire, particles)
 		_fires.append(fire)
 	var screen: Vector2 = _screen_in_world()
 	var densest: Vector2i = _densest_screen(spots, screen)
@@ -688,12 +688,13 @@ func _on_statue_lit(statue: GateUnlocker) -> void:
 
 
 ## The fire's sound (fire_sound.tscn), at its base.
-func _add_fire_sound(fire: ProtoFire) -> void:
+func _add_fire_sound(fire: ProtoFire, particles: Node2D) -> void:
 	var sound: SoundEmitter = FIRE_SOUND.instantiate() as SoundEmitter
 	fire.add_child(sound)
 	var flame: Vector2 = fire.get_flame_rect().size
 	var embers: RisingEmbers = sound.get_node(^"%RisingEmbers") as RisingEmbers
 	embers.fade_with = fire
+	embers.draw_in = particles
 	embers.emit_area = Rect2(-flame.x * FIRE_EMBER_WIDTH * 0.5, -flame.y * FIRE_EMBER_HEIGHT.y,
 			flame.x * FIRE_EMBER_WIDTH, flame.y * (FIRE_EMBER_HEIGHT.y - FIRE_EMBER_HEIGHT.x))
 

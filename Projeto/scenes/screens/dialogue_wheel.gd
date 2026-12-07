@@ -29,6 +29,8 @@ const SETTINGS_PATH: NodePath = ^"/root/Settings"
 @export_range(0.1, 0.7, 0.01) var aim_axis_share: float = 0.38
 ## How much further back the stick must come before the answer pointed at lets go.
 @export_range(0.0, 0.3, 0.01) var aim_release_margin: float = 0.12
+@export_group("Mouse")
+@export_range(0.0, 1.0, 0.05, "suffix:s") var click_guard_time: float = 0.3
 @export_group("Text")
 ## The answers' text size, one for all on show.
 @export_range(12, 48, 1, "suffix:px") var max_font_size: int = 26
@@ -96,6 +98,8 @@ var _own_places: Array[Vector2] = []
 ## The autoload Settings, with the player's motion options; null without it.
 var _settings: GameSettings
 var _mists_every_answer: bool = false
+var _mouse_index: int = -1
+var _since_built: float = 0.0
 
 
 func _ready() -> void:
@@ -113,10 +117,22 @@ func _ready() -> void:
 	_build()
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED or what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		_since_built = 0.0
+
+
 func _process(delta: float) -> void:
 	if not is_visible_in_tree() or _count == 0:
 		return
-	point(Input.get_vector(aim_left, aim_right, aim_up, aim_down))
+	_since_built += delta
+	var aim: Vector2 = Input.get_vector(aim_left, aim_right, aim_up, aim_down)
+	if answer_towards(aim) >= 0:
+		_mouse_index = -1
+	if _mouse_index >= 0:
+		_point_at(_mouse_index)
+	else:
+		point(aim)
 	if selected < 0 and not _mists_every_answer:
 		return
 	if not _holds_mist_still():
@@ -128,7 +144,20 @@ func _process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not is_visible_in_tree() or _count == 0 or selected < 0:
+	if not is_visible_in_tree() or _count == 0:
+		return
+	if event is InputEventMouseMotion:
+		_mouse_index = _answer_under((event as InputEventMouseMotion).position)
+		return
+	if (event is InputEventMouseButton and event.is_pressed()
+			and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT):
+		var clicked: int = _answer_under((event as InputEventMouseButton).position)
+		if clicked >= 0 and _since_built >= click_guard_time:
+			get_viewport().set_input_as_handled()
+			_point_at(clicked)
+			response_selected.emit(_shown[clicked])
+		return
+	if selected < 0:
 		return
 	if event.is_action_pressed(next_action) and not event.is_echo():
 		get_viewport().set_input_as_handled()
@@ -140,11 +169,7 @@ func point(aim: Vector2) -> void:
 	var index: int = answer_towards(aim)
 	if index != selected and selected >= 0 and _still_towards(aim, selected):
 		return
-	if index != selected:
-		selected = index
-		_refresh()
-		if index >= 0:
-			pointed.emit(index)
+	_point_at(index)
 
 
 ## The answer aim points at, or -1.
@@ -223,7 +248,30 @@ func _build() -> void:
 	for slot: Control in slots:
 		_grow(slot, 1.0, true)
 	selected = -1
+	_mouse_index = -1
+	_since_built = 0.0
 	_refresh()
+
+
+func _point_at(index: int) -> void:
+	if index != selected:
+		selected = index
+		_refresh()
+		if index >= 0:
+			pointed.emit(index)
+
+
+func _answer_under(at: Vector2) -> int:
+	for index: int in _count:
+		if _answer_area(index).has_point(at):
+			return index
+	return -1
+
+
+func _answer_area(index: int) -> Rect2:
+	var slot: Control = slots[index]
+	var text: Control = slot.get_node(^"Text") as Control
+	return slot.get_global_transform() * Rect2(Vector2.ZERO, slot.size).merge(Rect2(text.position, text.size))
 
 
 ## Puts the third place centred under its link when it is the last.

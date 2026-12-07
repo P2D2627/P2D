@@ -57,7 +57,10 @@ cada sala) está em `docs/nivel1_desenho.md`, e os artigos que o fundamentam em 
    iniciar partida. Cada cena também corre sozinha com F6, sem gravar nada.
 6. Entrar numa fase grava o jogo, o que é indicado por "Saving" no canto do ecrã, com um a três
    pontos que se acendem em ciclo, um a cada 0,4 s (SaveIndicator › Dot Time;
-   `test_save_indicator_dots.gd`, #354), e o menu
+   `test_save_indicator_dots.gd`, #354). A palavra fica parada e os pontos crescem à direita dela
+   (`scenes/screens/dots_label.gd`, partilhado com o «Loading»): antes, o texto estava alinhado à
+   direita e a palavra recuava a cada ponto, o que o playtest de 5/12 apontou. No
+   `test_dots_label.gd`, a primeira letra desloca-se 0,0 px ao longo do ciclo. O menu
    principal passa a mostrar Continue e Load, descritos em "Gravação do jogo", com os três slots.
 7. A sala de treino (`scenes/levels/gym/gym.tscn`, com F6) põe à prova, uma de cada vez, as mecânicas que já
    existem: movimento, paredes e chaminés, câmara, zona fixa da câmara, cães, matilha e agarrão,
@@ -280,16 +283,17 @@ com o dano e nunca saem do intervalo entre 0 e o máximo. Com 25 SP ou menos, a 
 o SP baixo, o momento a partir do qual o jogo a avisará do perigo. A 0, os SP acabam, e desde então
 nem o dano nem a cura os alteram. O máximo é um valor de dados e muda sem alterar código.
 
-Os SP recuperam sozinhos. Depois de cada golpe, a regeneração para durante 3 s, e um golpe dado
-nesse intervalo recomeça a contagem. Depois, a regeneração recomeça devagar, a 0,5 SP/s, e acelera
-em linha reta até 3 SP/s ao fim de 10 s, velocidade que mantém até encher.
+Os SP recuperam sozinhos. Depois de cada golpe, a regeneração para durante 2 s, e um golpe dado
+nesse intervalo recomeça a contagem. Depois, a regeneração recomeça a 1,5 SP/s e acelera em linha
+reta até 6 SP/s ao fim de 5 s, velocidade que mantém até encher.
 
-A subida gradual prolonga o peso de cada golpe: logo a seguir, a personagem continua fraca durante
-alguns segundos, e quem evita o dano durante mais tempo recupera mais depressa: nos 3 s a seguir
-à pausa, a regeneração dá só 2,6 SP. Comparada com uma velocidade única de 2 SP/s, depois de um golpe que deixe 20 SP, a
-personagem sai do SP baixo mais tarde (7,65 s contra 5,50 s) e enche mais cedo (33,85 s contra
-43,02 s), contados desde o golpe. Estes valores foram medidos com o `measure_soul_points.gd` (ver
-"Testes e medidas"), que usa o componente do jogo.
+A subida gradual mantém o peso de cada golpe: logo a seguir, a personagem continua fraca durante
+alguns segundos, e quem evita o dano durante mais tempo recupera mais depressa: nos 2 s a seguir à
+pausa, a regeneração dá só 4,8 SP. Depois de um golpe que deixe 20 SP, a personagem sai do SP baixo
+ao fim de 4,07 s e enche ao fim de 17,22 s, contados desde o golpe. Com os valores anteriores (3 s
+de pausa, de 0,5 a 3 SP/s em 10 s), os mesmos tempos eram 7,65 s e 33,85 s; no playtest de 5 de
+dezembro, a recuperação pareceu lenta, e a velocidade passou para cerca do dobro. Estes valores foram
+medidos com o `measure_soul_points.gd` (ver "Testes e medidas"), que usa o componente do jogo.
 
 As pancadas dos demónios tiram SP (ver "Pancada e agarrão"). A tecla F4 da versão de depuração
 continua a retirar 10 SP, para experimentar a regeneração sem demónios. Os valores são provisórios
@@ -1445,10 +1449,10 @@ Remote; os restantes valores são lidos sempre que são usados.
 |---|---|---|
 | Max SP | 100 SP | o máximo; a cura e a regeneração param aqui |
 | Low Threshold | 25 SP | o valor a partir do qual, inclusive, a personagem fica com o SP baixo |
-| Regen Delay | 3 s | a pausa da regeneração depois de cada golpe (0: sem pausa) |
-| Regen Start Per Second | 0,5 SP/s | a velocidade da regeneração quando recomeça |
-| Regen Top Per Second | 3 SP/s | a velocidade que a regeneração atinge no fim da subida e mantém depois |
-| Regen Ramp Time | 10 s | a duração da subida de uma velocidade à outra (0: começa logo na mais alta) |
+| Regen Delay | 2 s | a pausa da regeneração depois de cada golpe (0: sem pausa) |
+| Regen Start Per Second | 1,5 SP/s | a velocidade da regeneração quando recomeça |
+| Regen Top Per Second | 6 SP/s | a velocidade que a regeneração atinge no fim da subida e mantém depois |
+| Regen Ramp Time | 5 s | a duração da subida de uma velocidade à outra (0: começa logo na mais alta) |
 
 ## Referências
 
@@ -3882,9 +3886,14 @@ o ecrã fica preto durante 0,8 s (Main › Menu Hold Time), ou enquanto durarem 
 o pré-aquecimento dos shaders, se for mais, e o nível clareia em 1 s. Vale para todas as
 entradas a partir do menu: o New Game, o Play de um nível, o Continue e o Load. Durante o preto, o
 nível já está carregado, mas congelado. Enquanto o ecrã está preto, lê-se «Loading...» no canto
-inferior direito, uma linha acima do sítio do «Saving...», para o jogador saber que está a carregar. O texto
-é fixo, porque a montagem do nível ocupa um único frame, de cerca de 2 s na máquina de teste, em que
-nada se anima (ver a descrição da entrada nos níveis, em "Estrutura"). Aparece no primeiro frame preto, antes de o
+inferior direito, uma linha acima do sítio do «Saving...», para o jogador saber que está a carregar. Usa
+o mesmo rótulo do «Saving...» (`DotsLabel`): a palavra fica parada e os pontos contam de um a três à
+direita dela, recomeçando a cada vez que o texto aparece (playtest de 5/12). Os dois rótulos reservam a
+largura de «Loading...», a palavra mais comprida (DotsLabel › Room For), e por isso começam no mesmo
+x; antes, cada um reservava a sua e as palavras começavam a 22 px uma da outra
+(`test_loading_saving_edge.gd`). Durante a montagem do
+nível, que ocupa um único frame de cerca de 2 s na máquina de teste, os pontos param, porque nesse
+frame nada se anima (ver a descrição da entrada nos níveis, em "Estrutura"). Aparece no primeiro frame preto, antes de o
 nível ser criado, e sai quando o ecrã começa a clarear. Desliga-se no Inspector do Main (Show
 Loading). O `test_loading_label.gd` verifica-o no Play, no Continue e num New Game, em que também
 aparece o «Saving...» sem os dois se sobreporem, e verifica que o texto não aparece no regresso ao
@@ -4397,6 +4406,14 @@ Accessibility, as da secção `effects` que passaram para eles (`test_options.gd
   stick parado numa linha trocava de resposta a cada frame, e o destaque, o clique e o pulso com ele
   (no teste, 10 vezes em 20 oscilações na beira da zona morta; com ela, uma). Os pulsos estão
   gravados na cena, como os dos menus, e chegam ao jogo exportado.
+- **Respostas com o rato** (playtest de 5/12, `test_dialogue_wheel_mouse.gd`): o rato por cima de
+  uma resposta aponta-a, com o mesmo clique, e o botão esquerdo escolhe-a, com o mesmo golpe e pulso
+  do teclado. A área de cada resposta é a plataforma somada ao texto. Um clique fora das respostas
+  não faz nada, nem um clique nos primeiros 0,3 s depois de a roda aparecer, voltar a aparecer ou de
+  a janela recuperar o foco (DialogueWheel › Click Guard Time), para o clique que passou a fala
+  anterior, ou que devolveu o foco à janela, não escolher uma resposta, que não se desfaz. Um rato parado não disputa com o
+  teclado nem com o comando: quando as teclas ou o stick apontam, o rato só volta a contar depois de
+  se mexer.
 - **Ecrã do nome** (`test_name_entry.gd`): também com um `MenuFeedback` que só toca o que lhe pedem,
   que ganhou o `play_switch()`, o `play_back()` e o `play_refuse()`. O que soa em cada tecla está na
   secção «Abertura do nível 1 e ecrã do nome».
@@ -5357,6 +5374,17 @@ como a Velvet (sem correr, saltar nem erguer o crucifixo), fala no balão do jog
 Enquanto fala, os cães do nível ficam parados (Asmodeus › Stills), para que nenhum morda o homem
 preso. O que acontece a seguir decidem as falas, através das ofertas.
 
+Atrás da figura há uma aura na cor do nível (`LightingRig.FIRE_COLOR`, o rosa do fogo do nível 1),
+pedida no playtest de 3/12 e feita depois do de 5/12 (#378): um brilho radial (`GradientTexture2D`),
+somado à imagem e desenhado sem luz, pelo que a escuridão do nível não o escurece. Respira num ciclo
+de 2,8 s, entre 60 % e 100 % da opacidade, e cresce até 6 % (Aura › Period, Faintest e Swell, em
+`aura_pulse.gd`). Com Reduce motion fica parada a 92 % da opacidade (Still Strength = 0,8 da
+respiração). Não tem shader próprio: o material, aditivo e sem luz, é a mesma combinação do halo das
+fogueiras (`LightingRig`) e do brilho das brasas (`EmberLook`), e o `test_shader_coverage.gd` só
+conta ficheiros `.gdshader`. O
+`test_asmodeus_aura.gd` verifica a cor, a mistura, que fica atrás dela e mais larga do que ela, e
+que respira, ou fica parada com Reduce motion.
+
 Quando é que ela fala decide outro nó do nível 1, o `AsmodeusDirector`, que só escolhe o cue:
 
 | Momento | Cue |
@@ -6013,8 +6041,15 @@ brasas do vento, pontos luminosos laranja com halo e rasto: numa imagem do jogo,
 rosa e desenhada, liam-se como de outro jogo. Numa segunda imagem, as brasas já frias ficavam
 triângulos escuros, que pareciam cinza; por isso desvanecem-se ao arrefecer. Ficou de lado manter
 os pontos luminosos e mudar só a cor, porque continuariam a ler-se como luz fotográfica ao lado de
-uma chama desenhada. Como as do vento, desenham-se numa camada própria (`CanvasLayer` 1), que a
-escuridão do protótipo não apaga, e passam por isso à frente da rocha. No protótipo, uma fogueira
+uma chama desenhada. Desenhavam-se, como as do vento, numa camada própria (`CanvasLayer` 1), e
+passavam por isso à frente da rocha e das partes pretas do cenário, o que o playtest de 5/12
+apontou. Agora o nível diz-lhes onde desenhar (RisingEmbers › Draw In, que o `LightingRig`
+atribui): no protótipo de iluminação, o nó `ProtoFireParticles`, o mesmo das faíscas da chama, que
+fica antes dos tiles, pelo que a rocha, o rebordo de pedra e o primeiro plano as tapam. O brilho não
+muda: as brasas desenham-se sem luz (`LIGHT_MODE_UNSHADED`), e o renderer não aplica a escuridão do
+protótipo (`CanvasModulate`) ao que se desenha sem luz. O `test_fire_embers_behind_rock.gd`
+verifica a ordem de desenho e que as brasas continuam sem luz. Sem Draw In, continuam na camada
+própria. No protótipo, uma fogueira
 que o homem não vê não lança brasas, mas ouve-se, tal como a sua luz se vê à volta das esquinas.
 
 Para não parecerem paradas, cada brasa arde: tem um pequeno brilho (bloom), um halo suave somado por
