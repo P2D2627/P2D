@@ -49,6 +49,9 @@
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_player"]
 size = Vector2(48, 96)
 
+[sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_bramble_hurtbox"]
+points = PackedVector2Array(-24, -96, 24, -96, 24, -60, 14, 0, -14, 0, -24, -60)
+
 [sub_resource type="AtlasTexture" id="AtlasTexture_escape0"]
 atlas = ExtResource("16_escape")
 region = Rect2(0, 0, 384, 384)
@@ -447,6 +450,14 @@ player = NodePath("..")
 [node name="HurtboxShape" type="CollisionShape2D" parent="Hurtbox" unique_id=1082484777]
 position = Vector2(0, -48)
 shape = SubResource("RectangleShape2D_player")
+
+[node name="BrambleHurtbox" type="Area2D" parent="."]
+collision_layer = 32
+collision_mask = 0
+monitoring = false
+
+[node name="BrambleHurtboxShape" type="CollisionShape2D" parent="BrambleHurtbox"]
+shape = SubResource("ConvexPolygonShape2D_bramble_hurtbox")
 
 [node name="HitReaction" type="Node" parent="." unique_id=1618197573 node_paths=PackedStringArray("player", "hurtbox")]
 script = ExtResource("8_hit_reaction")
