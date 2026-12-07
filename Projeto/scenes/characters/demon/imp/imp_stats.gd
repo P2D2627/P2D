@@ -64,6 +64,8 @@ extends Resource
 @export_range(0.0, 3.0, 0.05, "suffix:s") var snatch_time: float = 0.5
 
 @export_group("Crucifix")
+## How it is thrown off, the same arc as the dogs', only further for its lighter Weight.
+@export var throw: ThrowStats = preload("res://scenes/characters/components/throw_stats.tres")
 ## Seconds it lies still once it lands, before it counts with its back to the man.
 @export_range(0.0, 3.0, 0.05, "suffix:s") var stunned_time: float = 0.5
 

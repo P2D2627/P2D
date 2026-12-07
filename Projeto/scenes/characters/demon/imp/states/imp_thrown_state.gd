@@ -24,7 +24,7 @@ func enter() -> void:
 func physics_update(_delta: float) -> void:
 	if not _started:
 		var fall: float = maxf(_imp.velocity.y, 0.0)
-		_imp.velocity = Imp.DOG_STATS.get_throw_velocity() * Vector2(_direction * _share, 1.0)
+		_imp.velocity = _imp.stats.throw.get_velocity() * Vector2(_direction * _share, 1.0)
 		if not _imp.is_on_floor():
 			_imp.velocity.y = fall
 		_started = true
@@ -34,4 +34,4 @@ func physics_update(_delta: float) -> void:
 
 
 func get_gravity() -> Vector2:
-	return Vector2.DOWN * Imp.DOG_STATS.get_throw_gravity()
+	return Vector2.DOWN * _imp.stats.throw.get_gravity()

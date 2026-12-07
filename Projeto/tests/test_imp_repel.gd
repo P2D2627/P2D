@@ -30,15 +30,17 @@ func _it_is_thrown_stunned_and_turns_its_back() -> bool:
 	var counting: bool = await wait_until(func() -> bool: return imp.get_state() == Imp.State.COUNT)
 	var thrown: float = IMP_X - imp.global_position.x
 	# As a common dog: the same arc, only further for Weight 8 against the dog's 10.
-	var expected: float = Imp.DOG_STATS.throw_distance * Repellable.REFERENCE_WEIGHT / 8.0
-	var dog_air_frames: int = roundi(2.0 * Imp.DOG_STATS.throw_time_to_peak * Engine.physics_ticks_per_second)
-	var passed: bool = guarding and counting and seen.slice(0, 3) == [Imp.State.THROWN, Imp.State.STUNNED, Imp.State.COUNT] \
+	var expected: float = imp.stats.throw.distance * Repellable.REFERENCE_WEIGHT / 8.0
+	var dog_air_frames: int = roundi(2.0 * imp.stats.throw.time_to_peak * Engine.physics_ticks_per_second)
+	var dog_stats: DemonStats = load("res://scenes/characters/demon/lust_demon_stats.tres") as DemonStats
+	var shared: bool = imp.stats.throw == dog_stats.throw
+	var passed: bool = guarding and counting and shared and seen.slice(0, 3) == [Imp.State.THROWN, Imp.State.STUNNED, Imp.State.COUNT] \
 			and absf(thrown - expected) <= THROW_SLACK and absi(air_frames - dog_air_frames) <= SPARE_FRAMES \
 			and imp.get_facing() == -1.0 and imp.get_node(^"%Bag").visible
 	await remove_player(player)
 	imp.queue_free()
-	return report(passed, "Guarding %s, the crucifix: %s, thrown %.0f px (about %.0f) in %d frames (a dog: %d), then faces %+.0f with its bag out %s"
-			% [guarding, seen.map(func(state: Imp.State) -> String: return Imp.State.keys()[state]),
+	return report(passed, "Guarding %s, the crucifix (the dogs' throw %s): %s, thrown %.0f px (about %.0f) in %d frames (a dog: %d), then faces %+.0f with its bag out %s"
+			% [guarding, shared, seen.map(func(state: Imp.State) -> String: return Imp.State.keys()[state]),
 			thrown, expected, air_frames, dog_air_frames, imp.get_facing(), imp.get_node(^"%Bag").visible])
 
 

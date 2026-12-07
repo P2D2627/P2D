@@ -15,8 +15,6 @@ enum State { COUNT, LOOK, GUARD, ROBBED, CHASE, SNATCH, RETURN, THROWN, STUNNED 
 const GROUP: StringName = &"greed_imps"
 ## How near, in px, a spot it walks to counts as reached.
 const ARRIVE_REACH: float = 4.0
-## A common dog's stats: the crucifix throws an imp as it throws a dog, only further for its lighter Weight.
-const DOG_STATS: DemonStats = preload("res://scenes/characters/demon/lust_demon_stats.tres")
 
 @export var stats: ImpStats
 ## The man's key to take its bag, from behind its back.
