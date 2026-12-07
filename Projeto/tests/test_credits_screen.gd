@@ -5,6 +5,7 @@ const CreditsData = preload("res://scenes/screens/credits/credits_data.gd")
 const CreditEntry = preload("res://scenes/screens/credits/credit_entry.gd")
 const DATA_PATH: String = "res://scenes/screens/credits/credits.tres"
 const HALF_HOLD_FRAMES: int = 30
+const FRAME_MS: float = 1000.0 / 60.0
 const LAYOUT_WAIT_MS: int = 10000
 const SCROLL_SLACK: float = 1.0
 const ALIGN_SLACK: float = 1.0
@@ -145,16 +146,27 @@ func _the_screen_is_reached_and_read_by_hand(data: CreditsData, results: Array[b
 	var sounds: Array[StringName] = []
 	var feedback: MenuFeedback = menu.get_node_or_null(^"MenuFeedback") as MenuFeedback
 	if feedback != null:
+		feedback.clock = func() -> int: return roundi(Engine.get_process_frames() * FRAME_MS)
 		feedback.played.connect(func(sound: StringName) -> void: sounds.append(sound))
+	var changes: Array[int] = [0]
+	var count_change: Callable = func() -> void: changes[0] += 1
+	screen.connect(&"tab_changed", count_change)
 	await tap(KEY_DOWN)
 	results.append(report(has_focus(screen), "Down keeps the focus on the screen"))
+	sounds.clear()
+	changes[0] = 0
 	await tap(KEY_RIGHT)
-	results.append(report(_on_tab(tabs, pages) == THIRD_PARTY and sounds.has(&"move"),
-			"Right goes to THIRD PARTY, with the selection's click (sounds: %s)" % [sounds]))
+	results.append(report(_on_tab(tabs, pages) == THIRD_PARTY and _one_move(sounds) and changes[0] == 1,
+			"Right goes to THIRD PARTY, with one click of the selection (sounds: %s) and one change (%d)"
+			% [sounds, changes[0]]))
 	_the_third_party_page_shows_every_entry(data, pages[THIRD_PARTY], results)
 	await _end_and_home_move(_bar_of(pages[THIRD_PARTY]), "THIRD PARTY", results)
+	sounds.clear()
+	changes[0] = 0
 	await tap_joypad(JOY_BUTTON_RIGHT_SHOULDER)
-	results.append(report(_on_tab(tabs, pages) == LICENSES, "RB goes to LICENSES"))
+	results.append(report(_on_tab(tabs, pages) == LICENSES and _one_move(sounds) and changes[0] == 1,
+			"RB goes to LICENSES, with one click of the selection (sounds: %s) and one change (%d)"
+			% [sounds, changes[0]]))
 	var licenses: RichTextLabel = pages[LICENSES] as RichTextLabel
 	results.append(report(licenses.get_parsed_text() == CreditsText.licenses(data, true),
 			"the LICENSES page shows licenses(), reflowed"))
@@ -171,9 +183,20 @@ func _the_screen_is_reached_and_read_by_hand(data: CreditsData, results: Array[b
 	results.append(report(_on_tab(tabs, pages) == LICENSES, "Left on TEAM goes round to LICENSES"))
 	await tap_joypad(JOY_BUTTON_LEFT_SHOULDER)
 	results.append(report(_on_tab(tabs, pages) == THIRD_PARTY, "LB goes back to THIRD PARTY"))
+	sounds.clear()
+	changes[0] = 0
 	await click(MOUSE_BUTTON_LEFT, _on_screen(tabs[TEAM]))
-	results.append(report(_on_tab(tabs, pages) == TEAM and has_focus(screen),
-			"a click on TEAM shows it, and the keys stay on the screen"))
+	results.append(report(_on_tab(tabs, pages) == TEAM and has_focus(screen) and _one_move(sounds)
+			and changes[0] == 1,
+			("a click on TEAM shows it, with one click of the selection and one change, and the keys stay "
+			+ "on the screen (sounds: %s, changes: %d)") % [sounds, changes[0]]))
+	sounds.clear()
+	changes[0] = 0
+	await click(MOUSE_BUTTON_LEFT, _on_screen(tabs[TEAM]))
+	results.append(report(_on_tab(tabs, pages) == TEAM and sounds.is_empty() and changes[0] == 0,
+			"a click on TEAM, already shown, changes nothing and makes no sound (sounds: %s, changes: %d)"
+			% [sounds, changes[0]]))
+	screen.disconnect(&"tab_changed", count_change)
 	await _a_held_push_steps_once(screen, tabs, pages, results)
 	await tap(KEY_LEFT)
 	await tap(KEY_ESCAPE)
@@ -193,7 +216,31 @@ func _the_screen_is_reached_and_read_by_hand(data: CreditsData, results: Array[b
 			% [settings_height_unopened, settings_height], results)
 	_lined_up_with_the_settings(_marks_of(screen.get_node(^"%Heading") as Control, screen),
 			settings_marks, "opened after the settings", results)
+	await _the_tabs_follow_the_settings_underline(menu, tabs, results)
 	await remove_main(main)
+
+
+func _the_tabs_follow_the_settings_underline(menu: Node, tabs: Array[Button], results: Array[bool]) -> void:
+	var options: OptionsMenu = menu.get_node(^"%OptionsMenu") as OptionsMenu
+	var lined: Array[bool] = []
+	var others_lined: Array[bool] = []
+	for shown: bool in [true, false]:
+		await tap(KEY_ESCAPE)
+		options.tab_underline_shown = shown
+		await press_on(menu, ^"%CreditsButton", KEY_ENTER)
+		lined.append(_underline_shows(tabs[TEAM]))
+		others_lined.append(_underline_shows(tabs[THIRD_PARTY]) or _underline_shows(tabs[LICENSES]))
+	results.append(report(lined[0] and not lined[1] and not others_lined[0] and not others_lined[1],
+			("the selected tab is underlined only while the settings underline theirs (settings on: %s, "
+			+ "off: %s; the other tabs: %s)") % [lined[0], lined[1], others_lined]))
+
+
+func _underline_shows(tab: Button) -> bool:
+	for style: StringName in [&"normal", &"hover", &"pressed", &"hover_pressed", &"focus"]:
+		var box: StyleBoxFlat = tab.get_theme_stylebox(style) as StyleBoxFlat
+		if box != null and box.border_width_bottom > 0:
+			return true
+	return false
 
 
 func _fit_the_root() -> void:
@@ -282,20 +329,44 @@ func _the_team_page_names_everyone(data: CreditsData, page: Control, results: Ar
 
 func _the_third_party_page_shows_every_entry(data: CreditsData, page: Control,
 		results: Array[bool]) -> void:
-	var looks: Dictionary[String, StringName] = _looks_of_the_texts(page)
-	var missing: PackedStringArray = []
+	var sections: Dictionary[String, Array] = {}
+	var unsectioned: PackedStringArray = []
 	for entry: CreditEntry in data.third_party:
-		var author_shown: bool = false
-		for text: String in looks:
-			author_shown = author_shown or (text.contains(entry.author) and looks[text] == DETAIL_LOOK)
-		if (entry.section.is_empty() or looks.get(entry.section, &"") != SECTION_LOOK
-				or looks.get(entry.title, &"") != NAME_LOOK or not author_shown
-				or looks.get(entry.license, &"") != DETAIL_LOOK
-				or looks.get(entry.source, &"") != DETAIL_LOOK):
-			missing.append(entry.title)
-	results.append(report(missing.is_empty(),
-			"THIRD PARTY shows every entry under its section, with its author, license and source (missing: %s)"
-			% ", ".join(missing)))
+		if entry.section.is_empty():
+			unsectioned.append(entry.title)
+		if not sections.has(entry.section):
+			sections[entry.section] = []
+		sections[entry.section].append(entry)
+	var expected: Array[String] = []
+	for section: String in sections:
+		expected.append(_line(SECTION_LOOK, section))
+		for entry: CreditEntry in sections[section]:
+			expected.append(_line(NAME_LOOK, entry.title))
+			expected.append(_line(DETAIL_LOOK, CreditsText.AUTHOR_LINE % entry.author))
+			expected.append(_line(DETAIL_LOOK, entry.license))
+			expected.append(_line(DETAIL_LOOK, entry.source))
+	var shown: Array[String] = []
+	for control: Control in texts_in(page):
+		if control is Label and control.is_visible_in_tree():
+			shown.append(_line(control.theme_type_variation, (control as Label).text))
+	var first_off: int = 0
+	while first_off < mini(shown.size(), expected.size()) and shown[first_off] == expected[first_off]:
+		first_off += 1
+	results.append(report(unsectioned.is_empty() and shown == expected,
+			("THIRD PARTY shows, line by line and in order, each section and under it each entry's title, "
+			+ "author, license and source: %d lines of %d, first difference at line %d (%s, expected %s); "
+			+ "without a section: %s")
+			% [shown.size(), expected.size(), first_off,
+			shown[first_off] if first_off < shown.size() else "nothing",
+			expected[first_off] if first_off < expected.size() else "nothing", ", ".join(unsectioned)]))
+
+
+func _line(look: StringName, text: String) -> String:
+	return "%s: %s" % [look, text]
+
+
+func _one_move(sounds: Array[StringName]) -> bool:
+	return sounds.size() == 1 and sounds[0] == &"move"
 
 
 func _looks_of_the_texts(page: Control) -> Dictionary[String, StringName]:
@@ -307,13 +378,18 @@ func _looks_of_the_texts(page: Control) -> Dictionary[String, StringName]:
 
 
 func _end_and_home_move(bar: ScrollBar, page_name: String, results: Array[bool]) -> void:
+	var start: float = bar.value
 	await tap(KEY_END)
 	var bottom: float = maxf(bar.max_value - bar.page, bar.min_value)
-	results.append(report(absf(bar.value - bottom) <= SCROLL_SLACK,
-			"End goes to the bottom of %s (%.0f of %.0f)" % [page_name, bar.value, bottom]))
+	var room: float = bottom - bar.min_value
+	results.append(report(room > SCROLL_SLACK and absf(start - bar.min_value) <= SCROLL_SLACK
+			and absf(bar.value - bottom) <= SCROLL_SLACK,
+			"End goes from the top of %s to its bottom, %.0f px down (at %.0f of %.0f; it scrolls %.0f px)"
+			% [page_name, bar.value - start, bar.value, bottom, room]))
 	await tap(KEY_HOME)
-	results.append(report(absf(bar.value - bar.min_value) <= SCROLL_SLACK,
-			"Home goes to the top of %s (%.0f)" % [page_name, bar.value]))
+	results.append(report(room > SCROLL_SLACK and absf(bar.value - bar.min_value) <= SCROLL_SLACK,
+			"Home comes back up %.0f px to the top of %s (at %.0f)" % [bottom - bar.value, page_name,
+			bar.value]))
 
 
 func _bar_of(page: Control) -> ScrollBar:
@@ -350,14 +426,17 @@ func _down_held_speeds_up(bar: ScrollBar, results: Array[bool]) -> void:
 
 
 func _the_page_keys_move(bar: ScrollBar, results: Array[bool]) -> void:
+	var room: float = bar.max_value - bar.page - bar.min_value
+	var start: float = bar.value
 	await tap(KEY_END)
-	results.append(report(absf(bar.value - (bar.max_value - bar.page)) <= SCROLL_SLACK,
-			"End goes to the bottom (%.0f of %.0f)" % [bar.value, bar.max_value - bar.page]))
+	results.append(report(room > bar.page and absf(bar.value - (bar.max_value - bar.page)) <= SCROLL_SLACK,
+			"End goes to the bottom, %.0f px down (at %.0f of %.0f; it scrolls %.0f px, more than a page)"
+			% [bar.value - start, bar.value, bar.max_value - bar.page, room]))
 	await tap(KEY_HOME)
-	results.append(report(absf(bar.value - bar.min_value) <= SCROLL_SLACK,
+	results.append(report(room > bar.page and absf(bar.value - bar.min_value) <= SCROLL_SLACK,
 			"Home goes to the top (%.0f)" % bar.value))
 	await tap(KEY_PAGEDOWN)
-	results.append(report(absf(bar.value - bar.page) <= SCROLL_SLACK,
+	results.append(report(room > bar.page and absf(bar.value - bar.page) <= SCROLL_SLACK,
 			"Page Down goes one page down (%.0f, page %.0f)" % [bar.value, bar.page]))
 	await tap(KEY_PAGEUP)
 	results.append(report(absf(bar.value - bar.min_value) <= SCROLL_SLACK,

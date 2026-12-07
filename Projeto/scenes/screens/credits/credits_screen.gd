@@ -14,12 +14,16 @@ const NAME_LOOK: StringName = &"OptionsLabel"
 const DETAIL_LOOK: StringName = &"OptionsDescription"
 const SECTION_LOOK: StringName = &"OptionsSection"
 const SCROLL_BAR_LOOK: StringName = &"CreditsScrollBar"
-const AUTHOR_TEXT: String = "by %s"
 const PREVIOUS_TAB_ACTION: StringName = &"menu_previous_tab"
 const NEXT_TAB_ACTION: StringName = &"menu_next_tab"
 
 @export var data: CreditsData
 @export var align_with: Control
+@export var tab_underline_shown: bool = false:
+	set(shown):
+		tab_underline_shown = shown
+		if is_node_ready():
+			_style_the_tabs()
 
 @export_group("Layout")
 @export_range(120.0, 800.0, 10.0, "suffix:px") var title_width: float = 380.0
@@ -46,15 +50,17 @@ var _bars: Array[ScrollBar] = []
 
 
 func _ready() -> void:
-	_tabs = [%TeamTab as Button, %ThirdPartyTab as Button, %LicensesTab as Button]
+	var team_tab: Button = %TeamTab as Button
+	var third_party_tab: Button = %ThirdPartyTab as Button
+	team_tab.text = CreditsText.TEAM_HEADING
+	third_party_tab.text = CreditsText.THIRD_PARTY_HEADING
+	_tabs = [team_tab, third_party_tab, %LicensesTab as Button]
 	_pages = [%TeamPage as Control, %ThirdPartyPage as Control, _licenses_text]
 	_bars = [(%TeamPage as ScrollContainer).get_v_scroll_bar(),
 			(%ThirdPartyPage as ScrollContainer).get_v_scroll_bar(), _licenses_text.get_v_scroll_bar()]
-	var plain: StyleBox = get_theme_stylebox(&"normal", TAB)
 	for index: int in _tabs.size():
 		_tabs[index].gui_input.connect(_on_tab_input.bind(index))
-		for style: StringName in TAB_STYLES:
-			_tabs[index].add_theme_stylebox_override(style, plain)
+	_style_the_tabs()
 	for bar: ScrollBar in _bars:
 		bar.theme_type_variation = SCROLL_BAR_LOOK
 	_back_button.pressed.connect(_go_back)
@@ -112,6 +118,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_held_step = 0
+
+
 func open() -> void:
 	if align_with != null:
 		custom_minimum_size = align_with.get_combined_minimum_size()
@@ -132,6 +143,16 @@ func _select(index: int) -> void:
 		_fill_licenses()
 	_held_time = 0.0
 	_position = _bars[index].value
+
+
+func _style_the_tabs() -> void:
+	var plain: StyleBox = get_theme_stylebox(&"normal", TAB)
+	for tab: Button in _tabs:
+		for style: StringName in TAB_STYLES:
+			if tab_underline_shown:
+				tab.remove_theme_stylebox_override(style)
+			else:
+				tab.add_theme_stylebox_override(style, plain)
 
 
 func _tab_step_of(event: InputEvent) -> int:
@@ -179,7 +200,7 @@ func _fill_third_party() -> void:
 			var details: VBoxContainer = VBoxContainer.new()
 			details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			details.add_theme_constant_override(&"separation", detail_gap)
-			for line: String in [AUTHOR_TEXT % entry.author, entry.license, entry.source]:
+			for line: String in [CreditsText.AUTHOR_LINE % entry.author, entry.license, entry.source]:
 				details.add_child(_label(line, DETAIL_LOOK))
 			_third_party_grid.add_child(details)
 

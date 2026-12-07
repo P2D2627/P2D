@@ -310,6 +310,7 @@ func _show_credits() -> void:
 	_main_panel.hide()
 	_version_label.hide()
 	_backdrop.recede(true)
+	_credits_screen.tab_underline_shown = _options_menu.tab_underline_shown
 	_credits_screen.open()
 
 

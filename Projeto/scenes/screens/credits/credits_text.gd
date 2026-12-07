@@ -3,7 +3,8 @@ extends RefCounted
 const CreditsData = preload("res://scenes/screens/credits/credits_data.gd")
 const CreditEntry = preload("res://scenes/screens/credits/credit_entry.gd")
 const TEAM_HEADING: String = "TEAM"
-const THIRD_PARTY_HEADING: String = "THIRD-PARTY WORK"
+const THIRD_PARTY_HEADING: String = "THIRD PARTY"
+const AUTHOR_LINE: String = "by %s"
 const ENGINE_HEADING: String = "GODOT ENGINE"
 const ENGINE_INTRO: String = "This game uses Godot Engine, available under the following license:"
 const COMPONENTS_HEADING: String = "GODOT ENGINE THIRD-PARTY COMPONENTS"
@@ -50,7 +51,7 @@ static func team(data: CreditsData) -> String:
 static func third_party(data: CreditsData) -> String:
 	var entries: PackedStringArray = []
 	for entry: CreditEntry in data.third_party:
-		entries.append("%s\nby %s\n%s\n%s" % [entry.title, entry.author, entry.license, entry.source])
+		entries.append("\n".join([entry.title, AUTHOR_LINE % entry.author, entry.license, entry.source]))
 	return THIRD_PARTY_HEADING + ENTRY_GAP + ENTRY_GAP.join(entries)
 
 

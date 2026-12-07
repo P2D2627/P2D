@@ -2008,6 +2008,22 @@ imagens; os números estão em "Ecrã dos créditos e licenças".
 godot --path Projeto --script res://tests/measures/shoot_menu_screens.gd -- <pasta>
 ```
 
+O `measure_credits_contrast.gd` também corre com janela e não verifica resultados. Abre os créditos
+e, em cada separador, no início, a meio e no fim da página, fotografa o ecrã com o texto e depois
+sem nenhuma letra, títulos incluídos, para ver o fundo que fica por trás. As letras escondem-se sem
+o texto mudar de lugar, e o script confirma-o em cada posição. Divide a área de cada texto em
+zonas de 120 × 60 px e, em dez amostras, uma a cada 30 frames, porque o fundo se move, compara a cor
+do texto com o percentil 90 e o 99 da luminância do fundo em cada zona. Nas licenças, compara a cor
+do corpo e a dos títulos, cada uma com toda a área do texto. Dá o pior contraste de cada cor de
+texto e de cada
+página nos dois percentis e, no percentil 90, quantas zonas ficam abaixo de 4,5:1 e de 3:1 e que
+textos ficam abaixo de 4,5:1. As imagens
+vão para a pasta indicada depois do `--`. Os números estão em "Ecrã dos créditos e licenças".
+
+```
+godot --path Projeto --script res://tests/measures/measure_credits_contrast.gd -- <pasta>
+```
+
 O `measure_joypads.gd` precisa de um comando ligado e também corre sem `--headless`, porque
 sem janela o Godot não lê comandos. Lista os comandos que o motor vê, faz vibrar cada motor e, durante
 20 s, escreve cada ação e cada botão premidos, com a janela em foco. Sai com o código 1 se não houver
@@ -2297,12 +2313,20 @@ teclado, e não pela letra impressa, pelo que o WASD se mantém num teclado AZER
 | `debug_phase_1` / `debug_phase_2` / `debug_phase_3` | 1 / 2 / 3 (só na página dos números do overlay) | — |
 | `ui_accept` | Enter, Espaço | A / Cross |
 | `ui_cancel` | Escape | B / Circle |
-| `menu_previous_tab` / `menu_next_tab` | — | LB / L1, RB / R1 (separadores das opções e dos créditos) |
+| `menu_previous_tab` / `menu_next_tab` | Q / E | LB / L1, RB / R1 (separadores das opções e dos créditos) |
 | `menu_reset` | R | Y / Triangle (repor o separador das opções) |
 | `menu_apply` | F | X / Square (gravar as alterações das opções) |
 
 O `ui_accept` e o `ui_cancel` são ações que o Godot já traz para os menus; acrescentou-se-lhes o A e o
 B do comando, que não tinham.
+
+O Q e o E são, no teclado, o par do LB e do RB: ficam lado a lado, à esquerda e à direita, e são
+teclas físicas, como as do jogo, para manterem o lugar em qualquer disposição do teclado. O E é
+também o Interact, e o Q pode ser uma tecla do perfil, mas os separadores só se leem nos menus, com o
+jogo parado, e a tecla premida enquanto uma célula dos controlos espera fica como a nova tecla da
+ação, sem mudar de separador. O `test_tab_keys.gd` confirma também que o Q e o E mudam de separador
+a partir de um slider, que num teclado AZERTY conta a tecla no lugar do Q e não a que tem a letra Q,
+e que, nos créditos, a tecla largada durante um Alt+Tab não deixa morto o toque seguinte.
 
 O teclado e o comando foram revistos em conjunto (ADR 0063). O grupo experimentou o crucifixo no
 botão esquerdo do rato e ninguém se adaptou, pelo que o perfil predefinido passou a usar só o
@@ -4082,7 +4106,8 @@ quando entram, como acontece com as opções lidas do ficheiro.
 #### Tamanho do texto e brilho
 
 Mínimo legível (#341). Todo o texto do jogo tem pelo menos 26 px de altura de tinta num ecrã de
-1080 linhas e um contraste de 4,5:1 com o fundo. A altura de tinta vai do topo das hastes (b, d, h)
+1080 linhas e um contraste de 4,5:1 com o fundo, com uma exceção aceite: os títulos das licenças, no
+ecrã dos créditos, ficam entre 3,4:1 e 4,6:1, como texto grande (ver "Ecrã dos créditos e licenças"). A altura de tinta vai do topo das hastes (b, d, h)
 ao fundo das descendentes (g, p, y). É a medida das diretrizes de acessibilidade da Xbox (XAG 101).
 Os 26 px são o valor que essas diretrizes indicam para consolas; para PC indicam 18 px. Escolheu-se
 o valor de consola porque o jogo se joga também com comando, a uma distância maior do ecrã. A tinta
@@ -4217,7 +4242,8 @@ todas as opções de uma vez. Até à #355 havia um quinto, Effects: o Screen sh
 Reduce motion, o Background motion e as Cinematic bars passaram para o Accessibility, porque servem
 quem é sensível ao movimento e à luz, e o Motion blur e o Fewer particles para o Display, porque
 mudam o que o ecrã desenha. As setas ou o D-pad percorrem os separadores, que dão a volta do último
-ao primeiro, e a página muda de imediato; a seta para baixo, ou o Enter, entra na página. O
+ao primeiro, e a página muda de imediato; a seta para baixo, ou o Enter, entra na página. De
+qualquer ponto do ecrã, o Q e o E, ou o LB e o RB, mudam de separador e põem a seleção nele. O
 separador escolhido distingue-se só pelo texto, branco entre separadores cinzentos, com um
 contraste de 3,6:1 entre os dois, calculado com a luminância relativa das WCAG a partir das cores do
 `themes/ui_theme.tres` (`test_options.gd`). O rato por cima de outro separador clareia-o para um
@@ -4342,8 +4368,8 @@ Cada separador repõe as linhas que mostra: as da sua secção do ficheiro e, no
 Accessibility, as da secção `effects` que passaram para eles (`test_options.gd`, `test_settings.gd`).
 A reposição vê-se logo e, como qualquer outra mudança, só se grava com o Apply.
 
-Aplicar (#380, ADR 0086, que emenda o ADR 0015). Antes, cada opção gravava-se no momento em que
-mudava. Agora, todas as mudanças feitas no ecrã das opções se veem e ouvem logo, mas só se gravam
+Aplicar (#380, ADR 0086). Até aqui, como decidido no ADR 0015, cada opção gravava-se no momento em
+que mudava. Agora, todas as mudanças feitas no ecrã das opções se veem e ouvem logo, mas só se gravam
 no `settings.cfg` com o Apply: o jogador experimenta à vontade e decide no fim, e um volume ou um
 brilho experimentados não ficam gravados por engano. Ao abrir o ecrã, o `Settings` guarda uma cópia
 das escolhas gravadas (`open_draft`), e as mudanças, incluindo o Reset, o Keep do modo de ecrã e o
@@ -4377,7 +4403,8 @@ grave as opções (`test_options_apply.gd`, `test_settings_draft.gd`).
   e brasas em quatro (`scenes/screens/menu_embers.gd`: faíscas, cinza e discos desfocados junto à
   lente). Uma só chama comanda a luz, o brilho, o fumo e as brasas, com uma oscilação lenta, de até
   30 % da luz do fogo, e uma rápida, de 3 %. Com as opções
-  abertas, a personagem recua para a esquerda e escurece, e cada camada do fogo recua com a sua
+  abertas, a personagem recua para a esquerda e escurece, os raios de luz baixam para 30 % da força e
+  do brilho (ver "Ecrã dos créditos e licenças"), e cada camada do fogo recua com a sua
   profundidade (as de trás menos, as da frente mais), o que dá relevo à cena. Tudo se afina no
   Inspector do nó MenuBackdrop (grupos Idle, Fire, Recede, Depth e Rays) e de cada camada de brasas.
   Medido a 18/11 no PC do Joaquim: as brasas custam 0,34 ms de CPU por frame e o fundo inteiro 0,73 a
@@ -4530,7 +4557,7 @@ O menu principal tem a opção CREDITS, entre SETTINGS e QUIT. O ecrã tem três
 equipa; THIRD PARTY, as obras de terceiros por secção (código, fontes, arte e sons), cada uma com
 autor, licença e fonte (dados em `scenes/screens/credits/credits.tres`); e LICENSES, a licença do
 Godot, os componentes do motor e as suas licenças, e os textos completos das licenças das fontes e
-do plugin de diálogo. As setas para os lados, LB e RB, ou um clique no separador, mudam de
+do plugin de diálogo. As setas para os lados, Q e E, LB e RB, ou um clique no separador, mudam de
 separador, com o som de mudança das opções. Cada toque ou empurrão do stick muda um só separador:
 manter a tecla, ou o stick inclinado, não continua a mudar. Esc ou B voltam ao menu com um só toque, em qualquer
 separador. Como nas opções, a personagem recua enquanto o ecrã está aberto.
@@ -4550,7 +4577,9 @@ separador. Como nas opções, a personagem recua enquanto o ecrã está aberto.
   secções e nos títulos das licenças; o corpo das licenças tem 28 px (LicensesText). O texto das licenças mostra-se tal como
   está escrito, sem formatação, porque a licença Apache contém `[yyyy]`, que um texto formatado leria
   como etiqueta. As ligações ficam escritas por inteiro, porque a licença CC BY do logótipo do Godot
-  pede a ligação.
+  pede a ligação. O separador escolhido só tem sublinhado quando as opções o mostram (OptionsMenu ›
+  Tab Underline Shown, desligado por defeito): o menu principal passa esse valor aos créditos sempre
+  que os abre, e o `test_credits_screen.gd` confirma os dois casos.
 - **Alinhamento.** Ao abrir, o ecrã toma o tamanho mínimo das opções (CreditsScreen › Align With),
   para o título, os separadores e o BACK ficarem no mesmo sítio nos dois ecrãs. A página dos
   controlos das opções só preenchia as células na primeira abertura e crescia 28 px; agora
@@ -4558,10 +4587,41 @@ separador. Como nas opções, a personagem recua enquanto o ecrã está aberto.
   abertos antes e depois das opções.
 - **Barra de deslocação.** Uma barra fina, cor de creme (variação CreditsScrollBar), a 24 px do
   texto (CreditsPage › scrollbar_h_separation e margem direita da LicensesText). O cursor da barra
-  tem um contraste de 10,4:1 a 11,1:1 com o fundo e de 9,2:1 com a calha, acima dos 3:1 que a
+  tem um contraste de 10,4:1 a 10,8:1 com o fundo e de, pelo menos, 7,7:1 com a calha (o píxel mais
+  escuro do cursor contra o mais claro da calha), acima dos 3:1 que a
   WCAG 2.2 pede aos componentes da interface (critério 1.4.11, «Non-text Contrast»:
-  https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html). Medido a 6/12, nos píxeis da
-  captura do `shoot_menu_screens.gd`.
+  https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html). Medido a 6/12, com o raio já
+  recuado, nos píxeis da captura do `shoot_menu_screens.gd`.
+- **Contraste do texto.** Sem painel, o texto fica por cima do fundo do menu. O autor, a licença e
+  a fonte de cada obra do THIRD PARTY, a cinzento, passavam por baixo do raio de luz do canto
+  superior direito: no pior caso, com 1,5:1 e 1,8:1 de contraste, em duas execuções, e, a meio da
+  lista, com 12 a 17 % das zonas medidas abaixo dos 4,5:1. O mínimo da WCAG 2.2 para texto é 4,5:1
+  (critério 1.4.3, «Contrast (Minimum)»:
+  https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html). A causa é o raio: sem ele, o
+  pior caso sobe para 7,1:1. Por isso, enquanto um ecrã está aberto por cima do menu, o raio recua
+  com a personagem, na mesma transição, e fica com 30 % da sua força e do seu brilho (MenuBackdrop ›
+  Receded Rays). Com 40 %, o pior caso ficava em 4,77:1, numa execução, abaixo do objetivo de 5:1,
+  que dá margem à respiração do raio; com 30 %, no percentil 90 do fundo, o THIRD PARTY ficou entre
+  5,3:1 e 5,7:1 em seis execuções, sem nenhuma zona abaixo de 4,5:1, e o canto continua a ler-se
+  como luz, mais fraca. O TEAM fica acima de 20:1. Nas LICENSES, o corpo, cor de creme, fica entre
+  7,4:1 e 10,1:1. Os títulos das licenças, no cinzento das secções, medem-se como se ocupassem toda
+  a área do texto: no percentil 90, em seis execuções, ficaram entre 3,4:1 e 4,6:1, com até 0,5 % das
+  zonas abaixo de 4,5:1 e nenhuma abaixo de 3:1; o pior caso está sempre na faixa de 9 px no fundo
+  da página. No percentil 99, que inclui os píxeis mais claros do fundo, o THIRD PARTY fica acima de
+  5,1:1 e os títulos entre 3,2:1 e 4,4:1, com três exceções, cada uma numa só execução e sem se
+  repetir nas outras cinco na mesma posição: 4,13:1 no THIRD PARTY e 1,90:1 e 2,88:1 nos títulos.
+  Por não se repetirem, atribuem-se às brasas que atravessam a zona medida. Os títulos aceitaram-se
+  com este contraste: no percentil 90, nenhuma zona fica abaixo de 3:1, o mínimo que a WCAG pede ao
+  texto grande, e, num ecrã de 1080 linhas ou mais, os títulos têm pelo menos 30 px, acima dos 24 px
+  (18 pontos) a partir dos quais o critério 1.4.3 considera o texto grande. Numa janela de 720
+  linhas ficam com 20 px e já não contam como texto grande. O texto está parado, quem lê controla a
+  deslocação, a medida conta toda a área do texto, e não só as letras, e o pior caso só aparece
+  quando um título atravessa a faixa do fundo. Para o THIRD PARTY,
+  ficaram de lado três alternativas ao recuo do raio: uma sombra ou um contorno nas letras, que fecham o interior das letras serifadas; um véu escuro atrás
+  do texto, que repunha o painel que o ecrã deixou de ter; e aclarar o cinzento, porque, calculado a
+  partir do pior caso, o branco ficaria, no máximo, em 4,2:1. Medido a 6/12 com o
+  `measure_credits_contrast.gd`; o `test_menu_backdrop.gd` confirma que, com a personagem recuada, o
+  raio fica com essa parte da força e do brilho.
 - **Linhas das licenças.** Os ficheiros das licenças trazem quebras de linha fixas, a cerca de 72
   colunas. No ecrã, as linhas de cada parágrafo juntam-se numa só, que o ecrã quebra à sua largura.
   Os itens de lista, as linhas de copyright e as réguas mantêm linha própria.
@@ -4578,7 +4638,9 @@ separador. Como nas opções, a personagem recua enquanto o ecrã está aberto.
   filtro de inclusão da exportação (`addons/dialogue_manager/LICENSE` e `assets/fonts/*-OFL.txt`).
   Sem ele, ficavam de fora (0 ocorrências no `.pck`); um teste confirma que cada texto de licença
   que os créditos leem está no filtro. Fora do jogo, o zip publicado leva o mesmo
-  texto num `LICENSES.txt`, com as linhas originais das licenças (2535 linhas, feito pelo
+  texto num `LICENSES.txt`, com os mesmos títulos dos separadores TEAM e THIRD PARTY e o autor
+  escrito da mesma forma (constantes do `credits_text.gd`, que o ecrã também usa), e com as linhas
+  originais das licenças (2535 linhas, feito pelo
   `tests/tools/make_licenses.gd`; ver "Testes e medidas").
 - **FreeType.** O Godot desenha o texto com o FreeType, cuja licença pede que a documentação de quem
   o distribui reconheça o seu uso e sugere uma frase para isso. A página «Complying with licenses»
