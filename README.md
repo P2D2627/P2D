@@ -1622,8 +1622,8 @@ Sem janela, como nos testes, nada se desenha, e o nível
 entra logo que o ecrã fica preto. O pré-aquecimento desliga-se no Inspector do Main (Warm Shaders). Testes: `test_shader_warmup.gd` e
 `test_level_entry.gd`.
 
-Cada shader novo tem de ficar classificado, ou o `test_shader_coverage.gd` falha. Dos 32 ficheiros
-`.gdshader`, 22 contam como aquecidos: estão na lista de efeitos ou são desenhados pelo menu ou pelo
+Cada shader novo tem de ficar classificado, ou o `test_shader_coverage.gd` falha. Dos 33 ficheiros
+`.gdshader`, 23 contam como aquecidos: estão na lista de efeitos ou são desenhados pelo menu ou pelo
 nível 1. Os outros 10 ficam frios de propósito, cada um com o motivo escrito no teste.
 O `background_fire_blur` está desligado de vez. O `sink` é substituído pelo `proto_rim` no modo de
 luz do jogo. Seis só ligam na página de iluminação da depuração, que não existe no jogo exportado
