@@ -63,6 +63,21 @@ extends Resource
 ## Seconds it stops to pocket the coin.
 @export_range(0.0, 3.0, 0.05, "suffix:s") var snatch_time: float = 0.5
 
+@export_group("Rivals")
+## Share of its looks in which it goes after a neighbour's bag it sees, the neighbour's back to it, 0 to 1.
+@export_range(0.0, 1.0, 0.05) var rob_chance: float = 0.5
+## How fast, in px/s, it tiptoes to that back, and runs back to its post with the loot.
+@export_range(0.0, 2000.0, 10.0, "suffix:px/s") var sneak_speed: float = 120.0
+@export_range(0.0, 2000.0, 10.0, "suffix:px/s") var flee_speed: float = 300.0
+## Share of the neighbour's bag it takes, 0 to 1.
+@export_range(0.0, 1.0, 0.05) var rob_share: float = 0.5
+## Seconds it freezes and looks away when the neighbour turns round on it.
+@export_range(0.0, 5.0, 0.1, "suffix:s") var feign_time: float = 1.0
+## Seconds two imps argue face to face, blind to the man, once the robbed one finds out.
+@export_range(0.0, 20.0, 0.5, "suffix:s") var argue_time: float = 4.0
+## How near, in px between their middles, the robbed one comes to argue.
+@export_range(0.0, 500.0, 4.0, "suffix:px") var argue_gap: float = 64.0
+
 @export_group("Crucifix")
 ## How it is thrown off, the same arc as the dogs', only further for its lighter Weight.
 @export var throw: ThrowStats = preload("res://scenes/characters/components/throw_stats.tres")
@@ -97,6 +112,14 @@ func get_snatch_frames() -> int:
 
 func get_stunned_frames() -> int:
 	return _to_frames(stunned_time)
+
+
+func get_feign_frames() -> int:
+	return _to_frames(feign_time)
+
+
+func get_argue_frames() -> int:
+	return _to_frames(argue_time)
 
 
 func _to_frames(seconds: float) -> int:

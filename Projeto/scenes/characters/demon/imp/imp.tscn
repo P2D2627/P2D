@@ -53,7 +53,7 @@ collision_mask = 257
 [node name="SightArea" type="Area2D" parent="."]
 unique_name_in_owner = true
 collision_layer = 0
-collision_mask = 2
+collision_mask = 6
 monitorable = false
 
 [node name="SightShape" type="CollisionShape2D" parent="SightArea"]

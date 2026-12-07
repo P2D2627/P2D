@@ -5,6 +5,10 @@ extends ImpState
 
 
 func physics_update(delta: float) -> void:
-	if _imp.walk_toward(_imp.get_post_x(), _imp.stats.return_speed, delta):
+	if _imp.walk_toward(_imp.get_post_x(), _speed(), delta):
 		_imp.turn_to(_imp.post_facing())
 		_imp.change_state(Imp.State.COUNT)
+
+
+func _speed() -> float:
+	return _imp.stats.return_speed

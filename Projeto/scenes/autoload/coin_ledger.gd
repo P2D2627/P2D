@@ -71,6 +71,14 @@ func empty_purse(imp: StringName) -> int:
 	return held
 
 
+## One imp robs another: up to amount from the robbed one's purse into the thief's. What it took.
+func pass_purse(robbed: StringName, thief: StringName, amount: int) -> int:
+	var got: int = mini(amount, purse_of(robbed))
+	_purses[robbed] = purse_of(robbed) - got
+	_purses[thief] = purse_of(thief) + got
+	return got
+
+
 ## CLEAN and STOLEN bits of how he got the money he took in the phase of that number.
 func sources(of_phase: int) -> int:
 	return _taken.get(of_phase, 0)
