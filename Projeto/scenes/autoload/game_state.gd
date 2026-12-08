@@ -17,6 +17,8 @@ var opening_due: bool = false
 var has_crucifix: bool = true
 ## The id of the ArrivalPoint where he comes into the phase, as after a shortcut.
 var arrival_point: StringName = &""
+## Who holds each coin of level 3.
+var ledger: CoinLedger = CoinLedger.new()
 
 ## The events that happened, each once.
 var _events: Array[StringName] = []
@@ -70,6 +72,7 @@ func reset() -> void:
 	arrival_point = &""
 	_events.clear()
 	_upgrades.clear()
+	ledger.reset()
 	_moral.reset()
 
 
@@ -88,6 +91,7 @@ func to_save() -> Dictionary:
 		"arrival_point": String(arrival_point),
 		"events": events,
 		"upgrades": upgrades,
+		"coins": ledger.to_save(),
 		"moral": _moral.to_save(),
 	}
 
@@ -115,6 +119,9 @@ func from_save(data: Dictionary) -> void:
 	if saved_upgrades is PackedStringArray:
 		for upgrade: String in saved_upgrades:
 			_upgrades.append(StringName(upgrade))
+	var saved_coins: Variant = data.get("coins")
+	if saved_coins is Dictionary:
+		ledger.from_save(saved_coins)
 	var saved_moral: Variant = data.get("moral")
 	if saved_moral is Dictionary:
 		_moral.from_save(saved_moral)

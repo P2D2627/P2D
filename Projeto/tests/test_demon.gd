@@ -2170,9 +2170,10 @@ func _thrown_off_it_peaks_at_throw_height_and_lands_throw_distance_away() -> boo
 	var changes: Array[Vector2i] = []
 	var demon: Demon = await _spawn_demon(0.0, LUNGE_RANGE, changes, true)
 	_make_it_back_off(demon)
-	demon.stats.throw_distance = THROW_DISTANCE
-	demon.stats.throw_height = THROW_HEIGHT
-	demon.stats.throw_time_to_peak = THROW_TIME_TO_PEAK
+	demon.stats.throw = ThrowStats.new()
+	demon.stats.throw.distance = THROW_DISTANCE
+	demon.stats.throw.height = THROW_HEIGHT
+	demon.stats.throw.time_to_peak = THROW_TIME_TO_PEAK
 	var grabbed: bool = await _is_in_state_within(demon, Demon.State.GRAB, MAX_FRAMES)
 	var held_x: float = demon.position.x
 	var floor_y: float = demon.position.y
@@ -2335,7 +2336,7 @@ func _the_raised_crucifix_throws_it_off_and_on_landing_it_stays_still_for_repell
 	var out_at: float = demon.position.x - man.position.x
 	var drift: float = absf(demon.position.x - landed_x)
 	var height: float = floor_y - highest
-	var throw_height: float = demon.stats.throw_height
+	var throw_height: float = demon.stats.throw.height
 	var still_up: bool = crucifix.is_raised()
 	var radius: float = crucifix.stats.repel_radius
 	var repelled_frames: int = demon.stats.get_repelled_frames()
@@ -2482,8 +2483,8 @@ func _the_level_s_values_keep_what_the_levels_count_on() -> bool:
 ## The level's demons are thrown no higher than a step of one tile.
 func _the_level_s_throw_never_lands_a_demon_on_a_step() -> bool:
 	var demon_stats: DemonStats = load(LUST_DEMON_STATS) as DemonStats
-	return report(demon_stats.throw_height < TILE,
-			"Level values: thrown %d px up at most (a step is %d)" % [demon_stats.throw_height, TILE])
+	return report(demon_stats.throw.height < TILE,
+			"Level values: thrown %d px up at most (a step is %d)" % [demon_stats.throw.height, TILE])
 
 
 ## The level's demons chase only on the screen, give up only some way off it (ADR 0038).
@@ -3708,7 +3709,8 @@ func _a_demon_thrown_off_before_its_first_attack_waits_a_draw_once_back() -> boo
 	var demon: Demon = await _spawn_demon(0.0, NO_LUNGE, changes, true)
 	demon.stats.max_hesitation = LONG_HESITATION
 	demon.stats.hesitates_before_first_attack = false
-	demon.stats.throw_distance = 0.0
+	demon.stats.throw = ThrowStats.new()
+	demon.stats.throw.distance = 0.0
 	var man: Player = await spawn_on_floor(Vector2(BITE_X, SPAWN_Y))
 	var chased: bool = await _is_in_state_within(demon, Demon.State.CHASE, FRAMES_TO_WATCH)
 	(demon.get_node(^"Repellable") as Repellable).repelled.emit(man.global_position)

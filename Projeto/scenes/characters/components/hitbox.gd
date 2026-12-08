@@ -26,6 +26,8 @@ var pierces_invulnerability: bool = false
 var pierces_any_invulnerability: bool = false
 ## Which way it throws what it lands on: 0 away from it, as most hits do.
 var knockback_side: float = 0.0
+## Whether it grabs a man low on SP instead of hurting him; an imp's snatch never does.
+var grabs: bool = true
 
 var _active: bool = false
 ## The Hurtboxes this activation has landed on, so it lands once on each.

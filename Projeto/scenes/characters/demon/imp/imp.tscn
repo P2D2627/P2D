@@ -1,0 +1,99 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/characters/demon/imp/imp.gd" id="1_script"]
+[ext_resource type="Resource" path="res://scenes/characters/demon/imp/imp_stats_phase1.tres" id="2_stats"]
+[ext_resource type="PackedScene" path="res://scenes/characters/components/hitbox.tscn" id="3_hitbox"]
+[ext_resource type="PackedScene" path="res://scenes/characters/components/repellable.tscn" id="4_repellable"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
+size = Vector2(48, 56)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_sight"]
+resource_local_to_scene = true
+size = Vector2(420, 160)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_steal"]
+resource_local_to_scene = true
+size = Vector2(72, 56)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_hand"]
+resource_local_to_scene = true
+size = Vector2(56, 56)
+
+[node name="Imp" type="CharacterBody2D"]
+collision_layer = 4
+collision_mask = 259
+script = ExtResource("1_script")
+stats = ExtResource("2_stats")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -28)
+shape = SubResource("RectangleShape2D_body")
+
+[node name="Art" type="Node2D" parent="."]
+unique_name_in_owner = true
+editor_description = "Placeholder, drawn facing right: the body, and the bag it counts in front of it. The code mirrors it with the imp."
+
+[node name="Body" type="Polygon2D" parent="Art"]
+color = Color(0.55, 0.12, 0.1, 1)
+polygon = PackedVector2Array(-24, 0, 24, 0, 24, -40, 14, -56, -14, -56, -24, -40)
+
+[node name="Bag" type="Polygon2D" parent="Art"]
+unique_name_in_owner = true
+color = Color(1, 0.82, 0.25, 1)
+polygon = PackedVector2Array(18, -8, 34, -8, 38, -20, 30, -30, 22, -30, 14, -20)
+
+[node name="LedgeCheck" type="RayCast2D" parent="."]
+unique_name_in_owner = true
+position = Vector2(28, -1)
+enabled = false
+target_position = Vector2(0, 25)
+collision_mask = 257
+
+[node name="SightArea" type="Area2D" parent="."]
+unique_name_in_owner = true
+collision_layer = 0
+collision_mask = 6
+monitorable = false
+
+[node name="SightShape" type="CollisionShape2D" parent="SightArea"]
+unique_name_in_owner = true
+editor_description = "Sight Distance ahead of its middle and Sight Height tall; the code sets both, and the side, from its Stats."
+position = Vector2(210, -80)
+shape = SubResource("RectangleShape2D_sight")
+
+[node name="StealArea" type="Area2D" parent="."]
+unique_name_in_owner = true
+collision_layer = 0
+collision_mask = 2
+monitorable = false
+
+[node name="StealShape" type="CollisionShape2D" parent="StealArea"]
+unique_name_in_owner = true
+editor_description = "Steal Reach behind its back, as tall as its body; the code sets the size and the side from its Stats."
+position = Vector2(-60, -28)
+shape = SubResource("RectangleShape2D_steal")
+
+[node name="Hand" parent="." instance=ExtResource("3_hitbox")]
+unique_name_in_owner = true
+editor_description = "Its hand, on only while it chases: Snatch Reach ahead of its middle, as tall as its body; the code sets the size, the side and the hit from its Stats."
+
+[node name="HandShape" type="CollisionShape2D" parent="Hand"]
+unique_name_in_owner = true
+position = Vector2(28, -28)
+shape = SubResource("RectangleShape2D_hand")
+
+[node name="Repellable" parent="." node_paths=PackedStringArray("target") instance=ExtResource("4_repellable")]
+unique_name_in_owner = true
+target = NodePath("..")
+along_floor = true
+weight = 8.0
+keeps_to_floor = true
+
+[node name="RepellableShape" type="CollisionShape2D" parent="Repellable"]
+position = Vector2(0, -28)
+shape = SubResource("RectangleShape2D_body")
+
+[node name="OnScreen" type="VisibleOnScreenEnabler2D" parent="."]
+editor_description = "Stops the imp while it is off the screen, for slow PCs."
+rect = Rect2(-48, -112, 96, 120)

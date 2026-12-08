@@ -127,27 +127,10 @@ const MIN_BACK_BITE_INTERVAL: float = 0.34
 @export_range(0.0, 5.0, 0.05, "suffix:s") var repelled_time: float = 0.3
 
 @export_group("Thrown")
-## How far, in px along the floor, the man throws the demon off when he breaks free of its grab.
-@export_range(0.0, 1000.0, 10.0, "suffix:px") var throw_distance: float = 200.0
-## Highest point of the throw, in px above where it was.
-@export_range(1.0, 200.0, 1.0, "suffix:px") var throw_height: float = 40.0
-## Seconds from the throw to its highest point; on flat floor, the way down takes as long.
-@export_range(0.05, 1.0, 0.01, "suffix:s") var throw_time_to_peak: float = 0.15
+## How it is thrown off, by the man breaking free or by the crucifix: shared by the dogs and the imps.
+@export var throw: ThrowStats = preload("res://scenes/characters/components/throw_stats.tres")
 ## Seconds the demon lies stunned once it lands from the man's throw, still and with no attack.
 @export_range(0.0, 5.0, 0.05, "suffix:s") var stunned_time: float = 0.0
-
-
-## Downward acceleration while the demon is thrown, in px/s².
-func get_throw_gravity() -> float:
-	return 2.0 * throw_height / (throw_time_to_peak * throw_time_to_peak)
-
-
-## The velocity of a throw going right.
-func get_throw_velocity() -> Vector2:
-	var frame_time: float = 1.0 / Engine.physics_ticks_per_second
-	var time_across: float = 2.0 * throw_time_to_peak + frame_time / 2.0
-	return Vector2(throw_distance / time_across,
-			-get_throw_gravity() * (throw_time_to_peak - frame_time / 2.0))
 
 
 ## give_up_time in whole physics frames, rounded to the nearest one.
