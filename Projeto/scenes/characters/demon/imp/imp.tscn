@@ -4,6 +4,7 @@
 [ext_resource type="Resource" path="res://scenes/characters/demon/imp/imp_stats_phase1.tres" id="2_stats"]
 [ext_resource type="PackedScene" path="res://scenes/characters/components/hitbox.tscn" id="3_hitbox"]
 [ext_resource type="PackedScene" path="res://scenes/characters/components/repellable.tscn" id="4_repellable"]
+[ext_resource type="PackedScene" path="res://scenes/characters/components/devourable.tscn" id="20_devourable"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
 size = Vector2(48, 56)
@@ -91,6 +92,14 @@ weight = 8.0
 keeps_to_floor = true
 
 [node name="RepellableShape" type="CollisionShape2D" parent="Repellable"]
+position = Vector2(0, -28)
+shape = SubResource("RectangleShape2D_body")
+
+[node name="Devourable" parent="." node_paths=PackedStringArray("target") instance=ExtResource("20_devourable")]
+unique_name_in_owner = true
+target = NodePath("..")
+
+[node name="DevourableShape" type="CollisionShape2D" parent="Devourable"]
 position = Vector2(0, -28)
 shape = SubResource("RectangleShape2D_body")
 

@@ -2429,6 +2429,7 @@ sempre o nome, e nunca o número no código.
 | 4 | `player_hitbox` | 9 | `one_way_platform` |
 | 5 | `enemy_hitbox` | 10 | `camera_bounds` |
 | | | 11 | `repellable` |
+| | | 12 | `devourable` |
 
 A separação entre *hitbox* (o que causa dano) e *hurtbox* (o que recebe dano) permite que um ataque
 atravesse um inimigo sem o empurrar e, se for desejado, que os inimigos se atinjam entre si. Hoje, a
@@ -2451,6 +2452,10 @@ geometria, e a camada serve para as identificar e desenhar no editor.
 A camada `repellable` é a da cena `scenes/characters/components/repellable.tscn`, que se coloca em tudo o que o
 crucifixo afasta. A camada está definida na cena, no Inspector, e não no código. O crucifixo procura
 apenas nessa camada, pelo que um demónio ou uma alma só é afastado se tiver o componente.
+
+A camada `devourable` é a da cena `scenes/characters/components/devourable.tscn`, que se coloca nos demónios
+que o estômago de demónio pode comer: por agora, só os imps do nível 3, porque o estômago só se ganha no fim do
+nível 2. O estômago procura apenas nessa camada, pelo que só se come o que tem o componente.
 
 A camada `enemy` é a do corpo dos demónios, que colide com `world`, `one_way_platform` e `player`.
 Os corpos dos demónios atravessam-se uns aos outros, para que não tremam nem se bloqueiem; parados

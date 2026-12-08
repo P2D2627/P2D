@@ -15,6 +15,9 @@ enum State { COUNT, LOOK, GUARD, ROBBED, CHASE, SNATCH, RETURN, THROWN, STUNNED,
 const GROUP: StringName = &"greed_imps"
 ## How near, in px, a spot it walks to counts as reached.
 const ARRIVE_REACH: float = 4.0
+## What it drops when eaten, its middle this high, in px, over its feet: a coin's radius.
+const COIN_SCENE: PackedScene = preload("res://scenes/objects/coins/coin.tscn")
+const COIN_LIFT: float = 24.0
 
 @export var stats: ImpStats
 ## The man's key to take its bag, from behind its back.
@@ -61,6 +64,8 @@ var _thief: Imp = null
 @onready var _hand_shape: CollisionShape2D = %HandShape
 ## What the crucifix pushes.
 @onready var _repellable: Repellable = %Repellable
+## What the demon's stomach eats.
+@onready var _devourable: Devourable = %Devourable
 
 
 func _enter_tree() -> void:
@@ -83,6 +88,7 @@ func _ready() -> void:
 	_steal_area.body_exited.connect(_on_steal_area_body_exited)
 	_hand.hit_landed.connect(_on_hand_hit_landed)
 	_repellable.repelled.connect(_on_repellable_repelled)
+	_devourable.devoured.connect(_on_devoured)
 	stats.changed.connect(_apply_stats)
 	_post_x = global_position.x
 	turn_to(post_facing())
@@ -395,3 +401,18 @@ func _on_repellable_repelled(origin: Vector2) -> void:
 func _on_hand_hit_landed(_hurtbox: Hurtbox) -> void:
 	_ledger.snatch(_id, stats.snatch_value)
 	change_state(State.SNATCH)
+
+
+## Eaten: its bag and its belly fall at its feet as stolen coins of its phase, the last one with what is left.
+func _on_devoured() -> void:
+	var total: int = _ledger.empty_purse(_id) + stats.belly_coins * stats.snatch_value
+	if stats.snatch_value <= 0 or total <= 0:
+		return
+	var count: int = ceili(float(total) / stats.snatch_value)
+	for i: int in count:
+		var coin: Coin = COIN_SCENE.instantiate() as Coin
+		coin.id = StringName("%s/eaten/%d" % [_id, i])
+		coin.value = mini(stats.snatch_value, total - i * stats.snatch_value)
+		coin.stolen = true
+		coin.position = position + Vector2((i - (count - 1) / 2.0) * stats.drop_gap, -COIN_LIFT)
+		get_parent().add_child.call_deferred(coin)
