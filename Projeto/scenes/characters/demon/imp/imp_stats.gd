@@ -42,6 +42,10 @@ extends Resource
 @export_range(0.0, 3.0, 0.05, "suffix:s") var robbed_time: float = 0.6
 ## How near, in px, the other imps hear its squeal and turn to the man.
 @export_range(0.0, 3000.0, 10.0, "suffix:px") var alarm_radius: float = 600.0
+## Coins of its phase (Snatch Value each) in its belly, which only eating it gives.
+@export_range(0, 20, 1) var belly_coins: int = 3
+## Gap, in px, between the coins it drops when eaten, side by side at its feet.
+@export_range(0.0, 200.0, 1.0, "suffix:px") var drop_gap: float = 40.0
 
 @export_group("Chase")
 ## How fast, in px/s, it runs after the man who robbed it; he runs at 600.

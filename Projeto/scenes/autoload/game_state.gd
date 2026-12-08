@@ -8,6 +8,10 @@ signal upgrade_granted(id: StringName)
 
 const DEFAULT_PLAYER_NAME: String = "..."
 const CRUCIFIX_RAISED: StringName = &"crucifix_raised"
+## The offers his money weighs on his record in phase N of level 3: stolen, and stolen with clean.
+const STOLEN_OFFER: String = "greed_toll_%d"
+const BOTH_OFFER: String = "greed_both_%d"
+const OFFERS_PATH: NodePath = ^"/root/Offers"
 
 ## The man's name in the lines.
 var player_name: String = DEFAULT_PLAYER_NAME
@@ -26,6 +30,10 @@ var _events: Array[StringName] = []
 var _upgrades: Array[StringName] = []
 
 @onready var _moral: GameMoral = get_node(^"/root/Moral") as GameMoral
+
+
+func _ready() -> void:
+	ledger.taken.connect(_on_money_taken)
 
 
 func has_event(event: StringName) -> bool:
@@ -125,3 +133,14 @@ func from_save(data: Dictionary) -> void:
 	var saved_moral: Variant = data.get("moral")
 	if saved_moral is Dictionary:
 		_moral.from_save(saved_moral)
+
+
+## His record weighs his money as he takes it, never at the toll: stolen takes the phase's offer once,
+## stolen with clean one more. Clean money weighs nothing.
+func _on_money_taken(of_phase: int, sources: int) -> void:
+	var offers: GameOffers = get_node_or_null(OFFERS_PATH) as GameOffers
+	if offers == null or (sources & CoinLedger.STOLEN) == 0:
+		return
+	offers.accept(StringName(STOLEN_OFFER % of_phase))
+	if (sources & CoinLedger.CLEAN) != 0:
+		offers.accept(StringName(BOTH_OFFER % of_phase))
