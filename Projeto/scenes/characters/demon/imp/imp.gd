@@ -9,7 +9,7 @@ signal state_changed(previous: State, current: State)
 signal robbed(value: int)
 
 ## What the imp is doing.
-enum State { COUNT, LOOK, GUARD, ROBBED, CHASE, SNATCH, RETURN, THROWN, STUNNED, SNEAK, FEIGN, FLEE, ARGUE }
+enum State { COUNT, LOOK, GUARD, ROBBED, CHASE, SNATCH, RETURN, THROWN, STUNNED, SNEAK, FEIGN, FLEE, ARGUE, PATROL }
 
 ## Every imp of the level, for the squeal of a robbed one.
 const GROUP: StringName = &"greed_imps"
@@ -30,6 +30,8 @@ var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _man: Player = null
 ## The man while his body is behind its back, within Steal Reach.
 var _man_behind: Player = null
+## The man who took its bag: it knows where he went, seen or not.
+var _robber: Player = null
 ## Its purse's name in the ledger.
 var _id: StringName = &""
 var _ledger: CoinLedger
@@ -127,9 +129,9 @@ func sees_the_man() -> bool:
 	return is_instance_valid(_man) and not _man.is_dead()
 
 
-## True while it counts, or argues, with a bag that holds something out.
+## True while it counts, walks or argues with a bag that holds something out.
 func can_be_robbed() -> bool:
-	return (_state == State.COUNT or _state == State.LOOK or _state == State.ARGUE) and _ledger.purse_of(_id) > 0
+	return (_is_minding_its_bag() or _state == State.ARGUE) and _ledger.purse_of(_id) > 0
 
 
 ## The man's press of the Use key behind it: he takes the whole bag, as stolen money.
@@ -138,6 +140,7 @@ func steal() -> void:
 		return
 	var value: int = _ledger.empty_purse(_id)
 	_ledger.receive(value, true)
+	_robber = _man_behind
 	change_state(State.ROBBED)
 	robbed.emit(value)
 	var thief_at: Vector2 = _man_behind.global_position if is_instance_valid(_man_behind) else global_position
@@ -149,16 +152,21 @@ func steal() -> void:
 
 ## A robbed imp squealed near it: unless it already guards, it turns to where the thief is and guards.
 func hear_alarm(thief_at: Vector2) -> void:
-	if _state == State.COUNT or _state == State.LOOK:
+	if _is_minding_its_bag():
 		turn_to(thief_at.x - global_position.x)
 		change_state(State.GUARD)
 
 
-## For ROBBED: turns to the thief, wherever he is now.
+## For ROBBED: turns to the man who robbed it, wherever he ran to.
 func face_the_thief() -> void:
-	var thief: Player = _man_behind if is_instance_valid(_man_behind) else _man
-	if is_instance_valid(thief):
-		turn_to(thief.global_position.x - global_position.x)
+	if is_instance_valid(_robber):
+		turn_to(_robber.global_position.x - global_position.x)
+
+
+## For CHASE: where it starts running, the man who robbed it, within its Leash.
+func get_robber_x() -> float:
+	var x: float = _robber.global_position.x if is_instance_valid(_robber) else global_position.x
+	return clampf(x, _post_x - stats.leash, _post_x + stats.leash)
 
 
 ## For LOOK: faces the other side.
@@ -233,7 +241,7 @@ func look_away_from_its_rival() -> void:
 func argue_with(other: Imp) -> bool:
 	if _state == State.ARGUE and _rival == other:
 		return true
-	if not (_state == State.COUNT or _state == State.LOOK or _state == State.GUARD):
+	if not (_is_minding_its_bag() or _state == State.GUARD):
 		return false
 	_rival = other
 	turn_to(other.global_position.x - global_position.x)
@@ -306,6 +314,7 @@ func _make_states() -> void:
 	_states[State.FEIGN] = ImpFeignState.new(self)
 	_states[State.FLEE] = ImpFleeState.new(self)
 	_states[State.ARGUE] = ImpArgueState.new(self)
+	_states[State.PATROL] = ImpPatrolState.new(self)
 	assert(not _states.has(null), "Imp: every State needs its object in _make_states.")
 	_current = _states[_state]
 
@@ -333,6 +342,11 @@ func _a_toll_takes_the_press() -> bool:
 		if (node as TollGate).takes_the_press():
 			return true
 	return false
+
+
+## True while it goes about its bag: counting, looking round or walking its patrol.
+func _is_minding_its_bag() -> bool:
+	return _state == State.COUNT or _state == State.LOOK or _state == State.PATROL
 
 
 func _show_state() -> void:

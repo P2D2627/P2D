@@ -8,3 +8,4 @@ count_time_min = 2.0
 count_time_max = 4.0
 bag = 12500
 snatch_value = 2500
+patrol_width = 480.0

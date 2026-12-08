@@ -10,6 +10,12 @@ extends Resource
 ## Seconds it warns before turning round: the man's time to get away from its back.
 @export_range(0.0, 3.0, 0.05, "suffix:s") var look_time: float = 0.5
 
+@export_group("Patrol")
+## How wide, in px, it walks around its post between two counts; 0 stands still at its post.
+@export_range(0.0, 2000.0, 10.0, "suffix:px") var patrol_width: float = 0.0
+## How fast, in px/s, it walks its patrol, its bag out.
+@export_range(10.0, 1000.0, 10.0, "suffix:px/s") var patrol_speed: float = 100.0
+
 @export_group("Sight")
 ## How far, in px, it sees ahead of its middle; never behind.
 @export_range(1.0, 2000.0, 10.0, "suffix:px") var sight_distance: float = 420.0:

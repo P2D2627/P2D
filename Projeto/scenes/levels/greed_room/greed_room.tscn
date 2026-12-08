@@ -1,20 +1,20 @@
-[gd_scene format=4]
+[gd_scene format=4 uid="uid://fcxxwoqax5dx"]
 
-[ext_resource type="Script" path="res://scenes/levels/greed_room/greed_room.gd" id="1_f626y"]
+[ext_resource type="Script" uid="uid://edoo3l268fsx" path="res://scenes/levels/greed_room/greed_room.gd" id="1_f626y"]
 [ext_resource type="PackedScene" path="res://scenes/objects/gates/gate.tscn" id="2_pa6hn"]
-[ext_resource type="TileSet" path="res://scenes/others/tilesets/cave_placeholder_tiles.tres" id="3_uglrx"]
+[ext_resource type="TileSet" uid="uid://drm8v88csh0jd" path="res://scenes/others/tilesets/cave_placeholder_tiles.tres" id="3_uglrx"]
 [ext_resource type="PackedScene" path="res://scenes/objects/coins/coin.tscn" id="4_yimp8"]
 [ext_resource type="PackedScene" path="res://scenes/objects/platforms/collapsing_platform.tscn" id="5_ugflx"]
-[ext_resource type="PackedScene" path="res://scenes/characters/player/player.tscn" id="6_7w0hx"]
+[ext_resource type="PackedScene" uid="uid://b1g88pca2y1w4" path="res://scenes/characters/player/player.tscn" id="6_7w0hx"]
 [ext_resource type="PackedScene" path="res://scenes/characters/demon/imp/imp.tscn" id="7_ieu0p"]
-[ext_resource type="Script" path="res://scenes/levels/save_point.gd" id="8_p77j5"]
+[ext_resource type="Script" uid="uid://bdnxim87jkgcy" path="res://scenes/levels/save_point.gd" id="8_p77j5"]
 [ext_resource type="PackedScene" path="res://scenes/objects/gates/toll_gate.tscn" id="9_jl8l4"]
 [ext_resource type="PackedScene" path="res://scenes/objects/gates/cheap_gate.tscn" id="10_ewve5"]
 [ext_resource type="PackedScene" path="res://scenes/screens/soul_hud/soul_hud.tscn" id="11_i7cv0"]
 [ext_resource type="PackedScene" path="res://scenes/screens/coin_counter/coin_counter.tscn" id="12_o7ix2"]
 [ext_resource type="PackedScene" path="res://scenes/others/debug/debug_overlay.tscn" id="13_2lrep"]
 [ext_resource type="PackedScene" path="res://scenes/others/camera/game_camera.tscn" id="14_r26fv"]
-[ext_resource type="Script" path="res://scenes/others/debug/imp_debug_view.gd" id="15_o3xhp"]
+[ext_resource type="Script" uid="uid://wv5r2pillu6f" path="res://scenes/others/debug/imp_debug_view.gd" id="15_o3xhp"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_vpths"]
 size = Vector2(144, 288)
@@ -126,11 +126,11 @@ position = Vector2(1464, 2064)
 [node name="Imps" type="Node2D" parent="." unique_id=162961893]
 
 [node name="Imp1" parent="Imps" unique_id=2047707914 instance=ExtResource("7_ieu0p")]
-position = Vector2(1176, 2064)
+position = Vector2(1921, 2057)
 faces_left = true
 
 [node name="Imp2" parent="Imps" unique_id=1989139666 instance=ExtResource("7_ieu0p")]
-position = Vector2(2136, 2064)
+position = Vector2(2320, 2052)
 
 [node name="SavePoints" type="Node2D" parent="." unique_id=790452072]
 

@@ -103,8 +103,9 @@ func _an_empty_bag_cannot_be_robbed_again() -> bool:
 	var imp: Imp = await _add_imp(10.0)
 	var player: Player = await spawn_on_floor(Vector2(BEHIND_X, FLOOR_Y))
 	await _press_use()
+	# He spends it at once, so it does not chase him; past its sight on the right, it turns right and counts again.
+	_ledger.pay(_ledger.man_total(), false)
 	var held: int = _ledger.man_total()
-	# Past its sight on the right, so it turns right and counts again; then behind its back once more.
 	player.global_position.x = IMP_X + 600.0
 	await wait_frames(imp.stats.get_robbed_frames() + imp.stats.get_guard_frames() + 2 * SPARE_FRAMES)
 	var counting: bool = imp.get_state() == Imp.State.COUNT

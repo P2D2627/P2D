@@ -11,7 +11,7 @@ var _target_x: float = 0.0
 
 func enter() -> void:
 	_frames_left = _imp.stats.get_give_up_frames()
-	_target_x = _imp.global_position.x
+	_target_x = _imp.get_robber_x()
 
 
 func physics_update(delta: float) -> void:

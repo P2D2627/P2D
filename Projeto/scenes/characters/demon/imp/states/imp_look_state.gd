@@ -1,7 +1,7 @@
 class_name ImpLookState
 extends ImpState
 
-## LOOK: for Look Time the imp shows it is about to turn round, then turns and counts again.
+## LOOK: for Look Time the imp shows it is about to turn round, then turns and walks its patrol, or counts again.
 ## Glancing ahead, a tempted imp goes after a neighbour's bag it sees; turned round, a robbed one finds out.
 
 var _frames_left: int = 0
@@ -25,4 +25,4 @@ func physics_update(_delta: float) -> void:
 	if _frames_left <= 0:
 		_imp.turn_round()
 		if not _imp.go_after_its_thief():
-			_imp.change_state(Imp.State.COUNT)
+			_imp.change_state(Imp.State.PATROL if _imp.stats.patrol_width > 0.0 else Imp.State.COUNT)

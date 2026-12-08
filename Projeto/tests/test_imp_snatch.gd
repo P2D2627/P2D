@@ -10,6 +10,7 @@ func _initialize() -> void:
 	results.append(await _it_never_grabs_a_man_low_on_sp())
 	results.append(await _out_of_its_leash_it_gives_up_and_goes_back())
 	results.append(await _a_man_with_no_money_is_not_chased())
+	results.append(await _the_thief_who_ran_off_is_still_chased())
 	finish(results)
 
 
@@ -65,6 +66,24 @@ func _out_of_its_leash_it_gives_up_and_goes_back() -> bool:
 	return report(chased and returned and counting and off_post <= 4.0 and facing == 1.0,
 			"Man past its leash: chases %s, gives up %s, counts again %s, %.0f px off its post, facing %+.0f"
 			% [chased, returned, counting, off_post, facing])
+
+
+func _the_thief_who_ran_off_is_still_chased() -> bool:
+	_ledger.reset()
+	var imp: Imp = await _add_imp(10.0)
+	var player: Player = await spawn_on_floor(Vector2(BEHIND_X, FLOOR_Y))
+	await _press_use()
+	# He runs off behind it while it squeals: out of its back's reach, out of its sight.
+	player.global_position.x = IMP_X - 300.0
+	await wait_frames(imp.stats.get_robbed_frames() + 2 * SPARE_FRAMES)
+	var state: Imp.State = imp.get_state()
+	var moved: float = IMP_X - imp.global_position.x
+	var passed: bool = (state == Imp.State.CHASE or state == Imp.State.SNATCH) and imp.get_facing() == -1.0 \
+			and moved > 20.0
+	await remove_player(player)
+	imp.queue_free()
+	return report(passed, "Robbed, he runs 300 px off behind it: %s, facing %+.0f, %.0f px after him"
+			% [Imp.State.keys()[state], imp.get_facing(), moved])
 
 
 func _a_man_with_no_money_is_not_chased() -> bool:

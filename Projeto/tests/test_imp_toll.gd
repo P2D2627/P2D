@@ -52,6 +52,7 @@ func _add_imp() -> Imp:
 	imp.stats = imp.stats.duplicate() as ImpStats
 	imp.stats.count_time_min = 10.0
 	imp.stats.count_time_max = 10.0
+	imp.stats.patrol_width = 0.0
 	imp.position = Vector2(IMP_X, FLOOR_Y)
 	root.add_child(imp)
 	await wait_frames(2)

@@ -6,3 +6,4 @@
 script = ExtResource("1_stats")
 count_time_min = 3.0
 count_time_max = 5.0
+patrol_width = 480.0
