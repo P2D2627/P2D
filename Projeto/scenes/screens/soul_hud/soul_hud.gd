@@ -11,6 +11,7 @@ const GAME_STATE_PATH: NodePath = ^"/root/GameState"
 const SATURATION: StringName = &"saturation"
 const SWAP_POWERS: int = 2
 const BarFeedback = preload("res://scenes/screens/soul_hud/soul_bar_feedback.gd")
+const ExtraBar = preload("res://scenes/screens/soul_hud/extra_bar.gd")
 
 @export var player: Player
 ## The crucifix it shows.
@@ -68,6 +69,8 @@ const BarFeedback = preload("res://scenes/screens/soul_hud/soul_bar_feedback.gd"
 @export_range(1.0, 2.0, 0.05) var tick_scale: float = 1.3
 @export_range(0.05, 0.5, 0.01, "suffix:s") var tick_time: float = 0.2
 @export var refuse_flash: Color = Color(1.6, 1.6, 1.6)
+## The empty slot's diamond once the demon's stomach can eat, until it has a drawing of its own.
+@export var stomach_ready_color: Color = Color(0.59, 0.16, 0.16, 0.92)
 @export_range(1, 64) var ring_amount: int = 12
 
 var _aura_time: float = 0.0
@@ -89,6 +92,11 @@ var _progress: GameProgress
 var _tick: Tween
 var _tint: Tween
 var _flash: Tween
+## The man's demon's stomach, shown in the empty slot once he has it.
+var _stomach: Stomach
+## The diamond's colour in the scene, while the slot has no power.
+var _diamond_color: Color
+var _slot_pop: Tween
 
 @onready var _art: Control = %Art
 @onready var _back: ColorRect = %BarBack
@@ -101,6 +109,9 @@ var _flash: Tween
 @onready var _right_arrow: CanvasItem = %RightArrow
 @onready var _ring: CPUParticles2D = %PowerRing
 @onready var _bar_feedback: BarFeedback = %BarFeedback
+@onready var _extra_bar: ExtraBar = %ExtraBar
+@onready var _diamond: ColorRect = $Art/Placeholder/Diamond
+@onready var _mark: Label = $Art/Placeholder/Mark
 
 
 func _ready() -> void:
@@ -113,6 +124,12 @@ func _ready() -> void:
 		player.soul_points.sp_changed.connect(_on_sp_changed)
 		_on_sp_changed(player.soul_points.get_sp(), player.soul_points.get_max_sp())
 		_bar_feedback.watch(player.soul_points)
+		_extra_bar.watch(player.soul_points, _back.size.x)
+		_stomach = player.get_node_or_null(^"Stomach") as Stomach
+		if _stomach != null:
+			_stomach.digested.connect(_on_digested)
+	_diamond_color = _diamond.color
+	_placeholder.pivot_offset = _placeholder.size / 2.0
 	if cross_ready != null:
 		_cross.texture = cross_ready
 	_cross_rest_scale = _cross.scale
@@ -215,19 +232,24 @@ func _step_aura(delta: float) -> void:
 	_aura.texture = aura_frames[_aura_index]
 
 
-## The power's slot: the crucifix while there is one, gold, or grey with its seconds.
+## The power's slot: the crucifix while there is one, gold, or grey with its seconds; with no crucifix,
+## the demon's stomach once he has it, ready or grey with the seconds of its digestion.
 func _update_power() -> void:
 	var has_crucifix: bool = is_instance_valid(crucifix) and not crucifix.is_queued_for_deletion()
-	_placeholder.visible = _revealed and not has_crucifix
+	var has_stomach: bool = not has_crucifix and is_instance_valid(_stomach) and _stomach.has_stomach()
+	var digesting: bool = has_stomach and _stomach.get_digest_left() > 0.0
+	_placeholder.visible = (_revealed or has_stomach) and not has_crucifix
+	_mark.visible = not has_stomach
+	_diamond.color = stomach_ready_color if has_stomach and not digesting else _diamond_color
 	_cross.visible = _revealed and has_crucifix
 	_cooling = has_crucifix and crucifix.get_phase() == Crucifix.Phase.COOLDOWN
 	_kept_down = has_crucifix and crucifix.is_blocked()
 	_cross.modulate = blocked_tint if _kept_down else Color.WHITE
-	_cooldown.visible = _cooling and _revealed
-	if not _cooling:
+	_cooldown.visible = (_cooling and _revealed) or digesting
+	if not _cooling and not digesting:
 		_shown_seconds = -1
 		return
-	var seconds: int = ceili(crucifix.get_cooldown_left())
+	var seconds: int = ceili(crucifix.get_cooldown_left() if _cooling else _stomach.get_digest_left())
 	if seconds != _shown_seconds:
 		var ticks: bool = _shown_seconds != -1 and seconds <= tick_from_seconds
 		_shown_seconds = seconds
@@ -299,6 +321,19 @@ func _pop_cross(from: Vector2, peak: float, time: float, trans: Tween.Transition
 	_pulse = create_tween().set_ease(Tween.EASE_OUT)
 	_pulse.tween_property(_cross, ^"scale", _cross_rest_scale * peak, time / 2.0).set_trans(trans)
 	_pulse.tween_property(_cross, ^"scale", _cross_rest_scale, time / 2.0).set_trans(Tween.TRANS_SINE)
+
+
+## Digested: the stomach's slot pops, as the cross does when the crucifix is back.
+func _on_digested() -> void:
+	if _bar_feedback.reduces_motion():
+		return
+	if is_instance_valid(_slot_pop):
+		_slot_pop.kill()
+	_slot_pop = create_tween().set_ease(Tween.EASE_OUT)
+	_slot_pop.tween_property(_placeholder, ^"scale", Vector2.ONE * ready_pop_scale, ready_pop_time / 2.0) \
+			.set_trans(Tween.TRANS_BACK)
+	_slot_pop.tween_property(_placeholder, ^"scale", Vector2.ONE, ready_pop_time / 2.0) \
+			.set_trans(Tween.TRANS_SINE)
 
 
 func _flash_cross() -> void:

@@ -9,7 +9,7 @@ const TOLERANCE: float = 0.05
 func _initialize() -> void:
 	await process_frame
 	var results: Array[bool] = []
-	results.append(_the_stats_file_gives_25_for_10_s_then_fade_1_per_second())
+	results.append(_the_stats_file_gives_25_for_2_s_then_fade_2_per_second())
 	results.append(_eating_gives_25_extra_and_leaves_the_sp())
 	results.append(_eating_again_refills_and_never_stacks())
 	results.append(_hits_take_the_extra_first())
@@ -22,8 +22,8 @@ func _initialize() -> void:
 	quit(1 if results.has(false) else 0)
 
 
-func _the_stats_file_gives_25_for_10_s_then_fade_1_per_second() -> bool:
-	return _report(STATS.extra_max == 25.0 and STATS.extra_hold == 10.0 and STATS.extra_decay == 1.0,
+func _the_stats_file_gives_25_for_2_s_then_fade_2_per_second() -> bool:
+	return _report(STATS.extra_max == 25.0 and STATS.extra_hold == 2.0 and STATS.extra_decay == 2.0,
 			"Stats file: extra max %.1f, hold %.1f s, decay %.1f" % [STATS.extra_max, STATS.extra_hold, STATS.extra_decay])
 
 

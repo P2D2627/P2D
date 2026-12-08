@@ -19,9 +19,9 @@ extends Resource
 ## Extra SP eating a demon gives, apart from the SP: hits take them first.
 @export_range(0.0, 100.0, 1.0, "suffix:SP") var extra_max: float = 25.0
 ## Seconds the extra SP last whole after eating, before they start to fade.
-@export_range(0.0, 60.0, 0.5, "suffix:s") var extra_hold: float = 10.0
+@export_range(0.0, 60.0, 0.5, "suffix:s") var extra_hold: float = 2.0
 ## SP per second the extra SP fade by once Extra Hold is over, down to none.
-@export_range(0.0, 50.0, 0.1, "suffix:SP/s") var extra_decay: float = 1.0
+@export_range(0.0, 50.0, 0.1, "suffix:SP/s") var extra_decay: float = 2.0
 
 @export_group("Regeneration")
 ## Seconds after the last damage before regeneration starts again.
