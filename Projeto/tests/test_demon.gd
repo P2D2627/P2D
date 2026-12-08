@@ -318,6 +318,7 @@ const PACE_FRAMES: int = 300
 const LEAST_BARKS: int = 3
 ## In the cases of the wall and the edge, how far from them the demon is put.
 const PACE_NEAR: float = 92.0
+const BARKED_IN_PLACE: float = 8.0
 ## Frames a bark is watched for its hop in the drawing: past the placeholder's Hop Time.
 const HOP_FRAMES: int = 30
 ## Frames into a hop when the case of the hop cut short changes the demon's state: about its top.
@@ -487,6 +488,7 @@ func _initialize() -> void:
 	results.append(await _with_pace_width_out_of_reach_it_paces_around_where_it_stopped())
 	results.append(await _pacing_out_of_reach_it_barks_facing_the_man_at_each_end())
 	results.append(await _pacing_out_of_reach_it_hops_where_a_wall_stops_it_on_the_man_s_side())
+	results.append(await _stopped_by_a_wall_short_of_the_man_it_never_barks_twice_in_one_spot())
 	results.append(await _pacing_out_of_reach_it_hops_where_its_floor_ends_on_the_man_s_side())
 	results.append(await _pacing_out_of_reach_it_never_gives_up_while_it_sees_the_man())
 	results.append(await _pacing_out_of_reach_it_follows_a_man_who_leaves_its_stretch())
@@ -3111,6 +3113,31 @@ func _pacing_out_of_reach_it_hops_where_a_wall_stops_it_on_the_man_s_side() -> b
 			and front <= HIGH_LEDGE_LEFT + STILL_TOLERANCE and state == Demon.State.OUT_OF_REACH,
 			"Block at x = %d: %d barks, %d hopping, all at the block facing him %s; front at most %.1f, %s"
 			% [HIGH_LEDGE_LEFT, barks.size(), hops.size(), at_the_block, front, _name_of(state)])
+
+
+func _stopped_by_a_wall_short_of_the_man_it_never_barks_twice_in_one_spot() -> bool:
+	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
+	var block: StaticBody2D = make_platform(HIGH_LEDGE_LEFT, FLOOR_RIGHT, -HIGH_LEDGE_HEIGHT)
+	var demon: Demon = await _spawn_demon(HIGH_LEDGE_LEFT - PACE_NEAR, NO_LUNGE)
+	_make_it_pace(demon)
+	var barks: Array[Vector3] = []
+	_record_barks(demon, barks)
+	var man: Player = await spawn_on_floor(
+			Vector2(OUT_OF_REACH_X, SPAWN_Y - HIGH_LEDGE_HEIGHT))
+	await wait_frames(PACE_FRAMES)
+	var stand_off: float = demon.stats.out_of_reach_stand_off
+	await _clear([ground, block, man, demon])
+	var in_place: int = 0
+	for bark: int in range(1, barks.size()):
+		if absf(barks[bark].x - barks[bark - 1].x) < BARKED_IN_PLACE:
+			in_place += 1
+	var spots: Array[float] = []
+	for bark: Vector3 in barks:
+		spots.append(roundf(bark.x))
+	return report(stand_off == 0.0 and barks.size() >= 2 and in_place == 0,
+			("Stand-off %.0f px, the man on a block whose wall stops it %.0f px short of below him: %d barks in %d "
+			+ "frames, at x %s, %d of them where it barked before (0)") % [stand_off,
+			OUT_OF_REACH_X - HIGH_LEDGE_LEFT, barks.size(), PACE_FRAMES, spots, in_place])
 
 
 ## The demon on a ledge, put PACE_NEAR from its end, the man on the floor below.

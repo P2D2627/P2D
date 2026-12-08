@@ -7,6 +7,7 @@ extends Node
 signal upgrade_granted(id: StringName)
 
 const DEFAULT_PLAYER_NAME: String = "..."
+const CRUCIFIX_RAISED: StringName = &"crucifix_raised"
 
 ## The man's name in the lines.
 var player_name: String = DEFAULT_PLAYER_NAME
@@ -57,6 +58,10 @@ func grant_upgrade(id: StringName) -> void:
 
 func has_upgrade(id: StringName) -> bool:
 	return _upgrades.has(id)
+
+
+func count_powers() -> int:
+	return (1 if has_crucifix else 0) + _upgrades.size()
 
 
 ## Back to the start of a new game, moral record included.

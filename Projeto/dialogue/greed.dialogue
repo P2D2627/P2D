@@ -228,7 +228,7 @@ Mammon: Or you go back to it. One thought, and you are standing on it again, whe
 Mammon: The cost? Hardly anything. A little of your soul for every trip back. And after a while, nothing feels like yours until you have marked it.
 if GameState.has_crucifix
 	Mammon: And the cross will burn as long as you carry my coin. One or the other.
-- Take it.
+- Take it. [#confirm]
 	if Moral.stage() >= 1
 		{{GameState.player_name}}: About time something on this floor paid me back.
 	else

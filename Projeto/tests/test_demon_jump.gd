@@ -20,6 +20,7 @@ const FLOOR_RIGHT: float = 2000.0
 const SPAWN_Y: float = -2.0
 const STEP_X: float = 150.0
 const MAN_INSET: float = TILE
+const EDGE_MAN_INSET: float = 2.0 * TILE
 ## In the case of the ceiling: its bottom CEILING_ROOM px over the step.
 const CEILING_ROOM: float = 60.0
 const CEILING_THICKNESS: float = 20.0
@@ -65,6 +66,7 @@ const TOLERANCE: float = 6.0
 const PEAK_TOLERANCE: float = 6.0
 ## Frames to watch a chase up a step or a stop below one: two seconds.
 const FRAMES_TO_WATCH: int = 120
+const ON_THE_EDGE_FRAMES: int = 600
 const PHYSICS_LAYERS: int = 32
 const PLAYER_LAYER_NAME: String = "player"
 
@@ -73,6 +75,8 @@ func _initialize() -> void:
 	var results: Array[bool] = []
 	results.append(await _jumps_up_a_step_and_lands_on_it(TILE))
 	results.append(await _jumps_up_a_step_and_lands_on_it(JUMP_HEIGHT))
+	results.append(await _jumps_up_to_the_man_by_the_edge_of_a_step())
+	results.append(await _with_the_man_right_on_the_edge_it_never_jumps())
 	results.append(await _never_jumps_up_a_step_higher_than_jump_height())
 	results.append(await _with_no_lunge_it_never_jumps())
 	results.append(await _never_jumps_where_a_ceiling_leaves_no_room())
@@ -132,6 +136,40 @@ func _jumps_up_a_step_and_lands_on_it(height: float) -> bool:
 			and peak <= Demon.JUMP_CLEARANCE + PEAK_TOLERANCE and state == Demon.State.CHASE,
 			"Step of %d px: %d jump, took off %.1f px short of it, touched its wall %s, feet at y = %.1f, peak %.1f px over its top, then %s"
 			% [height, jumps, take_off_gap, touched_the_wall, feet, peak, _name_of(state)])
+
+
+func _jumps_up_to_the_man_by_the_edge_of_a_step() -> bool:
+	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
+	var step: StaticBody2D = make_platform(STEP_X, FLOOR_RIGHT, -JUMP_HEIGHT)
+	var changes: Array[int] = []
+	var demon: Demon = await _spawn_demon(changes, JUMP_HEIGHT)
+	demon.collision_mask |= _bit_of(PLAYER_LAYER_NAME)
+	var man: Player = await spawn_on_floor(Vector2(STEP_X + EDGE_MAN_INSET, SPAWN_Y - JUMP_HEIGHT))
+	await wait_frames(FRAMES_TO_WATCH)
+	var feet: float = demon.position.y
+	var state: Demon.State = demon.get_state()
+	await _clear([ground, step, man, demon])
+	var jumps: int = changes.count(Demon.State.JUMP)
+	return report(jumps == 1 and absf(feet + JUMP_HEIGHT) < TOLERANCE,
+			"Man %d px in from the edge of a step of %d px, the demon bumping into him: %d jump, feet at y = %.1f, then %s"
+			% [EDGE_MAN_INSET, JUMP_HEIGHT, jumps, feet, _name_of(state)])
+
+
+func _with_the_man_right_on_the_edge_it_never_jumps() -> bool:
+	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
+	var step: StaticBody2D = make_platform(STEP_X, FLOOR_RIGHT, -JUMP_HEIGHT)
+	var changes: Array[int] = []
+	var demon: Demon = await _spawn_demon(changes, JUMP_HEIGHT)
+	demon.collision_mask |= _bit_of(PLAYER_LAYER_NAME)
+	var man: Player = await spawn_on_floor(Vector2(STEP_X, SPAWN_Y - JUMP_HEIGHT))
+	await wait_frames(ON_THE_EDGE_FRAMES)
+	var feet: float = demon.position.y
+	var state: Demon.State = demon.get_state()
+	await _clear([ground, step, man, demon])
+	var jumps: int = changes.count(Demon.State.JUMP)
+	return report(jumps == 0, ("Man right on the edge of a step of %d px, the demon bumping into him: %d jump(s) "
+			+ "in %d frames (0), feet at y = %.1f, then %s") % [JUMP_HEIGHT, jumps, ON_THE_EDGE_FRAMES,
+			feet, _name_of(state)])
 
 
 ## The man on a step of one tile, with Jump Height but only a bite in Attacks.

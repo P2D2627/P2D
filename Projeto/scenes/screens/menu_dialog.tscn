@@ -5,11 +5,18 @@
 [ext_resource type="Script" path="res://scenes/screens/menu_crosses.gd" id="3_crosses"]
 [ext_resource type="Texture2D" path="res://assets/sprites/menu/menu_corner.png" id="4_corner"]
 
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_dialog"]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_plate"]
 content_margin_left = 100.0
 content_margin_top = 80.0
 content_margin_right = 100.0
 content_margin_bottom = 80.0
+bg_color = Color(0.03, 0.02, 0.04, 0)
+expand_margin_left = -90.0
+expand_margin_top = -90.0
+expand_margin_right = -90.0
+expand_margin_bottom = -90.0
+shadow_color = Color(0.03, 0.02, 0.04, 0.75)
+shadow_size = 90
 
 [node name="MenuDialog" type="ConfirmationDialog"]
 theme = ExtResource("2_theme")
@@ -19,7 +26,7 @@ transparent_bg = true
 transparent = true
 min_size = Vector2i(960, 380)
 theme_override_constants/buttons_separation = 160
-theme_override_styles/panel = SubResource("StyleBoxEmpty_dialog")
+theme_override_styles/panel = SubResource("StyleBoxFlat_plate")
 script = ExtResource("1_script")
 
 [node name="Ornaments" type="Control" parent="."]

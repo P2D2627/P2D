@@ -53,6 +53,7 @@ const Embers := preload("res://scenes/screens/menu_embers.gd")
 @export_group("Recede")
 ## How bright he stays while a screen such as the options is open over him, as a share.
 @export_range(0.0, 1.0, 0.05) var receded_brightness: float = 0.4
+@export_range(0.0, 1.0, 0.05) var receded_rays: float = 0.3
 ## How far he slides away, to the left, while it is open.
 @export_range(0.0, 400.0, 1.0, "suffix:px") var receded_slide: float = 115.0
 ## How long he takes to step back, ease out.
@@ -187,7 +188,7 @@ func _process(delta: float) -> void:
 	if _receded != _layers_receded:
 		_slide_the_layers()
 	var breath: float = _wave(_rays_noise, _time * rays_breath_speed)
-	var rays: float = 1.0 + rays_breath * breath
+	var rays: float = (1.0 + rays_breath * breath) * lerpf(1.0, receded_rays, _receded)
 	_rays_material.set_shader_parameter(&"strength", _rays_strength * rays)
 	_rays_material.set_shader_parameter(&"glow", _rays_glow * rays)
 	_above_material.set_shader_parameter(&"strength", above_glow * (1.0 + above_waver * breath))

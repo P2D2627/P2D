@@ -5,8 +5,9 @@ extends DemonState
 
 ## The x the demon paces around: where it stopped, or where it stopped going after him.
 var _anchor_x: float = 0.0
-## True while it runs after the man to below where it last saw him.
+## True while it runs after the man to where it last saw him, or Out Of Reach Stand Off px aside.
 var _follows: bool = false
+var _settled_spot_x: float = 0.0
 ## 1 for right and -1 for left: the way it paces next, drawn as it stops.
 var _direction: float = 1.0
 ## Physics frames it still pauses where it stopped or at the end it reached, turned to the man.
@@ -17,6 +18,7 @@ var _barks_as_it_sets_off: bool = false
 
 func enter() -> void:
 	_anchor_x = _demon.global_position.x
+	_settled_spot_x = _anchor_x
 	_follows = false
 	_pause_frames_left = 0
 	_barks_as_it_sets_off = false
@@ -52,7 +54,7 @@ func physics_update(delta: float) -> void:
 		return
 	if not _demon.is_on_floor():
 		return
-	if _follows or (absf(_demon.get_last_seen_x() - _anchor_x) \
+	if _follows or (absf(_spot_x() - _settled_spot_x) \
 			> _demon.stats.out_of_reach_pace_width / 2.0 and not _packmate_holds_its_spot()):
 		_follow(delta)
 	else:
@@ -72,10 +74,12 @@ func _pace(delta: float) -> void:
 	_demon.velocity.x = _direction * minf(_demon.stats.patrol_speed, absf(gap) / delta)
 
 
-## Runs after the man as the chase does, to below where it last saw him, and stops there.
+## Runs after the man as the chase does, to where it last saw him, or Out Of Reach Stand Off px
+## aside, and stops there, or where a wall, the end of its floor or a packmate stops it.
 func _follow(delta: float) -> void:
 	_follows = true
-	var gap: float = _demon.get_last_seen_x() - _demon.global_position.x
+	var spot_x: float = _spot_x()
+	var gap: float = spot_x - _demon.global_position.x
 	var direction: float = signf(gap)
 	if absf(gap) > Demon.POST_REACH and not _demon.is_against_a_wall(direction) \
 			and not _demon.is_packmate_in_the_way(direction):
@@ -89,12 +93,19 @@ func _follow(delta: float) -> void:
 	_demon.velocity.x = 0.0
 	_follows = false
 	_anchor_x = _demon.global_position.x
+	_settled_spot_x = spot_x
 	_stop(-direction if direction != 0.0 else _direction)
 
 
-## True when, with Pack Spacing, another demon stands between it and below where it last saw the.
+func _spot_x() -> float:
+	var seen_x: float = _demon.get_last_seen_x()
+	var side: float = signf(_demon.global_position.x - seen_x)
+	return seen_x + (side if side != 0.0 else _direction) * _demon.stats.out_of_reach_stand_off
+
+
+## True when, with Pack Spacing, another demon stands between it and the spot it runs to.
 func _packmate_holds_its_spot() -> bool:
-	var way: float = signf(_demon.get_last_seen_x() - _demon.global_position.x)
+	var way: float = signf(_spot_x() - _demon.global_position.x)
 	return way != 0.0 and _demon.is_packmate_in_the_way(way)
 
 

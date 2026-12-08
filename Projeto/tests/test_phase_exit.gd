@@ -26,6 +26,7 @@ func _in_the_game_the_exit_fades_to_phase_2() -> bool:
 	var main: Node = await new_main(only_phase_1)
 	await tap(KEY_ENTER)
 	await tap(KEY_ENTER)
+	await wait_for_the_change(main)
 	var player: Player = await player_on_the_floor(main)
 	var started: bool = player != null and level_in(main).name == PHASE_1_ROOT
 	var exit: PhaseExit = level_in(main).get_node_or_null(^"PhaseExit") as PhaseExit if started else null

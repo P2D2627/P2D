@@ -18,8 +18,8 @@ layout_mode = 2
 [node name="ProfileLabel" type="Label" parent="ProfileRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_type_variation = &"OptionsLabel"
-text = "Profile"
+theme_type_variation = &"OptionsSection"
+text = "KEYS"
 
 [node name="ProfileOption" type="OptionButton" parent="ProfileRow"]
 unique_name_in_owner = true
@@ -30,10 +30,4 @@ theme_type_variation = &"OptionsChoice"
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"OptionsGrid"
-columns = 2
-
-[node name="GamepadNote" type="Label" parent="."]
-layout_mode = 2
-theme_type_variation = &"OptionsDescription"
-text = "The controller's buttons are the same in every profile."
-horizontal_alignment = 1
+columns = 3

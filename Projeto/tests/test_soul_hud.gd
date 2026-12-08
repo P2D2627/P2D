@@ -24,6 +24,8 @@ func _initialize() -> void:
 		finish([report(false, "The player never landed")])
 		return
 	var crucifix: Crucifix = player.get_node(^"Crucifix") as Crucifix
+	var progress: GameProgress = root.get_node(^"GameState") as GameProgress
+	progress.mark_event(GameProgress.CRUCIFIX_RAISED)
 	var hud: SoulHud = HUD_SCENE.instantiate() as SoulHud
 	hud.player = player
 	hud.crucifix = crucifix
@@ -33,12 +35,15 @@ func _initialize() -> void:
 	results.append(_the_bar_follows_his_sp(hud, player.soul_points))
 	results.append(await _the_aura_moves_at_its_fps(hud))
 	results.append(await _the_cross_shows_the_cooldown(hud, crucifix, put_a_stand_in(player)))
+	await wait_frames(roundi(hud.ready_pop_time * Engine.physics_ticks_per_second) + SETTLE_FRAMES)
+	await process_frame
 	results.append(await _a_blocked_crucifix_darkens_the_cross(hud, crucifix))
 	results.append(await _a_refusal_while_blocked_pulses_the_cross(hud, crucifix))
 	# Before the crucifix is lost: the bar made in this case needs it whole.
 	results.append(await _it_fades_in_once_all_that_hide_it_let_go(hud, player, crucifix))
 	results.append(await _a_lost_crucifix_leaves_the_placeholder(hud, crucifix))
 	hud.queue_free()
+	progress.forget_event(GameProgress.CRUCIFIX_RAISED)
 	await remove_player(player)
 	finish(results)
 
@@ -77,14 +82,14 @@ func _the_cross_shows_the_cooldown(hud: SoulHud, crucifix: Crucifix, stand_in: S
 	await process_frame
 	var seconds: String = str(ceili(crucifix.get_cooldown_left()))
 	var text: String = hud.get_cooldown_text()
-	var blue: bool = not hud.is_cross_ready()
+	var grey: bool = not hud.is_cross_ready()
 	var ready_again: bool = await wait_until(func() -> bool: return crucifix.get_phase() == Crucifix.Phase.READY,
 			crucifix.stats.get_cooldown_frames() + SETTLE_FRAMES)
 	await process_frame
 	var gold_after: bool = hud.is_cross_ready() and hud.get_cooldown_text().is_empty()
-	return report(gold_before and cooling and blue and text == seconds and ready_again and gold_after,
-			"Cross: gold before %s; cooling %s, blue %s, text \"%s\" (\"%s\"); full again %s, gold %s"
-			% [gold_before, cooling, blue, text, seconds, ready_again, gold_after])
+	return report(gold_before and cooling and grey and text == seconds and ready_again and gold_after,
+			"Cross: gold before %s; cooling %s, grey %s, text \"%s\" (\"%s\"); full again %s, gold %s"
+			% [gold_before, cooling, grey, text, seconds, ready_again, gold_after])
 
 
 func _a_blocked_crucifix_darkens_the_cross(hud: SoulHud, crucifix: Crucifix) -> bool:

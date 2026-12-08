@@ -352,7 +352,7 @@ func _each_action_sounds_as_the_menus() -> bool:
 	await _type("a")
 	await _tap_key(KEY_ENTER)
 	var asked_only: bool = feedback.only_asked and feedback.menu == null
-	var pulses: bool = (feedback.move_pulse != null and feedback.confirm_pulse != null
+	var pulses: bool = (feedback.switch_pulse != null and feedback.confirm_pulse != null
 			and feedback.back_pulse != null)
 	await _drop(entry)
 	return report(heard == ACTION_SOUNDS and asked_only and pulses,

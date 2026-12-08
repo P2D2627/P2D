@@ -377,6 +377,7 @@ func _a_new_game_saves_his_lines_and_her_first_talk() -> bool:
 	# Enter opens the list and Enter picks the level: with no save, a new game in slot 1.
 	await tap(KEY_ENTER)
 	await tap(KEY_ENTER)
+	await wait_for_the_change(main)
 	var level: Level = level_in(main) as Level
 	var opening: Opening = _opening_of(level) if level != null else null
 	if opening == null:
@@ -423,6 +424,7 @@ func _continue_before_his_last_line_plays_it_again() -> bool:
 	var main: Node = await new_main(_level_1_entry())
 	await tap(KEY_ENTER)
 	await tap(KEY_ENTER)
+	await wait_for_the_change(main)
 	var level: Level = level_in(main) as Level
 	var opening: Opening = _opening_of(level) if level != null else null
 	if opening == null:
@@ -432,9 +434,11 @@ func _continue_before_his_last_line_plays_it_again() -> bool:
 	await _wait_for_the_balloon(opening)
 	var level_id: int = level.get_instance_id()
 	(main.get_node(^"%PauseMenu") as PauseMenu).main_menu_requested.emit()
+	await wait_for_the_change(main)
 	await wait_frames(SETTLE_FRAMES)
 	var due_saved: bool = _saved_state().get("opening_due", false) == true
 	(main.get_node(^"%MainMenu") as MainMenu).continue_requested.emit()
+	await wait_for_the_change(main)
 	await wait_until(func() -> bool:
 		var now: Node = level_in(main)
 		return now != null and now.get_instance_id() != level_id)

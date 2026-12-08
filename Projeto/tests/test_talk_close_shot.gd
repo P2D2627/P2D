@@ -33,6 +33,8 @@ const NO_LIMIT: int = 10000000
 const LATE_ENDING_FIRST: float = 0.8
 const LATE_ENDING_SIDE_TO_SIDE: float = 0.75
 const LATE_ANSWERS: float = 0.95
+const MAN_AND_HER_UNDER_ANSWERS_AT: Dictionary[float, Array] = {1.25: [0.47, 0.17], 1.4: [0.52, 0.40]}
+const UNDER_ANSWERS_TOLERANCE: float = 0.02
 
 var _camera: GameCamera
 var _framing: TalkFraming
@@ -92,6 +94,9 @@ func _initialize() -> void:
 	results.append(await _answers_waiting_as_the_talk_ends_show(player))
 	results.append(await _her_other_talks_fit_both_whole(player))
 	results.append(await _her_other_talks_show_the_answers_at_once(player))
+	for size: float in MAN_AND_HER_UNDER_ANSWERS_AT:
+		results.append(await _her_answers_with_larger_text(player, size, MAN_AND_HER_UNDER_ANSWERS_AT[size]))
+		results.append(await _her_other_talks_with_larger_text(player, size))
 	finish(results)
 
 
@@ -523,6 +528,94 @@ func _her_other_talks_show_the_answers_at_once(player: Player) -> bool:
 	await _end_talk(asmodeus)
 	return report(frames == 0, "Another talk's answers: shown %d frames after they came due (0; -1 is never)"
 			% frames)
+
+
+func _her_answers_with_larger_text(player: Player, size: float, accepted: Array) -> bool:
+	var settings: GameSettings = root.get_node_or_null(^"Settings") as GameSettings
+	if settings == null:
+		return report(false, "Her answers at text size %.2f: the autoload Settings is missing" % size)
+	settings.set_text_size(size)
+	var asmodeus: Asmodeus = _add_asmodeus(player, player.global_position.x + ASMODEUS_AT)
+	asmodeus.talk(FIRST_CUE)
+	var balloon: DialogueBalloon = _balloon_of(asmodeus)
+	var wheel: DialogueWheel = balloon.get_node(^"%Wheel") as DialogueWheel
+	var drawn: Array[Node2D] = [player.get_node(^"Sprite") as Node2D, asmodeus.get_figure()]
+	var in_level: Rect2 = TalkFraming.drawn_rect(drawn[0]).merge(TalkFraming.drawn_rect(drawn[1]))
+	var top: float = SCREEN.y * _framing.bar_share + _framing.head_gap
+	var bottom: float = SCREEN.y * (1.0 - _framing.bar_share) - _framing.feet_gap
+	var expected: float = minf(asmodeus.close_zoom, minf((bottom - top) / in_level.size.y,
+			(SCREEN.x - 2.0 * _framing.side_gap) / in_level.size.x))
+	var covered: Array[float] = [0.0, 0.0]
+	var heads: float = SCREEN.y
+	var feet: float = 0.0
+	await wait_frames(_frames(_framing.enter_time + _framing.hold_time + _framing.lean_time))
+	var zoom: float = _camera.zoom.x
+	balloon.skip_to_the_next_choice()
+	var due_at: int = -1
+	var shown_at: int = -1
+	var frames: int = 0
+	var last: int = _frames(_framing.enter_time + _framing.hold_time + _framing.lean_time) * 4
+	while frames < last and (shown_at < 0 or frames <= shown_at + _frames(_framing.lean_time)):
+		await physics_frame
+		frames += 1
+		if due_at < 0 and balloon.is_at_a_choice() and balloon.is_mans_turn():
+			due_at = frames
+		if not wheel.visible:
+			continue
+		if shown_at < 0:
+			shown_at = frames
+		for i: int in drawn.size():
+			var figure: Rect2 = _on_screen(drawn[i])
+			var under: float = 0.0
+			for slot: Control in wheel.slots:
+				if not slot.is_visible_in_tree():
+					continue
+				var plate: Control = slot.get_node(^"Plate") as Control
+				var answer: Rect2 = slot.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, slot.size).merge(
+						Rect2(plate.position, plate.size))
+				under += figure.intersection(answer).get_area()
+			covered[i] = maxf(covered[i], under / figure.get_area())
+			heads = minf(heads, figure.position.y)
+			feet = maxf(feet, figure.end.y)
+	var wait: int = shown_at - due_at
+	var most: Array[float] = []
+	for share: float in accepted:
+		most.append(share + UNDER_ANSWERS_TOLERANCE)
+	await _end_talk(asmodeus)
+	settings.set_text_size(GameSettings.DEFAULT_TEXT_SIZE)
+	return report(shown_at > 0 and due_at > 0 and wait <= _frames(_framing.lean_time)
+			and absf(zoom - expected) < TOLERANCE and heads >= top - SCREEN_TOLERANCE
+			and absf(feet - bottom) <= SCREEN_TOLERANCE and covered[0] <= most[0] and covered[1] <= most[1],
+			("Her answers at text size %.2f: zoom %.3f (the close shot's %.3f), the heads from y %.1f (from %.1f),"
+			+ " the feet at y %.1f (%.1f); shown %d frames after due (at most %d); under the answers %.3f of the"
+			+ " man (at most %.2f) and %.3f of her (at most %.2f)") % [size, zoom, expected, heads, top, feet,
+			bottom, wait, _frames(_framing.lean_time), covered[0], most[0], covered[1], most[1]])
+
+
+func _her_other_talks_with_larger_text(player: Player, size: float) -> bool:
+	var settings: GameSettings = root.get_node_or_null(^"Settings") as GameSettings
+	if settings == null:
+		return report(false, "Another talk at text size %.2f: the autoload Settings is missing" % size)
+	var zooms: Array[float] = []
+	var shots: Array[Rect2] = []
+	var wheel_ends: Array[float] = []
+	for text_size: float in [GameSettings.DEFAULT_TEXT_SIZE, size]:
+		settings.set_text_size(text_size)
+		var asmodeus: Asmodeus = _add_asmodeus(player, player.global_position.x + ASMODEUS_AT)
+		asmodeus.talk(OTHER_CUE)
+		var balloon: DialogueBalloon = _balloon_of(asmodeus)
+		await wait_frames(_frames(_framing.enter_time))
+		zooms.append(_camera.zoom.x)
+		shots.append(_on_screen(player.get_node(^"Sprite") as Node2D).merge(_on_screen(asmodeus.get_figure())))
+		wheel_ends.append(balloon.get_answers_rect().end.y)
+		await _end_talk(asmodeus)
+	settings.set_text_size(GameSettings.DEFAULT_TEXT_SIZE)
+	return report(absf(zooms[1] - zooms[0]) < TOLERANCE
+			and absf(shots[1].position.y - shots[0].position.y) <= SCREEN_TOLERANCE
+			and absf(shots[1].end.y - shots[0].end.y) <= SCREEN_TOLERANCE,
+			("Another talk at text size %.2f: zoom %.3f (%.3f at 1.00); the heads at y %.1f (%.1f at 1.00), the feet"
+			+ " at y %.1f (%.1f at 1.00); the wheel to y %.1f (%.1f at 1.00)") % [size, zooms[1], zooms[0],
+			shots[1].position.y, shots[0].position.y, shots[1].end.y, shots[0].end.y, wheel_ends[1], wheel_ends[0]])
 
 
 ## To the line with the answers, typed at once, as a second tap would: they come due now.

@@ -29,6 +29,8 @@ const SETTINGS_PATH: NodePath = ^"/root/Settings"
 @export_range(0.1, 0.7, 0.01) var aim_axis_share: float = 0.38
 ## How much further back the stick must come before the answer pointed at lets go.
 @export_range(0.0, 0.3, 0.01) var aim_release_margin: float = 0.12
+@export_group("Mouse")
+@export_range(0.0, 1.0, 0.05, "suffix:s") var click_guard_time: float = 0.3
 @export_group("Text")
 ## The answers' text size, one for all on show.
 @export_range(12, 48, 1, "suffix:px") var max_font_size: int = 26
@@ -37,17 +39,19 @@ const SETTINGS_PATH: NodePath = ^"/root/Settings"
 @export_range(1, 4, 1) var max_text_lines: int = 2
 ## The answers' typeface, set on every answer's text.
 @export var answer_font: Font
+@export var intent_font: Font
 @export_group("Pointing")
 ## How much the answer pointed at grows, platform and text, about its centre.
 @export_range(1.0, 1.3, 0.01) var pointed_scale: float = 1.1
 ## Seconds an answer takes to grow when pointed at, or to shrink back.
 @export_range(0.0, 0.3, 0.01, "suffix:s") var grow_time: float = 0.08
-## What shows behind the text of the answer pointed at, hugging its lines.
+## What shows behind an answer's text, hugging its lines: the pointed answer's, and every answer's with larger text.
 @export var plate_shader: Shader
 ## Room the plate leaves around the text's lines, in pixels.
 @export var plate_padding: Vector2 = Vector2(18.0, 6.0)
-## How dark the plate is, all over it, under the text's lines and Plate Padding.
+## How dark the pointed answer's plate is, all over it, under the text's lines and Plate Padding.
 @export_range(0.0, 1.0, 0.05) var plate_darkness: float = 0.7
+@export_range(0.0, 1.0, 0.05) var unpointed_plate_darkness: float = 0.6
 ## The furthest the mist reaches past the plate, in pixels: it has no edge, only this fade.
 @export_range(0.0, 100.0, 1.0, "suffix:px") var plate_feather: float = 56.0
 ## How round the plate's dark core is at its corners, in pixels.
@@ -93,10 +97,15 @@ var _mist_time: float = 0.0
 var _own_places: Array[Vector2] = []
 ## The autoload Settings, with the player's motion options; null without it.
 var _settings: GameSettings
+var _mists_every_answer: bool = false
+var _mouse_index: int = -1
+var _since_built: float = 0.0
 
 
 func _ready() -> void:
 	_settings = get_node_or_null(SETTINGS_PATH) as GameSettings
+	if _settings != null:
+		_settings.option_changed.connect(_on_option_changed)
 	for part: CanvasItem in _drawings():
 		part.material = art_material.duplicate()
 	for slot: Control in slots:
@@ -104,25 +113,51 @@ func _ready() -> void:
 		slot.pivot_offset = slot.size / 2.0
 		var label: Label = slot.get_node(^"Text") as Label
 		label.max_lines_visible = max_text_lines
-		if answer_font != null:
-			label.add_theme_font_override(&"font", answer_font)
 		_plates.append(_add_plate(slot))
 	_build()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED or what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		_since_built = 0.0
 
 
 func _process(delta: float) -> void:
 	if not is_visible_in_tree() or _count == 0:
 		return
-	point(Input.get_vector(aim_left, aim_right, aim_up, aim_down))
-	if selected >= 0 and _mists[selected] != null:
-		if not _holds_mist_still():
-			_mist_time += delta
+	_since_built += delta
+	var aim: Vector2 = Input.get_vector(aim_left, aim_right, aim_up, aim_down)
+	if answer_towards(aim) >= 0:
+		_mouse_index = -1
+	if _mouse_index >= 0:
+		_point_at(_mouse_index)
+	else:
+		point(aim)
+	if selected < 0 and not _mists_every_answer:
+		return
+	if not _holds_mist_still():
+		_mist_time += delta
+	for i: int in _count:
 		# Told even while the clock holds: an answer pointed at again takes the clock's phase.
-		_mists[selected].set_shader_parameter(&"phase", _mist_time)
+		if (i == selected or _mists_every_answer) and _mists[i] != null:
+			_mists[i].set_shader_parameter(&"phase", _mist_time)
 
 
 func _input(event: InputEvent) -> void:
-	if not is_visible_in_tree() or _count == 0 or selected < 0:
+	if not is_visible_in_tree() or _count == 0:
+		return
+	if event is InputEventMouseMotion:
+		_mouse_index = _answer_under((event as InputEventMouseMotion).position)
+		return
+	if (event is InputEventMouseButton and event.is_pressed()
+			and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT):
+		var clicked: int = _answer_under((event as InputEventMouseButton).position)
+		if clicked >= 0 and _since_built >= click_guard_time:
+			get_viewport().set_input_as_handled()
+			_point_at(clicked)
+			response_selected.emit(_shown[clicked])
+		return
+	if selected < 0:
 		return
 	if event.is_action_pressed(next_action) and not event.is_echo():
 		get_viewport().set_input_as_handled()
@@ -134,11 +169,7 @@ func point(aim: Vector2) -> void:
 	var index: int = answer_towards(aim)
 	if index != selected and selected >= 0 and _still_towards(aim, selected):
 		return
-	if index != selected:
-		selected = index
-		_refresh()
-		if index >= 0:
-			pointed.emit(index)
+	_point_at(index)
 
 
 ## The answer aim points at, or -1.
@@ -206,7 +237,7 @@ func _build() -> void:
 		slots[i].visible = shown
 		if shown:
 			var label: Label = slots[i].get_node(^"Text") as Label
-			label.text = (_shown[i] as DialogueResponse).text
+			_write(label, (_shown[i] as DialogueResponse).text)
 			labels.append(label)
 	_fit_texts(labels)
 	for i: int in links.size():
@@ -217,7 +248,30 @@ func _build() -> void:
 	for slot: Control in slots:
 		_grow(slot, 1.0, true)
 	selected = -1
+	_mouse_index = -1
+	_since_built = 0.0
 	_refresh()
+
+
+func _point_at(index: int) -> void:
+	if index != selected:
+		selected = index
+		_refresh()
+		if index >= 0:
+			pointed.emit(index)
+
+
+func _answer_under(at: Vector2) -> int:
+	for index: int in _count:
+		if _answer_area(index).has_point(at):
+			return index
+	return -1
+
+
+func _answer_area(index: int) -> Rect2:
+	var slot: Control = slots[index]
+	var text: Control = slot.get_node(^"Text") as Control
+	return slot.get_global_transform() * Rect2(Vector2.ZERO, slot.size).merge(Rect2(text.position, text.size))
 
 
 ## Puts the third place centred under its link when it is the last.
@@ -230,6 +284,16 @@ func _place_the_third() -> void:
 		third.position = Vector2(stem.get_center().x - third.size.x / 2.0, _own_places[COLUMNS].y)
 	else:
 		third.position = _own_places[COLUMNS]
+
+
+func _write(label: Label, answer: String) -> void:
+	var intent: bool = DialogueBalloon.is_intent(answer)
+	label.text = DialogueBalloon.intent_text(answer) if intent else answer
+	var font: Font = intent_font if intent and intent_font != null else answer_font
+	if font != null:
+		label.add_theme_font_override(&"font", font)
+	else:
+		label.remove_theme_font_override(&"font")
 
 
 ## Writes every label, in the places' order, at one size: the largest at which each fits its box.
@@ -310,11 +374,9 @@ func _fit_plate(plate: Control, label: Label, font_size: int) -> void:
 	var feather: float = plate_feather if material != null else 0.0
 	shadow.position = -Vector2.ONE * feather
 	shadow.size = plate.size + Vector2.ONE * feather * 2.0
-	shadow.color = Color(Color.BLACK, plate_darkness)
 	if material != null:
 		material.set_shader_parameter(&"size", shadow.size)
 		material.set_shader_parameter(&"feather", plate_feather)
-		material.set_shader_parameter(&"darkness", plate_darkness)
 		material.set_shader_parameter(&"corner", minf(plate_corner, _roundest_corner()))
 		material.set_shader_parameter(&"grain", plate_grain)
 		material.set_shader_parameter(&"ragged", plate_ragged)
@@ -358,6 +420,7 @@ func _bring_forward(link: CanvasItem) -> void:
 
 
 func _refresh() -> void:
+	_mists_every_answer = _settings != null and _settings.get_text_size() > GameSettings.DEFAULT_TEXT_SIZE
 	for link: CanvasItem in links:
 		_light(link, false)
 	_light(link_3_alone, false)
@@ -367,8 +430,22 @@ func _refresh() -> void:
 	for i: int in slots.size():
 		var on: bool = i == selected
 		_light(slots[i].get_node(^"Platform") as CanvasItem, on)
-		_plates[i].visible = on
+		_plates[i].visible = on or _mists_every_answer
+		_darken(i, plate_darkness if on or not _mists_every_answer else unpointed_plate_darkness)
+		if _mists[i] != null:
+			_mists[i].set_shader_parameter(&"phase", _mist_time)
 		_grow(slots[i], pointed_scale if on else 1.0)
+
+
+func _darken(index: int, darkness: float) -> void:
+	(_plates[index].get_node(^"Shadow") as ColorRect).color = Color(Color.BLACK, darkness)
+	if _mists[index] != null:
+		_mists[index].set_shader_parameter(&"darkness", darkness)
+
+
+func _on_option_changed(section: String, key: String) -> void:
+	if section == GameSettings.SECTION_ACCESSIBILITY and key == GameSettings.TEXT_SIZE_KEY:
+		_refresh()
 
 
 ## Takes slot to factor times its size, over Grow Time.

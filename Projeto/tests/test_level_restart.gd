@@ -77,6 +77,7 @@ func _main_menu_during_the_wait_brings_no_level_back() -> bool:
 	await wait_frames(SETTLE_FRAMES)
 	await tap(KEY_ESCAPE)
 	await press_on(main.get_node(^"%PauseMenu"), ^"%MainMenuButton", KEY_ENTER)
+	await agree_to_leave_the_pause(main)
 	var out_at_once: bool = levels_in(main) == 0 and menu.visible
 	await wait_frames(delay_frames + SETTLE_FRAMES)
 	var still_out: bool = levels_in(main) == 0 and menu.visible

@@ -253,7 +253,8 @@ func _a_version_1_file_moves_to_version_2() -> bool:
 		var read: Array = [settings.get_volume(&"Music"), settings.get_screen_shake(),
 				settings.get_vibration(), settings.is_constant_vibration_on(),
 				settings.is_hold_to_escape_on(), settings.get_input_profile(),
-				settings.get_pad_buttons(), settings.get_bindings(&"jump")]
+				settings.get_pad_buttons(),
+				InputProfiles.in_column(settings.get_bindings(&"jump"), InputProfiles.Column.KEYBOARD)]
 		var held: Dictionary = _file_contents()
 		settings.set_input_profile(InputProfiles.DEFAULT_PROFILE)
 		settings.queue_free()
