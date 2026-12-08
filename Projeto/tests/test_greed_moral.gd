@@ -1,4 +1,4 @@
-# Checks Mammon's judgement at a phase toll: how he got his coins in its phase, and the change he keeps.
+# Checks how level 3 weighs his money: as he takes it, by how he got it, and at a phase toll only the change.
 extends "res://tests/test_toll_gate.gd"
 
 ## What each coin is worth: two pay the toll.
@@ -15,11 +15,11 @@ func _initialize() -> void:
 	await process_frame
 	make_platform(-3000.0, 3000.0, FLOOR_Y)
 	var results: Array[bool] = []
-	results.append(await _check("Only off the floor", [], 2, false, false, 1))
-	results.append(await _check("Only from imps", [true, true], 0, true, false, 0))
-	results.append(await _check("Both ways", [true], 1, true, true, 0))
-	results.append(await _check("Stole one and spent it at a cheap gate, paid with clean ones",
-			[true], 2, true, true, 0, true))
+	results.append(_check("Only off the floor", [], 2, false, false))
+	results.append(_check("Only from imps", [true, true], 0, true, false))
+	results.append(_check("From an imp, then off the floor", [true], 1, true, true))
+	results.append(_a_snatch_changes_nothing_of_how_he_got_it())
+	results.append(await _the_toll_judges_nothing_but_the_change())
 	results.append(await _dying_after_stealing_forgets_it())
 	results.append(await _the_toll_moves_him_to_the_next_phase())
 	results.append(await _with_change_mammon_asks(true))
@@ -27,21 +27,39 @@ func _initialize() -> void:
 	finish(results)
 
 
-## Takes the stolen coins (true each), maybe spends them at a cheap gate, takes clean coins, and pays
-## the 10 000 toll.
-func _check(what: String, stolen: Array, clean: int, toll_taken: bool, both_taken: bool, refusals: int,
-		spend_stolen: bool = false) -> bool:
+## Takes the stolen coins (true each), then the clean ones: the record changes as he takes them, no toll.
+func _check(what: String, stolen: Array, clean: int, toll_taken: bool, both_taken: bool) -> bool:
 	_moral.reset()
-	var parts: Array = await _set_up(TOLL_SCENE, 10000, [])
+	_ledger.reset()
 	for index: int in stolen.size():
 		_ledger.receive(COIN_VALUE, true)
-	if spend_stolen:
-		_ledger.pay(stolen.size() * COIN_VALUE, true)
 	_give_clean(clean)
+	return report(_judged(toll_taken, both_taken), "%s: %s" % [what, _record()])
+
+
+## An imp's snatch takes money from him, never the way he got it.
+func _a_snatch_changes_nothing_of_how_he_got_it() -> bool:
+	_moral.reset()
+	_ledger.reset()
+	_give_clean(2)
+	_ledger.snatch(&"imp", COIN_VALUE)
+	var clean_kept: bool = _judged(false, false) and _ledger.sources(1) == CoinLedger.CLEAN
+	_ledger.receive(COIN_VALUE, true)
+	_ledger.snatch(&"imp", COIN_VALUE * 2)
+	var theft_kept: bool = _judged(true, true)
+	return report(clean_kept and theft_kept, "Snatched after clean coins: clean %s; after a theft: %s"
+			% [clean_kept, _record()])
+
+
+## Only clean coins and the toll paid: the toll neither takes nor refuses anything of how he got them.
+func _the_toll_judges_nothing_but_the_change() -> bool:
+	_moral.reset()
+	var parts: Array = await _set_up(TOLL_SCENE, 10000, [])
+	_give_clean(2)
 	await _count(parts[1])
-	var passed: bool = _judged(toll_taken, both_taken, refusals)
+	var passed: bool = _judged(false, false) and parts[2].is_unlocked()
 	await _tear_down(parts)
-	return report(passed, "%s: %s" % [what, _record()])
+	return report(passed, "Paid with clean coins: %s" % _record())
 
 
 ## Dying sends him back to the save from before he stole: the theft is forgotten with it.
@@ -51,25 +69,28 @@ func _dying_after_stealing_forgets_it() -> bool:
 	var saved_state: Dictionary = _state.to_save()
 	var saved_moral: Dictionary = _moral.to_save()
 	_ledger.receive(COIN_VALUE, true)
+	var stole: bool = _judged(true, false)
 	_state.from_save(saved_state)
 	_moral.from_save(saved_moral)
 	_give_clean(2)
 	await _count(parts[1])
-	var passed: bool = _judged(false, false, 1)
+	var passed: bool = stole and _judged(false, false)
 	await _tear_down(parts)
 	return report(passed, "Stole, died, came back and took only clean coins: %s" % _record())
 
 
 func _the_toll_moves_him_to_the_next_phase() -> bool:
+	_moral.reset()
 	var parts: Array = await _set_up(TOLL_SCENE, 10000, [])
 	_give_clean(2)
 	await _count(parts[1])
 	_ledger.receive(COIN_VALUE, true)
 	var passed: bool = _ledger.phase == 2 and _ledger.sources(1) == CoinLedger.CLEAN \
-			and _ledger.sources(2) == CoinLedger.STOLEN
+			and _ledger.sources(2) == CoinLedger.STOLEN and _moral.has_taken(&"greed_toll_2") \
+			and not _moral.has_taken(&"greed_toll_1")
 	await _tear_down(parts)
-	return report(passed, "Toll 1 paid, then a theft: phase %d, phase 1 %d, phase 2 %d"
-			% [_ledger.phase, _ledger.sources(1), _ledger.sources(2)])
+	return report(passed, "Toll 1 paid, then a theft: phase %d, phase 1 %d, phase 2 %d, toll 2 taken %s"
+			% [_ledger.phase, _ledger.sources(1), _ledger.sources(2), _moral.has_taken(&"greed_toll_2")])
 
 
 ## 15 000 for the 10 000 toll: Mammon holds him and asks, the gate opens only after the answer.
@@ -119,9 +140,10 @@ func _give_clean(coins: int) -> void:
 		_ledger.receive(COIN_VALUE, false)
 
 
-func _judged(toll_taken: bool, both_taken: bool, refusals: int) -> bool:
+## The phase 1 offers as expected, and never a refusal of how he got his money.
+func _judged(toll_taken: bool, both_taken: bool) -> bool:
 	return _moral.has_taken(&"greed_toll_1") == toll_taken and _moral.has_taken(&"greed_both_1") == both_taken \
-			and _moral.get_refusal_count(&"greed_toll_1") == refusals
+			and _moral.get_refusal_count(&"greed_toll_1") == 0
 
 
 func _record() -> String:

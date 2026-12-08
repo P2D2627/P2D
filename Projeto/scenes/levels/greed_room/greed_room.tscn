@@ -21,6 +21,7 @@ size = Vector2(144, 288)
 
 [node name="GreedRoom" type="Node2D" unique_id=1077127252 node_paths=PackedStringArray("player")]
 script = ExtResource("1_f626y")
+give_stomach = true
 player = NodePath("Player")
 
 [node name="Background" type="Polygon2D" parent="." unique_id=811744488]

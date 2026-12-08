@@ -10,9 +10,6 @@ signal short_of(total: int, price: int)
 signal paid
 
 const CoinCounter := preload("res://scenes/screens/coin_counter/coin_counter.gd")
-## The offers a phase toll N weighs on his record: stolen coins, and stolen with clean ones.
-const TOLL_OFFER: String = "greed_toll_%d"
-const BOTH_OFFER: String = "greed_both_%d"
 ## Keeping the change of phase toll N.
 const CHANGE_OFFER: String = "greed_change_%d"
 ## Name of its hold on him while Mammon asks about the change.
@@ -20,7 +17,7 @@ const CHANGE_SOURCE: StringName = &"toll_change"
 ## Every toll of the level, for an imp to ask whether a press of the key pays one.
 const GROUP: StringName = &"toll_gates"
 
-## The phase of the level it closes, 1 to 3: how he got his coins there and its offers.
+## The phase of the level it closes, 1 to 3: its change offer, and the phase he goes on to.
 @export_range(1, 3) var phase: int = 1
 @export_range(0, 1000000, 500) var price: int = 10000
 ## Seconds Mammon counts while he stays by it, crucifix down.
@@ -143,25 +140,11 @@ func _pay() -> void:
 	if not _ledger.pay(price, _keeps_change):
 		return
 	if phase_gate:
-		_judge()
 		_ledger.phase = phase + 1
 	if not paid_event.is_empty():
 		_progress.mark_event(paid_event)
 	paid.emit()
 	super.activate()
-
-
-## Mammon's judgement on how he got his coins in its phase: only off the floor refuses the toll's offer,
-## from imps takes it, both ways take one more.
-func _judge() -> void:
-	var sources: int = _ledger.sources(phase)
-	var toll: StringName = StringName(TOLL_OFFER % phase)
-	if (sources & CoinLedger.STOLEN) == 0:
-		_offers.refuse(toll)
-		return
-	_offers.accept(toll)
-	if (sources & CoinLedger.CLEAN) != 0:
-		_offers.accept(StringName(BOTH_OFFER % phase))
 
 
 ## Holds him while Mammon asks about the change; false if the toll is gone by the end.

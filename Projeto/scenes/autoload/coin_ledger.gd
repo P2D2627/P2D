@@ -5,6 +5,8 @@ extends RefCounted
 
 ## His balance changed; total is what he holds now.
 signal changed(total: int)
+## Money came to him in the phase of that number, which has now been taken in the ways of sources.
+signal taken(of_phase: int, sources: int)
 
 ## How he got his money, as bits: off the floor, or from an imp.
 const CLEAN: int = 1
@@ -35,6 +37,7 @@ func receive(value: int, stolen: bool) -> void:
 	_balance += value
 	_taken[phase] = _taken.get(phase, 0) | (STOLEN if stolen else CLEAN)
 	changed.emit(_balance)
+	taken.emit(phase, _taken[phase])
 
 
 func was_picked(id: StringName) -> bool:
