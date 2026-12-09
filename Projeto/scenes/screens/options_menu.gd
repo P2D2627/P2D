@@ -814,7 +814,7 @@ func _row_under(at: Vector2) -> Control:
 		var row: Rect2 = _row_rect(control)
 		var across: float = highlight_margin.x if _pages_box.is_ancestor_of(control) else 0.0
 		var reach: Rect2 = row.grow_individual(across, pointer_reach, across, pointer_reach)
-		if not reach.has_point(at):
+		if not reach.has_point(at) or _is_scrolled_away_at(control, at):
 			continue
 		var distance: float = at.distance_to(at.clamp(row.position, row.end))
 		var own: Rect2 = control.get_global_rect()
@@ -824,6 +824,16 @@ func _row_under(at: Vector2) -> Control:
 			nearest_distance = distance
 			nearest_own = own_distance
 	return nearest
+
+
+## True when control sits in a scroll whose view does not show at: its row is hidden there.
+func _is_scrolled_away_at(control: Control, at: Vector2) -> bool:
+	var parent: Node = control.get_parent()
+	while parent != null and parent != _pages_box:
+		if parent is ScrollContainer:
+			return not (parent as Control).get_global_rect().has_point(at)
+		parent = parent.get_parent()
+	return false
 
 
 ## The rows the pointer picks from on page: its controls that can take the focus, then the tabs.

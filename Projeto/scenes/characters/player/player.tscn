@@ -5,6 +5,7 @@
 [ext_resource type="Script" uid="uid://bb8cwv6qx3yd" path="res://scenes/characters/player/player_input.gd" id="3_input"]
 [ext_resource type="Texture2D" uid="uid://buykbvvvcom6q" path="res://assets/sprites/player/main_character_idle_384.png" id="3_qjkh3"]
 [ext_resource type="PackedScene" path="res://scenes/characters/crucifix/crucifix.tscn" id="4_crucifix"]
+[ext_resource type="PackedScene" path="res://scenes/characters/charm/charm.tscn" id="40_charm"]
 [ext_resource type="Texture2D" uid="uid://b84xsy61ce4m8" path="res://assets/sprites/player/main_character_walk_384.png" id="4_g4c7l"]
 [ext_resource type="Script" uid="uid://dtnwqfa32hq5t" path="res://scenes/characters/player/player_sounds.gd" id="4_sounds"]
 [ext_resource type="Script" uid="uid://d1mgqus83b7n0" path="res://scenes/characters/player/soul_points.gd" id="5_soul_points"]
@@ -45,12 +46,8 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/player/main_character_wall_slide_384.png" id="21_wall_slide"]
 [ext_resource type="Texture2D" path="res://assets/sprites/player/main_character_cross_idle_384.png" id="38_cross_idle"]
 [ext_resource type="Texture2D" path="res://assets/sprites/player/main_character_cross_walk_384.png" id="39_cross_walk"]
-[ext_resource type="Script" path="res://scenes/characters/player/stomach.gd" id="40_stomach"]
-[ext_resource type="Resource" path="res://scenes/characters/player/stomach_stats.tres" id="41_stomach_stats"]
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_bite"]
-resource_local_to_scene = true
-size = Vector2(110, 160)
+[ext_resource type="PackedScene" path="res://scenes/characters/stomach/stomach.tscn" id="40_stomach"]
+[ext_resource type="Script" path="res://scenes/characters/player/power_swap.gd" id="42_power_swap"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_player"]
 size = Vector2(48, 96)
@@ -503,21 +500,19 @@ stats = ExtResource("20_bramble_death_stats")
 position = Vector2(0, -84)
 script = ExtResource("17_sight_eyes")
 
-[node name="Stomach" type="Area2D" parent="." node_paths=PackedStringArray("player", "hurtbox")]
+[node name="Charm" parent="." node_paths=PackedStringArray("player", "body", "grab_escape") instance=ExtResource("40_charm")]
+player = NodePath("..")
+body = NodePath("../CollisionShape2D")
+grab_escape = NodePath("../GrabEscape")
+
+[node name="Stomach" parent="." node_paths=PackedStringArray("player", "hurtbox") instance=ExtResource("40_stomach")]
 position = Vector2(0, -48)
-collision_layer = 0
-collision_mask = 2048
-monitoring = false
-monitorable = false
-script = ExtResource("40_stomach")
-stats = ExtResource("41_stomach_stats")
 player = NodePath("..")
 hurtbox = NodePath("../Hurtbox")
 
-[node name="BiteShape" type="CollisionShape2D" parent="Stomach"]
-unique_name_in_owner = true
-position = Vector2(55, 0)
-shape = SubResource("RectangleShape2D_bite")
+[node name="PowerSwap" type="Node" parent="." node_paths=PackedStringArray("player")]
+script = ExtResource("42_power_swap")
+player = NodePath("..")
 
 [connection signal="died" from="." to="Hurtbox" method="set_closed" binds= [true]]
 [connection signal="broke_free" from="GrabEscape" to="Crucifix" method="unblock" binds= [&"grab"]]

@@ -8,6 +8,9 @@ const IMP_X: float = 800.0
 ## Frames past a time, for the imp to answer.
 const SPARE_FRAMES: int = 5
 
+## Off, so the cases see the calm chase that follows it; test_imp_fury turns it on.
+var _fury: bool = false
+
 
 func _initialize() -> void:
 	make_platform(0.0, 1900.0, FLOOR_Y)
@@ -79,6 +82,8 @@ func _add_imp(count: float, x: float = IMP_X, left: bool = false) -> Imp:
 	imp.stats.count_time_min = count
 	imp.stats.count_time_max = count
 	imp.stats.patrol_width = 0.0
+	if not _fury:
+		imp.stats.fury_time = 0.0
 	imp.position = Vector2(x, FLOOR_Y)
 	imp.faces_left = left
 	root.add_child(imp)

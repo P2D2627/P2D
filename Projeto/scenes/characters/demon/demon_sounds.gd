@@ -11,7 +11,7 @@ const MAX_STEP: float = 0.1
 ## The states in which a dog is no longer after the man, or has been thrown off.
 const STATES_THAT_DROP_THE_LATCH: Array[Demon.State] = [Demon.State.IDLE, Demon.State.PATROL,
 		Demon.State.RETURN, Demon.State.SEARCH, Demon.State.THROWN, Demon.State.REPELLED,
-		Demon.State.STUNNED]
+		Demon.State.STUNNED, Demon.State.CHARMED]
 
 ## The demon whose sounds these are.
 @export var demon: Demon

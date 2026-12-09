@@ -1,13 +1,14 @@
 class_name ImpDebugView
 extends Node2D
 
-## Draws over the room what each greed imp is doing: its state, with "!" before it turns, and its sight.
+## Draws over the room what each greed imp is doing: its state, with "!" before it turns, and its sight, a circle while furious.
 
 ## How high above its feet the text sits, in px: over the 56 px body.
 const TEXT_HEIGHT: float = 80.0
 const FONT_SIZE: int = 26
 const OUTLINE_SIZE: int = 6
 const LINE_WIDTH: float = 3.0
+const CIRCLE_POINTS: int = 48
 const TEXT_COLOR: Color = Color(1.0, 1.0, 1.0)
 const OUTLINE_COLOR: Color = Color(0.0, 0.0, 0.0)
 const SIGHT_COLOR: Color = Color(1.0, 0.25, 0.25, 0.7)
@@ -53,6 +54,9 @@ func _draw() -> void:
 			continue
 		var sight: Rect2 = imp.get_sight_rect()
 		draw_rect(Rect2(to_local(sight.position), sight.size), SIGHT_COLOR, false, LINE_WIDTH)
+		if imp.get_state() == Imp.State.FURIOUS:
+			draw_arc(to_local(imp.global_position), imp.stats.fury_sight_radius, 0.0, TAU, CIRCLE_POINTS,
+					SIGHT_COLOR, LINE_WIDTH)
 		var text: String = get_text(imp)
 		var width: float = _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x
 		var at: Vector2 = to_local(imp.global_position) - Vector2(width / 2.0, TEXT_HEIGHT)

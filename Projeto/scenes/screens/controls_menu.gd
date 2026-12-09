@@ -74,6 +74,8 @@ var _asked_wait: Callable = Callable()
 @onready var _last_device: GameLastDevice = get_node_or_null(LAST_DEVICE_PATH) as GameLastDevice
 @onready var _profile_option: OptionButton = %ProfileOption
 @onready var _bindings: GridContainer = %Bindings
+## The key table's scroll: the rows past its height show as the focus or the wheel reaches them.
+@onready var _bindings_scroll: ScrollContainer = %BindingsScroll
 @onready var _options: GridContainer = %ControlOptions
 
 
@@ -284,7 +286,7 @@ func _add_pad_buttons_row() -> void:
 	row.add_child(title)
 	row.add_child(_pad_buttons_option)
 	add_child(row)
-	move_child(row, _bindings.get_index() + 1)
+	move_child(row, _bindings_scroll.get_index() + 1)
 
 
 ## Sets every control to what Settings holds.

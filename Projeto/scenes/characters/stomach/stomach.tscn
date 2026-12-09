@@ -1,0 +1,27 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/characters/stomach/stomach.gd" id="1_script"]
+[ext_resource type="Resource" path="res://scenes/characters/stomach/stomach_stats.tres" id="2_stats"]
+[ext_resource type="PackedScene" path="res://scenes/characters/stomach/stomach_look.tscn" id="3_look"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_bite"]
+resource_local_to_scene = true
+size = Vector2(110, 160)
+
+[node name="Stomach" type="Area2D"]
+editor_description = "The demon's stomach, Beelzebub's gift: the crucifix key bites the nearest Devourable ahead. Instanced in the player, who gives it Player and Hurtbox, as the Charm."
+collision_layer = 0
+collision_mask = 2048
+monitoring = false
+monitorable = false
+script = ExtResource("1_script")
+stats = ExtResource("2_stats")
+
+[node name="BiteShape" type="CollisionShape2D" parent="."]
+unique_name_in_owner = true
+position = Vector2(55, 0)
+shape = SubResource("RectangleShape2D_bite")
+
+[node name="StomachLook" parent="." node_paths=PackedStringArray("stomach") instance=ExtResource("3_look")]
+position = Vector2(0, 12)
+stomach = NodePath("..")

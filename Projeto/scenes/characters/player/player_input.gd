@@ -37,3 +37,13 @@ func is_crucifix_just_pressed() -> bool:
 ## True while Crucifix is held: the crucifix stays up only while it is.
 func is_crucifix_held() -> bool:
 	return Input.is_action_pressed(&"crucifix")
+
+
+## True on the physics frame Previous Power is pressed: the upgrades' power before the active one.
+func is_power_previous_just_pressed() -> bool:
+	return Input.is_action_just_pressed(&"power_previous")
+
+
+## True on the physics frame Next Power is pressed: the upgrades' power after the active one.
+func is_power_next_just_pressed() -> bool:
+	return Input.is_action_just_pressed(&"power_next")
