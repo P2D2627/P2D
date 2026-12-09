@@ -48,6 +48,7 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/player/main_character_cross_walk_384.png" id="39_cross_walk"]
 [ext_resource type="Script" path="res://scenes/characters/player/stomach.gd" id="40_stomach"]
 [ext_resource type="Resource" path="res://scenes/characters/player/stomach_stats.tres" id="41_stomach_stats"]
+[ext_resource type="Script" path="res://scenes/characters/player/power_swap.gd" id="42_power_swap"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_bite"]
 resource_local_to_scene = true
@@ -524,6 +525,10 @@ hurtbox = NodePath("../Hurtbox")
 unique_name_in_owner = true
 position = Vector2(55, 0)
 shape = SubResource("RectangleShape2D_bite")
+
+[node name="PowerSwap" type="Node" parent="." node_paths=PackedStringArray("player")]
+script = ExtResource("42_power_swap")
+player = NodePath("..")
 
 [connection signal="died" from="." to="Hurtbox" method="set_closed" binds= [true]]
 [connection signal="broke_free" from="GrabEscape" to="Crucifix" method="unblock" binds= [&"grab"]]

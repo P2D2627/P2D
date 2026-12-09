@@ -5,6 +5,8 @@ extends Node
 
 ## He was given the upgrade id, with the crucifix already taken away if it was his first.
 signal upgrade_granted(id: StringName)
+## The crucifix key now uses the upgrade id's power.
+signal power_selected(id: StringName)
 
 const DEFAULT_PLAYER_NAME: String = "..."
 const CRUCIFIX_RAISED: StringName = &"crucifix_raised"
@@ -21,6 +23,8 @@ var opening_due: bool = false
 var has_crucifix: bool = true
 ## The id of the ArrivalPoint where he comes into the phase, as after a shortcut.
 var arrival_point: StringName = &""
+## The upgrade whose power the crucifix key uses; empty with none.
+var active_power: StringName = &""
 ## Who holds each coin of level 3.
 var ledger: CoinLedger = CoinLedger.new()
 
@@ -61,7 +65,9 @@ func grant_upgrade(id: StringName) -> void:
 	_upgrades.append(id)
 	if has_crucifix:
 		lose_crucifix()
+	active_power = id
 	upgrade_granted.emit(id)
+	power_selected.emit(id)
 
 
 func has_upgrade(id: StringName) -> bool:
@@ -72,6 +78,15 @@ func count_powers() -> int:
 	return (1 if has_crucifix else 0) + _upgrades.size()
 
 
+## Moves the active power step upgrades on, in the order he took them, round from the last to the first.
+func select_power(step: int) -> void:
+	if _upgrades.size() < 2 or step == 0:
+		return
+	var index: int = posmod(_upgrades.find(active_power) + step, _upgrades.size())
+	active_power = _upgrades[index]
+	power_selected.emit(active_power)
+
+
 ## Back to the start of a new game, moral record included.
 func reset() -> void:
 	player_name = DEFAULT_PLAYER_NAME
@@ -80,6 +95,7 @@ func reset() -> void:
 	arrival_point = &""
 	_events.clear()
 	_upgrades.clear()
+	active_power = &""
 	ledger.reset()
 	_moral.reset()
 
@@ -99,6 +115,7 @@ func to_save() -> Dictionary:
 		"arrival_point": String(arrival_point),
 		"events": events,
 		"upgrades": upgrades,
+		"active_power": String(active_power),
 		"coins": ledger.to_save(),
 		"moral": _moral.to_save(),
 	}
@@ -127,6 +144,11 @@ func from_save(data: Dictionary) -> void:
 	if saved_upgrades is PackedStringArray:
 		for upgrade: String in saved_upgrades:
 			_upgrades.append(StringName(upgrade))
+	var saved_power: Variant = data.get("active_power")
+	if saved_power is String and _upgrades.has(StringName(saved_power)):
+		active_power = StringName(saved_power)
+	elif not _upgrades.is_empty():
+		active_power = _upgrades.back()
 	var saved_coins: Variant = data.get("coins")
 	if saved_coins is Dictionary:
 		ledger.from_save(saved_coins)
