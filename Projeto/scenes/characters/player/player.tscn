@@ -49,6 +49,7 @@
 [ext_resource type="Script" path="res://scenes/characters/player/stomach.gd" id="40_stomach"]
 [ext_resource type="Resource" path="res://scenes/characters/player/stomach_stats.tres" id="41_stomach_stats"]
 [ext_resource type="Script" path="res://scenes/characters/player/power_swap.gd" id="42_power_swap"]
+[ext_resource type="PackedScene" path="res://scenes/characters/player/stomach_look.tscn" id="43_stomach_look"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_bite"]
 resource_local_to_scene = true
@@ -525,6 +526,11 @@ hurtbox = NodePath("../Hurtbox")
 unique_name_in_owner = true
 position = Vector2(55, 0)
 shape = SubResource("RectangleShape2D_bite")
+
+[node name="StomachLook" parent="Stomach" node_paths=PackedStringArray("stomach", "soul_points") instance=ExtResource("43_stomach_look")]
+position = Vector2(0, 12)
+stomach = NodePath("..")
+soul_points = NodePath("../../SoulPoints")
 
 [node name="PowerSwap" type="Node" parent="." node_paths=PackedStringArray("player")]
 script = ExtResource("42_power_swap")
