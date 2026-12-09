@@ -11,7 +11,7 @@ const ANSWERED_PREFIX: String = "answered_"
 @export var level: Level
 ## The cue for the start of each phase, by the phase's number.
 @export var phase_cues: Dictionary[int, String] = {2: "asmodeus_offer", 3: "asmodeus_second_offer"}
-## The cue for an offer his deaths brought.
+## The cue for an offer his deaths brought; empty for a demon with none, who never offers for them.
 @export var death_cue: String = "asmodeus_deaths"
 ## The level's last exit, which leads on only after the Ending Cues.
 @export var exit: PhaseExit
@@ -74,7 +74,7 @@ func _ready() -> void:
 
 ## Only while a phase's cue is due or an offer for his deaths waits.
 func _physics_process(_delta: float) -> void:
-	if _due_cue.is_empty() and not _run_stats.has_death_offer():
+	if _due_cue.is_empty() and (death_cue.is_empty() or not _run_stats.has_death_offer()):
 		return
 	if asmodeus.is_talking() or _ending:
 		return

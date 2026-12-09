@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/characters/demon/asmodeus_director.gd" id="1_director"]
+
+[node name="BeelzebubDirector" type="Node"]
+editor_description = "The AsmodeusDirector with level 2's cues: his offer at phases 2 and 3, no offer for deaths, and at the last exit the gift, the demon's stomach, then the stairs. Assign Asmodeus (the Beelzebub), Level, Exit and Home in the level."
+script = ExtResource("1_director")
+phase_cues = Dictionary[int, String]({
+2: "beelzebub_offer",
+3: "beelzebub_second_offer"
+})
+death_cue = ""
+ending_cues = Array[String](["beelzebub_gift", "stairs"])
+shortcut = &"gluttony_shortcut"
+done_event = &"gluttony_done"
+done_arrival = &""
