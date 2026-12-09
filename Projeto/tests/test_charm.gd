@@ -45,6 +45,7 @@ func _initialize() -> void:
 	results.append(await _it_recharges_on_time_and_stops_drawing_after())
 	results.append(await _held_still_in_a_talk_a_press_is_ignored())
 	results.append(await _a_dead_man_s_press_is_ignored())
+	results.append(await _with_the_stomach_active_the_charm_keeps_quiet_and_recharges())
 	_progress.reset()
 	finish(results)
 
@@ -350,6 +351,33 @@ func _a_dead_man_s_press_is_ignored() -> bool:
 	return report(counts[&"used"] == 0 and counts[&"refused"] == 0 and still_ready,
 			"Dead: used %d, refused %d, the charm still ready %s"
 			% [counts[&"used"], counts[&"refused"], still_ready])
+
+
+## With the stomach too, only the active power answers the key; the charm recharges while the stomach is active.
+func _with_the_stomach_active_the_charm_keeps_quiet_and_recharges() -> bool:
+	var ground: StaticBody2D = make_platform(-FLOOR_HALF_WIDTH, FLOOR_HALF_WIDTH)
+	var man: Player = await _spawn_man(true)
+	_progress.grant_upgrade(&"stomach")
+	var stand_in: StandInInput = put_a_stand_in(man)
+	var charm: Charm = man.get_node(CHARM_NODE) as Charm
+	var counts: Dictionary[StringName, int] = _count_presses(charm)
+	var dog: Demon = await _spawn_dog(NEAR_X)
+	await _press(stand_in)
+	await wait_frames(RECHARGE_CHECK_FRAMES)
+	var quiet_counts: Array[int] = [counts[&"used"], counts[&"refused"]]
+	var quiet: bool = quiet_counts == [0, 0] and not dog.is_charmed() and not charm.is_active()
+	_progress.select_power(1)
+	await _press(stand_in)
+	await wait_until(dog.is_charmed)
+	var used: bool = counts[&"used"] == 1 and dog.is_charmed()
+	_progress.select_power(1)
+	var left: float = charm.get_recharge_left()
+	await wait_frames(RECHARGE_CHECK_FRAMES)
+	var recharging_on: bool = charm.get_recharge_left() < left
+	await _clear([ground, dog], man)
+	return report(quiet and used and recharging_on,
+			"Stomach active: the charm used and refused %s, quiet %s; charm active: used %s; "
+			% [quiet_counts, quiet, used] + "stomach active again, recharges on %s" % recharging_on)
 
 
 func _spawn_man(has_charm: bool, keeps_crucifix: bool = false) -> Player:

@@ -258,6 +258,7 @@ func _the_mouse_anywhere_on_a_row_selects_it_and_off_the_rows_the_band_goes() ->
 			await _click_on(band.get_node(NodePath("%" + tab_name + "Tab")) as Control)
 			for control: Control in _focusable_in(band.get_node(PAGES[tab_name]) as Control):
 				rows += 1
+				await _scroll_to(control)
 				for part: Control in _row_parts(control):
 					await _point_at(part)
 					if not (has_focus(control) and _band_covers(band, [control])
@@ -1581,6 +1582,16 @@ func _move_mouse_to(at: Vector2, button_mask: int = 0) -> void:
 
 
 ## The controls under page that can take the focus, in the tree's order: its options.
+## Scrolls the scroll control is in, if any, until it shows, as the mouse wheel would.
+func _scroll_to(control: Control) -> void:
+	var parent: Node = control.get_parent()
+	while parent != null and not parent is ScrollContainer:
+		parent = parent.get_parent()
+	if parent != null:
+		(parent as ScrollContainer).ensure_control_visible(control)
+		await process_frame
+
+
 func _focusable_in(page: Control) -> Array[Control]:
 	var controls: Array[Control] = []
 	for node: Node in page.find_children("*", "Control", true, false):

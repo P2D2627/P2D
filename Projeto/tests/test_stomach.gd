@@ -28,6 +28,7 @@ func _initialize() -> void:
 	results.append(await _a_bite_at_nothing_costs_no_digestion())
 	results.append(await _behind_him_or_past_its_reach_it_misses())
 	results.append(await _it_eats_the_nearest_of_two())
+	results.append(await _with_the_charm_active_it_keeps_quiet_and_digests_on())
 	finish(results)
 
 
@@ -155,6 +156,33 @@ func _it_eats_the_nearest_of_two() -> bool:
 	await _clean(player, [farther])
 	return report(nearer_eaten and farther_kept, "Imps %d and %d px ahead: the nearer eaten %s, the other kept %s"
 			% [NEARER, NEAR, nearer_eaten, farther_kept])
+
+
+## With the charm too, only the active power eats; digestion goes on while the charm is active.
+func _with_the_charm_active_it_keeps_quiet_and_digests_on() -> bool:
+	_progress.reset()
+	var man: Array = await _add_man(true)
+	var player: Player = man[0]
+	# Only the stomach is under test: the charm's own press is test_charm's.
+	player.get_node(^"Charm").free()
+	var stomach: Stomach = _stomach(player)
+	var heard: Array[int] = [0]
+	stomach.missed.connect(func() -> void: heard[0] += 1)
+	_progress.grant_upgrade(&"charm")
+	var imp: Imp = await _add_imp(MAN_X + NEAR)
+	await _press(man[1])
+	var quiet: bool = is_instance_valid(imp) and heard[0] == 0 and not stomach.is_active()
+	_progress.select_power(1)
+	await _press(man[1])
+	var eaten: bool = not is_instance_valid(imp)
+	_progress.select_power(1)
+	var left: float = stomach.get_digest_left()
+	await wait_frames(SPARE_FRAMES * 10)
+	var digesting_on: bool = stomach.get_digest_left() < left
+	await _clean(player, [imp])
+	return report(quiet and eaten and digesting_on,
+			"Charm active: imp kept and no bite %s; stomach active: eaten %s; charm active again, digests on %s"
+			% [quiet, eaten, digesting_on])
 
 
 ## The man facing right, driven by a stand-in, with the stomach when given_it: [Player, StandInInput].

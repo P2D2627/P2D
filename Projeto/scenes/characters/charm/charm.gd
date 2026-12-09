@@ -69,6 +69,11 @@ func has_charm() -> bool:
 	return _progress != null and _progress.has_upgrade(UPGRADE)
 
 
+## The crucifix key's power now; it recharges while it is not.
+func is_active() -> bool:
+	return has_charm() and _progress.active_power == UPGRADE
+
+
 func is_ready() -> bool:
 	return _rules.is_ready()
 
@@ -82,7 +87,7 @@ func has_crucifix() -> bool:
 
 
 func _press() -> void:
-	var blocked: bool = has_crucifix() or player.is_held_still() or player.is_dead()
+	var blocked: bool = has_crucifix() or player.is_held_still() or player.is_dead() or _another_power_is_active()
 	match _rules.press(has_charm(), blocked):
 		CharmRules.Press.USED:
 			_reached.clear()
@@ -93,6 +98,11 @@ func _press() -> void:
 		CharmRules.Press.REFUSED:
 			_play(_unavailable_sound)
 			refused.emit()
+
+
+## Another upgrade has the crucifix key: the press is its, so the charm keeps quiet.
+func _another_power_is_active() -> bool:
+	return _progress != null and not _progress.active_power.is_empty() and _progress.active_power != UPGRADE
 
 
 func _reach_demons() -> void:

@@ -78,9 +78,14 @@ func has_stomach() -> bool:
 	return _progress != null and _progress.has_upgrade(UPGRADE)
 
 
-## Not in the middle of a bite, done digesting, and free: never dead nor grabbed.
+## The crucifix key's power now; digestion goes on while it is not.
+func is_active() -> bool:
+	return has_stomach() and _progress.active_power == UPGRADE
+
+
+## The active power, not in the middle of a bite, done digesting, and free: never dead nor grabbed.
 func can_bite() -> bool:
-	return _still_frames_left == 0 and _digest_frames_left == 0 \
+	return is_active() and _still_frames_left == 0 and _digest_frames_left == 0 \
 			and not player.is_dead() and not player.is_grabbed()
 
 
