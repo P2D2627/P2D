@@ -9,7 +9,8 @@ signal state_changed(previous: State, current: State)
 signal robbed(value: int)
 
 ## What the imp is doing.
-enum State { COUNT, LOOK, GUARD, ROBBED, CHASE, SNATCH, RETURN, THROWN, STUNNED, SNEAK, FEIGN, FLEE, ARGUE, PATROL }
+enum State { COUNT, LOOK, GUARD, ROBBED, CHASE, SNATCH, RETURN, THROWN, STUNNED, SNEAK, FEIGN, FLEE, ARGUE, PATROL,
+		CHARMED }
 
 ## Every imp of the level, for the squeal of a robbed one.
 const GROUP: StringName = &"greed_imps"
@@ -22,6 +23,8 @@ const COIN_LIFT: float = 24.0
 @export var stats: ImpStats
 ## The man's key to take its bag, from behind its back.
 @export var use_action: StringName = &"interact"
+## Its drawing's tint while charmed, until it has a charmed look of its own.
+@export var charmed_tint: Color = Color(1.0, 0.55, 0.85)
 
 var _state: State = State.COUNT
 ## One ImpState of each State, at its State's index, and the one it is in.
@@ -102,7 +105,7 @@ func _physics_process(delta: float) -> void:
 		velocity += _current.get_gravity() * delta
 	_current.physics_update(delta)
 	move_and_slide()
-	if is_instance_valid(_man_behind) and Input.is_action_just_pressed(use_action) and not _a_toll_takes_the_press():
+	if Input.is_action_just_pressed(use_action) and _a_thief_is_in_reach() and not _a_toll_takes_the_press():
 		steal()
 
 
@@ -135,9 +138,10 @@ func sees_the_man() -> bool:
 	return is_instance_valid(_man) and not _man.is_dead()
 
 
-## True while it counts, walks or argues with a bag that holds something out.
+## True while it counts, walks, argues or stares charmed with a bag that holds something out.
 func can_be_robbed() -> bool:
-	return (_is_minding_its_bag() or _state == State.ARGUE) and _ledger.purse_of(_id) > 0
+	var bag_out: bool = _is_minding_its_bag() or _state == State.ARGUE or _state == State.CHARMED
+	return bag_out and _ledger.purse_of(_id) > 0
 
 
 ## The man's press of the Use key behind it: he takes the whole bag, as stolen money.
@@ -146,10 +150,10 @@ func steal() -> void:
 		return
 	var value: int = _ledger.empty_purse(_id)
 	_ledger.receive(value, true)
-	_robber = _man_behind
+	_robber = _man_behind if is_instance_valid(_man_behind) else _charmed_by as Player
 	change_state(State.ROBBED)
 	robbed.emit(value)
-	var thief_at: Vector2 = _man_behind.global_position if is_instance_valid(_man_behind) else global_position
+	var thief_at: Vector2 = _robber.global_position if is_instance_valid(_robber) else global_position
 	for node: Node in get_tree().get_nodes_in_group(GROUP):
 		var other: Imp = node as Imp
 		if other != self and other.global_position.distance_to(global_position) <= stats.alarm_radius:
@@ -321,6 +325,7 @@ func _make_states() -> void:
 	_states[State.FLEE] = ImpFleeState.new(self)
 	_states[State.ARGUE] = ImpArgueState.new(self)
 	_states[State.PATROL] = ImpPatrolState.new(self)
+	_states[State.CHARMED] = ImpCharmedState.new(self)
 	assert(not _states.has(null), "Imp: every State needs its object in _make_states.")
 	_current = _states[_state]
 
@@ -357,6 +362,23 @@ func _is_minding_its_bag() -> bool:
 
 func _show_state() -> void:
 	_bag.visible = can_be_robbed()
+	_art.modulate = charmed_tint if _state == State.CHARMED else Color.WHITE
+
+
+## The Charm's hook: it stares at the man, whatever it was doing.
+func _start_charm() -> void:
+	if _state != State.CHARMED:
+		change_state(State.CHARMED)
+
+
+## The man behind its back, or, while it stares charmed, the man who charmed it within Steal Reach on either side.
+func _a_thief_is_in_reach() -> bool:
+	if is_instance_valid(_man_behind):
+		return true
+	if _state != State.CHARMED or not is_instance_valid(_charmed_by):
+		return false
+	var gap: Vector2 = (_charmed_by.global_position - global_position).abs()
+	return gap.x <= _half_size.x + stats.steal_reach and gap.y <= 2.0 * _half_size.y
 
 
 func _on_sight_area_body_entered(body: Node2D) -> void:
