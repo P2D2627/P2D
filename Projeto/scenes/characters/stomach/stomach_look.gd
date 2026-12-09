@@ -22,8 +22,6 @@ class Shard:
 
 
 @export var stomach: Stomach
-## Its extra SP size the vortex: full right after a meal, gone with the last of them.
-@export var soul_points: SoulPoints
 
 @export_group("Vortex")
 @export var vortex_size: Vector2 = Vector2(60.0, 52.0)
@@ -51,6 +49,8 @@ class Shard:
 @export_range(1.0, 60.0, 1.0, "suffix:fps") var ink_fps: float = 20.0
 
 var _settings: GameSettings
+## The man's, through the Stomach: their extra SP size the vortex, full right after a meal, gone with the last of them.
+var _soul_points: SoulPoints
 var _vortex_material: ShaderMaterial
 var _shards: Array[Shard] = []
 
@@ -61,7 +61,7 @@ var _shards: Array[Shard] = []
 
 func _ready() -> void:
 	assert(stomach != null, "StomachLook: assign the Stomach it shows.")
-	assert(soul_points != null, "StomachLook: assign the SoulPoints whose extra the vortex shows.")
+	assert(stomach.player != null, "StomachLook: its Stomach needs the Player, whose extra SP the vortex shows.")
 	assert(shard_material != null, "StomachLook: assign the shards' ShaderMaterial to Shard Material.")
 	_settings = get_node_or_null(SETTINGS_PATH) as GameSettings
 	_vortex_material = _vortex.material as ShaderMaterial
@@ -76,8 +76,9 @@ func _ready() -> void:
 	for k: int in shard_amount:
 		_shards.append(_make_shard(shard_texture))
 	stomach.bit.connect(_on_bit)
-	soul_points.extra_changed.connect(_on_extra_changed)
-	_on_extra_changed(soul_points.get_extra(), soul_points.stats.extra_max)
+	_soul_points = stomach.player.soul_points
+	_soul_points.extra_changed.connect(_on_extra_changed)
+	_on_extra_changed(_soul_points.get_extra(), _soul_points.stats.extra_max)
 	set_process(false)
 
 

@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scenes/characters/player/stomach_look.gd" id="1_script"]
-[ext_resource type="Shader" path="res://scenes/characters/player/stomach_vortex.gdshader" id="2_vortex"]
+[ext_resource type="Script" path="res://scenes/characters/stomach/stomach_look.gd" id="1_script"]
+[ext_resource type="Shader" path="res://scenes/characters/stomach/stomach_vortex.gdshader" id="2_vortex"]
 [ext_resource type="Shader" path="res://scenes/characters/charm/charm_shard.gdshader" id="3_shard"]
 
 [sub_resource type="FastNoiseLite" id="FastNoiseLite_ink"]
