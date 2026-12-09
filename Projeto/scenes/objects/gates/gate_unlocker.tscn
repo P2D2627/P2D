@@ -8,7 +8,7 @@
 size = Vector2(400, 192)
 
 [sub_resource type="LabelSettings" id="LabelSettings_caption"]
-font_size = 40
+font_size = 42
 font_color = Color(0.8, 0.75, 0.85, 1)
 outline_size = 10
 outline_color = Color(0.1, 0.08, 0.12, 1)
@@ -37,7 +37,7 @@ shape = SubResource("RectangleShape2D_use")
 unique_name_in_owner = true
 visible = false
 z_index = 10
-position = Vector2(0, -290)
+position = Vector2(0, -210)
 action = &"interact"
 
 [node name="UseText" type="Label" parent="UseKey"]

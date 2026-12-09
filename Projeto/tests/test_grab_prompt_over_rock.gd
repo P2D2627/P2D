@@ -1,4 +1,4 @@
-# Checks that the grab's prompt (the Jump key and "Break free!") always shows: in the lit level.
+# Checks that the grab's prompt (the Jump key and "BREAK FREE") always shows: in the lit level.
 extends SceneTree
 
 const LIGHTING_LEVEL_PATH: String = "res://scenes/levels/lust/level1_lit.tscn"

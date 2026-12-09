@@ -95,12 +95,14 @@ func _main_menu_unpauses_takes_the_level_out_and_shows_play() -> bool:
 	await tap(KEY_DOWN)
 	var main_menu_reached: bool = has_focus(pause_node(main, ^"%MainMenuButton"))
 	await tap(KEY_ENTER)
+	await agree_to_leave_the_pause(main)
 	var unpaused: bool = not paused and not _pause_shows(main)
 	var levels_after: int = levels_in(main)
 	var on_play: bool = (menu != null and menu.visible
 			and has_focus(main_menu_node(main, ^"%PlayButton")))
 	await tap(KEY_ENTER)
 	await tap(KEY_ENTER)
+	await wait_for_the_change(main)
 	var levels_again: int = levels_in(main)
 	await remove_main(main)
 	return report(main_menu_reached and unpaused and levels_after == 0 and on_play

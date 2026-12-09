@@ -359,6 +359,7 @@ func _main_in_a_new_game() -> Node:
 	var main: Node = await new_main(entries)
 	await tap(KEY_ENTER)
 	await tap(KEY_ENTER)
+	await wait_for_the_change(main)
 	return main
 
 

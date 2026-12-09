@@ -7,6 +7,11 @@ extends Node
 signal upgrade_granted(id: StringName)
 
 const DEFAULT_PLAYER_NAME: String = "..."
+const CRUCIFIX_RAISED: StringName = &"crucifix_raised"
+## The offers his money weighs on his record in phase N of level 3: stolen, and stolen with clean.
+const STOLEN_OFFER: String = "greed_toll_%d"
+const BOTH_OFFER: String = "greed_both_%d"
+const OFFERS_PATH: NodePath = ^"/root/Offers"
 
 ## The man's name in the lines.
 var player_name: String = DEFAULT_PLAYER_NAME
@@ -16,6 +21,8 @@ var opening_due: bool = false
 var has_crucifix: bool = true
 ## The id of the ArrivalPoint where he comes into the phase, as after a shortcut.
 var arrival_point: StringName = &""
+## Who holds each coin of level 3.
+var ledger: CoinLedger = CoinLedger.new()
 
 ## The events that happened, each once.
 var _events: Array[StringName] = []
@@ -23,6 +30,10 @@ var _events: Array[StringName] = []
 var _upgrades: Array[StringName] = []
 
 @onready var _moral: GameMoral = get_node(^"/root/Moral") as GameMoral
+
+
+func _ready() -> void:
+	ledger.taken.connect(_on_money_taken)
 
 
 func has_event(event: StringName) -> bool:
@@ -57,6 +68,10 @@ func has_upgrade(id: StringName) -> bool:
 	return _upgrades.has(id)
 
 
+func count_powers() -> int:
+	return (1 if has_crucifix else 0) + _upgrades.size()
+
+
 ## Back to the start of a new game, moral record included.
 func reset() -> void:
 	player_name = DEFAULT_PLAYER_NAME
@@ -65,6 +80,7 @@ func reset() -> void:
 	arrival_point = &""
 	_events.clear()
 	_upgrades.clear()
+	ledger.reset()
 	_moral.reset()
 
 
@@ -83,6 +99,7 @@ func to_save() -> Dictionary:
 		"arrival_point": String(arrival_point),
 		"events": events,
 		"upgrades": upgrades,
+		"coins": ledger.to_save(),
 		"moral": _moral.to_save(),
 	}
 
@@ -110,6 +127,20 @@ func from_save(data: Dictionary) -> void:
 	if saved_upgrades is PackedStringArray:
 		for upgrade: String in saved_upgrades:
 			_upgrades.append(StringName(upgrade))
+	var saved_coins: Variant = data.get("coins")
+	if saved_coins is Dictionary:
+		ledger.from_save(saved_coins)
 	var saved_moral: Variant = data.get("moral")
 	if saved_moral is Dictionary:
 		_moral.from_save(saved_moral)
+
+
+## His record weighs his money as he takes it, never at the toll: stolen takes the phase's offer once,
+## stolen with clean one more. Clean money weighs nothing.
+func _on_money_taken(of_phase: int, sources: int) -> void:
+	var offers: GameOffers = get_node_or_null(OFFERS_PATH) as GameOffers
+	if offers == null or (sources & CoinLedger.STOLEN) == 0:
+		return
+	offers.accept(StringName(STOLEN_OFFER % of_phase))
+	if (sources & CoinLedger.CLEAN) != 0:
+		offers.accept(StringName(BOTH_OFFER % of_phase))

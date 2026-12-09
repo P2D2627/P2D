@@ -128,7 +128,9 @@ func _phase_2_then_deaths_then_the_shortcut_and_the_ending() -> Array[bool]:
 	# Done: Continue brings him to the tent, playing on, with no talk and the dogs still.
 	var done_saved: bool = (SaveFile.new().read().get("state", {}).get("events", [])
 			as PackedStringArray).has("lust_done")
+	await wait_for_the_change(main)
 	(main.get_node(^"%MainMenu") as MainMenu).continue_requested.emit()
+	await wait_for_the_change(main)
 	await wait_until(func() -> bool: return level_in(main) != null, TALK_FRAMES)
 	level = level_in(main) as Level
 	var back_at_the_tent: bool = level != null and await _stands_at_the_tent(level)
@@ -305,8 +307,10 @@ func _camera_is_centred_on_the_two(level: Level) -> bool:
 ## Main Menu from the pause, then Continue, as the player would; the new level, on the floor.
 func _to_the_menu_and_back(main: Node) -> Level:
 	(main.get_node(^"%PauseMenu") as PauseMenu).main_menu_requested.emit()
+	await wait_for_the_change(main)
 	await wait_frames(2)
 	(main.get_node(^"%MainMenu") as MainMenu).continue_requested.emit()
+	await wait_for_the_change(main)
 	await wait_until(func() -> bool: return level_in(main) != null, TALK_FRAMES)
 	var level: Level = level_in(main) as Level
 	await wait_until_on_floor(level.player)
@@ -320,6 +324,7 @@ func _new_game(entries: Array[LevelEntry]) -> Node:
 	var main: Node = await new_main(entries)
 	await tap(KEY_ENTER)
 	await tap(KEY_ENTER)
+	await wait_for_the_change(main)
 	await wait_until(func() -> bool: return level_in(main) != null, TALK_FRAMES)
 	await wait_until_on_floor((level_in(main) as Level).player)
 	if not await play_through_the_opening(main):

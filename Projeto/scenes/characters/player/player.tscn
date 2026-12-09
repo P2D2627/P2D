@@ -46,9 +46,18 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/player/main_character_wall_slide_384.png" id="21_wall_slide"]
 [ext_resource type="Texture2D" path="res://assets/sprites/player/main_character_cross_idle_384.png" id="38_cross_idle"]
 [ext_resource type="Texture2D" path="res://assets/sprites/player/main_character_cross_walk_384.png" id="39_cross_walk"]
+[ext_resource type="Script" path="res://scenes/characters/player/stomach.gd" id="40_stomach"]
+[ext_resource type="Resource" path="res://scenes/characters/player/stomach_stats.tres" id="41_stomach_stats"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_bite"]
+resource_local_to_scene = true
+size = Vector2(110, 160)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_player"]
 size = Vector2(48, 96)
+
+[sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_bramble_hurtbox"]
+points = PackedVector2Array(-24, -96, 24, -96, 24, -60, 14, 0, -14, 0, -24, -60)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_escape0"]
 atlas = ExtResource("16_escape")
@@ -449,6 +458,14 @@ player = NodePath("..")
 position = Vector2(0, -48)
 shape = SubResource("RectangleShape2D_player")
 
+[node name="BrambleHurtbox" type="Area2D" parent="."]
+collision_layer = 32
+collision_mask = 0
+monitoring = false
+
+[node name="BrambleHurtboxShape" type="CollisionShape2D" parent="BrambleHurtbox"]
+shape = SubResource("ConvexPolygonShape2D_bramble_hurtbox")
+
 [node name="HitReaction" type="Node" parent="." unique_id=1618197573 node_paths=PackedStringArray("player", "hurtbox")]
 script = ExtResource("8_hit_reaction")
 player = NodePath("..")
@@ -491,6 +508,22 @@ script = ExtResource("17_sight_eyes")
 player = NodePath("..")
 body = NodePath("../CollisionShape2D")
 grab_escape = NodePath("../GrabEscape")
+
+[node name="Stomach" type="Area2D" parent="." node_paths=PackedStringArray("player", "hurtbox")]
+position = Vector2(0, -48)
+collision_layer = 0
+collision_mask = 2048
+monitoring = false
+monitorable = false
+script = ExtResource("40_stomach")
+stats = ExtResource("41_stomach_stats")
+player = NodePath("..")
+hurtbox = NodePath("../Hurtbox")
+
+[node name="BiteShape" type="CollisionShape2D" parent="Stomach"]
+unique_name_in_owner = true
+position = Vector2(55, 0)
+shape = SubResource("RectangleShape2D_bite")
 
 [connection signal="died" from="." to="Hurtbox" method="set_closed" binds= [true]]
 [connection signal="broke_free" from="GrabEscape" to="Crucifix" method="unblock" binds= [&"grab"]]

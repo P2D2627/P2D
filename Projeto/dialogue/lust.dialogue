@@ -129,7 +129,7 @@ Asmodeus: So many came this far before you, and they are all still here with me.
 - (Say you're not weak like them)
 	$> Moral.record_tone(&"arrogant")
 	{{GameState.player_name}}: No. I am not like the others. I am not weak.
-	Asmodeus: Oh, darling, you amuse me. You say "not like the others", just like the others said...
+	Asmodeus: Oh, darling, you amuse me. You say “not like the others”, just like the others said...
 - (Ask what happened to them)
 	{{GameState.player_name}}: What happened to them?
 	Asmodeus: Oh, nothing bad... they just got tired of climbing, so they stayed with me.
@@ -140,8 +140,8 @@ Asmodeus: Or you can just go. You will inevitably come back, just like the other
 - (Refuse her offer)
 	$> Offers.refuse(&"lust_shortcut")
 	Asmodeus: [i](unbothered)[/i] That is fine. Go on, then...
-- (Accept her offer)
-	Asmodeus:[i](smiling)[/i] Yes, of course, just one night... come here, darling.
+- (Accept her offer) [#confirm]
+	Asmodeus: [i](smiling)[/i] Yes, of course, just one night... come here, darling.
 	$> Offers.accept(&"lust_shortcut")
 => END
 
@@ -158,8 +158,8 @@ Asmodeus: My offer is the same. One night with me, and then the stairs.
 - (Refuse her offer)
 	$> Offers.refuse(&"lust_shortcut")
 	Asmodeus: Tired and still no? I will patiently wait for you, darling.
-- (Accept her offer)
-	Asmodeus:[i](holding out her hand)[/i] Good... now come, you can finally rest.
+- (Accept her offer) [#confirm]
+	Asmodeus: [i](holding out her hand)[/i] Good... now come, you can finally rest.
 	$> Offers.accept(&"lust_shortcut")
 => END
 
@@ -179,9 +179,9 @@ $> Offers.present(&"lust_shortcut")
 Asmodeus: Just say yes, and you will never have to climb this part again.
 - (Refuse her offer)
 	$> Offers.refuse(&"lust_shortcut")
-	Asmodeus: Alright, alright...
-- (Accept her offer)
-	Asmodeus:Yes, yes, there is no other way. Let's just all believe that.
+	Asmodeus: All right, all right...
+- (Accept her offer) [#confirm]
+	Asmodeus: Yes, yes, there is no other way. Let's just all believe that.
 	$> Offers.accept(&"lust_shortcut")
 => END
 
@@ -211,7 +211,7 @@ if GameState.has_crucifix
 - (Refuse the gift)
 	$> Offers.refuse(&"charm")
 	Asmodeus: [i](a little hurt)[/i] If you say so. I really thought you would like it...
-- (Accept the gift)
+- (Accept the gift) [#confirm]
 	$> locals.had_crucifix = GameState.has_crucifix
 	$> Offers.accept(&"charm")
 	Asmodeus: [i](smiling)[/i] There you go... it's all yours now.
@@ -229,6 +229,6 @@ Asmodeus: Go on, darling. The next floor is very hungry, and they have already r
 Asmodeus: And it's up from here, not down... I don't know why, people always look for the way down.
 - (Pray)
 	$> GameState.mark_event(&"prayed")
-	{{GameState.player_name}}: [i](Pray.)[/i] God, please... if You can hear me, do You know that I am here?
+	{{GameState.player_name}}: [i](praying)[/i] God, please... if You can hear me, do You know that I am here?
 - (Keep climbing)
 => END

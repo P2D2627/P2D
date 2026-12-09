@@ -15,7 +15,7 @@ if not GameState.has_crucifix
 - I am not hungry at all. I am a righteous man, and I am here by mistake. Get away from me, dwarf.
 	$> Moral.record_tone(&"arrogant")
 	Crumb: A mistake! Velvet warned me you would say that. The third mistake this week. The other one cried more and was sweeter.
-	Crumb: And notice, 'dwarf' is unfair. I am a demon of convenient size.
+	Crumb: And notice, “dwarf” is unfair. I am a demon of convenient size.
 - This really is Hell... I just want to get through. Can you tell me how to get out?
 	$> Moral.record_tone(&"humble")
 	Crumb: Polite! The polite ones are the most tender. [i](licking his lips)[/i] Out? You do not get out. You sit down and you eat, like everybody else.
@@ -27,7 +27,7 @@ Crumb: Do you remember your sister's wedding?
 {{GameState.player_name}}: The wedding? Again?
 Crumb: Oh, the first floor only did the bridesmaids. We do the food.
 Crumb: June fourteenth, a farm by the river. Sun, wine, your sister in white. You arrived late, with your shirt tucked into your trousers only until the first appetizer.
-Crumb: You emptied the shrimp basket before the guests reached the table. Then you had dinner twice: your plate and the plate of the groom's grandmother, Grandma Ruth, who, according to you, 'was no longer hungry'.
+Crumb: You emptied the shrimp basket before the guests reached the table. Then you had dinner twice: your plate and the plate of the groom's grandmother, Grandma Ruth, who, according to you, “was no longer hungry”.
 Crumb: And then came the cake. Grandma Ruth had spent seven days making it. You cut the first slice before your sister and Tom could take the knife. No photograph, no applause, nobody else.
 Crumb: And the toast, oh, the toast. Forty minutes. Your sister asked you through sobs if you could stop, and you talked about your career.
 - It was a magnificent party. I paid for the open bar and made use of what was there. My sister always exaggerates.
@@ -74,13 +74,13 @@ Beelzebub: Going up is hard, {{GameState.player_name}}. The upper floors do not 
 $> Offers.present(&"gluttony_shortcut")
 Beelzebub: So, a deal. One slice, and one bite of you. Not of the body; there is not much left of that. A bite of your soul. Then I carry you to the stairs myself.
 Beelzebub: Or sit down and stay. Forever is a long dinner, but nobody at my table ever goes hungry.
-- All right. I deserve this after everything I have been through. One slice cannot hurt anyone.
+- All right. I deserve this after everything I have been through. One slice cannot hurt anyone. [#confirm]
 	$> Moral.record_tone(&"arrogant")
 	Beelzebub: That is the way. Eat, eat. I have never seen anyone eat so well without being hungry.
 	{{GameState.player_name}}: This... is just like the cake. Exactly like it. How is that possible?
 	Beelzebub: Everything you ever ate is stored here. All it needed was someone to serve it to.
 	$> Offers.accept(&"gluttony_shortcut")
-- I am so hungry... Just one slice. Then I go.
+- I am so hungry... Just one slice. Then I go. [#confirm]
 	$> Moral.record_tone(&"humble")
 	Beelzebub: [i](pushing the plate towards him)[/i] Just one. They always say just one.
 	$> Offers.accept(&"gluttony_shortcut")
@@ -91,24 +91,24 @@ Beelzebub: Or sit down and stay. Forever is a long dinner, but nobody at my tabl
 - I am a righteous man. This is a trap and I will not fall for it. Get those crumbs out of my way.
 	$> Offers.refuse(&"gluttony_shortcut")
 	$> Moral.record_tone(&"arrogant")
-	Beelzebub: 'Righteous.' Such a heavy word for such a light man.
+	Beelzebub: “Righteous.” Such a heavy word for such a light man.
 => END
 
 ~ beelzebub_second_offer
 {{GameState.player_name}}: [i](barely standing)[/i] The same table. I went through all of that... for the same table.
 Beelzebub: Every corridor on this floor ends at my table. Upstairs it was a bed, I hear. Sit.
 Beelzebub: Shall I tell you the rest of the wedding? After the toast, your sister found you at the buffet. Her hands were shaking. Something had gone wrong, and she needed her brother.
-Beelzebub: You had a plate in each hand. You said, 'Give me five minutes.' Then you went back for dessert.
+Beelzebub: You had a plate in each hand. You said, “Give me five minutes.” Then you went back for dessert.
 {{GameState.player_name}}: I... went to find her. Later.
-Beelzebub: Later. When the cake was gone. She said, 'It is fine now,' and you believed her, because it was more comfortable.
+Beelzebub: Later. When the cake was gone. She said, “It is fine now,” and you believed her, because it was more comfortable.
 Beelzebub: Up there it only gets worse. The next floor is Greed: every door has a price, and you have nothing to pay with. Stay here. At least here you eat.
 $> Offers.present(&"gluttony_shortcut")
 Beelzebub: My offer stands. One slice and one bite of your soul, and I carry you to the stairs. Or stay at my table. Either way, you are mine.
-- All right! But let it be clear that this is an exchange; I do not owe anyone anything.
+- All right! But let it be clear that this is an exchange; I do not owe anyone anything. [#confirm]
 	$> Moral.record_tone(&"arrogant")
 	Beelzebub: Of course. A fair exchange. I always win those.
 	$> Offers.accept(&"gluttony_shortcut")
-- All right... I cannot take it anymore. I do not want to be eaten.
+- All right... I cannot take it anymore. I do not want to be eaten. [#confirm]
 	$> Moral.record_tone(&"humble")
 	Beelzebub: [i](already chewing)[/i] See? Giving up is the easiest thing on this floor.
 	$> Offers.accept(&"gluttony_shortcut")
@@ -136,7 +136,7 @@ if GameState.has_crucifix
 	Beelzebub: You do. A bit of wood. You will not even notice it is gone.
 else
 	Beelzebub: And you have no cross left to lose. That saves us both time.
-- Yes.
+- Yes. [#confirm]
 	if Moral.stage() >= 1
 		{{GameState.player_name}}: Give it to me. I deserve it. Whatever it takes to get out of here.
 	else

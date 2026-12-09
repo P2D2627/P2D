@@ -120,6 +120,8 @@ var _trail_landings_seen: int = 0
 var _off_its_floor: bool = false
 ## Where test_move finds the wall in the demon's way to a man above it.
 var _wall_ahead: KinematicCollision2D = KinematicCollision2D.new()
+var _room_test: PhysicsTestMotionParameters2D = PhysicsTestMotionParameters2D.new()
+var _room_test_skips: RID = RID()
 ## Says which way to shove the demon off a body on Knock Off Layers.
 var _knock_off: KnockOff = KnockOff.new(self)
 ## True if the demon was shoved off the man on the last physics frame.
@@ -502,7 +504,10 @@ func _climbs_toward(gap: float, highest: float, lowest: float, for_state: State,
 		var top: float = global_position.y - step
 		var fits: bool = step > 0.0 and top >= highest and top <= lowest
 		if fits and to_wall <= _take_off_distance(step):
-			_jump_up(direction, step, for_state, delta)
+			var take_off_velocity: Vector2 = _jump_up_velocity(direction, step, delta)
+			if _arc_runs_into_the_man(take_off_velocity, highest, lowest, delta):
+				return false
+			_jump_up(direction, take_off_velocity, for_state)
 			return true
 		if not fits and is_against_a_wall(direction):
 			return false
@@ -690,21 +695,42 @@ func get_step_height(direction: float, to_wall: float = 0.0) -> float:
 		return 0.0
 	var height: float = global_position.y - _step_check.get_collision_point().y
 	var rise: Vector2 = Vector2.UP * (height + JUMP_CLEARANCE)
-	if test_move(global_transform, rise) or test_move(global_transform.translated(rise),
+	if _world_stops(global_transform, rise) or _world_stops(global_transform.translated(rise),
 			Vector2(direction * (to_wall + 2.0 * _half_size.x), 0.0)):
 		return 0.0
 	return height
 
 
-## Takes off up a step height px high, going in direction at its Chase Speed.
-func _jump_up(direction: float, height: float, for_state: State, delta: float) -> void:
+func _world_stops(from: Transform2D, motion: Vector2) -> bool:
+	var man: CollisionObject2D = (_target.get_man() as CollisionObject2D
+			if _target.has_man() else null)
+	var skips: RID = man.get_rid() if man != null else RID()
+	if skips != _room_test_skips:
+		_room_test_skips = skips
+		_room_test.exclude_bodies = [skips] if skips.is_valid() else []
+	_room_test.from = from
+	_room_test.motion = motion
+	return PhysicsServer2D.body_test_motion(get_rid(), _room_test)
+
+
+## Takes off up a step with take_off_velocity (_jump_up_velocity).
+func _jump_up(direction: float, take_off_velocity: Vector2, for_state: State) -> void:
 	(_states[State.JUMP] as DemonJumpState).aim(direction * _chase_speed(), global_position.y,
 			for_state)
-	velocity = Vector2(direction * _chase_speed(),
-			-stats.get_jump_velocity(height + JUMP_CLEARANCE)
-			+ stats.get_jump_gravity() * delta / 2.0)
+	velocity = take_off_velocity
 	change_state(State.JUMP)
 	take_off()
+
+
+func _jump_up_velocity(direction: float, height: float, delta: float) -> Vector2:
+	return Vector2(direction * _chase_speed(),
+			-stats.get_jump_velocity(height + JUMP_CLEARANCE) + stats.get_jump_gravity() * delta / 2.0)
+
+
+func _arc_runs_into_the_man(take_off_velocity: Vector2, highest: float, lowest: float,
+		delta: float) -> bool:
+	return not _arc_lands(global_transform, take_off_velocity, highest, lowest, true, false, delta) \
+			and _arc_lands(global_transform, take_off_velocity, highest, lowest, true, true, delta)
 
 
 ## For its states, after an attack: backs off from the man with Retreat Distance in Stats.
@@ -1222,7 +1248,7 @@ func leap(take_off: Vector2) -> void:
 	turn_to(take_off.x)
 	velocity = take_off
 	change_state(State.LUNGE)
-	(_states[State.LUNGE] as DemonLungeState).leaping = true
+	(_states[State.LUNGE] as DemonLungeState).aim_leap(take_off.x)
 
 
 ## True when the attack's lunge, aimed now.

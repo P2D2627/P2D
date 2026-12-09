@@ -4,7 +4,7 @@ extends Node2D
 enum Mode { CURRENT, HYBRID, PROPAGATION }
 
 const ProtoFire := preload("res://scenes/levels/prototypes/lighting/proto_fire.gd")
-const ProtoContactDust := preload("res://scenes/levels/prototypes/lighting/proto_contact_dust.gd")
+const ContactDustScript := preload("res://scenes/characters/components/contact_dust/contact_dust.gd")
 const ProtoDepth := preload("res://scenes/levels/prototypes/lighting/proto_depth.gd")
 const ProtoForeground := preload("res://scenes/levels/prototypes/lighting/proto_foreground.gd")
 const ProtoManLook := preload("res://scenes/levels/prototypes/lighting/proto_man_look.gd")
@@ -124,7 +124,6 @@ const MAN_LIGHT_HEIGHT: float = 60.0
 ## The man's three lights in mode A: with shadows, on the rock, and the fill; radius share, energy.
 const MAN_LIGHT_SHARES: Array[float] = [1.0, 0.6, 1.7]
 const MAN_LIGHT_ENERGIES: Array[float] = [0.45, 0.35, 0.12]
-const LEVEL_COLOR := Color(1.0, 0.68, 1.0)
 ## Mode B: cell sizes of the fires' map and of the man's aura, the steps entering rock costs.
 const FIRE_CELL: int = 24
 const AURA_CELL: int = 48
@@ -252,7 +251,7 @@ var _man_material: ShaderMaterial
 var _man_look: ProtoManLook
 var _dog_smoke: ProtoDogSmoke
 var _crucifix_fx: ProtoCrucifixFx
-var _contact_dust: ProtoContactDust
+var _contact_dust: ContactDustScript
 var _dust: Node2D
 var _dust_layers: Array[CPUParticles2D] = []
 ## Background motion and Fewer particles, as last fitted to the air's dust.
@@ -294,6 +293,8 @@ var _last_vision_usec: int = 0
 func _ready() -> void:
 	add_to_group(DebugOverlay.LIGHTING_GROUP)
 	_settings = get_node_or_null(SETTINGS_PATH) as GameSettings
+	if _settings != null:
+		_settings.option_changed.connect(_on_option_changed)
 	_setup.call_deferred()
 
 
@@ -391,8 +392,9 @@ func handle_debug_key(event: InputEvent) -> bool:
 func get_debug_text() -> String:
 	return ("F1 mode: %s    F2 glow: %s    Alt+F3 painted shade: %s    F4 vision: %s\n"
 			% [MODE_NAMES[mode], _on(glow_on), _on(shade_on), VISION_NAMES[vision]]
-			+ "F7 blur unseen: %s    F9 soft edge: x%.1f    F5/F6 darkness: %.2f    F10/F11 man's light: %d px"
-			% [_on(unseen_blur_on), SOFTNESS_STEPS[softness_step], ambient, man_radius]
+			+ "F7 blur unseen: %s    F9 soft edge: x%.1f    F5/F6 darkness: %.2f (%.2f with Brightness)"
+			% [_on(unseen_blur_on), SOFTNESS_STEPS[softness_step], ambient, get_ambient()]
+			+ "    F10/F11 man's light: %d px" % man_radius
 			+ "    F12 depth: %s    Ctrl+F12 rocks in front: %s\n" % [_on(depth_on), _on(foreground_on)]
 			+ "Ctrl+F1 grade: %s    Ctrl+F2 fires' ramp: %s    Ctrl+F3 one air: %s    Ctrl+F4 rim light: %s%s\n"
 			% [_on(grade_on), _on(fire_ramp_on), _on(fog_on), _on(rim_on),
@@ -412,6 +414,15 @@ func set_mode(new_mode: Mode) -> void:
 
 func is_ready() -> bool:
 	return _ready_done
+
+
+func get_ambient() -> float:
+	var chosen: float = _settings.get_ambient() if _settings != null else GameSettings.DEFAULT_AMBIENT
+	return ambient * chosen / GameSettings.DEFAULT_AMBIENT
+
+
+func get_darkness_color() -> Color:
+	return _darkness.color if _darkness != null else Color.WHITE
 
 
 ## For the measure: the average cost of recomputing the man's aura, in microseconds.
@@ -469,6 +480,7 @@ func _setup() -> void:
 	_tiles = _level.get_node("Tiles") as TileMapLayer
 	_player = _level.get_node("Player") as Node2D
 	_shade = _level.get_node_or_null("Backdrop/Shade") as CanvasItem
+	_contact_dust = _level.get_node_or_null("ContactDust") as ContactDustScript
 	_unshaded.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
 	_additive.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
 	_additive.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
@@ -486,7 +498,6 @@ func _setup() -> void:
 	_add_hybrid()
 	_add_propagation()
 	_add_dust()
-	_add_contact_dust()
 	_add_depth()
 	_add_foreground()
 	_set_background()
@@ -636,7 +647,7 @@ func _add_fires() -> void:
 		fire.add_lights(_falloff, FIRE_COLOR, FIRE_ENERGY, FIRE_RADIUS, FIRE_LIGHT_HEIGHT,
 				MASK_WORLD | MASK_PARALLAX | MASK_MAN, MASK_ROCK)
 		fire.hide_when_unseen()
-		_add_fire_sound(fire)
+		_add_fire_sound(fire, particles)
 		_fires.append(fire)
 	var screen: Vector2 = _screen_in_world()
 	var densest: Vector2i = _densest_screen(spots, screen)
@@ -670,6 +681,11 @@ func _add_statue_lights() -> void:
 		statue.activated.connect(_on_statue_lit.bind(statue))
 
 
+func _on_option_changed(section: String, key: String) -> void:
+	if section == GameSettings.SECTION_DISPLAY and key == GameSettings.BRIGHTNESS_KEY:
+		_apply()
+
+
 func _on_statue_lit(statue: GateUnlocker) -> void:
 	for light: PointLight2D in _statue_lights:
 		if is_instance_valid(light) and light.get_parent() == statue:
@@ -677,12 +693,13 @@ func _on_statue_lit(statue: GateUnlocker) -> void:
 
 
 ## The fire's sound (fire_sound.tscn), at its base.
-func _add_fire_sound(fire: ProtoFire) -> void:
+func _add_fire_sound(fire: ProtoFire, particles: Node2D) -> void:
 	var sound: SoundEmitter = FIRE_SOUND.instantiate() as SoundEmitter
 	fire.add_child(sound)
 	var flame: Vector2 = fire.get_flame_rect().size
 	var embers: RisingEmbers = sound.get_node(^"%RisingEmbers") as RisingEmbers
 	embers.fade_with = fire
+	embers.draw_in = particles
 	embers.emit_area = Rect2(-flame.x * FIRE_EMBER_WIDTH * 0.5, -flame.y * FIRE_EMBER_HEIGHT.y,
 			flame.x * FIRE_EMBER_WIDTH, flame.y * (FIRE_EMBER_HEIGHT.y - FIRE_EMBER_HEIGHT.x))
 
@@ -1108,15 +1125,6 @@ func _fit_the_dust() -> void:
 			layer.restart()
 
 
-## The man's and the dogs' dust where they touch the floor or a wall (proto_contact_dust.gd).
-func _add_contact_dust() -> void:
-	_contact_dust = ProtoContactDust.new()
-	_contact_dust.name = "ProtoContactDust"
-	_level.add_child(_contact_dust)
-	_level.move_child(_contact_dust, _tiles.get_index())
-	_contact_dust.setup(_player as Player, _find_dogs(), _mote)
-
-
 ## Every dog in the level, not only those under Dogs: the crucifix tutorial's dog is under Tutorial.
 func _find_dogs() -> Array[Demon]:
 	var dogs: Array[Demon] = []
@@ -1523,7 +1531,7 @@ func _apply() -> void:
 		return
 	var hybrid: bool = mode == Mode.HYBRID
 	var propagation: bool = mode == Mode.PROPAGATION
-	var dark := Color(LEVEL_COLOR.r * ambient, LEVEL_COLOR.g * ambient, LEVEL_COLOR.b * ambient)
+	var dark: Color = GameSettings.darkness_at(get_ambient())
 	_darkness.visible = hybrid
 	_darkness.color = dark
 	for k: int in _man_lights.size():
@@ -1570,7 +1578,8 @@ func _apply() -> void:
 	_dog_smoke.set_on(dog_smoke_on and styled)
 	var ink: bool = ink_on and styled
 	_man_look.set_ink(ink)
-	_contact_dust.set_ink(ink)
+	if _contact_dust != null:
+		_contact_dust.set_ink(ink)
 	if _crucifix_fx != null:
 		_crucifix_fx.set_on(crucifix_fx_on and styled)
 		_crucifix_fx.set_ink(ink)

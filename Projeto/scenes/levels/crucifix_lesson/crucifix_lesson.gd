@@ -35,6 +35,7 @@ const SOURCE: StringName = &"crucifix_lesson"
 ## The man it holds.
 @export var player: Player
 @export var crucifix: Crucifix
+@export var hud: SoulHud
 ## The dog in his way, kept from noticing him until the lesson is over.
 @export var demon: Demon
 ## The tutorial's hint of the crucifix, the only one the band shows while it waits.
@@ -86,7 +87,7 @@ func get_stage() -> Stage:
 	return _stage
 
 
-## His lines are his alone: the camera's talk framing leaves them be, with no shot.
+## His lines are his alone: the camera's talk framing leaves them be, and its scene framing shows them.
 func frames_its_own_talks() -> bool:
 	return true
 
@@ -98,8 +99,8 @@ func _set_stage(stage: Stage) -> void:
 		set_deferred(&"monitoring", false)
 	if stage == Stage.DONE:
 		_solo.block_crucifix(false)
-		if is_instance_valid(demon):
-			demon.let_notice(SOURCE)
+		if is_instance_valid(hud):
+			hud.release_hidden(SOURCE)
 	stage_changed.emit(stage)
 
 
@@ -112,7 +113,10 @@ func _can_teach() -> bool:
 ## Holds him and says his lines, then waits for the crucifix.
 func _block() -> void:
 	_set_stage(Stage.BLOCKED)
+	if is_instance_valid(hud):
+		hud.hold_hidden(SOURCE)
 	_solo.hold()
+	_solo.frame_with(demon)
 	if not await _solo.talk(balloon_scene, dialogue_resource, blocking_cue, next_action):
 		return
 	if not _can_teach():
@@ -140,13 +144,20 @@ func _clear() -> void:
 func _end() -> void:
 	_progress.mark_event(EVENT)
 	_set_stage(Stage.DONE)
+	_let_the_dog_notice()
 	finished.emit()
 
 
 ## Nothing left to teach with: over, with Event not kept, and he walks on.
 func _stop() -> void:
 	_set_stage(Stage.DONE)
-	_solo.let_go()
+	if await _solo.let_go():
+		_let_the_dog_notice()
+
+
+func _let_the_dog_notice() -> void:
+	if is_instance_valid(demon):
+		demon.let_notice(SOURCE)
 
 
 ## The dog or the crucifix going while the lesson waits ends it.
@@ -160,6 +171,7 @@ func _on_body_entered(body: Node2D) -> void:
 		return
 	if not _can_teach():
 		_set_stage(Stage.DONE)
+		_let_the_dog_notice()
 		return
 	_block()
 

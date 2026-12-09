@@ -3,8 +3,9 @@ extends Node
 
 ## The player's options: the volume of each audio bus, the window's mode and size, V-Sync.
 
-## An option's value changed, by its section and key in OPTIONS: from its setter or a reset.
+## An option's value changed, by its section and key in OPTIONS: from its setter, a reset or a discard.
 signal option_changed(section: String, key: String)
+signal draft_changed
 
 ## What an option accepts, from the file or from its setter: a bool, a number put into 0 to 1.
 enum Accepts { BOOL, UNIT, ONE_OF }
@@ -81,6 +82,15 @@ const DEFAULT_HOLD_TO_ESCAPE: bool = false
 const DEFAULT_CRUCIFIX_TOGGLE: bool = false
 ## Whether the demons and the spikes are drawn even where the man does not see them (SightReveal).
 const DEFAULT_SHOW_HIDDEN: bool = false
+const BRIGHTNESS_KEY: String = "brightness"
+const DEFAULT_BRIGHTNESS: float = 0.5
+const DARKEST_AMBIENT: float = 0.2
+const BRIGHTEST_AMBIENT: float = 0.5
+const DEFAULT_AMBIENT: float = DARKEST_AMBIENT + (BRIGHTEST_AMBIENT - DARKEST_AMBIENT) * DEFAULT_BRIGHTNESS
+const LEVEL_TINT: Color = Color(1.0, 0.68, 1.0)
+const TEXT_SIZE_KEY: String = "text_size"
+const TEXT_SIZES: Array[float] = [1.0, 1.25, 1.4]
+const DEFAULT_TEXT_SIZE: float = 1.0
 ## How the prompts draw a gamepad's buttons: AUTO from the pad's own name (LastDevice).
 const PAD_BUTTONS_AUTO: StringName = &"auto"
 const PAD_BUTTONS_XBOX: StringName = &"xbox"
@@ -123,6 +133,7 @@ const OPTIONS: Dictionary[String, Dictionary] = {
 		"vsync": {"default": DEFAULT_VSYNC, "accepts": Accepts.BOOL},
 		"fps_cap": {"default": DEFAULT_FPS_CAP, "accepts": Accepts.ONE_OF, "of": FPS_CAPS},
 		"pause_on_focus_loss": {"default": DEFAULT_PAUSE_ON_FOCUS_LOSS, "accepts": Accepts.BOOL},
+		BRIGHTNESS_KEY: {"default": DEFAULT_BRIGHTNESS, "accepts": Accepts.UNIT},
 	},
 	SECTION_EFFECTS: {
 		"screen_shake": {"default": DEFAULT_SCREEN_SHAKE, "accepts": Accepts.UNIT},
@@ -144,6 +155,7 @@ const OPTIONS: Dictionary[String, Dictionary] = {
 		"crucifix_toggle": {"default": DEFAULT_CRUCIFIX_TOGGLE, "accepts": Accepts.BOOL},
 	},
 	SECTION_ACCESSIBILITY: {
+		TEXT_SIZE_KEY: {"default": DEFAULT_TEXT_SIZE, "accepts": Accepts.ONE_OF, "of": TEXT_SIZES},
 		"show_hidden": {"default": DEFAULT_SHOW_HIDDEN, "accepts": Accepts.BOOL},
 	},
 }
@@ -182,6 +194,8 @@ var _default_bindings: Dictionary[StringName, PackedStringArray] = \
 		InputProfiles.preset(InputProfiles.DEFAULT_PROFILE)
 ## Each bus's volume in the bus layout, in dB, by name: the mix the volume options scale.
 var _mix_db: Dictionary[StringName, float] = {}
+var _drafting: bool = false
+var _saved: ConfigFile = null
 
 
 func _ready() -> void:
@@ -236,7 +250,7 @@ func get_fitted_window_size() -> Vector2i:
 	return fit_window_size(_window_size, _screen_room(), _window_frame())
 
 
-## Shows the window in mode without saving it: keep_window saves it, revert_window goes back.
+## Shows the window in mode without saving it: keep_window keeps it, revert_window goes back.
 func preview_window_mode(mode: StringName) -> void:
 	if mode not in WINDOW_MODES:
 		push_error("Settings: %s is not a window mode." % mode)
@@ -260,11 +274,11 @@ func is_window_pending() -> bool:
 			or _window_size != _value(SECTION_DISPLAY, "window_size"))
 
 
-## Saves the mode and size being tried, as the ones kept.
+## Keeps the mode and size being tried: saved, or in the draft while one is open.
 func keep_window() -> void:
 	_set_choice(SECTION_DISPLAY, "window_mode", String(_window_mode))
 	_set_choice(SECTION_DISPLAY, "window_size", _window_size)
-	save_to_file()
+	_store()
 
 
 ## Brings back the mode and size kept before, and shows them.
@@ -436,6 +450,34 @@ func set_crucifix_toggle(on: bool) -> void:
 	_choose(SECTION_CONTROLS, "crucifix_toggle", on)
 
 
+func get_brightness() -> float:
+	return _value(SECTION_DISPLAY, BRIGHTNESS_KEY)
+
+
+func set_brightness(brightness: float) -> void:
+	_choose(SECTION_DISPLAY, BRIGHTNESS_KEY, _valid_strength(brightness, DEFAULT_BRIGHTNESS))
+
+
+func get_ambient() -> float:
+	return lerpf(DARKEST_AMBIENT, BRIGHTEST_AMBIENT, get_brightness())
+
+
+func get_darkness() -> Color:
+	return darkness_at(get_ambient())
+
+
+static func darkness_at(ambient: float) -> Color:
+	return Color(LEVEL_TINT.r * ambient, LEVEL_TINT.g * ambient, LEVEL_TINT.b * ambient)
+
+
+func get_text_size() -> float:
+	return _value(SECTION_ACCESSIBILITY, TEXT_SIZE_KEY)
+
+
+func set_text_size(size: float) -> void:
+	_choose(SECTION_ACCESSIBILITY, TEXT_SIZE_KEY, size if size in TEXT_SIZES else null)
+
+
 func is_show_hidden_on() -> bool:
 	return _value(SECTION_ACCESSIBILITY, "show_hidden")
 
@@ -479,30 +521,88 @@ func get_bindings(action: StringName) -> PackedStringArray:
 	return InputProfiles.preset(profile).get(action, PackedStringArray())
 
 
-## Remaps action, in the custom profile, to binding alone.
-func set_custom_binding(action: StringName, binding: String) -> void:
-	if (get_input_profile() != InputProfiles.CUSTOM or action not in InputProfiles.ACTIONS
-			or not InputProfiles.is_valid(binding)):
+func can_bind(action: StringName, binding: String, slot: int = 0) -> bool:
+	if (action not in InputProfiles.ACTIONS or not InputProfiles.is_valid(binding)
+			or slot < 0 or slot >= InputProfiles.SLOTS):
+		return false
+	var column: InputProfiles.Column = InputProfiles.column_of(binding)
+	var own: PackedStringArray = InputProfiles.in_column(_custom_bindings(action), column)
+	if binding in own or slot < own.size():
+		return true
+	var holder: StringName = holder_of(binding, action)
+	return holder == &"" or InputProfiles.in_column(_custom_bindings(holder), column).size() > 1
+
+
+## Remaps the slot of action's row in binding's column, in the custom profile, to binding.
+func set_custom_binding(action: StringName, binding: String, slot: int = 0) -> void:
+	if get_input_profile() != InputProfiles.CUSTOM or not can_bind(action, binding, slot):
 		push_error("Settings: cannot bind %s to %s." % [action, binding])
 		return
-	var old_bindings: PackedStringArray = _custom_bindings(action)
-	for other: StringName in InputProfiles.ACTIONS:
-		var other_bindings: PackedStringArray = _custom_bindings(other)
-		if other == action or binding not in other_bindings:
-			continue
-		var kept: PackedStringArray = other_bindings.duplicate()
-		kept.remove_at(kept.find(binding))
-		_set_custom_bindings(other, kept if not kept.is_empty() else old_bindings)
-	_set_custom_bindings(action, PackedStringArray([binding]))
+	var column: InputProfiles.Column = InputProfiles.column_of(binding)
+	var own: PackedStringArray = InputProfiles.in_column(_custom_bindings(action), column)
+	var old: String = own[slot] if slot < own.size() else ""
+	var own_index: int = own.find(binding)
+	if own_index != -1:
+		if old.is_empty() or own_index == slot:
+			return
+		own[own_index] = old
+	else:
+		var holder: StringName = holder_of(binding, action)
+		if holder != &"":
+			var theirs: PackedStringArray = InputProfiles.in_column(_custom_bindings(holder), column)
+			if old.is_empty():
+				theirs.remove_at(theirs.find(binding))
+			else:
+				theirs[theirs.find(binding)] = old
+			_set_column(holder, column, theirs)
+	if old.is_empty():
+		own.append(binding)
+	else:
+		own[slot] = binding
+	_set_column(action, column, own)
 	_apply_input()
-	save_to_file()
+	_store()
+
+
+func customize() -> void:
+	var profile: StringName = get_input_profile()
+	if profile == InputProfiles.CUSTOM:
+		return
+	var copied: Dictionary[StringName, PackedStringArray] = InputProfiles.preset(profile)
+	_erase_custom_bindings()
+	for action: StringName in InputProfiles.ACTIONS:
+		_set_custom_bindings(action, copied.get(action, PackedStringArray()))
+	_choose(SECTION_CONTROLS, "profile", String(InputProfiles.CUSTOM))
+	_apply_input()
+
+
+func customize_loses_custom() -> bool:
+	if get_input_profile() == InputProfiles.CUSTOM:
+		return false
+	for profile: StringName in InputProfiles.PROFILES:
+		if profile == InputProfiles.CUSTOM:
+			continue
+		var preset: Dictionary[StringName, PackedStringArray] = InputProfiles.preset(profile)
+		var same: bool = true
+		for action: StringName in InputProfiles.ACTIONS:
+			same = same and _custom_bindings(action) == preset.get(action, PackedStringArray())
+		if same:
+			return false
+	return true
+
+
+func holder_of(binding: String, besides: StringName) -> StringName:
+	for action: StringName in InputProfiles.ACTIONS:
+		if action != besides and binding in _custom_bindings(action):
+			return action
+	return &""
 
 
 ## The custom profile goes back to a copy of the default one, and nothing else changes.
 func reset_custom_bindings() -> void:
 	_erase_custom_bindings()
 	_apply_input()
-	save_to_file()
+	_store()
 
 
 ## Every option back to its default, the controls profile.
@@ -535,7 +635,47 @@ func reset_options(options: Dictionary[String, PackedStringArray], bindings: boo
 		_erase_custom_bindings()
 	_apply_options()
 	_apply_input()
-	save_to_file()
+	_store()
+
+
+func open_draft() -> void:
+	if _drafting:
+		return
+	_drafting = true
+	_saved = _copy_of(_choices)
+
+
+func is_drafting() -> bool:
+	return _drafting
+
+
+func has_draft_changes() -> bool:
+	return _drafting and _choices_in(_choices) != _choices_in(_saved)
+
+
+func apply_draft() -> void:
+	if not _drafting or save_to_file() != OK:
+		return
+	_saved = _copy_of(_choices)
+	draft_changed.emit()
+
+
+func discard_draft() -> void:
+	if not _drafting:
+		return
+	var draft: ConfigFile = _choices
+	_choices = _copy_of(_saved)
+	_take_window_from_choices()
+	_apply_options()
+	_apply_input()
+	_say_changes_since(draft)
+	draft_changed.emit()
+
+
+func close_draft() -> void:
+	discard_draft()
+	_drafting = false
+	_saved = null
 
 
 ## Reads the file at path and applies what it says.
@@ -564,13 +704,14 @@ func load_from_file() -> void:
 
 
 ## Saves the choices to the file at path, with the file's version; with no path, nothing is saved.
-func save_to_file() -> void:
+func save_to_file() -> Error:
 	if path.is_empty():
-		return
+		return OK
 	_choices.set_value(SECTION_META, "version", _file_version)
 	var error: Error = _choices.save(path)
 	if error != OK:
 		push_error("Settings: could not save %s (error %d)." % [path, error])
+	return error
 
 
 ## The size the window takes for the chosen one: the biggest of window_sizes_that_fit.
@@ -653,12 +794,15 @@ static func _valid(row: Dictionary, value: Variant) -> Variant:
 	return null
 
 
-## The custom bindings in value that are on offer, each once; empty if value is not a list.
+## The custom bindings in value that are on offer, each once, the first SLOTS of each column; empty
+## if value is not a list.
 static func _valid_bindings(value: Variant) -> PackedStringArray:
 	var bindings: PackedStringArray = PackedStringArray()
 	if value is PackedStringArray:
 		for binding: String in value as PackedStringArray:
-			if InputProfiles.is_valid(binding) and binding not in bindings:
+			if (InputProfiles.is_valid(binding) and binding not in bindings
+					and InputProfiles.in_column(bindings, InputProfiles.column_of(binding)).size()
+					< InputProfiles.SLOTS):
 				bindings.append(binding)
 	return bindings
 
@@ -679,16 +823,52 @@ func _set_choice(section: String, key: String, value: Variant) -> void:
 		option_changed.emit(section, key)
 
 
-## The same as _set_choice, then saves.
+## The same as _set_choice, then saves, or tells the draft changed while one is open.
 func _choose(section: String, key: String, value: Variant) -> void:
 	_set_choice(section, key, value)
-	save_to_file()
+	_store()
 
 
-## The custom profile's bindings of action: the chosen ones, or the default profile's.
+func _store() -> void:
+	if _drafting:
+		draft_changed.emit()
+	else:
+		save_to_file()
+
+
+static func _copy_of(file: ConfigFile) -> ConfigFile:
+	var copy: ConfigFile = ConfigFile.new()
+	copy.parse(file.encode_to_text())
+	return copy
+
+
+static func _choices_in(file: ConfigFile) -> Dictionary[String, Variant]:
+	var choices: Dictionary[String, Variant] = {}
+	for section: String in file.get_sections():
+		for key: String in file.get_section_keys(section):
+			choices["%s/%s" % [section, key]] = file.get_value(section, key)
+	return choices
+
+
+func _say_changes_since(before: ConfigFile) -> void:
+	for section: String in OPTIONS:
+		for key: String in OPTIONS[section]:
+			var was: Variant = before.get_value(section, key, OPTIONS[section][key]["default"])
+			var now: Variant = _value(section, key)
+			if typeof(was) != typeof(now) or was != now:
+				option_changed.emit(section, key)
+
+
+## The custom profile's bindings of action, column by column: the chosen ones, or, for a column
+## with none chosen, the default profile's.
 func _custom_bindings(action: StringName) -> PackedStringArray:
-	return _choices.get_value(SECTION_BINDINGS, action,
-			_default_bindings.get(action, PackedStringArray()))
+	var chosen: PackedStringArray = _choices.get_value(SECTION_BINDINGS, action, PackedStringArray())
+	var default: PackedStringArray = _default_bindings.get(action, PackedStringArray())
+	var bindings: PackedStringArray = []
+	for column: InputProfiles.Column in InputProfiles.Column.values():
+		var own: PackedStringArray = InputProfiles.in_column(chosen, column)
+		bindings.append_array(own if not own.is_empty() else InputProfiles.in_column(default, column))
+	return bindings
 
 
 func _erase_custom_bindings() -> void:
@@ -698,9 +878,22 @@ func _erase_custom_bindings() -> void:
 
 ## Keeps bindings as the custom bindings of action.
 func _set_custom_bindings(action: StringName, bindings: PackedStringArray) -> void:
-	var chosen: bool = not bindings.is_empty() \
-			and not _same_bindings(bindings, _default_bindings.get(action, PackedStringArray()))
-	_choices.set_value(SECTION_BINDINGS, action, bindings if chosen else null)
+	var default: PackedStringArray = _default_bindings.get(action, PackedStringArray())
+	var chosen: PackedStringArray = []
+	for column: InputProfiles.Column in InputProfiles.Column.values():
+		var own: PackedStringArray = InputProfiles.in_column(bindings, column)
+		if not own.is_empty() and own != InputProfiles.in_column(default, column):
+			chosen.append_array(own)
+	_choices.set_value(SECTION_BINDINGS, action, chosen if not chosen.is_empty() else null)
+
+
+func _set_column(action: StringName, column: InputProfiles.Column,
+		column_bindings: PackedStringArray) -> void:
+	var bindings: PackedStringArray = []
+	for each: InputProfiles.Column in InputProfiles.Column.values():
+		bindings.append_array(column_bindings if each == column
+				else InputProfiles.in_column(_custom_bindings(action), each))
+	_set_custom_bindings(action, bindings)
 
 
 ## Puts each option the file holds into what it accepts.
@@ -833,7 +1026,7 @@ func _apply_fps_cap() -> void:
 	Engine.max_fps = get_max_fps()
 
 
-## Puts the profile's keys and mouse buttons in the Input Map, in place of the ones there.
+## Puts the profile's keys, mouse buttons and pad parts in the Input Map, in place of the ones there.
 func _apply_input() -> void:
 	for action: StringName in InputProfiles.ACTIONS:
 		if not InputMap.has_action(action):
@@ -842,22 +1035,12 @@ func _apply_input() -> void:
 		var wanted: PackedStringArray = get_bindings(action)
 		var current: PackedStringArray = []
 		for event: InputEvent in InputMap.action_get_events(action):
-			if InputProfiles.is_profile_event(event):
+			if InputProfiles.is_keyboard_event(event) or InputProfiles.is_pad_event(event):
 				current.append(InputProfiles.binding_from_event(event))
-		if _same_bindings(current, wanted):
+		if current == wanted:
 			continue
 		for event: InputEvent in InputMap.action_get_events(action):
-			if InputProfiles.is_profile_event(event):
+			if InputProfiles.is_keyboard_event(event) or InputProfiles.is_pad_event(event):
 				InputMap.action_erase_event(action, event)
 		for binding: String in wanted:
 			InputMap.action_add_event(action, InputProfiles.event_from_binding(binding))
-
-
-## True if both hold the same bindings, in any order.
-func _same_bindings(a: PackedStringArray, b: PackedStringArray) -> bool:
-	if a.size() != b.size():
-		return false
-	for binding: String in a:
-		if binding not in b:
-			return false
-	return true

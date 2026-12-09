@@ -98,7 +98,7 @@ func _listen_to_level() -> void:
 		if node is Hazard:
 			(node as Hazard).player_hit.connect(_on_hazard_hit)
 		elif node is LethalSpikes:
-			(node as LethalSpikes).body_entered.connect(_on_spikes_entered)
+			(node as LethalSpikes).area_entered.connect(_on_spikes_entered)
 		elif node is FallingRock:
 			var rock: FallingRock = node as FallingRock
 			rock.broke.connect(_on_rock_broke.bind(rock))
@@ -156,8 +156,8 @@ func _on_died() -> void:
 
 
 ## Lethal spikes sense only the man.
-func _on_spikes_entered(body: Node2D) -> void:
-	if body != _player:
+func _on_spikes_entered(area: Area2D) -> void:
+	if area.get_parent() != _player:
 		return
 	_spikes_frame = Engine.get_physics_frames()
 	if _death_frame == _spikes_frame:

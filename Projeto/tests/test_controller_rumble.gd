@@ -717,9 +717,10 @@ func _the_options_screen_shows_and_changes_the_option() -> bool:
 			% [sliders.size(), dialog != null])
 	if passed:
 		var slider: HSlider = sliders[0]
-		# Three cells a row: the third row's slider is the eighth cell.
+		# Three cells a row: under PLAYING's two options and the VIBRATION heading, the slider is
+		# the fourteenth cell.
 		var titled: bool = (_text_before(slider) == OptionsMenu.VIBRATION_TITLE
-				and slider.get_index() == 7)
+				and slider.get_index() == 13)
 		var steps_right: bool = (slider.min_value == 0.0 and slider.max_value == 1.0
 				and is_equal_approx(slider.step, OptionsMenu.VIBRATION_STEP))
 		var shown: bool = is_equal_approx(slider.value, 0.3) and _text_after(slider) == "30%"

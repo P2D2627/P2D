@@ -47,6 +47,21 @@ Tally: He always is.
 Chip: Hope you brought money, customer. You didn't.
 => END
 
+~ toll_change
+Mammon: [i](counting)[/i] {{price_text()}}, and {{change_text()}} over. You brought more than my toll.
+$> offer_change()
+if phase < 3
+	Mammon: The rest is yours, if you want it. The next gate costs more. Or leave it all with me.
+else
+	Mammon: The rest is yours, if you want it. There are no gates left to buy. Keep it anyway?
+- Keep it. I may need it.
+	$> keep_the_change()
+	Mammon: [i](smiling)[/i] Of course you may. Everyone may.
+- Take it all. I want none of it.
+	$> give_the_change()
+	Mammon: [i](pocketing it)[/i] All of it? Generosity looks strange on you.
+=> END
+
 ~ gate_1
 Mammon: So. The man who was going to stop. I am Mammon. I own everything on this floor, which is to say, everything anyone ever wanted too much.
 if GameState.has_crucifix
@@ -58,25 +73,20 @@ Mammon: What I want from everyone: that you stay, and pay. Forever, ideally. You
 Mammon: But if you insist on leaving, there are three gates between you and the stairs, and every one has a toll. This one is ten thousand.
 {{GameState.player_name}}: With what? I am dead.
 Mammon: Two ways to pay. Beside every gate there is a vault, and up in it, old coins nobody has found. Climb for them, if you have the legs. It's a long way up, and a longer way down.
-$> Offers.present(&"greed_toll_1")
 Mammon: Or take them from my imps. There are always a couple by the gate, counting what they skimmed. Much quicker. Both pay the same.
 - They would do the same to me. I just have to do it first.
 	$> Moral.record_tone(&"arrogant")
-	$> Offers.accept(&"greed_toll_1")
 	Mammon: Everyone down here says that. It's a lovely mistake.
 - I hate it. But I do not see another way.
 	$> Moral.record_tone(&"humble")
-	$> Offers.accept(&"greed_toll_1")
 	Mammon: [i](smiling)[/i] Hate it all you like. You'll still do it. Everybody steals in the end.
 - I have taken enough shortcuts. I will earn it.
-	$> Offers.refuse(&"greed_toll_1")
 	$> Moral.record_tone(&"humble")
 	Mammon: How quaint. The vault is cold, but I'd hate to dissuade a customer.
+	Mammon: The vault is right there. The coins are up high, where only a climb can reach them. Try not to fall; it makes a mess of the books.
 - I do not need anybody's pockets. I will find it myself and bring double.
-	$> Offers.refuse(&"greed_toll_1")
 	$> Moral.record_tone(&"arrogant")
 	Mammon: [i](laughing)[/i] Double! He already talks like me.
-if not Moral.has_taken(&"greed_toll_1")
 	Mammon: The vault is right there. The coins are up high, where only a climb can reach them. Try not to fall; it makes a mess of the books.
 => END
 
@@ -93,7 +103,6 @@ Mammon: Greed always builds on edges. Nobody learns that on the first climb.
 => END
 
 ~ toll_1_paid
-$> Offers.present(&"greed_toll_2")
 if Moral.has_taken(&"greed_toll_1")
 	Mammon: My own coins, stolen from my own imps, paid back to me. I love this job.
 else
@@ -114,22 +123,30 @@ else
 	Mammon: Then sit. Stay. Nobody is making you climb.
 - Steal again. You make it too easy.
 	$> Moral.record_tone(&"arrogant")
-	$> Offers.accept(&"greed_toll_2")
+	=> gate_2_steal
 - Steal again... I am so tired.
 	$> Moral.record_tone(&"humble")
-	$> Offers.accept(&"greed_toll_2")
+	=> gate_2_steal
 - I will climb again. I will do it right.
-	$> Offers.refuse(&"greed_toll_2")
 	$> Moral.record_tone(&"humble")
+	=> gate_2_climb
 - I will find it myself. I am not letting you win.
-	$> Offers.refuse(&"greed_toll_2")
 	$> Moral.record_tone(&"arrogant")
-if Moral.has_taken(&"greed_toll_2") == Moral.has_taken(&"greed_toll_1")
+	=> gate_2_climb
+
+~ gate_2_steal
+if Moral.has_taken(&"greed_toll_1")
 	Mammon: Again? A creature of habit. A method that wins once is a method you bet on.
 else
 	Mammon: Changing strategy! Superstition. Very much like a gambler.
-if not Moral.has_taken(&"greed_toll_2")
-	Mammon: The second vault is higher. The ledges are narrower, and the coins are further out.
+=> END
+
+~ gate_2_climb
+if Moral.has_taken(&"greed_toll_1")
+	Mammon: Changing strategy! Superstition. Very much like a gambler.
+else
+	Mammon: Again? A creature of habit. A method that wins once is a method you bet on.
+Mammon: The second vault is higher. The ledges are narrower, and the coins are further out.
 => END
 
 ~ toll_2_stolen
@@ -152,26 +169,33 @@ Mammon: Twenty-five. Paid in full. Most customers pay once, and ask to bet the r
 ~ gate_3
 Mammon: One more gate. The last one, I promise. And interest, of course. Twenty-five becomes sixty.
 {{GameState.player_name}}: [i](sinking to his knees)[/i] Sixty... I have nothing left. I cannot even stand.
-$> Offers.present(&"greed_toll_3")
 Mammon: Then stay down there. Sit, count, pay. It's a quiet life. It never ends.
 - Then I will take it from your imps. All of it.
 	$> Moral.record_tone(&"arrogant")
-	$> Offers.accept(&"greed_toll_3")
+	=> gate_3_steal
 - I will steal again. God forgive me, I will steal again.
 	$> Moral.record_tone(&"humble")
-	$> Offers.accept(&"greed_toll_3")
+	=> gate_3_steal
 - I will climb one last time. I will do it honestly.
-	$> Offers.refuse(&"greed_toll_3")
 	$> Moral.record_tone(&"humble")
+	=> gate_3_climb
 - I will climb for it. You will not see me beg.
-	$> Offers.refuse(&"greed_toll_3")
 	$> Moral.record_tone(&"arrogant")
-if Moral.has_taken(&"greed_toll_3") == Moral.has_taken(&"greed_toll_2")
+	=> gate_3_climb
+
+~ gate_3_steal
+if Moral.has_taken(&"greed_toll_2")
 	Mammon: The same road again. Habit is the only currency that never loses value.
 else
 	Mammon: Another change! Gamblers always switch at the end.
-if not Moral.has_taken(&"greed_toll_3")
-	Mammon: The last vault is a staircase of coins. It shifts underfoot. Try not to fall; down here, nobody ever stops falling.
+=> END
+
+~ gate_3_climb
+if Moral.has_taken(&"greed_toll_2")
+	Mammon: Another change! Gamblers always switch at the end.
+else
+	Mammon: The same road again. Habit is the only currency that never loses value.
+Mammon: The last vault is a staircase of coins. It shifts underfoot. Try not to fall; down here, nobody ever stops falling.
 => END
 
 ~ toll_3_stolen
@@ -204,7 +228,7 @@ Mammon: Or you go back to it. One thought, and you are standing on it again, whe
 Mammon: The cost? Hardly anything. A little of your soul for every trip back. And after a while, nothing feels like yours until you have marked it.
 if GameState.has_crucifix
 	Mammon: And the cross will burn as long as you carry my coin. One or the other.
-- Take it.
+- Take it. [#confirm]
 	if Moral.stage() >= 1
 		{{GameState.player_name}}: About time something on this floor paid me back.
 	else

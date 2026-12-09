@@ -11,6 +11,10 @@
 [ext_resource type="PackedScene" path="res://scenes/levels/lust/level1_lit.tscn" id="9_level1"]
 [ext_resource type="Script" path="res://scenes/screens/menu_music.gd" id="10_menu_music"]
 [ext_resource type="AudioStream" path="res://assets/audio/music/main_menu_theme.ogg" id="11_menu_theme"]
+[ext_resource type="PackedScene" path="res://scenes/levels/gluttony/level2.tscn" id="12_level2"]
+[ext_resource type="PackedScene" path="res://scenes/levels/greed/level3.tscn" id="13_level3"]
+[ext_resource type="Theme" path="res://themes/ui_theme.tres" id="14_ui_theme"]
+[ext_resource type="Script" path="res://scenes/screens/dots_label.gd" id="15_dots"]
 
 [sub_resource type="Resource" id="Resource_test_room"]
 script = ExtResource("2_level_entry")
@@ -29,6 +33,7 @@ script = ExtResource("2_level_entry")
 title = "Level 1: Lust"
 scene = ExtResource("9_level1")
 starts_game = true
+done_event = &"lust_done"
 
 [sub_resource type="Resource" id="Resource_gym"]
 script = ExtResource("2_level_entry")
@@ -36,10 +41,24 @@ title = "Gym (training room)"
 scene = ExtResource("8_gym")
 in_menu = false
 
+[sub_resource type="Resource" id="Resource_level2"]
+script = ExtResource("2_level_entry")
+title = "Level 2: Gluttony"
+scene = ExtResource("12_level2")
+continues_run = true
+in_menu = false
+
+[sub_resource type="Resource" id="Resource_level3"]
+script = ExtResource("2_level_entry")
+title = "Level 3: Greed"
+scene = ExtResource("13_level3")
+continues_run = true
+in_menu = false
+
 [node name="Main" type="Node" unique_id=790412383]
 process_mode = 3
 script = ExtResource("1_script")
-levels = Array[ExtResource("2_level_entry")]([SubResource("Resource_test_room"), SubResource("Resource_level1"), SubResource("Resource_lust_level"), SubResource("Resource_gym")])
+levels = Array[ExtResource("2_level_entry")]([SubResource("Resource_test_room"), SubResource("Resource_level1"), SubResource("Resource_lust_level"), SubResource("Resource_gym"), SubResource("Resource_level2"), SubResource("Resource_level3")])
 
 [node name="LevelSlot" type="Node" parent="." unique_id=719619568]
 unique_name_in_owner = true
@@ -73,3 +92,23 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 color = Color(0, 0, 0, 0)
+
+[node name="Loading" type="Label" parent="FadeLayer"]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -340.0
+offset_top = -160.0
+offset_right = -40.0
+offset_bottom = -100.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+theme = ExtResource("14_ui_theme")
+text = "Loading..."
+vertical_alignment = 2
+script = ExtResource("15_dots")

@@ -49,6 +49,7 @@ const CARRY_ROOM: float = 10.0
 const FAR_ROOM: float = 1000.0
 ## How much longer than the carry's time found a carry passes the wall.
 const LONGER_CARRY: float = 1.02
+const LARGER_TEXT_SIZES: Array[float] = [1.25, 1.4]
 
 var _camera: GameCamera
 var _framing: TalkFraming
@@ -91,6 +92,8 @@ func _initialize() -> void:
 	results.append(await _a_hurtbox_closed_before_the_talk_stays_closed(player))
 	results.append(await _a_cutscene_during_the_return_takes_the_camera_from_there(player))
 	results.append(await _a_talk_during_the_return_comes_back_to_where_the_man_went(player))
+	for size: float in LARGER_TEXT_SIZES:
+		results.append(await _velvet_s_shot_keeps_its_room_with_larger_text(player, size))
 	finish(results)
 
 
@@ -514,6 +517,31 @@ func _a_talk_during_the_return_comes_back_to_where_the_man_went(player: Player) 
 			and absf(_camera.zoom.x - home_zoom) < TOLERANCE,
 			"A talk half way back: returning %s, framed again %s, given back %s at %s (%s: before the talk, moved %.0f px as he did)"
 			% [returning, framed_again, given_back, landed, expected, MAN_STEP])
+
+
+func _velvet_s_shot_keeps_its_room_with_larger_text(player: Player, size: float) -> bool:
+	var settings: GameSettings = root.get_node(^"/root/Settings") as GameSettings
+	settings.set_text_size(size)
+	(root.get_node(^"/root/GameState") as GameProgress).forget_event(TutorialDemon.MET_EVENT)
+	var velvet: TutorialDemon = _add_velvet(player, player.global_position.x + VELVET_AT)
+	var started: bool = await wait_until(func() -> bool: return _balloon_of(velvet) != null, 30)
+	await wait_frames(_frames(maxf(_framing.enter_time, _framing.bars_in_time)))
+	var zoom: float = _camera.zoom.x
+	var bar_top: float = SCREEN.y * (1.0 - _framing.bar_share)
+	var placed: Array[String] = []
+	var above: bool = started
+	for figure: Node2D in [player.get_node(^"Sprite") as Node2D, velvet.get_figure()]:
+		var rect: Rect2 = TalkFraming.drawn_rect(figure)
+		var head: float = (rect.position.y - _camera.global_position.y) * zoom + SCREEN.y / 2.0
+		var feet: float = (rect.end.y - _camera.global_position.y) * zoom + SCREEN.y / 2.0
+		above = above and head >= 0.0 and feet <= bar_top - _framing.feet_gap + SCREEN_TOLERANCE
+		placed.append("%s head %.0f feet %.0f" % [figure.name, head, feet])
+	var wheel_bottom: float = _balloon_of(velvet).get_answers_rect().end.y if started else NAN
+	await _end_talk(velvet)
+	settings.set_text_size(GameSettings.DEFAULT_TEXT_SIZE)
+	return report(above and is_equal_approx(zoom, _framing.max_zoom),
+			"Velvet's talk at text size %.2f: zoom %.2f (%.2f at 1.00), %s, bar from y %.1f, wheel to y %.1f"
+			% [size, zoom, _framing.max_zoom, placed, bar_top, wheel_bottom])
 
 
 ## A quick look to the man's right that keeps the zoom, as phase 2's look at gate B.

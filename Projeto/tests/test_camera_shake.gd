@@ -280,7 +280,7 @@ func _the_options_screen_shows_and_changes_the_option() -> bool:
 	options.open()
 	var slider: HSlider = _screen_shake_slider(options)
 	var passed: bool = slider != null
-	var what: String = "the effects grid has no slider"
+	var what: String = "the accessibility grid has no slider"
 	var dialog: ConfirmationDialog = options.get_node_or_null(^"%ResetDialog") as ConfirmationDialog
 	if slider != null and dialog != null:
 		var steps_right: bool = (slider.min_value == 0.0 and slider.max_value == 1.0
@@ -289,7 +289,7 @@ func _the_options_screen_shows_and_changes_the_option() -> bool:
 		slider.value = 0.6
 		var changed: bool = (is_equal_approx(settings.get_screen_shake(), 0.6)
 				and _text_after(slider) == "60%")
-		(options.get_node(^"%EffectsTab") as Button).grab_focus()
+		(options.get_node(^"%AccessibilityTab") as Button).grab_focus()
 		(options.get_node(^"%ResetButton") as Button).pressed.emit()
 		var asked: bool = dialog.visible and is_equal_approx(settings.get_screen_shake(), 0.6)
 		dialog.get_ok_button().pressed.emit()
@@ -639,7 +639,7 @@ func _frames(count: int) -> void:
 
 
 func _screen_shake_slider(options: OptionsMenu) -> HSlider:
-	var grid: Node = options.get_node_or_null(^"%Effects")
+	var grid: Node = options.get_node_or_null(^"%Accessibility")
 	if grid != null:
 		for child: Node in grid.get_children():
 			if child is HSlider:

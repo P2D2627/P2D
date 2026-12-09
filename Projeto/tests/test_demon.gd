@@ -318,6 +318,7 @@ const PACE_FRAMES: int = 300
 const LEAST_BARKS: int = 3
 ## In the cases of the wall and the edge, how far from them the demon is put.
 const PACE_NEAR: float = 92.0
+const BARKED_IN_PLACE: float = 8.0
 ## Frames a bark is watched for its hop in the drawing: past the placeholder's Hop Time.
 const HOP_FRAMES: int = 30
 ## Frames into a hop when the case of the hop cut short changes the demon's state: about its top.
@@ -487,6 +488,7 @@ func _initialize() -> void:
 	results.append(await _with_pace_width_out_of_reach_it_paces_around_where_it_stopped())
 	results.append(await _pacing_out_of_reach_it_barks_facing_the_man_at_each_end())
 	results.append(await _pacing_out_of_reach_it_hops_where_a_wall_stops_it_on_the_man_s_side())
+	results.append(await _stopped_by_a_wall_short_of_the_man_it_never_barks_twice_in_one_spot())
 	results.append(await _pacing_out_of_reach_it_hops_where_its_floor_ends_on_the_man_s_side())
 	results.append(await _pacing_out_of_reach_it_never_gives_up_while_it_sees_the_man())
 	results.append(await _pacing_out_of_reach_it_follows_a_man_who_leaves_its_stretch())
@@ -2168,9 +2170,10 @@ func _thrown_off_it_peaks_at_throw_height_and_lands_throw_distance_away() -> boo
 	var changes: Array[Vector2i] = []
 	var demon: Demon = await _spawn_demon(0.0, LUNGE_RANGE, changes, true)
 	_make_it_back_off(demon)
-	demon.stats.throw_distance = THROW_DISTANCE
-	demon.stats.throw_height = THROW_HEIGHT
-	demon.stats.throw_time_to_peak = THROW_TIME_TO_PEAK
+	demon.stats.throw = ThrowStats.new()
+	demon.stats.throw.distance = THROW_DISTANCE
+	demon.stats.throw.height = THROW_HEIGHT
+	demon.stats.throw.time_to_peak = THROW_TIME_TO_PEAK
 	var grabbed: bool = await _is_in_state_within(demon, Demon.State.GRAB, MAX_FRAMES)
 	var held_x: float = demon.position.x
 	var floor_y: float = demon.position.y
@@ -2333,7 +2336,7 @@ func _the_raised_crucifix_throws_it_off_and_on_landing_it_stays_still_for_repell
 	var out_at: float = demon.position.x - man.position.x
 	var drift: float = absf(demon.position.x - landed_x)
 	var height: float = floor_y - highest
-	var throw_height: float = demon.stats.throw_height
+	var throw_height: float = demon.stats.throw.height
 	var still_up: bool = crucifix.is_raised()
 	var radius: float = crucifix.stats.repel_radius
 	var repelled_frames: int = demon.stats.get_repelled_frames()
@@ -2480,8 +2483,8 @@ func _the_level_s_values_keep_what_the_levels_count_on() -> bool:
 ## The level's demons are thrown no higher than a step of one tile.
 func _the_level_s_throw_never_lands_a_demon_on_a_step() -> bool:
 	var demon_stats: DemonStats = load(LUST_DEMON_STATS) as DemonStats
-	return report(demon_stats.throw_height < TILE,
-			"Level values: thrown %d px up at most (a step is %d)" % [demon_stats.throw_height, TILE])
+	return report(demon_stats.throw.height < TILE,
+			"Level values: thrown %d px up at most (a step is %d)" % [demon_stats.throw.height, TILE])
 
 
 ## The level's demons chase only on the screen, give up only some way off it (ADR 0038).
@@ -3112,6 +3115,31 @@ func _pacing_out_of_reach_it_hops_where_a_wall_stops_it_on_the_man_s_side() -> b
 			% [HIGH_LEDGE_LEFT, barks.size(), hops.size(), at_the_block, front, _name_of(state)])
 
 
+func _stopped_by_a_wall_short_of_the_man_it_never_barks_twice_in_one_spot() -> bool:
+	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
+	var block: StaticBody2D = make_platform(HIGH_LEDGE_LEFT, FLOOR_RIGHT, -HIGH_LEDGE_HEIGHT)
+	var demon: Demon = await _spawn_demon(HIGH_LEDGE_LEFT - PACE_NEAR, NO_LUNGE)
+	_make_it_pace(demon)
+	var barks: Array[Vector3] = []
+	_record_barks(demon, barks)
+	var man: Player = await spawn_on_floor(
+			Vector2(OUT_OF_REACH_X, SPAWN_Y - HIGH_LEDGE_HEIGHT))
+	await wait_frames(PACE_FRAMES)
+	var stand_off: float = demon.stats.out_of_reach_stand_off
+	await _clear([ground, block, man, demon])
+	var in_place: int = 0
+	for bark: int in range(1, barks.size()):
+		if absf(barks[bark].x - barks[bark - 1].x) < BARKED_IN_PLACE:
+			in_place += 1
+	var spots: Array[float] = []
+	for bark: Vector3 in barks:
+		spots.append(roundf(bark.x))
+	return report(stand_off == 0.0 and barks.size() >= 2 and in_place == 0,
+			("Stand-off %.0f px, the man on a block whose wall stops it %.0f px short of below him: %d barks in %d "
+			+ "frames, at x %s, %d of them where it barked before (0)") % [stand_off,
+			OUT_OF_REACH_X - HIGH_LEDGE_LEFT, barks.size(), PACE_FRAMES, spots, in_place])
+
+
 ## The demon on a ledge, put PACE_NEAR from its end, the man on the floor below.
 func _pacing_out_of_reach_it_hops_where_its_floor_ends_on_the_man_s_side() -> bool:
 	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
@@ -3681,7 +3709,8 @@ func _a_demon_thrown_off_before_its_first_attack_waits_a_draw_once_back() -> boo
 	var demon: Demon = await _spawn_demon(0.0, NO_LUNGE, changes, true)
 	demon.stats.max_hesitation = LONG_HESITATION
 	demon.stats.hesitates_before_first_attack = false
-	demon.stats.throw_distance = 0.0
+	demon.stats.throw = ThrowStats.new()
+	demon.stats.throw.distance = 0.0
 	var man: Player = await spawn_on_floor(Vector2(BITE_X, SPAWN_Y))
 	var chased: bool = await _is_in_state_within(demon, Demon.State.CHASE, FRAMES_TO_WATCH)
 	(demon.get_node(^"Repellable") as Repellable).repelled.emit(man.global_position)

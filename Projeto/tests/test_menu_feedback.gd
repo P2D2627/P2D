@@ -10,6 +10,8 @@ const FAST_PRESS_MS: int = 20
 const CALM_PRESS_MS: int = 500
 ## How far under the choice's blow the click of a move made in code must be, at least, in dB.
 const MADE_MOVE_UNDER_DB: float = 8.0
+const HOLD_MS: int = 600
+const FRAME_MS: float = 1000.0 / 60.0
 
 ## The sounds heard since the last clear, in order.
 var _heard: Array[StringName] = []
@@ -34,6 +36,9 @@ func _initialize() -> void:
 	results.append(await _no_menu_sound_is_empty())
 	results.append(await _no_to_replacing_the_save_only_thuds())
 	results.append(await _the_made_sounds_keep_the_move_under_the_choice())
+	results.append(await _a_held_d_pad_ticks_at_each_step_of_the_hold())
+	results.append(await _discard_thuds_and_reset_all_blows())
+	results.append(await _apply_by_its_key_blows())
 	finish(results)
 
 
@@ -183,7 +188,7 @@ func _a_list_clicks_as_it_opens_and_moves_and_answers_as_it_closes() -> bool:
 			% [on_the_frame_rate, cap_picked, on_the_profiles, nothing_picked, screen_open])
 
 
-## In the custom profile, Enter on an action's button blows, as any button does; F3.
+## In the custom profile, Enter on an action's first key blows, as any button does; F3.
 func _a_key_that_remaps_blows_and_a_refused_key_or_button_sounds_the_refusal() -> bool:
 	var main: Node = await new_main()
 	settings.reset_to_defaults()
@@ -192,7 +197,7 @@ func _a_key_that_remaps_blows_and_a_refused_key_or_button_sounds_the_refusal() -
 	var options: Node = main_menu_node(main, ^"%OptionsMenu")
 	await press_on(options, ^"%ControlsTab", KEY_DOWN)
 	var action: StringName = InputProfiles.ACTIONS.keys()[0]
-	var button: Control = options.find_child("%sButton" % String(action).to_pascal_case(), true,
+	var button: Control = options.find_child("%sKey1" % String(action).to_pascal_case(), true,
 			false) as Control
 	_listen_on_the_test_clock(main)
 	var feedback: MenuFeedbackNode = _feedback_of(main)
@@ -307,6 +312,80 @@ func _the_made_sounds_keep_the_move_under_the_choice() -> bool:
 
 
 ## The main menu's MenuFeedback; its sounds go to _heard from now on.
+func _a_held_d_pad_ticks_at_each_step_of_the_hold() -> bool:
+	var main: Node = await new_main()
+	var options: Control = await _open_options(main)
+	var slider: HSlider = options.get_node(^"%Volumes").find_children("*", "HSlider", false, false)[0] as HSlider
+	settings.set_volume(&"Master", 0.0)
+	slider.set_value_no_signal(0.0)
+	slider.grab_focus()
+	await process_frame
+	_listen_on_the_test_clock(main)
+	var steps: Array[float] = []
+	slider.value_changed.connect(func(value: float) -> void: steps.append(value))
+	Input.parse_input_event(_joypad_event(JOY_BUTTON_DPAD_RIGHT, true))
+	for _frame: int in ceili(HOLD_MS / FRAME_MS):
+		_now_ms += roundi(FRAME_MS)
+		await process_frame
+	await press_joypad(JOY_BUTTON_DPAD_RIGHT, false)
+	var ticks: int = _heard.count(&"slider")
+	await remove_main(main)
+	return report(steps.size() > 1 and ticks == steps.size(),
+			"A held D-pad ticks at each of its %d steps in %d ms: %d ticks (%s)"
+			% [steps.size(), HOLD_MS, ticks, _heard])
+
+
+func _discard_thuds_and_reset_all_blows() -> bool:
+	var main: Node = await new_main()
+	var options: Control = await _open_options(main)
+	var answers: Array[String] = []
+	var reset_dialog: ConfirmationDialog = options.get_node_or_null(^"%ResetDialog") as ConfirmationDialog
+	_listen_on_the_test_clock(main)
+	await _tap_calmly(KEY_R)
+	answers.append("RESET ALL: %s" % await _answer(reset_dialog, "RESET ALL"))
+	var leave_dialog: ConfirmationDialog = options.get_node_or_null(^"%LeaveDialog") as ConfirmationDialog
+	settings.set_volume(&"Music", 0.5)
+	await _tap_calmly(KEY_ESCAPE)
+	answers.append("DISCARD: %s" % await _answer(leave_dialog, "DISCARD"))
+	await remove_main(main)
+	var expected: Array[String] = ["RESET ALL: [&\"confirm\"]", "DISCARD: [&\"back\"]"]
+	return report(answers == expected, "The questions' own answers sound: %s (%s)" % [answers, expected])
+
+
+func _apply_by_its_key_blows() -> bool:
+	var main: Node = await new_main()
+	await _open_options(main)
+	settings.set_volume(&"Music", 0.5)
+	_listen_on_the_test_clock(main)
+	await _tap_calmly(KEY_F)
+	var heard: Array[StringName] = _heard.duplicate()
+	await remove_main(main)
+	return report(heard == [&"confirm"], "F applies with the choice's blow: %s" % [heard])
+
+
+func _open_options(main: Node) -> Control:
+	settings.reset_to_defaults()
+	await press_on(main_menu_node(main, ^"%MainPanel"), ^"OptionsButton", KEY_ENTER)
+	return main_menu_node(main, ^"%OptionsMenu") as Control
+
+
+func _answer(dialog: ConfirmationDialog, text: String) -> String:
+	if dialog == null or not dialog.visible:
+		return "not asked"
+	var picked: Button = null
+	for node: Node in dialog.find_children("*", "Button", true, false):
+		if (node as Button).text == text:
+			picked = node as Button
+	if picked == null:
+		return "no %s" % text
+	picked.grab_focus()
+	await process_frame
+	_heard.clear()
+	await _tap_calmly(KEY_ENTER)
+	await process_frame
+	return str(_heard)
+
+
 func _listen(main: Node) -> void:
 	_heard.clear()
 	_feedback_of(main).played.connect(func(sound: StringName) -> void: _heard.append(sound))

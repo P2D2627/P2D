@@ -45,6 +45,8 @@
 [ext_resource type="PackedScene" path="res://scenes/levels/opening/level_opening.tscn" id="opening_scene"]
 [ext_resource type="Resource" path="res://dialogue/lust.dialogue" id="lust_dialogue"]
 [ext_resource type="PackedScene" path="res://scenes/levels/crucifix_lesson/crucifix_lesson.tscn" id="lesson_scene"]
+[ext_resource type="Script" path="res://scenes/characters/components/contact_dust/contact_dust.gd" id="contact_dust_script"]
+[ext_resource type="Resource" path="res://scenes/characters/components/contact_dust/lust_contact_dust_stats.tres" id="contact_dust_stats"]
 
 [sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_shade"]
 blend_mode = 3
@@ -515,7 +517,7 @@ size = Vector2(1776, 1008)
 size = Vector2(1030, 144)
 
 [sub_resource type="LabelSettings" id="LabelSettings_caption"]
-font_size = 40
+font_size = 42
 font_color = Color(0.8, 0.75, 0.85, 1)
 outline_size = 10
 outline_color = Color(0.1, 0.08, 0.12, 1)
@@ -13677,6 +13679,29 @@ height_tiles = 6
 position = Vector2(9312, 10320)
 height_tiles = 6
 
+[node name="GateUnlockers" type="Node2D" parent="." unique_id=534361718]
+
+[node name="UnlockerA" parent="GateUnlockers" unique_id=57019702 node_paths=PackedStringArray("gates") instance=ExtResource("6_m0evm")]
+position = Vector2(16536, 3456)
+gates = [NodePath("../../Gates/GateA")]
+
+[node name="UnlockerB" parent="GateUnlockers" unique_id=330697852 node_paths=PackedStringArray("gates", "cutscene") instance=ExtResource("6_m0evm")]
+position = Vector2(12984, 9216)
+gates = [NodePath("../../Gates/GateB")]
+cutscene = NodePath("../../Cutscenes/GateBOpening")
+
+[node name="P3Unlocker1" parent="GateUnlockers" unique_id=1550664569 node_paths=PackedStringArray("gates") instance=ExtResource("6_m0evm")]
+position = Vector2(9144, 4560)
+gates = [NodePath("../../Gates/P3Gate2")]
+
+[node name="P3Unlocker2" parent="GateUnlockers" unique_id=1150233247 node_paths=PackedStringArray("gates") instance=ExtResource("6_m0evm")]
+position = Vector2(5256, 6960)
+gates = [NodePath("../../Gates/P3Gate1")]
+
+[node name="P3Unlocker3" parent="GateUnlockers" unique_id=713974800 node_paths=PackedStringArray("gates") instance=ExtResource("6_m0evm")]
+position = Vector2(5976, 8832)
+gates = [NodePath("../../Gates/P3Gate4")]
+
 [node name="Player" parent="." unique_id=1108148048 instance=ExtResource("14_my875")]
 position = Vector2(216, 17568)
 
@@ -14356,6 +14381,12 @@ rotation = -1.5707964
 position = Vector2(7728, 2881)
 rotation = -1.5707964
 
+[node name="ContactDust" type="Node2D" parent="." node_paths=PackedStringArray("player", "characters")]
+script = ExtResource("contact_dust_script")
+stats = ExtResource("contact_dust_stats")
+player = NodePath("../Player")
+characters = NodePath("..")
+
 [node name="Tiles" type="TileMapLayer" parent="." unique_id=1555182734]
 texture_filter = 1
 material = ExtResource("3_4n2nv")
@@ -14457,29 +14488,6 @@ position = Vector2(7824, 7056)
 [node name="P3Collapsing27" parent="CollapsingPlatforms" unique_id=1647353532 instance=ExtResource("4_bsk1r")]
 position = Vector2(3456, 7536)
 width_tiles = 4
-
-[node name="GateUnlockers" type="Node2D" parent="." unique_id=534361718]
-
-[node name="UnlockerA" parent="GateUnlockers" unique_id=57019702 node_paths=PackedStringArray("gates") instance=ExtResource("6_m0evm")]
-position = Vector2(16536, 3456)
-gates = [NodePath("../../Gates/GateA")]
-
-[node name="UnlockerB" parent="GateUnlockers" unique_id=330697852 node_paths=PackedStringArray("gates", "cutscene") instance=ExtResource("6_m0evm")]
-position = Vector2(12984, 9216)
-gates = [NodePath("../../Gates/GateB")]
-cutscene = NodePath("../../Cutscenes/GateBOpening")
-
-[node name="P3Unlocker1" parent="GateUnlockers" unique_id=1550664569 node_paths=PackedStringArray("gates") instance=ExtResource("6_m0evm")]
-position = Vector2(9144, 4560)
-gates = [NodePath("../../Gates/P3Gate2")]
-
-[node name="P3Unlocker2" parent="GateUnlockers" unique_id=1150233247 node_paths=PackedStringArray("gates") instance=ExtResource("6_m0evm")]
-position = Vector2(5256, 6960)
-gates = [NodePath("../../Gates/P3Gate1")]
-
-[node name="P3Unlocker3" parent="GateUnlockers" unique_id=713974800 node_paths=PackedStringArray("gates") instance=ExtResource("6_m0evm")]
-position = Vector2(5976, 8832)
-gates = [NodePath("../../Gates/P3Gate4")]
 
 [node name="CameraZones" type="Node2D" parent="." unique_id=1755564391]
 
@@ -16899,10 +16907,11 @@ position = Vector2(3624, 960)
 stats = ExtResource("13_84uny")
 faces_left = true
 
-[node name="CrucifixLesson" parent="Tutorial" node_paths=PackedStringArray("player", "crucifix", "demon", "hint") instance=ExtResource("lesson_scene")]
+[node name="CrucifixLesson" parent="Tutorial" node_paths=PackedStringArray("player", "crucifix", "hud", "demon", "hint") instance=ExtResource("lesson_scene")]
 position = Vector2(3520, 760)
 player = NodePath("../../Player")
 crucifix = NodePath("../../Player/Crucifix")
+hud = NodePath("../../SoulHud")
 demon = NodePath("../BlockerDemon")
 hint = NodePath("../Crucifix")
 dialogue_resource = ExtResource("lust_dialogue")
@@ -17029,8 +17038,6 @@ return_time = 0.9
 zoom_out_to_travel = false
 motion_blur = 0.2
 max_blur = 24.0
-replay_phase = 2
-replay_event = &"lust_phase_2_intro_replayed"
 
 [node name="GateB" type="Node2D" parent="Cutscenes/Phase2Intro" unique_id=2143851147]
 script = ExtResource("cs_shot")

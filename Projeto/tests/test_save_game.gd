@@ -95,6 +95,7 @@ func _main_in_a_new_game() -> Node:
 	var main: Node = await new_main(_level_1_entry())
 	await tap(KEY_ENTER)
 	await tap(KEY_ENTER)
+	await wait_for_the_change(main)
 	return main
 
 
@@ -208,6 +209,7 @@ func _a_save_keeps_its_phase_and_a_jump_the_one_it_goes_to() -> bool:
 	main = await new_main(entries)
 	await tap(KEY_ENTER)
 	await tap(KEY_ENTER)
+	await wait_for_the_change(main)
 	# The save point that starts phase 2 saves phase 2.
 	var level: Level = level_in(main) as Level
 	var phase_2_save: SavePoint = level.get_node(^"Phase2Save") as SavePoint
@@ -237,6 +239,7 @@ func _a_level_that_does_not_start_the_game_saves_nothing() -> bool:
 	var main: Node = await new_main(entries)
 	await tap(KEY_ENTER)
 	await tap(KEY_ENTER)
+	await wait_for_the_change(main)
 	await wait_frames(5)
 	var started: bool = level_in(main) != null
 	var nothing: bool = not FileAccess.file_exists(SAVE_PATH)
@@ -274,6 +277,7 @@ func _a_death_in_a_level_outside_the_run_leaves_the_state() -> bool:
 	await tap(KEY_DOWN)
 	await tap(KEY_ENTER)
 	await tap(KEY_ENTER)
+	await wait_for_the_change(main)
 	_progress().mark_event(AN_EVENT)
 	var restarted: bool = await _die_and_wait_for_the_new_copy(main)
 	var kept: bool = _progress().has_event(AN_EVENT)
@@ -344,6 +348,7 @@ func _a_new_game_over_a_save_asks_first() -> bool:
 	await tap(KEY_ENTER)
 	var asked_again: bool = dialog.visible
 	dialog.get_ok_button().pressed.emit()
+	await wait_for_the_change(main)
 	await process_frame
 	await process_frame
 	var yes_starts: bool = (level_in(main) != null
@@ -384,10 +389,12 @@ func _an_exit_saves_and_continue_comes_back_to_that_moment() -> bool:
 	_moral().record_tone(&"arrogant")
 	await tap(KEY_ESCAPE)
 	main.call(&"_on_main_menu_requested")
+	await wait_for_the_change(main)
 	await process_frame
 	var button: Button = main_menu_node(main, ^"%ContinueButton") as Button
 	var offered: bool = button.visible and has_focus(button)
 	await tap(KEY_ENTER)
+	await wait_for_the_change(main)
 	await wait_frames(3)
 	var level: Node = level_in(main)
 	var back: bool = level != null and level.name == PHASE_2_ROOT
@@ -440,9 +447,11 @@ func _a_death_counts_and_continue_puts_the_numbers_back() -> bool:
 	var written: bool = on_disk.total_deaths() == 1
 	var save_kept: bool = FileAccess.get_file_as_string(SAVE_PATH) == save_text
 	main.call(&"_on_main_menu_requested")
+	await wait_for_the_change(main)
 	await process_frame
 	_run_stats().reset()
 	await tap(KEY_ENTER)
+	await wait_for_the_change(main)
 	await wait_frames(3)
 	var back: bool = level_in(main) != null and _run_stats().total_deaths() == 1
 	await remove_main(main)
@@ -471,6 +480,7 @@ func _continue_takes_the_slot_played_last_and_saves_there() -> bool:
 	var button: Button = main_menu_node(main, ^"%ContinueButton") as Button
 	var offered: bool = button.visible and has_focus(button)
 	await tap(KEY_ENTER)
+	await wait_for_the_change(main)
 	await wait_frames(3)
 	var level: Node = level_in(main)
 	var in_slot_3: bool = (level != null and level.scene_file_path == PHASE_1_PATH
@@ -499,9 +509,11 @@ func _a_new_game_after_continue_starts_in_the_slot_picked() -> bool:
 	_write_slot(3, PHASE_1_PATH, &"slot_3_event", 300.0)
 	var main: Node = await new_main(_level_1_entry())
 	await tap(KEY_ENTER)
+	await wait_for_the_change(main)
 	await wait_frames(3)
 	var in_slot_3: bool = _progress().has_event(&"slot_3_event")
 	main.call(&"_on_main_menu_requested")
+	await wait_for_the_change(main)
 	await process_frame
 	var slot_1_text: String = FileAccess.get_file_as_string(SaveSlots.path_of(1))
 	var slot_3_text: String = FileAccess.get_file_as_string(SaveSlots.path_of(3))
@@ -510,6 +522,7 @@ func _a_new_game_after_continue_starts_in_the_slot_picked() -> bool:
 	await tap(KEY_DOWN)
 	await tap(KEY_ENTER)
 	await tap(KEY_ENTER)
+	await wait_for_the_change(main)
 	await wait_frames(3)
 	var saved: Dictionary = SaveSlots.file_of(2).read()
 	var in_slot_2: bool = (level_in(main) != null and saved.get("scene", "") == PHASE_1_PATH
