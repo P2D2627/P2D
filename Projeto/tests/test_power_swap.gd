@@ -19,6 +19,7 @@ func _initialize() -> void:
 	results.append(await _with_one_power_the_keys_do_nothing())
 	results.append(await _with_two_the_keys_swap())
 	results.append(await _the_second_upgrade_turns_the_keys_on())
+	results.append(await _held_in_a_talk_the_keys_do_nothing())
 	results.append(_a_save_keeps_the_active_power())
 	_progress.reset()
 	finish(results)
@@ -93,6 +94,26 @@ func _the_second_upgrade_turns_the_keys_on() -> bool:
 	var after: bool = swap.is_physics_processing()
 	await remove_player(man[0])
 	return report(not before and after, "The swap on with one power %s, with the second %s" % [before, after])
+
+
+## A demon holds him still to talk: the keys wait for the talk to end, as the crucifix key does.
+func _held_in_a_talk_the_keys_do_nothing() -> bool:
+	_progress.reset()
+	_progress.grant_upgrade(CHARM)
+	_progress.grant_upgrade(STOMACH)
+	var man: Array = await _add_man()
+	var player: Player = man[0]
+	var swaps: Array[int] = []
+	_swap(player).swapped.connect(func(step: int) -> void: swaps.append(step))
+	player.hold_still()
+	await _press(man[1], 1)
+	var in_talk: StringName = _progress.active_power
+	player.let_go()
+	await _press(man[1], 1)
+	var after_talk: StringName = _progress.active_power
+	await remove_player(player)
+	return report(in_talk == STOMACH and after_talk == CHARM and swaps == [1],
+			"Held in a talk, Next Power leaves %s; after it, gives %s; swapped %s" % [in_talk, after_talk, swaps])
 
 
 func _a_save_keeps_the_active_power() -> bool:

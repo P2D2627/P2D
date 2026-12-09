@@ -1,4 +1,4 @@
-# Checks the power slot with the upgrades: the charm in its colour and its recharge, and the swap's arrows.
+# Checks the power slot with the upgrades: the charm in its colour and its recharge, and the swap's arrows with their keys.
 extends "res://tests/support/player_test.gd"
 
 const HUD_SCENE: PackedScene = preload("res://scenes/screens/soul_hud/soul_hud.tscn")
@@ -23,8 +23,10 @@ func _initialize() -> void:
 	await wait_frames(SETTLE_FRAMES)
 	var results: Array[bool] = []
 	results.append(_the_charm_shows_ready_with_no_arrows(hud))
+	results.append(_the_keys_hide_with_one_power(hud))
 	results.append(await _the_slot_counts_the_charm_s_recharge_down(hud, player, stand_in))
 	results.append(await _with_the_stomach_too_the_arrows_show_and_swap(hud, stand_in))
+	results.append(_over_each_arrow_its_key(hud))
 	hud.queue_free()
 	await remove_player(player)
 	_progress.reset()
@@ -72,6 +74,28 @@ func _with_the_stomach_too_the_arrows_show_and_swap(hud: SoulHud, stand_in: Stan
 			("Both: arrows %s, the stomach ready %s; Next lights the right arrow %s, the charm back with "
 			+ "its seconds %s; Previous lights the left %s, the stomach back %s; both white after %s")
 			% [arrows, red, right_lit, charm_back, left_lit, stomach_back, white])
+
+
+func _the_keys_hide_with_one_power(hud: SoulHud) -> bool:
+	var shown: bool = _key(hud, "PreviousKey").is_visible_in_tree() or _key(hud, "NextKey").is_visible_in_tree()
+	return report(not shown, "Only the charm: a swap key shown %s" % shown)
+
+
+## Over the left arrow the Previous Power key, over the right one the Next Power key, as the profile has them.
+func _over_each_arrow_its_key(hud: SoulHud) -> bool:
+	var previous: PromptGlyph = _key(hud, "PreviousKey")
+	var next: PromptGlyph = _key(hud, "NextKey")
+	var expected: Array[String] = [PromptGlyph.key_text(&"power_previous"), PromptGlyph.key_text(&"power_next")]
+	var shown: bool = previous.is_visible_in_tree() and next.is_visible_in_tree()
+	var left_ok: bool = previous.get_parent() == hud.get_node(^"%LeftArrow")
+	var over: bool = left_ok and next.get_parent() == hud.get_node(^"%RightArrow")
+	return report(shown and over and previous.get_text() == expected[0] and next.get_text() == expected[1],
+			"Two powers: keys shown %s, each over its arrow %s, reading %s and %s (%s expected)"
+			% [shown, over, previous.get_text(), next.get_text(), expected])
+
+
+func _key(hud: SoulHud, key: String) -> PromptGlyph:
+	return hud.get_node("%" + key) as PromptGlyph
 
 
 func _press_crucifix(stand_in: StandInInput) -> void:

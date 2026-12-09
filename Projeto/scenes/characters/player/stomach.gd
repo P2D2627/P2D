@@ -83,10 +83,10 @@ func is_active() -> bool:
 	return has_stomach() and _progress.active_power == UPGRADE
 
 
-## The active power, not in the middle of a bite, done digesting, and free: never dead nor grabbed.
+## The active power, not in the middle of a bite, done digesting, and free: never dead, grabbed nor held in a talk.
 func can_bite() -> bool:
 	return is_active() and _still_frames_left == 0 and _digest_frames_left == 0 \
-			and not player.is_dead() and not player.is_grabbed()
+			and not player.is_dead() and not player.is_grabbed() and not player.is_held_still()
 
 
 ## Seconds of digestion left before it can eat again; 0 when it can.

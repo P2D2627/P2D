@@ -29,7 +29,25 @@ func _initialize() -> void:
 	results.append(await _behind_him_or_past_its_reach_it_misses())
 	results.append(await _it_eats_the_nearest_of_two())
 	results.append(await _with_the_charm_active_it_keeps_quiet_and_digests_on())
+	results.append(await _held_in_a_talk_it_does_not_bite())
 	finish(results)
+
+
+## A demon holds him still to talk: the crucifix key bites nothing until the talk ends.
+func _held_in_a_talk_it_does_not_bite() -> bool:
+	_progress.reset()
+	var man: Array = await _add_man(true)
+	var player: Player = man[0]
+	var imp: Imp = await _add_imp(MAN_X + NEAR)
+	player.hold_still()
+	await _press(man[1])
+	var kept: bool = is_instance_valid(imp)
+	player.let_go()
+	await _press(man[1])
+	var eaten_after: bool = not is_instance_valid(imp)
+	await _clean(player, [imp])
+	return report(kept and eaten_after, "Held in a talk, imp %d px ahead: kept %s; after the talk eaten %s"
+			% [NEAR, kept, eaten_after])
 
 
 func _without_the_upgrade_it_does_nothing() -> bool:

@@ -16,6 +16,7 @@
 [ext_resource type="Shader" path="res://scenes/others/shaders/desaturate.gdshader" id="8_desaturate"]
 [ext_resource type="Script" path="res://scenes/screens/soul_hud/soul_bar_feedback.gd" id="9_feedback"]
 [ext_resource type="Script" path="res://scenes/screens/soul_hud/extra_bar.gd" id="10_extra"]
+[ext_resource type="PackedScene" path="res://scenes/levels/prompt_glyph.tscn" id="11_glyph"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_grey"]
 resource_local_to_scene = true
@@ -129,6 +130,17 @@ offset_bottom = 512.0
 mouse_filter = 2
 texture = ExtResource("6_arrow")
 
+[node name="NextKey" parent="Art/RightArrow" instance=ExtResource("11_glyph")]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 750.0
+offset_top = 349.0
+offset_right = 806.0
+offset_bottom = 405.0
+scale = Vector2(0.85, 0.85)
+pivot_offset = Vector2(28, 0)
+action = &"power_next"
+
 [node name="LeftArrow" type="TextureRect" parent="Art"]
 unique_name_in_owner = true
 visible = false
@@ -139,6 +151,17 @@ offset_bottom = 512.0
 mouse_filter = 2
 texture = ExtResource("6_arrow")
 flip_h = true
+
+[node name="PreviousKey" parent="Art/LeftArrow" instance=ExtResource("11_glyph")]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 217.0
+offset_top = 349.0
+offset_right = 273.0
+offset_bottom = 405.0
+scale = Vector2(0.85, 0.85)
+pivot_offset = Vector2(28, 0)
+action = &"power_previous"
 
 [node name="Cross" type="TextureRect" parent="Art"]
 unique_name_in_owner = true

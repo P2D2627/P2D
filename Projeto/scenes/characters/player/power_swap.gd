@@ -26,7 +26,7 @@ func _ready() -> void:
 func _physics_process(_delta: float) -> void:
 	var step: int = int(player.input.is_power_next_just_pressed()) \
 			- int(player.input.is_power_previous_just_pressed())
-	if step == 0 or player.is_dead():
+	if step == 0 or player.is_dead() or player.is_held_still():
 		return
 	_progress.select_power(step)
 	swapped.emit(step)
