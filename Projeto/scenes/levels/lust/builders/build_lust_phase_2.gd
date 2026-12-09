@@ -55,6 +55,8 @@ const BACKGROUND_COLOR: Color = Color(0.34, 0.29, 0.33)
 var _map_path: String = MAP_PATH
 var _scene_path: String = SCENE_PATH
 var _root_name: String = "LustPhase2"
+## The map's characters: a builder that extends this one adds its own in _init().
+var _legend: String = LEGEND
 var _rows: PackedStringArray = PackedStringArray()
 var _width: int = 0
 var _height: int = 0
@@ -92,8 +94,8 @@ func _load_map() -> bool:
 						line.substr(line.find(":") + 1).strip_edges()]))
 		elif not line.is_empty():
 			for character: String in line:
-				if not LEGEND.contains(character):
-					printerr("build_lust_phase_2.gd: '%s' is not in the legend %s" % [character, LEGEND])
+				if not _legend.contains(character):
+					printerr("build_lust_phase_2.gd: '%s' is not in the legend %s" % [character, _legend])
 					return false
 			_rows.append(line)
 			_width = maxi(_width, line.length())
@@ -143,7 +145,7 @@ func _build() -> Error:
 	# Before the tiles, so an open gate slides up behind the rock.
 	var gates: Dictionary[String, Gate] = {}
 	var gates_node: Node2D = _group("Gates", root)
-	for letter: String in GATE_LETTERS:
+	for letter: String in _gate_letters():
 		var gate: Gate = _gate(letter)
 		gates_node.add_child(gate)
 		gates[letter] = gate
@@ -167,7 +169,7 @@ func _build() -> Error:
 		spikes_node.add_child(spikes)
 
 	var unlockers_node: Node2D = _group("GateUnlockers", root)
-	for letter: String in GATE_LETTERS:
+	for letter: String in _gate_letters():
 		var cells: Array[Vector2i] = _find(GATE_LETTERS[letter])
 		if cells.size() != 1:
 			printerr("build_lust_phase_2.gd: needs one %s, has %d" % [GATE_LETTERS[letter], cells.size()])
@@ -275,6 +277,15 @@ func _tiles() -> TileMapLayer:
 			elif character == PLATFORM:
 				tiles.set_cell(Vector2i(column, row), TILE_SOURCE, TILE_ATLAS, ONE_WAY_ALTERNATIVE)
 	return tiles
+
+
+## The gate letters the map has, gate or unlocker: a map with neither has no gates.
+func _gate_letters() -> Array[String]:
+	var letters: Array[String] = []
+	for letter: String in GATE_LETTERS:
+		if not _find(letter + GATE_LETTERS[letter]).is_empty():
+			letters.append(letter)
+	return letters
 
 
 ## The gate over the box of letter's cells, standing on the row under them.
