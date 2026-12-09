@@ -1,0 +1,39 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/characters/player/stomach_look.gd" id="1_script"]
+[ext_resource type="Shader" path="res://scenes/characters/player/stomach_vortex.gdshader" id="2_vortex"]
+[ext_resource type="Shader" path="res://scenes/characters/charm/charm_shard.gdshader" id="3_shard"]
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_ink"]
+frequency = 0.05
+fractal_octaves = 3
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_ink"]
+width = 64
+height = 64
+seamless = true
+noise = SubResource("FastNoiseLite_ink")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_shard"]
+shader = ExtResource("3_shard")
+shader_parameter/noise_texture = SubResource("NoiseTexture2D_ink")
+shader_parameter/erosion = 1.5
+shader_parameter/ink_width = 0.08
+shader_parameter/ink_color = Color(0.16, 0.05, 0.02, 1)
+shader_parameter/core_tone = 1.0
+shader_parameter/body_tone = 0.82
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_vortex"]
+shader = ExtResource("2_vortex")
+
+[node name="StomachLook" type="Node2D"]
+editor_description = "The stomach's shaders: the Charm's shard shader in the glutton's orange where it ate, and a vortex on the belly that fades with the extra SP. The jaws and the swallow are art, to come as animations."
+script = ExtResource("1_script")
+shard_material = SubResource("ShaderMaterial_shard")
+
+[node name="Vortex" type="Sprite2D" parent="."]
+unique_name_in_owner = true
+material = SubResource("ShaderMaterial_vortex")
+
+[node name="Shards" type="Node2D" parent="."]
+unique_name_in_owner = true
