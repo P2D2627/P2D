@@ -10,7 +10,7 @@ signal robbed(value: int)
 
 ## What the imp is doing.
 enum State { COUNT, LOOK, GUARD, ROBBED, CHASE, SNATCH, RETURN, THROWN, STUNNED, SNEAK, FEIGN, FLEE, ARGUE, PATROL,
-		CHARMED }
+		CHARMED, FURIOUS }
 
 ## Every imp of the level, for the squeal of a robbed one.
 const GROUP: StringName = &"greed_imps"
@@ -51,6 +51,8 @@ var _imps_seen: Array[Imp] = []
 var _rival: Imp = null
 ## The neighbour that robbed it, until it turns round and finds out.
 var _thief: Imp = null
+## Physics frames of fury left since it was robbed.
+var _fury_frames_left: int = 0
 
 ## Sees ahead of it only: the code puts it on the side it faces.
 @onready var _sight_area: Area2D = %SightArea
@@ -101,6 +103,8 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if _fury_frames_left > 0:
+		_fury_frames_left -= 1
 	if not is_on_floor():
 		velocity += _current.get_gravity() * delta
 	_current.physics_update(delta)
@@ -119,7 +123,8 @@ func change_state(new_state: State) -> void:
 	_current.exit()
 	_state = new_state
 	_current = _states[new_state]
-	if new_state == State.CHASE:
+	if new_state == State.CHASE or new_state == State.FURIOUS:
+		_hand.damage = _hand_damage()
 		_hand.activate()
 	else:
 		_hand.deactivate()
@@ -135,7 +140,8 @@ func random_share() -> float:
 
 ## True while the man, alive, is inside its sight.
 func sees_the_man() -> bool:
-	return is_instance_valid(_man) and not _man.is_dead()
+	var man: Player = _seen_man()
+	return is_instance_valid(man) and not man.is_dead()
 
 
 ## True while it counts, walks, argues or stares charmed with a bag that holds something out.
@@ -151,6 +157,7 @@ func steal() -> void:
 	var value: int = _ledger.empty_purse(_id)
 	_ledger.receive(value, true)
 	_robber = _man_behind if is_instance_valid(_man_behind) else _charmed_by as Player
+	_fury_frames_left = stats.get_fury_frames()
 	change_state(State.ROBBED)
 	robbed.emit(value)
 	var thief_at: Vector2 = _robber.global_position if is_instance_valid(_robber) else global_position
@@ -176,7 +183,7 @@ func face_the_thief() -> void:
 ## For CHASE: where it starts running, the man who robbed it, within its Leash.
 func get_robber_x() -> float:
 	var x: float = _robber.global_position.x if is_instance_valid(_robber) else global_position.x
-	return clampf(x, _post_x - stats.leash, _post_x + stats.leash)
+	return clampf(x, _post_x - _leash(), _post_x + _leash())
 
 
 ## For LOOK: faces the other side.
@@ -266,12 +273,17 @@ func man_has_money() -> bool:
 
 ## For CHASE: true while it sees the man no further than its Leash from its post.
 func sees_the_man_within_leash() -> bool:
-	return sees_the_man() and absf(_man.global_position.x - _post_x) <= stats.leash
+	return sees_the_man() and absf(_seen_man().global_position.x - _post_x) <= _leash()
+
+
+## For its states: true for Fury Time after it was robbed.
+func is_furious() -> bool:
+	return _fury_frames_left > 0
 
 
 ## For CHASE: where the man it sees is, along the floor.
 func get_man_x() -> float:
-	return _man.global_position.x
+	return _seen_man().global_position.x
 
 
 func get_post_x() -> float:
@@ -326,6 +338,7 @@ func _make_states() -> void:
 	_states[State.ARGUE] = ImpArgueState.new(self)
 	_states[State.PATROL] = ImpPatrolState.new(self)
 	_states[State.CHARMED] = ImpCharmedState.new(self)
+	_states[State.FURIOUS] = ImpFuriousState.new(self)
 	assert(not _states.has(null), "Imp: every State needs its object in _make_states.")
 	_current = _states[_state]
 
@@ -341,7 +354,7 @@ func _apply_stats() -> void:
 	var hand: RectangleShape2D = _hand_shape.shape as RectangleShape2D
 	hand.size = Vector2(stats.snatch_reach, 2.0 * _half_size.y)
 	_hand_shape.position = Vector2(stats.snatch_reach / 2.0 * _facing, -_half_size.y)
-	_hand.damage = stats.snatch_damage
+	_hand.damage = _hand_damage()
 	_hand.knockback_distance = stats.snatch_knockback_distance
 	_hand.knockback_height = stats.snatch_knockback_height
 	_hand.grabs = false
@@ -353,6 +366,23 @@ func _a_toll_takes_the_press() -> bool:
 		if (node as TollGate).takes_the_press():
 			return true
 	return false
+
+
+## The man in its sight ahead or, furious, its thief anywhere within Fury Sight Radius: one distance, no area.
+func _seen_man() -> Player:
+	if _state != State.FURIOUS or not is_instance_valid(_robber):
+		return _man
+	var radius: float = stats.fury_sight_radius
+	return _robber if global_position.distance_squared_to(_robber.global_position) <= radius * radius else _man
+
+
+func _leash() -> float:
+	return stats.fury_leash if is_furious() else stats.leash
+
+
+## Read by the man after its hand lands, when it is already in SNATCH: so by its fury, not its state.
+func _hand_damage() -> float:
+	return stats.fury_snatch_damage if is_furious() else stats.snatch_damage
 
 
 ## True while it goes about its bag: counting, looking round or walking its patrol.
