@@ -23,6 +23,8 @@ var has_crucifix: bool = true
 var arrival_point: StringName = &""
 ## Who holds each coin of level 3.
 var ledger: CoinLedger = CoinLedger.new()
+## Level 3's rotation clock, as RotationLimit left it at his last death in the maze; empty for none.
+var rotation_clock: Dictionary = {}
 
 ## The events that happened, each once.
 var _events: Array[StringName] = []
@@ -81,6 +83,7 @@ func reset() -> void:
 	_events.clear()
 	_upgrades.clear()
 	ledger.reset()
+	rotation_clock = {}
 	_moral.reset()
 
 
@@ -100,6 +103,7 @@ func to_save() -> Dictionary:
 		"events": events,
 		"upgrades": upgrades,
 		"coins": ledger.to_save(),
+		"rotation_clock": rotation_clock.duplicate(),
 		"moral": _moral.to_save(),
 	}
 
@@ -130,6 +134,9 @@ func from_save(data: Dictionary) -> void:
 	var saved_coins: Variant = data.get("coins")
 	if saved_coins is Dictionary:
 		ledger.from_save(saved_coins)
+	var saved_clock: Variant = data.get("rotation_clock")
+	if saved_clock is Dictionary:
+		rotation_clock = saved_clock.duplicate()
 	var saved_moral: Variant = data.get("moral")
 	if saved_moral is Dictionary:
 		_moral.from_save(saved_moral)

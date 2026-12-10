@@ -29,7 +29,7 @@ const ACTIONS: Dictionary[StringName, String] = {
 }
 ## Keys that can never be remapped to an action: Esc pauses and goes back in the menus.
 const RESERVED_KEYS: Array[Key] = [KEY_ESCAPE, KEY_F1, KEY_F2, KEY_F3, KEY_F4, KEY_F7, KEY_F8,
-		KEY_F9, KEY_F10, KEY_META]
+		KEY_F9, KEY_F10, KEY_F11, KEY_META]
 ## The mouse buttons that can be remapped to an action, with the name a binding keeps.
 const MOUSE_BUTTONS: Dictionary[MouseButton, String] = {
 	MOUSE_BUTTON_LEFT: "left",

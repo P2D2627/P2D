@@ -96,6 +96,19 @@ func pay(price: int, keep_change: bool) -> bool:
 	return true
 
 
+## He loses all he holds; the coins and purses whose names start with one of names are as at first.
+func start_over(names: PackedStringArray) -> void:
+	for starts_with: String in names:
+		for id: StringName in _picked.keys():
+			if String(id).begins_with(starts_with):
+				_picked.erase(id)
+		for imp: StringName in _purses.keys():
+			if String(imp).begins_with(starts_with):
+				_purses.erase(imp)
+	_balance = 0
+	changed.emit(_balance)
+
+
 func reset() -> void:
 	_balance = 0
 	_picked.clear()

@@ -261,6 +261,12 @@ func _on_level_jumped_to_phase(phase: int) -> void:
 	_save_the_phase(phase)
 
 
+## The level has something a restart must not take back, as the coins of level 3's last maze.
+func _on_level_keep_requested() -> void:
+	for level: Node in _level_slot.get_children():
+		_save(level.scene_file_path, _current_phase())
+
+
 ## A cutscene that plays once in the game was seen, the level's opening is over.
 func _on_cutscene_seen() -> void:
 	_save_the_current_phase()
@@ -343,6 +349,7 @@ func _start_level(scene: PackedScene) -> void:
 		(level as Level).restart_requested.connect(_restart_level.bind(level, scene),
 				CONNECT_DEFERRED)
 		(level as Level).jumped_to_phase.connect(_on_level_jumped_to_phase)
+		(level as Level).keep_requested.connect(_on_level_keep_requested)
 	else:
 		push_warning("Main: %s has no Level script at its root, so it never starts over."
 				% scene.resource_path)

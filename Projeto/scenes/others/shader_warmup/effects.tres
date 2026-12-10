@@ -1,57 +1,150 @@
-[gd_resource type="Resource" script_class="ShaderWarmupList" load_steps=27 format=3]
+[gd_resource type="Resource" script_class="ShaderWarmupList" format=3 uid="uid://vy14jekivxrb"]
 
-[ext_resource type="Script" path="res://scenes/others/shader_warmup/shader_warmup_list.gd" id="1_list"]
-[ext_resource type="Shader" path="res://scenes/levels/prototypes/lighting/proto_shard.gdshader" id="2_shard"]
-[ext_resource type="Shader" path="res://scenes/others/ambience/lightning_flash.gdshader" id="3_flash"]
-[ext_resource type="Shader" path="res://scenes/levels/prototypes/lighting/proto_soul_light.gdshader" id="4_soul"]
-[ext_resource type="Shader" path="res://scenes/levels/prototypes/lighting/proto_puff.gdshader" id="5_puff"]
-[ext_resource type="Shader" path="res://scenes/levels/prototypes/lighting/proto_puff_unshaded.gdshader" id="6_puff_unshaded"]
-[ext_resource type="Shader" path="res://scenes/others/shaders/death_iris.gdshader" id="7_iris"]
-[ext_resource type="Shader" path="res://scenes/others/camera/motion_blur.gdshader" id="8_motion_blur"]
-[ext_resource type="Shader" path="res://scenes/others/shaders/invert_outline.gdshader" id="9_invert"]
-[ext_resource type="Shader" path="res://scenes/others/shaders/soft_shadow.gdshader" id="10_soft_shadow"]
-[ext_resource type="Shader" path="res://scenes/others/shaders/screen_blur.gdshader" id="11_screen_blur"]
-[ext_resource type="Shader" path="res://scenes/others/shaders/menu_row_shadow.gdshader" id="12_row_shadow"]
-[ext_resource type="Shader" path="res://scenes/others/shaders/desaturate.gdshader" id="13_desaturate"]
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_shard"]
-shader = ExtResource("2_shard")
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_flash"]
-shader = ExtResource("3_flash")
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_soul"]
-shader = ExtResource("4_soul")
+[ext_resource type="Script" uid="uid://bcigc0ygbrhy" path="res://scenes/others/shader_warmup/shader_warmup_list.gd" id="1_list"]
+[ext_resource type="Shader" uid="uid://dhhbfodcg62jb" path="res://scenes/levels/prototypes/lighting/proto_shard.gdshader" id="2_shard"]
+[ext_resource type="Shader" uid="uid://boo37818rjrr4" path="res://scenes/others/ambience/lightning_flash.gdshader" id="3_flash"]
+[ext_resource type="Shader" uid="uid://0bmoa53teku" path="res://scenes/levels/prototypes/lighting/proto_soul_light.gdshader" id="4_soul"]
+[ext_resource type="Shader" uid="uid://c5ypglcoeqjmc" path="res://scenes/levels/prototypes/lighting/proto_puff.gdshader" id="5_puff"]
+[ext_resource type="Shader" uid="uid://ch18e2ya7g3nj" path="res://scenes/levels/prototypes/lighting/proto_puff_unshaded.gdshader" id="6_puff_unshaded"]
+[ext_resource type="Shader" uid="uid://bto1y6p2a6ha0" path="res://scenes/others/shaders/death_iris.gdshader" id="7_iris"]
+[ext_resource type="Shader" uid="uid://c2ixflt1sy28r" path="res://scenes/others/camera/motion_blur.gdshader" id="8_motion_blur"]
+[ext_resource type="Shader" uid="uid://dh3s8lo763n6f" path="res://scenes/others/shaders/invert_outline.gdshader" id="9_invert"]
+[ext_resource type="Shader" uid="uid://yt5b5sg1jn5x" path="res://scenes/others/shaders/soft_shadow.gdshader" id="10_soft_shadow"]
+[ext_resource type="Shader" uid="uid://chftqfd20hshl" path="res://scenes/others/shaders/screen_blur.gdshader" id="11_screen_blur"]
+[ext_resource type="Shader" uid="uid://dpt1ashfc83ub" path="res://scenes/others/shaders/menu_row_shadow.gdshader" id="12_row_shadow"]
+[ext_resource type="Shader" uid="uid://dxko1gdbpbof0" path="res://scenes/others/shaders/desaturate.gdshader" id="13_desaturate"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_puff"]
 shader = ExtResource("5_puff")
+shader_parameter/noise_scale = 0.8
+shader_parameter/erosion = 0.75
+shader_parameter/edge_softness = 0.15
+shader_parameter/top_light = 0.3
+shader_parameter/shard = false
+shader_parameter/ink_style = false
+shader_parameter/ink_width = 0.07
+shader_parameter/ink_color = Color(0.1, 0.05, 0.09, 1)
+shader_parameter/core_from = 0.3
+shader_parameter/core_tone = 1.2
+shader_parameter/body_tone = 0.8
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_puff_unshaded"]
 shader = ExtResource("6_puff_unshaded")
+shader_parameter/noise_scale = 0.8
+shader_parameter/erosion = 0.75
+shader_parameter/edge_softness = 0.15
+shader_parameter/top_light = 0.3
+shader_parameter/shard = false
+shader_parameter/ink_style = false
+shader_parameter/ink_width = 0.07
+shader_parameter/ink_color = Color(0.1, 0.05, 0.09, 1)
+shader_parameter/core_from = 0.3
+shader_parameter/core_tone = 1.2
+shader_parameter/body_tone = 0.8
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_iris"]
-shader = ExtResource("7_iris")
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_soul"]
+shader = ExtResource("4_soul")
+shader_parameter/core_color = Color(1, 0.92, 0.96, 1)
+shader_parameter/halo_color = Color(1, 0.45, 0.78, 1)
+shader_parameter/intensity = 1.0
+shader_parameter/opacity = 0.3
+shader_parameter/bands = 3.0
+shader_parameter/body_share = 0.55
+shader_parameter/feather = 0.55
+shader_parameter/flame_scale = 0.006
+shader_parameter/flame_flow = Vector2(0, 150)
+shader_parameter/tongue_length = 0.3
+shader_parameter/tongue_speed = 0.9
+shader_parameter/streak_count = 7.0
+shader_parameter/streak_amount = 0.45
+shader_parameter/clock = 0.0
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_motion_blur"]
-shader = ExtResource("8_motion_blur")
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_shard"]
+shader = ExtResource("2_shard")
+shader_parameter/noise_scale = 0.8
+shader_parameter/erosion = 0.75
+shader_parameter/edge_softness = 0.15
+shader_parameter/top_light = 0.3
+shader_parameter/shard = false
+shader_parameter/ink_style = false
+shader_parameter/ink_width = 0.07
+shader_parameter/ink_color = Color(0.1, 0.05, 0.09, 1)
+shader_parameter/core_from = 0.3
+shader_parameter/core_tone = 1.2
+shader_parameter/body_tone = 0.8
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_flash"]
+shader = ExtResource("3_flash")
+shader_parameter/intensity = 0.0
+shader_parameter/light_colour = Color(1, 0.45, 0.82, 1)
+shader_parameter/centre = Vector2(0.2, 0)
+shader_parameter/reach = 0.7
+shader_parameter/aspect = 1.7777778
+shader_parameter/spill = 0.2
+shader_parameter/haze = 0.12
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_invert"]
 shader = ExtResource("9_invert")
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_soft_shadow"]
-shader = ExtResource("10_soft_shadow")
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_screen_blur"]
-shader = ExtResource("11_screen_blur")
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_row_shadow"]
-shader = ExtResource("12_row_shadow")
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_desaturate"]
-shader = ExtResource("13_desaturate")
+shader_parameter/lit = false
 
 [sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_unshaded"]
 light_mode = 1
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_iris"]
+shader = ExtResource("7_iris")
+shader_parameter/centre = Vector2(0, 0)
+shader_parameter/radius = 0.0
+shader_parameter/size = Vector2(1920, 1080)
+shader_parameter/wobble = 0.0
+shader_parameter/lobes = 7.0
+shader_parameter/phase = 0.0
+shader_parameter/ink = Color(0, 0, 0, 1)
+shader_parameter/fade = 1.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_motion_blur"]
+shader = ExtResource("8_motion_blur")
+shader_parameter/streak = Vector2(0, 0)
+shader_parameter/samples = 12
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_soft_shadow"]
+shader = ExtResource("10_soft_shadow")
+shader_parameter/darkness = 0.7
+shader_parameter/depth = 0.15
+shader_parameter/feather = 56.0
+shader_parameter/size = Vector2(128, 64)
+shader_parameter/corner = 64.0
+shader_parameter/grain = 70.0
+shader_parameter/ragged = 1.0
+shader_parameter/drift = 8.0
+shader_parameter/phase = 0.0
+shader_parameter/curl = 0.8
+shader_parameter/seed = Vector2(0, 0)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_screen_blur"]
+shader = ExtResource("11_screen_blur")
+shader_parameter/radius = 32.0
+shader_parameter/darken = 0.55
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_row_shadow"]
+shader = ExtResource("12_row_shadow")
+shader_parameter/shadow_color = Color(0.03, 0.025, 0.03, 1)
+shader_parameter/density = 0.85
+shader_parameter/thinnest = 0.8
+shader_parameter/curl_size = 220.0
+shader_parameter/curl = 0.7
+shader_parameter/ragged = 5.0
+shader_parameter/softness = 2.5
+shader_parameter/frayed_ends = 0.8
+shader_parameter/line_color = Color(0.93, 0.89, 0.84, 1)
+shader_parameter/line_width = 2.0
+shader_parameter/line_shown = false
+shader_parameter/offset = Vector2(0.37, 0.61)
+shader_parameter/size = Vector2(800, 60)
+shader_parameter/margin = Vector2(44, 8)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_desaturate"]
+shader = ExtResource("13_desaturate")
+shader_parameter/saturation = 1.0
 
 [resource]
 script = ExtResource("1_list")

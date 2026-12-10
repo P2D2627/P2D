@@ -7,6 +7,8 @@ extends Node2D
 signal restart_requested
 ## GameState holds a jump to phase, so Main saves it: a restart in the run goes back to the save.
 signal jumped_to_phase(phase: int)
+## What GameState holds now outlives a restart, so Main saves it.
+signal keep_requested
 
 ## The group every level joins, where the debug overlay finds the one that runs.
 const GROUP: StringName = &"levels"
@@ -23,6 +25,9 @@ const RESTART_FRAMES: int = 2
 
 ## The process frame of the last restart: the new copy, made on the same frame or the next.
 static var _restart_frame: int = -RESTART_FRAMES - 1
+## Where the debug key (F11) had him come back, in the Player's parent; only a restart keeps it.
+static var _debug_checkpoint: Vector2 = Vector2.ZERO
+static var _has_debug_checkpoint: bool = false
 
 @export var player: Player
 ## Seconds between the man's death and the restart, so the death shows, the iris's close included.
@@ -62,6 +67,10 @@ var _close_from: float = 0.0
 
 func _enter_tree() -> void:
 	add_to_group(GROUP)
+	if not _is_a_restart():
+		forget_debug_checkpoint()
+	if _has_debug_checkpoint and player != null:
+		player.position = _debug_checkpoint
 
 
 func _ready() -> void:
@@ -74,6 +83,8 @@ func _ready() -> void:
 	_follow_the_crucifix()
 	_run_stats = get_node(^"/root/RunStats") as GameRunStats
 	_follow_the_phases()
+	for save_point: SavePoint in _get_save_points():
+		save_point.reached.connect(forget_debug_checkpoint)
 	_set_up_the_iris()
 
 
@@ -110,6 +121,24 @@ func jump_to_phase(phase: int) -> bool:
 	else:
 		_restart()
 	return true
+
+
+## For the debug key: from now on he comes back where he is, with what he has; false if he cannot.
+func set_debug_checkpoint() -> bool:
+	if not can_process() or player.is_dead():
+		return false
+	_debug_checkpoint = player.position
+	_has_debug_checkpoint = true
+	keep_requested.emit()
+	return true
+
+
+static func has_debug_checkpoint() -> bool:
+	return _has_debug_checkpoint
+
+
+static func forget_debug_checkpoint() -> void:
+	_has_debug_checkpoint = false
 
 
 ## What RunStats files this level under: Id, or else the scene's file name, or else the node's name.
@@ -171,6 +200,7 @@ func _get_camera_zones() -> Array[CameraZone]:
 func _hold_the_jump() -> void:
 	var phase: int = _jump_to
 	_jump_to = 0
+	forget_debug_checkpoint()
 	var save_points: Array[SavePoint] = _get_save_points()
 	var behind: int = _save_points_behind(phase, save_points)
 	var progress: GameProgress = get_node(^"/root/GameState") as GameProgress
@@ -277,9 +307,14 @@ func _set_up_the_iris() -> void:
 	_iris = DeathIris.new()
 	_iris.name = "DeathIris"
 	add_child(_iris)
-	if Engine.get_process_frames() - _restart_frame <= RESTART_FRAMES:
+	if _is_a_restart():
 		_opening_for = 0.0
 		_iris.cover(1.0, iris_stats)
+
+
+## Whether this copy takes the place of one that has just restarted.
+static func _is_a_restart() -> bool:
+	return Engine.get_process_frames() - _restart_frame <= RESTART_FRAMES
 
 
 ## The part of the wait the iris closes over: Close Time, or the whole wait if it is shorter.

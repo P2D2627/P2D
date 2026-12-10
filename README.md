@@ -84,7 +84,7 @@ quando se usa o outro aparelho, quando se liga um comando e quando se desliga o 
 | Interagir | E | Ctrl | X / Square |
 
 O terceiro perfil, Custom, começa igual ao predefinido, e cada ação pode receber outra tecla ou
-botão do rato. O Esc, as teclas de depuração (F1 a F4 e F7 a F10) e a tecla Windows, que ao ser
+botão do rato. O Esc, as teclas de depuração (F1 a F4 e F7 a F11) e a tecla Windows, que ao ser
 largada abre o menu Iniciar e tira o foco ao jogo, estão reservados; o 1, o 2 e o
 3, que na página dos números do texto de depuração recomeçam numa fase, não estão. As teclas W,
 E, A, S e D do perfil das setas ficam livres para os upgrades.
@@ -96,6 +96,7 @@ E, A, S e D do perfil das setas ficam livres para os upgrades.
 | Voltar nos menus | Esc | B / Circle |
 | Passar à página seguinte do texto de depuração (números, luz e shaders, escondido) | F3 | — |
 | Retirar 10 SP à personagem (só na versão de depuração) | F4 | — |
+| Marcar o ponto de recomeço onde a personagem está (só na versão de depuração) | F11 | — |
 | Recomeçar o nível na fase 1, 2 ou 3 (na página dos números do texto de depuração) | 1 / 2 / 3 | — |
 
 ## Mecânicas implementadas
@@ -1575,9 +1576,9 @@ O `test_main_flow.gd` verifica que as três continuam na lista, fora do menu, e 
 Com um só nível no menu, como agora, o New Game começa-o logo, sem mostrar a lista; com dois ou
 mais, mostra a lista. Os níveis 2 e 3 (Level 2: Gluttony e Level 3: Greed) estão na lista, fora do
 menu e com Continues Run ligado: não se escolhem no New Game, chega-se a eles pelo fim do nível
-anterior, e o título de cada um aparece nos slots do Load. Por agora são cenas provisórias, só com
-chão, paredes, o nome do nível escrito, a personagem, a câmara e a saída
-(`scenes/levels/gluttony/level2.tscn` e `scenes/levels/greed/level3.tscn`).
+anterior, e o título de cada um aparece nos slots do Load. O nível 2 é por agora uma cena provisória,
+só com chão, paredes, o nome do nível escrito, a personagem, a câmara e a saída
+(`scenes/levels/gluttony/level2.tscn`). O nível 3 (`scenes/levels/greed/level3.tscn`) já tem as três fases.
 
 O nó raiz de cada nível tem o script `scenes/levels/level.gd` (`Level`), com a personagem do nível no campo
 Player do Inspector. Quando a personagem morre, este script espera 0,7 s, para que a morte se veja,
@@ -2366,6 +2367,7 @@ teclado, e não pela letra impressa, pelo que o WASD se mantém num teclado AZER
 | `debug_accept_offer` / `debug_refuse_offer` | F7 / F8 | — |
 | `debug_reset_run` | F9 | — |
 | `debug_camera_next` | F10 | — |
+| `debug_set_checkpoint` | F11 | — |
 | `debug_phase_1` / `debug_phase_2` / `debug_phase_3` | 1 / 2 / 3 (só na página dos números do overlay) | — |
 | `ui_accept` | Enter, Espaço | A / Cross |
 | `ui_cancel` | Escape | B / Circle |
@@ -3411,6 +3413,9 @@ que não há iluminação para afinar. Teste: `test_lighting_debug_page.gd`, com
 Desde a #284, o valor da escuridão (F5/F6) parte de 0,35 (era 0,30), e a gradação de cor (Ctrl+F1)
 e o contorno (Ctrl+F6) partem desligados; o código fica, e as teclas voltam a ligá-los. O
 `test_level1_lit.gd` verifica estes valores por omissão.
+
+A tecla F11 marca o ponto de recomeço onde a personagem está: até chegar a um ponto de gravação, saltar de
+fase ou sair do nível, é ali que recomeça depois de morrer, com o que tinha ao premir a tecla.
 
 A tecla F4 retira à personagem o valor Debug Damage do overlay (10 SP, no Inspector), como um golpe,
 para experimentar a regeneração e os avisos antes de haver demónios. Cada toque conta uma vez,
@@ -5748,6 +5753,27 @@ original.
 
 Ficam de fora as armadilhas, o checkpoint, que ainda não existe, e o diálogo, que ainda não é
 iniciado por nada no jogo. A estação de cada uma acrescenta-se quando a mecânica entrar no jogo.
+
+#### Nível 3: portagens, portões rotativos e contagem
+
+Cada fase do nível 3 acaba numa portagem, que se paga com as moedas do labirinto, e num ponto de gravação. Há
+outro à entrada de cada labirinto: quem morre lá dentro recomeça ali, e não no início da fase.
+Nas fases 2 e 3, o labirinto tem portões de três cores que se abrem à vez: verde, azul e amarelo, 15 s cada.
+Cada cor tem também um sinal próprio (círculo, quadrado e triângulo), para quem não distingue as cores, e o
+topo do ecrã mostra a cor aberta e o tempo que lhe resta. Um portão nunca se fecha sobre a personagem, nem a
+prende num troço que só tenha portões dessa cor: esses esperam que ela saia, e o relógio e os outros portões
+continuam. Na fase 3 há 28 rotações, contadas desde a entrada no labirinto. Uma morte não as repõe nem tira as
+moedas: a personagem recomeça à entrada do labirinto, com o relógio onde ia. Se as rotações acabarem sem ela
+ter o preço da última portagem, morre e perde todas as moedas, e as moedas e os sacos dos imps da fase 3 voltam ao
+início.
+
+Todos estes números estão no nó raiz da cena (`GreedLevel`): preços, valor das moedas, tempo e ordem das
+cores e número de rotações. Ao começar, o nível passa-os às suas peças, para se afinarem num só sítio. A
+alternativa, cada portagem e cada moeda com o seu número, obrigava a mudar dezenas de nós a cada acerto.
+
+O mapa nasce do ficheiro de texto `scenes/levels/greed/builders/level3.txt`, que o `build_level3.gd`
+transforma na cena. O `test_level3.gd` verifica os números, a ordem dos portões e a morte por falta de rotações, e o
+`test_level3_run.gd` o que cada morte guarda, os portões que esperam e a tecla F11.
 
 #### Atividade fora do ecrã
 
