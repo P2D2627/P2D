@@ -1,70 +1,52 @@
 Level 2's camera: its zones, on level2.txt's tile grid (one tile is 48 px; column and row 0 at the top left).
-Made by the tools outside the repository with level 1's habits: each zone is one stretch of the drawing's air,
-held across, the screen's bottom on the zone's floor, at the least zoom that shows no other passage.
-Zone lines: name, first column, first row, last column, last row, then its camera values.
-zone: Z01 1 1 102 4 limit_horizontally=true horizontal_anchor=1.0 vertical_anchor=1.0 bottom_margin=48 zoom=1.3 auto_zoom=false
-zone: Z02 102 1 212 5 limit_horizontally=true horizontal_anchor=0.0 vertical_anchor=1.0 bottom_margin=96 zoom=1.3 auto_zoom=false
-zone: Z03 196 4 212 19 limit_horizontally=true horizontal_anchor=0.0 vertical_anchor=1.0 bottom_margin=48 zoom=1.3 auto_zoom=false
-zone: Z04 1 5 91 213 limit_horizontally=true horizontal_anchor=0.5 vertical_anchor=0.5 bottom_margin=48 zoom=0.7 auto_zoom=false
-zone: Z05 102 10 186 27 limit_horizontally=true horizontal_anchor=0.0 vertical_anchor=1.0 bottom_margin=96 zoom=1.3 auto_zoom=false
-zone: Z06 102 18 143 34 limit_horizontally=true horizontal_anchor=0.0 vertical_anchor=1.0 bottom_margin=96 zoom=1.3 auto_zoom=false
-zone: Z07 202 18 212 27 limit_horizontally=true horizontal_anchor=0.0 vertical_anchor=1.0 bottom_margin=96 zoom=1.3 auto_zoom=false
-zone: Z08 151 26 188 34 limit_horizontally=true horizontal_anchor=0.0 vertical_anchor=1.0 bottom_margin=96 zoom=1.3 auto_zoom=false
-zone: Z09 196 26 212 46 limit_horizontally=true horizontal_anchor=0.0 vertical_anchor=1.0 bottom_margin=96 zoom=1.3 auto_zoom=false
-zone: Z10 102 33 143 43 limit_horizontally=true horizontal_anchor=0.0 vertical_anchor=1.0 bottom_margin=48 zoom=1.3 auto_zoom=false
-zone: Z11 151 39 172 52 limit_horizontally=true horizontal_anchor=0.0 vertical_anchor=1.0 bottom_margin=96 zoom=1.3 auto_zoom=false
-zone: Z12 102 42 148 60 limit_horizontally=true horizontal_anchor=0.0 vertical_anchor=1.0 bottom_margin=96 zoom=1.3 auto_zoom=false
-zone: Z13 204 45 212 60 limit_horizontally=true horizontal_anchor=0.0 vertical_anchor=1.0 bottom_margin=96 zoom=1.3 auto_zoom=false
-zone: Z14 102 51 172 66 limit_horizontally=true horizontal_anchor=0.0 vertical_anchor=1.0 bottom_margin=0 zoom=1.3 auto_zoom=false
-zone: Z15 130 59 212 69 limit_horizontally=true horizontal_anchor=0.0 vertical_anchor=1.0 bottom_margin=0 zoom=1.3 auto_zoom=false
-zone: Z16 102 65 147 82 limit_horizontally=true horizontal_anchor=0.0 vertical_anchor=1.0 bottom_margin=96 zoom=1.3 auto_zoom=false
-zone: Z17 165 68 212 77 limit_horizontally=true horizontal_anchor=0.0 vertical_anchor=1.0 bottom_margin=96 zoom=1.3 auto_zoom=false
-zone: Z18 106 81 173 95 limit_horizontally=true horizontal_anchor=0.0 vertical_anchor=1.0 bottom_margin=0 zoom=1.3 auto_zoom=false
-zone: Z19 106 94 173 113 limit_horizontally=true horizontal_anchor=0.0 vertical_anchor=1.0 bottom_margin=96 zoom=1.3 auto_zoom=false
-zone: Z20 181 95 203 110 limit_horizontally=true horizontal_anchor=0.0 vertical_anchor=1.0 bottom_margin=0 zoom=1.3 auto_zoom=false
-zone: Z21 181 109 203 119 limit_horizontally=true horizontal_anchor=0.0 vertical_anchor=1.0 bottom_margin=96 zoom=1.3 auto_zoom=false
-zone: Z22 106 112 147 128 limit_horizontally=true horizontal_anchor=0.0 vertical_anchor=1.0 bottom_margin=96 zoom=1.3 auto_zoom=false
-zone: Z23 143 112 173 128 limit_horizontally=true horizontal_anchor=0.0 vertical_anchor=1.0 bottom_margin=48 zoom=1.3 auto_zoom=false
-zone: Z24 196 118 203 134 limit_horizontally=true horizontal_anchor=0.0 vertical_anchor=1.0 bottom_margin=96 zoom=1.3 auto_zoom=false
-zone: Z25 106 127 203 144 limit_horizontally=true horizontal_anchor=0.0 vertical_anchor=1.0 bottom_margin=0 zoom=1.3 auto_zoom=false
-zone: Z26 155 137 203 152 limit_horizontally=true horizontal_anchor=0.0 vertical_anchor=1.0 bottom_margin=96 zoom=1.3 auto_zoom=false
-zone: Z27 106 146 134 161 limit_horizontally=true horizontal_anchor=0.0 vertical_anchor=1.0 bottom_margin=96 zoom=1.3 auto_zoom=false
-zone: Z28 153 151 162 166 limit_horizontally=true horizontal_anchor=1.0 vertical_anchor=1.0 bottom_margin=96 zoom=1.45 auto_zoom=false
-zone: Z29 156 151 172 160 limit_horizontally=true horizontal_anchor=1.0 vertical_anchor=1.0 bottom_margin=200 zoom=1.6 auto_zoom=false
-zone: Z30 199 151 203 180 limit_horizontally=true horizontal_anchor=0.0 vertical_anchor=1.0 bottom_margin=200 zoom=2.0 auto_zoom=false
-zone: Z31 106 160 119 173 limit_horizontally=true horizontal_anchor=0.5 vertical_anchor=1.0 bottom_margin=96 zoom=1.3 auto_zoom=false
-zone: Z32 130 160 134 173 limit_horizontally=true horizontal_anchor=0.5 vertical_anchor=1.0 bottom_margin=200 zoom=2.0 auto_zoom=false
-zone: Z33 170 160 188 173 limit_horizontally=true horizontal_anchor=0.5 vertical_anchor=1.0 bottom_margin=96 zoom=1.45 auto_zoom=false
-zone: Z34 130 165 162 180 limit_horizontally=true horizontal_anchor=0.0 vertical_anchor=1.0 bottom_margin=0 zoom=1.3 auto_zoom=false
-zone: Z35 106 172 122 183 limit_horizontally=true horizontal_anchor=0.5 vertical_anchor=1.0 bottom_margin=96 zoom=1.3 auto_zoom=false
-zone: Z36 165 172 198 180 limit_horizontally=true horizontal_anchor=0.0 vertical_anchor=1.0 bottom_margin=0 zoom=1.3 auto_zoom=false
-zone: Z37 113 179 203 183 limit_horizontally=true horizontal_anchor=0.0 vertical_anchor=1.0 bottom_margin=0 zoom=2.2 auto_zoom=false
-zone: Z38 106 182 166 195 limit_horizontally=true horizontal_anchor=0.0 vertical_anchor=1.0 bottom_margin=0 zoom=1.3 auto_zoom=false
-zone: Z39 106 185 110 204 limit_horizontally=true horizontal_anchor=0.5 vertical_anchor=1.0 bottom_margin=200 zoom=2.0 auto_zoom=false
-zone: Z40 113 194 189 203 limit_horizontally=true horizontal_anchor=0.0 vertical_anchor=1.0 bottom_margin=0 zoom=1.6 auto_zoom=false
-zone: Z41 113 202 203 207 limit_horizontally=true horizontal_anchor=0.0 vertical_anchor=1.0 bottom_margin=48 zoom=1.3 auto_zoom=false
-zone: Z42 106 203 122 211 limit_horizontally=true horizontal_anchor=0.5 vertical_anchor=1.0 bottom_margin=96 zoom=1.3 auto_zoom=false
-zone: Z43 142 206 173 211 limit_horizontally=true horizontal_anchor=0.0 vertical_anchor=1.0 bottom_margin=96 zoom=1.3 auto_zoom=false
-zone: Z44 184 206 188 211 limit_horizontally=true horizontal_anchor=0.5 vertical_anchor=1.0 bottom_margin=200 zoom=2.0 auto_zoom=false
-zone: Z45 196 206 203 211 limit_horizontally=true horizontal_anchor=0.0 vertical_anchor=1.0 bottom_margin=96 zoom=1.3 auto_zoom=false
-zone: Z46 197 208 203 226 limit_horizontally=true horizontal_anchor=0.5 vertical_anchor=1.0 bottom_margin=200 zoom=2.0 auto_zoom=false
-zone: Z47 98 224 232 233 limit_horizontally=true horizontal_anchor=0.0 vertical_anchor=1.0 bottom_margin=48 zoom=1.3 auto_zoom=false
-zone: Z48 98 232 240 244 limit_horizontally=true horizontal_anchor=0.0 vertical_anchor=1.0 bottom_margin=48 zoom=1.3 auto_zoom=false
-zone: Z49 98 236 103 251 limit_horizontally=true horizontal_anchor=0.5 vertical_anchor=1.0 bottom_margin=200 zoom=2.0 auto_zoom=false
-zone: Z50 168 236 172 248 limit_horizontally=true horizontal_anchor=0.5 vertical_anchor=1.0 bottom_margin=200 zoom=2.0 auto_zoom=false
-zone: Z51 109 237 113 248 limit_horizontally=true horizontal_anchor=0.5 vertical_anchor=1.0 bottom_margin=200 zoom=2.0 auto_zoom=false
-zone: Z52 213 238 242 268 limit_horizontally=true horizontal_anchor=0.0 vertical_anchor=1.0 bottom_margin=0 zoom=1.3 auto_zoom=false
-zone: Z53 125 243 160 248 limit_horizontally=true horizontal_anchor=0.0 vertical_anchor=1.0 bottom_margin=0 zoom=1.3 auto_zoom=false
-zone: Z54 193 243 203 252 limit_horizontally=true horizontal_anchor=1.0 vertical_anchor=1.0 bottom_margin=0 zoom=1.6 auto_zoom=false
-zone: Z55 98 247 172 255 limit_horizontally=true horizontal_anchor=0.0 vertical_anchor=1.0 bottom_margin=96 zoom=1.8 auto_zoom=false
-zone: Z56 159 251 172 261 limit_horizontally=true horizontal_anchor=0.0 vertical_anchor=1.0 bottom_margin=96 zoom=1.3 auto_zoom=false
-zone: Z57 186 251 205 255 limit_horizontally=true horizontal_anchor=0.0 vertical_anchor=1.0 bottom_margin=0 zoom=1.45 auto_zoom=false
-zone: Z58 98 254 242 269 limit_horizontally=true horizontal_anchor=0.0 vertical_anchor=1.0 bottom_margin=0 zoom=1.3 auto_zoom=false
-zone: Z59 128 267 151 275 limit_horizontally=true horizontal_anchor=0.5 vertical_anchor=1.0 bottom_margin=0 zoom=1.3 auto_zoom=false
-zone: Z60 159 268 172 275 limit_horizontally=true horizontal_anchor=0.0 vertical_anchor=1.0 bottom_margin=96 zoom=1.3 auto_zoom=false
-zone: Z61 179 268 242 278 limit_horizontally=true horizontal_anchor=0.0 vertical_anchor=1.0 bottom_margin=48 zoom=1.3 auto_zoom=false
-zone: Z62 92 274 151 288 limit_horizontally=true horizontal_anchor=0.0 vertical_anchor=1.0 bottom_margin=96 zoom=1.3 auto_zoom=false
-zone: Z63 191 277 221 291 limit_horizontally=true horizontal_anchor=0.0 vertical_anchor=1.0 bottom_margin=96 zoom=1.3 auto_zoom=false
-zone: Z64 226 277 242 286 limit_horizontally=true horizontal_anchor=0.0 vertical_anchor=1.0 bottom_margin=96 zoom=1.3 auto_zoom=false
-zone: Z65 92 287 100 292 limit_horizontally=true horizontal_anchor=0.5 vertical_anchor=1.0 bottom_margin=96 zoom=1.3 auto_zoom=false
-zone: Z66 124 287 128 291 limit_horizontally=true horizontal_anchor=0.0 vertical_anchor=1.0 bottom_margin=96 zoom=1.3 auto_zoom=false
+With level 1's habits: a zone is a whole room, down to its lowest floor and the two tiles of rock under it, so the
+man sees the spikes and the gluttons under him before he jumps (vertical_anchor=1, bottom_margin=96); rooms at zoom
+1.3, tall ones at 1.1 to 1.2, tunnels at 1.45, shafts at 1.6 to 2. A room is held across (limit_horizontally) where
+free it would show the next room through the rock. Where two zones overlap, the one the man entered last wins.
+Zone lines: name, first column, first row, last column, last row, then its camera values; also=
+and four more numbers gives it one more rectangle.
+zone: P1Start 68 283 116 299 vertical_anchor=1 bottom_margin=96 zoom=1.3
+zone: P1Middle 110 258 153 295 vertical_anchor=1 bottom_margin=96 zoom=1.1
+zone: P1West 80 261 112 280 limit_horizontally=true horizontal_anchor=1 vertical_anchor=1 bottom_margin=96 zoom=1.1
+zone: P1TopHall 80 237 157 255 vertical_anchor=1 bottom_margin=48 zoom=1.3
+zone: P1Notch 99 253 106 257 limit_horizontally=true horizontal_anchor=1 vertical_anchor=1 bottom_margin=48 zoom=1.3
+zone: P1WestShafts 80 252 96 262 limit_horizontally=true horizontal_anchor=1 vertical_anchor=1 bottom_margin=500 zoom=1.3 auto_zoom=false
+zone: P1RightDrop 137 237 152 263 vertical_anchor=1 bottom_margin=240 zoom=1.2 auto_zoom=false
+zone: P1SpikeDrop 143 259 154 283 vertical_anchor=1 zoom=1.0 auto_zoom=false
+zone: P1TopRight 156 229 207 255 vertical_anchor=1 bottom_margin=96 zoom=1.15
+zone: P1Corridor 151 274 174 283 vertical_anchor=1 bottom_margin=96 zoom=1.45
+zone: P1SideRoom 176 259 202 274 limit_horizontally=true horizontal_anchor=0 vertical_anchor=1 bottom_margin=48 zoom=1.3
+zone: P1SideShaft 199 271 202 281 limit_horizontally=true horizontal_anchor=1 vertical_anchor=1 bottom_margin=500 zoom=1.3 auto_zoom=false
+zone: P1Steps 175 275 212 296 vertical_anchor=1 bottom_margin=96 zoom=1.15
+zone: P1Arena 208 239 256 295 limit_horizontally=true vertical_anchor=1 bottom_margin=48 zoom=1.1
+zone: P2Entry 198 215 202 236 limit_horizontally=true horizontal_anchor=0 vertical_anchor=1 bottom_margin=200 zoom=1.6 auto_zoom=false
+zone: P2LowHall 116 204 202 222 vertical_anchor=1 bottom_margin=96 zoom=1.15
+zone: P2LeftPit 107 211 121 222 limit_horizontally=true horizontal_anchor=0.8 vertical_anchor=1 bottom_margin=96 zoom=1.3
+zone: P2LeftShaft 107 198 109 215 limit_horizontally=true horizontal_anchor=0.88 vertical_anchor=1 bottom_margin=200 zoom=2.1 auto_zoom=false
+zone: P2SpikeRoom 107 185 130 200 limit_horizontally=true horizontal_anchor=1 vertical_anchor=1 bottom_margin=96 zoom=1.3
+zone: P2Mid 129 172 166 215 vertical_anchor=1 bottom_margin=432 zoom=1.15
+zone: P2RightRoom 162 172 199 194 vertical_anchor=1 bottom_margin=96 zoom=1.3
+zone: P2RightShaft 199 164 202 195 limit_horizontally=true horizontal_anchor=0 vertical_anchor=1 bottom_margin=200 zoom=2 auto_zoom=false
+zone: P2KeyA 107 159 134 184 limit_horizontally=true horizontal_anchor=1 vertical_anchor=1 zoom=1.2
+zone: P2GateHall 156 146 202 163 vertical_anchor=1 bottom_margin=48 zoom=1.2
+zone: P2GateShaft 156 164 161 174 limit_horizontally=true horizontal_anchor=1 vertical_anchor=1 bottom_margin=300 zoom=1.6 auto_zoom=false
+zone: P2GatePit 161 157 175 171 vertical_anchor=1 bottom_margin=48 zoom=1.3
+zone: P2Chute 197 127 202 149 limit_horizontally=true horizontal_anchor=0 vertical_anchor=1 bottom_margin=96 zoom=1.6 auto_zoom=false
+zone: P2SideRoom 182 108 202 130 limit_horizontally=true horizontal_anchor=1 vertical_anchor=1 bottom_margin=96 zoom=1.35
+zone: P2SpikeHall 112 134 151 155 also=112,125,131,133 limit_horizontally=true horizontal_anchor=0 vertical_anchor=1 zoom=1.2
+zone: P2SpikeHallE 128 134 160 155 limit_horizontally=true horizontal_anchor=1 vertical_anchor=1 zoom=1.2
+zone: P2SpikeHallW 107 139 115 155 limit_horizontally=true horizontal_anchor=0.5 vertical_anchor=1 bottom_margin=48 zoom=1.15
+zone: P2BigHall 107 101 153 133 limit_horizontally=true horizontal_anchor=0 vertical_anchor=1 zoom=1.2
+zone: P2BigPit 149 94 172 139 limit_horizontally=true horizontal_anchor=0 vertical_anchor=1 zoom=1.25
+zone: P2Passage 114 90 153 100 limit_horizontally=true horizontal_anchor=0 vertical_anchor=1 bottom_margin=96 zoom=1.45
+zone: P2LowWest 145 70 162 87 vertical_anchor=1 bottom_margin=48 zoom=1.3
+zone: P2Nook 147 51 172 80 limit_horizontally=true horizontal_anchor=0 vertical_anchor=1 bottom_margin=500 zoom=1.2
+zone: P2SpikeRun 160 70 198 88 vertical_anchor=1 bottom_margin=96 zoom=1.2
+zone: P2RightClimb 196 12 211 88 limit_horizontally=true horizontal_anchor=0 vertical_anchor=1 bottom_margin=96 zoom=1.1
+zone: P2West 103 23 146 100 limit_horizontally=true horizontal_anchor=0 vertical_anchor=1 zoom=1.1
+zone: P2TopHall 131 23 151 34 vertical_anchor=1 zoom=1.3
+zone: P2KeyB 150 23 187 46 limit_horizontally=true horizontal_anchor=0 vertical_anchor=1 bottom_margin=48 zoom=1.0 auto_zoom=false
+zone: P2TopCorridor 103 14 196 16 limit_horizontally=true horizontal_anchor=1 vertical_anchor=1 bottom_margin=96 zoom=1.45
+zone: P3Strip 1 13 103 16 limit_horizontally=true horizontal_anchor=0 vertical_anchor=1 bottom_margin=48 zoom=1.45
+zone: P3Edge 36 13 59 17 vertical_anchor=0 bottom_margin=500 zoom=1.1 auto_zoom=false
+zone: P3Shaft 1 17 91 225 limit_horizontally=true horizontal_anchor=0.5 vertical_anchor=0.5 bottom_margin=48 zoom=0.7 auto_zoom=false

@@ -57,6 +57,8 @@ const DIRECTION_SNAP: float = 0.0001
 ## When on, each rest lasts Rest Time give or take up to Rest Jitter, at random.
 @export var random_rest: bool = false
 @export_range(0.0, 10.0, 0.05, "suffix:s") var rest_jitter: float = 1.0
+## When on, it blows at full strength all the time, with no rest and no warning; the times above are not used.
+@export var constant: bool = false
 
 @export_group("Reach")
 ## The furthest a lane reaches with nothing in its way, in px: for the level, no end.
@@ -65,6 +67,12 @@ const DIRECTION_SNAP: float = 0.0001
 @export_range(4.0, 64.0, 1.0, "suffix:px") var lane_spacing: float = 16.0
 ## What stops a lane: the level's walls, the demons and the one-way platforms.
 @export_flags_2d_physics var blocking_layers: int = 1 | 4 | 256
+
+@export_group("Look")
+## When off, the cone is not drawn in the game, only in the editor, so it can still be placed.
+@export var show_body: bool = true
+## How much of the wind's streaks shows, 0 to 1.
+@export_range(0.0, 1.0, 0.01) var wind_opacity: float = 1.0
 
 ## Where it is in its loop, and for how long it has been there.
 var _phase: Phase = Phase.REST
@@ -91,6 +99,11 @@ func _ready() -> void:
 	_rng.randomize()
 	_query.collision_mask = blocking_layers
 	_body_height = _read_body_height()
+	if constant:
+		# One gust with no end: it ramps up once, at the start, and never stops.
+		_phase = Phase.BLOW
+		_phase_length = INF
+		return
 	_enter(Phase.REST)
 	_advance(start_offset)
 

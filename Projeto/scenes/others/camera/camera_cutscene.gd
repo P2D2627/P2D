@@ -26,6 +26,8 @@ const WAY_MOST: int = 64
 @export var player: Player
 ## The camera zone that starts it the first time the man is inside it.
 @export var trigger_zone: CameraZone
+## Or the area that does, the first time he stands on its floor, such as a save point's.
+@export var trigger_area: Area2D
 ## With a talk_ended(cue) signal connected to play_after_talk(), the talk whose end starts it.
 @export var talk_cue: String = ""
 ## The GameState event that says it was seen, so it plays once in the game.
@@ -55,7 +57,7 @@ const WAY_MOST: int = 64
 
 ## True while it plays.
 var _playing: bool = false
-## True while Trigger Zone can still start it.
+## True while Trigger Zone or Trigger Area can still start it.
 var _watching: bool = false
 var _shots: Array[CameraShot] = []
 ## The shot the camera goes to or stays on; the number of shots while it goes back to the man.
@@ -97,7 +99,7 @@ func _ready() -> void:
 		if child is CameraShot:
 			_shots.append(child as CameraShot)
 	assert(not _shots.is_empty(), "CameraCutscene %s: add CameraShot children." % name)
-	_watching = trigger_zone != null and not was_seen()
+	_watching = (trigger_zone != null or trigger_area != null) and not was_seen()
 	set_physics_process(_watching)
 	if replay_phase > 0 and not replay_event.is_empty():
 		# Paused with the level, and counted in physics frames, as the cutscene moves.
@@ -107,8 +109,14 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if _playing:
 		_advance(delta)
-	elif _watching and is_instance_valid(player) and trigger_zone.has_point(player.global_position):
+	elif _watching and is_instance_valid(player) and _is_triggered():
 		play()
+
+
+func _is_triggered() -> bool:
+	if trigger_zone != null and trigger_zone.has_point(player.global_position):
+		return true
+	return trigger_area != null and player.is_on_floor() and trigger_area.overlaps_body(player)
 
 
 ## True once it was seen in the game: its Event is marked in GameState.

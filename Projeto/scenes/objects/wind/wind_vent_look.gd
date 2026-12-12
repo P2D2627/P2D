@@ -70,13 +70,14 @@ func _draw() -> void:
 		return
 	var phase: WindVent.Phase = WindVent.Phase.REST if Engine.is_editor_hint() else vent.get_phase()
 	var warning: float = vent.get_phase_progress() if phase == WindVent.Phase.WARN else 0.0
-	_draw_body(warning)
+	if vent.show_body or Engine.is_editor_hint():
+		_draw_body(warning)
 	if phase == WindVent.Phase.WARN:
 		_draw_pebbles(warning)
 		# Sucked in, the trail is on the far side, where each mote comes from.
 		_draw_motes(dust_colour, 0.35 + 0.65 * warning, dust_size, -dust_trail * (0.4 + warning))
 	elif phase == WindVent.Phase.BLOW:
-		_draw_motes(streak_colour, vent.get_blow_share(), 2.0, streak_length)
+		_draw_motes(streak_colour, vent.get_blow_share() * vent.wind_opacity, 2.0, streak_length)
 
 
 ## The cone below the mouth, shaking harder as the warning ends, and the dark rim of the mouth.

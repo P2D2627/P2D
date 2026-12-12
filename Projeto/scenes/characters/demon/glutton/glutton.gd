@@ -72,6 +72,7 @@ func _ready() -> void:
 	_apply_stats()
 	_draw_next_spit(true)
 	_draw_next_pour(true)
+	ActivityTracker.join(self)
 
 
 ## Gravity pulls it while it is off its floor; its state moves it.
@@ -110,6 +111,16 @@ func get_post() -> Vector2:
 ## For its states: a draw from 0 to 1 from the glutton's own generator.
 func random_share() -> float:
 	return _rng.randf()
+
+
+## For the ActivityTracker: the rect of the world the glutton has to be awake for, its body.
+func get_activity_rect() -> Rect2:
+	return Rect2(_box.global_position - _half_size, 2.0 * _half_size)
+
+
+## For the ActivityTracker: true while the glutton is at rest on its floor, with no man in its sight.
+func can_sleep() -> bool:
+	return (_state == State.IDLE or _state == State.PATROL) and is_on_floor() and _man == null
 
 
 ## For the states that stop it to vomit: walks its patrol again (PATROL).
