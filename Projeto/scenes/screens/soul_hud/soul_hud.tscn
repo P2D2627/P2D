@@ -18,6 +18,7 @@
 [ext_resource type="Script" path="res://scenes/screens/soul_hud/soul_bar_ink.gd" id="10_ink"]
 [ext_resource type="Shader" path="res://scenes/others/shaders/soul_bar_ink.gdshader" id="11_ink_shader"]
 [ext_resource type="Shader" path="res://scenes/others/shaders/soul_bar_burn.gdshader" id="12_burn_shader"]
+[ext_resource type="Shader" path="res://scenes/others/shaders/cross_light.gdshader" id="13_light_shader"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_grey"]
 resource_local_to_scene = true
@@ -31,11 +32,12 @@ shader = ExtResource("11_ink_shader")
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_burn"]
 resource_local_to_scene = true
 shader = ExtResource("12_burn_shader")
-shader_parameter/core_color = Color(1, 0.92, 0.58, 1)
-shader_parameter/rim_color = Color(0.24, 0.07, 0.03, 1)
+shader_parameter/core_color = Color(0.909804, 0.984314, 1, 1)
+shader_parameter/rim_color = Color(0.00392157, 0.0588235, 0.0941176, 1)
 
-[sub_resource type="Gradient" id="Gradient_fade"]
-colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_light"]
+resource_local_to_scene = true
+shader = ExtResource("13_light_shader")
 
 [sub_resource type="Gradient" id="Gradient_spark"]
 offsets = PackedFloat32Array(0, 0.6, 1)
@@ -57,7 +59,7 @@ fill_to = Vector2(1, 0.5)
 [sub_resource type="Gradient" id="Gradient_ember"]
 interpolation_mode = 1
 offsets = PackedFloat32Array(0, 0.3, 0.75)
-colors = PackedColorArray(1, 0.92, 0.58, 1, 0.93, 0.42, 0.16, 1, 0.93, 0.42, 0.16, 0)
+colors = PackedColorArray(0.909804, 0.984314, 1, 1, 0.180392, 0.6, 0.85098, 1, 0.180392, 0.6, 0.85098, 0)
 
 [node name="SoulHud" type="CanvasLayer" groups=["hidden_during_dialogue"]]
 process_mode = 3
@@ -93,7 +95,7 @@ offset_top = 198.0
 offset_right = 895.0
 offset_bottom = 225.0
 mouse_filter = 2
-color = Color(0.95, 0.92, 0.85, 1)
+color = Color(0.803922, 0.933333, 1, 1)
 
 [node name="BarFill" type="ColorRect" parent="Art"]
 unique_name_in_owner = true
@@ -143,7 +145,6 @@ amount = 4
 lifetime = 0.8
 one_shot = true
 explosiveness = 0.6
-fixed_fps = 12
 texture = SubResource("GradientTexture2D_disc")
 emission_shape = 3
 emission_rect_extents = Vector2(1, 1)
@@ -163,7 +164,6 @@ position = Vector2(895, 211.5)
 emitting = false
 amount = 10
 lifetime = 0.7
-fixed_fps = 12
 texture = SubResource("GradientTexture2D_disc")
 emission_shape = 3
 emission_rect_extents = Vector2(1, 12)
@@ -186,7 +186,6 @@ amount = 10
 lifetime = 0.5
 one_shot = true
 explosiveness = 1.0
-fixed_fps = 12
 texture = SubResource("GradientTexture2D_disc")
 emission_shape = 3
 emission_rect_extents = Vector2(1, 12)
@@ -220,6 +219,15 @@ mouse_filter = 2
 texture = ExtResource("6_arrow")
 flip_h = true
 
+[node name="CrossLight" type="ColorRect" parent="Art"]
+unique_name_in_owner = true
+visible = false
+material = SubResource("ShaderMaterial_light")
+layout_mode = 0
+offset_right = 420.0
+offset_bottom = 420.0
+mouse_filter = 2
+
 [node name="Cross" type="TextureRect" parent="Art"]
 unique_name_in_owner = true
 layout_mode = 0
@@ -232,28 +240,6 @@ material = SubResource("ShaderMaterial_grey")
 pivot_offset = Vector2(150, 150)
 mouse_filter = 2
 texture = ExtResource("4_ready")
-
-[node name="PowerRing" type="CPUParticles2D" parent="Art"]
-unique_name_in_owner = true
-process_mode = 1
-emitting = false
-amount = 12
-lifetime = 0.5
-one_shot = true
-explosiveness = 1.0
-fixed_fps = 12
-texture = SubResource("GradientTexture2D_disc")
-emission_shape = 2
-emission_sphere_radius = 60.0
-direction = Vector2(1, 0)
-spread = 180.0
-gravity = Vector2(0, 0)
-initial_velocity_min = 120.0
-initial_velocity_max = 220.0
-scale_amount_min = 0.38
-scale_amount_max = 0.69
-color = Color(1, 0.84, 0.45, 1)
-color_ramp = SubResource("Gradient_fade")
 
 [node name="Cooldown" type="Label" parent="Art"]
 unique_name_in_owner = true

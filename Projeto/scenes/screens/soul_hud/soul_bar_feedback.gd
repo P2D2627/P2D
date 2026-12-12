@@ -25,7 +25,7 @@ const FILL_EDGE: StringName = &"fill_edge"
 @export_range(1, 64) var burst_amount: int = 4
 
 @export_group("Low")
-@export var low_color: Color = Color("e0603a")
+@export var low_color: Color = Color("1a86a6")
 @export_range(0.0, 0.1, 0.01) var low_dip: float = 0.08
 @export_range(0.2, 3.0, 0.1, "suffix:Hz") var low_rate: float = 1.0
 
@@ -68,6 +68,10 @@ func watch(soul_points: SoulPoints) -> void:
 
 func reduces_motion() -> bool:
 	return _settings != null and _settings.is_reduce_motion_on()
+
+
+func flash_strength() -> float:
+	return _settings.get_flashes() if _settings != null else GameSettings.DEFAULT_FLASHES
 
 
 func claim_flash() -> bool:

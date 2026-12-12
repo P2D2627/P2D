@@ -21,8 +21,10 @@ const LOW_HIT_SHOTS: Array[float] = [0.55, 0.66, 0.74]
 const STILL_REGEN_SHOTS: Array[float] = [0.3]
 const SETTLE_SECONDS: float = 1.0
 const REGEN_WAIT_FRAMES: int = 240
-const BOIL_SHOTS: int = 12
-const BOIL_FPS: float = 12.0
+const GLOW_SHOTS: int = 24
+const GLOW_SHOT_GAP: float = 1.0 / 6.0
+const LOW_COLOR_ENV: String = "SHOOT_LOW_COLOR"
+const RIM_COLOR_ENV: String = "SHOOT_RIM_COLOR"
 const EDGE_INSET: int = 2
 const COLOR_MATCH: float = 0.05
 const BURN_WAIT_FRAMES: int = 120
@@ -67,6 +69,7 @@ func _run() -> void:
 	var hud: SoulHud = HUD_SCENE.instantiate() as SoulHud
 	hud.player = player
 	root.add_child(hud)
+	_apply_palette(hud)
 	await _wait_seconds(SETTLE_SECONDS)
 	var back: Rect2 = (hud.get_node(^"%BarBack") as Control).get_global_rect()
 	_crop = Rect2i(back.grow_individual(CROP_GROW.x, CROP_GROW.y, CROP_GROW.z, CROP_GROW.w))
@@ -181,7 +184,7 @@ func _report_luminance(what: String, hud: SoulHud) -> void:
 	var lowest: float = INF
 	var highest: float = 0.0
 	var widest: float = 0.0
-	for _shot_index: int in BOIL_SHOTS:
+	for _shot_index: int in GLOW_SHOTS:
 		await RenderingServer.frame_post_draw
 		var image: Image = root.get_texture().get_image()
 		var shot_low: float = INF
@@ -195,10 +198,10 @@ func _report_luminance(what: String, hud: SoulHud) -> void:
 		lowest = minf(lowest, shot_low)
 		highest = maxf(highest, shot_high)
 		widest = maxf(widest, shot_high / shot_low - 1.0)
-		await _wait_seconds(1.0 / BOIL_FPS)
-	print(("Luminance inside the fill, %s, %d px in from its edges, %d shots 1/%.0f s apart: %.3f to %.3f;"
-			+ " the band at most %.1f %% above the body in one shot") % [what, EDGE_INSET, BOIL_SHOTS, BOIL_FPS, lowest,
-			highest, widest * 100.0])
+		await _wait_seconds(GLOW_SHOT_GAP)
+	print(("Luminance inside the fill, %s, %d px in from its edges, %d shots %.2f s apart: %.3f to %.3f;"
+			+ " the lightest at most %.1f %% above the body in one shot") % [what, EDGE_INSET, GLOW_SHOTS,
+			GLOW_SHOT_GAP, lowest, highest, widest * 100.0])
 
 
 func _report_edge_contacts(what: String, hud: SoulHud, soul_points: SoulPoints, from_sp: float,
@@ -207,6 +210,8 @@ func _report_edge_contacts(what: String, hud: SoulHud, soul_points: SoulPoints, 
 	var core: Color = feedback.trail_burn.get_shader_parameter(&"core_color")
 	var rim: Color = feedback.trail_burn.get_shader_parameter(&"rim_color")
 	var fill: Control = hud.get_node(^"%BarFill") as Control
+	var embers: CanvasItem = hud.get_node(^"%BarBurst") as CanvasItem
+	embers.hide()
 	await _hold_at(soul_points, from_sp)
 	soul_points.take_damage(hit)
 	await wait_until(func() -> bool: return _trail.material != null, BURN_WAIT_FRAMES)
@@ -224,7 +229,8 @@ func _report_edge_contacts(what: String, hud: SoulHud, soul_points: SoulPoints, 
 		core_on_fill += int(contacts.x)
 		rim_on_empty += int(contacts.y)
 		nearest = minf(nearest, contacts.z)
-	print(("Burning edge, %s, %d frames of the descent: %d px of the yellow border beside the fill (the"
+	embers.show()
+	print(("Burning edge, %s, %d frames of the descent: %d px of the light border beside the fill (the"
 			+ " nearest %.1f px from the fill's end), %d px of the dark band beside the empty bar")
 			% [what, frames, core_on_fill, nearest, rim_on_empty])
 	return core_on_fill
@@ -248,6 +254,16 @@ func _edge_contacts(image: Image, fill_end: float, core: Color, rim: Color, empt
 						rim_on_empty += 1
 						break
 	return Vector3(core_on_fill, rim_on_empty, nearest)
+
+
+func _apply_palette(hud: SoulHud) -> void:
+	var feedback: BarFeedback = hud.get_node(^"BarFeedback") as BarFeedback
+	var low: String = OS.get_environment(LOW_COLOR_ENV)
+	if not low.is_empty():
+		feedback.low_color = Color(low)
+	var rim: String = OS.get_environment(RIM_COLOR_ENV)
+	if not rim.is_empty():
+		feedback.trail_burn.set_shader_parameter(&"rim_color", Color(rim))
 
 
 func _matches(color: Color, target: Color) -> bool:

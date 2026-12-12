@@ -5,6 +5,7 @@ const MOTION: StringName = &"motion"
 const FILL_WIDTH: StringName = &"fill_width"
 const GAIN_FROM: StringName = &"gain_from"
 const TIP_GLOW: StringName = &"tip_glow"
+const SWEEP_GATE: StringName = &"sweep_gate"
 
 @export var back: ColorRect
 @export var fill: ColorRect
@@ -21,11 +22,17 @@ const TIP_GLOW: StringName = &"tip_glow"
 @export_range(1, 64) var spark_amount: int = 10
 @export_range(0.0, 1.0, 0.05) var spark_lightening: float = 0.5
 
+@export_group("Sweep")
+@export_range(0.0, 1.0, 0.05, "suffix:s") var sweep_fade_time: float = 0.25
+
 var _soul_points: SoulPoints
 var _settings: GameSettings
 var _material: ShaderMaterial
 var _widths: PackedFloat32Array = PackedFloat32Array()
 var _next: int = 0
+var _sweep_open: bool = true
+var _sweep_gate: float = 1.0
+var _sweep_fade: Tween
 
 
 func _ready() -> void:
@@ -64,6 +71,10 @@ func is_frozen() -> bool:
 	return _material != null and _material.get_shader_parameter(MOTION) == 0.0
 
 
+func get_sweep_gate() -> float:
+	return _sweep_gate
+
+
 func _size_the_ring() -> void:
 	_widths.resize(ceili(gained_time * Engine.physics_ticks_per_second) + 1)
 	_widths.fill(_width())
@@ -78,6 +89,22 @@ func _refresh() -> void:
 	_set_parameter(GAIN_FROM, width if still else _widths[_next])
 	_set_parameter(TIP_GLOW, _glow_for(rate, still))
 	_spark(rate > 0.0 and not still, width)
+	_gate_sweep(rate <= 0.0)
+
+
+func _gate_sweep(open: bool) -> void:
+	if open == _sweep_open:
+		return
+	_sweep_open = open
+	if is_instance_valid(_sweep_fade):
+		_sweep_fade.kill()
+	_sweep_fade = create_tween()
+	_sweep_fade.tween_method(_set_sweep_gate, _sweep_gate, 1.0 if open else 0.0, sweep_fade_time)
+
+
+func _set_sweep_gate(value: float) -> void:
+	_sweep_gate = value
+	_set_parameter(SWEEP_GATE, value)
 
 
 func _glow_for(rate: float, still: bool) -> float:

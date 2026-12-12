@@ -5,7 +5,8 @@ const BarInk = preload("res://scenes/screens/soul_hud/soul_bar_ink.gd")
 const BarFeedback = preload("res://scenes/screens/soul_hud/soul_bar_feedback.gd")
 const INK_SHADER_PATH: String = "res://scenes/others/shaders/soul_bar_ink.gdshader"
 const BURN_SHADER_PATH: String = "res://scenes/others/shaders/soul_bar_burn.gdshader"
-const PARTICLES: Array[NodePath] = [^"%BarBurst", ^"%TipSparks", ^"%TipBurst", ^"%PowerRing"]
+const PARTICLES: Array[NodePath] = [^"%BarBurst", ^"%TipSparks", ^"%TipBurst"]
+const TIME_ROLLOVER_SETTING: String = "rendering/limits/time/time_rollover_secs"
 const FLOOR_START: Vector2 = Vector2(0.0, 0.0)
 const HIT: float = 40.0
 const SMALL_HIT: float = 5.0
@@ -40,8 +41,9 @@ func _initialize() -> void:
 	root.add_child(hud)
 	var soul_points: SoulPoints = player.soul_points
 	var results: Array[bool] = []
-	results.append(_every_particle_is_a_disc_at_the_aura_rate(hud))
+	results.append(_every_particle_is_a_disc_moved_every_frame(hud))
 	results.append(_the_burn_edge_stands_out_from_the_fill_and_the_piece(hud))
+	results.append(_the_sweep_passes_whole_before_time_rolls_over(hud))
 	results.append(await _at_rest_only_the_shader_moves(hud))
 	results.append(await _regenerating_the_tip_glows_with_the_rate_and_sparks(hud, soul_points))
 	results.append(await _the_stretch_gained_lately_is_lighter(hud, soul_points))
@@ -54,6 +56,7 @@ func _initialize() -> void:
 	results.append(await _reduce_motion_mid_descent_puts_the_burn_out_at_once(hud, soul_points, settings))
 	results.append(await _the_sparks_take_the_fill_colour_across_low(hud, soul_points))
 	results.append(await _a_new_gained_time_resizes_the_ring(hud, soul_points))
+	results.append(await _the_sweep_fades_out_while_the_tip_glows(hud, soul_points))
 	settings.set_reduce_motion(true)
 	results.append(await _with_reduce_motion_the_ink_and_the_tip_keep_still(hud, soul_points))
 	settings.set_reduce_motion(false)
@@ -188,18 +191,51 @@ func _with_reduce_motion_the_ink_and_the_tip_keep_still(hud: SoulHud, soul_point
 			fixed, no_stretch, no_sparks, no_burst])
 
 
-func _every_particle_is_a_disc_at_the_aura_rate(hud: SoulHud) -> bool:
-	var rate: int = roundi(hud.aura_fps)
+func _every_particle_is_a_disc_moved_every_frame(hud: SoulHud) -> bool:
 	var wrong: PackedStringArray = []
 	for node_path: NodePath in PARTICLES:
 		var particles: CPUParticles2D = hud.get_node(node_path) as CPUParticles2D
 		var disc: GradientTexture2D = particles.texture as GradientTexture2D
 		var hard: bool = disc != null and disc.fill == GradientTexture2D.FILL_RADIAL and disc.gradient != null \
 				and disc.gradient.interpolation_mode == Gradient.GRADIENT_INTERPOLATE_CONSTANT
-		if not hard or particles.fixed_fps != rate:
+		if not hard or particles.fixed_fps != 0:
 			wrong.append(String(node_path))
-	return report(wrong.is_empty(), "Every particle of the bar and the cross is a hard-edged disc at the aura's"
-			+ " %d fps: %s" % [rate, "yes" if wrong.is_empty() else "not " + ", ".join(wrong)])
+	return report(wrong.is_empty(), "Every particle of the bar is a hard-edged disc moved every frame: %s"
+			% ("yes" if wrong.is_empty() else "not " + ", ".join(wrong)))
+
+
+func _the_sweep_passes_whole_before_time_rolls_over(hud: SoulHud) -> bool:
+	var shader: Shader = (_fill_of(hud).material as ShaderMaterial).shader
+	var period: float = _uniform_default(shader, "sweep_period")
+	var travel: float = _uniform_default(shader, "sweep_travel")
+	var rollover: float = ProjectSettings.get_setting(TIME_ROLLOVER_SETTING)
+	var passes: float = rollover / period
+	var whole: bool = is_equal_approx(passes, roundf(passes))
+	return report(whole and travel < period, ("The sweep: every %.2f s, %.2f s across; %.1f passes in the %.0f s"
+			+ " before the shaders' time rolls over, a whole number %s") % [period, travel, passes, rollover, whole])
+
+
+func _the_sweep_fades_out_while_the_tip_glows(hud: SoulHud, soul_points: SoulPoints) -> bool:
+	var ink: BarInk = _ink_of(hud)
+	var fill: ColorRect = _fill_of(hud)
+	var open_at_rest: bool = is_equal_approx(ink.get_sweep_gate(), 1.0)
+	soul_points.take_damage(HIT)
+	await physics_frame
+	var hit_width: bool = is_equal_approx(_fill_parameter(hud, &"fill_width"), fill.size.x)
+	if not await _wait_for_regeneration(soul_points):
+		return report(false, "Sweep: the regeneration never started")
+	var between: bool = false
+	for _frame: int in _frames_of(ink.sweep_fade_time) + SETTLE_FRAMES:
+		await process_frame
+		between = between or (ink.get_sweep_gate() > 0.0 and ink.get_sweep_gate() < 1.0)
+	var shut: bool = is_zero_approx(ink.get_sweep_gate()) and is_zero_approx(_fill_parameter(hud, &"sweep_gate"))
+	await _back_to_full(hud, soul_points)
+	var reopened: bool = await wait_until(func() -> bool: return is_equal_approx(ink.get_sweep_gate(), 1.0),
+			_frames_of(ink.sweep_fade_time) + SETTLE_FRAMES)
+	var full_width: bool = is_equal_approx(_fill_parameter(hud, &"fill_width"), fill.size.x)
+	return report(open_at_rest and hit_width and between and shut and reopened and full_width, ("Sweep: on at rest"
+			+ " %s; its end at the fill's after a hit %s and when full %s; with the tip glowing it fades %s to off %s,"
+			+ " and comes back when it stops %s") % [open_at_rest, hit_width, full_width, between, shut, reopened])
 
 
 func _a_hit_burns_the_lost_piece_and_embers_rise(hud: SoulHud, soul_points: SoulPoints) -> bool:
@@ -249,7 +285,7 @@ func _the_burn_edge_stands_out_from_the_fill_and_the_piece(hud: SoulHud) -> bool
 		weakest = minf(weakest, ratio)
 		lines.append("%s on %s %.2f:1" % [pair[0], pair[2], ratio])
 	return report(weakest >= EDGE_CONTRAST, ("The burn edge: the dark band stands %.0f:1 or more from the fill,"
-			+ " the lost piece and the yellow border, and the border from the empty bar: %s")
+			+ " the lost piece and the light border, and the border from the empty bar: %s")
 			% [EDGE_CONTRAST, ", ".join(lines)])
 
 
@@ -421,6 +457,17 @@ func _contrast(a: Color, b: Color) -> float:
 
 func _frames_of(seconds: float) -> int:
 	return ceili(seconds * Engine.physics_ticks_per_second)
+
+
+func _fill_parameter(hud: SoulHud, parameter: StringName) -> float:
+	var value: Variant = (_fill_of(hud).material as ShaderMaterial).get_shader_parameter(parameter)
+	return NAN if value == null else float(value)
+
+
+func _uniform_default(shader: Shader, uniform: String) -> float:
+	var pattern: RegEx = RegEx.create_from_string("uniform float " + uniform + "\\b[^=;]*=\\s*([-0-9.]+)\\s*;")
+	var found: RegExMatch = pattern.search(shader.code)
+	return found.get_string(1).to_float() if found != null else NAN
 
 
 func _trail_of(hud: SoulHud) -> ColorRect:

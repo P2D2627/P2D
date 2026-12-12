@@ -183,7 +183,6 @@ func _the_spent_cross_is_grey_with_its_seconds_centred_and_ticking(hud: SoulHud,
 		stand_in: StandInInput) -> bool:
 	var cross: TextureRect = hud.get_node(^"%Cross") as TextureRect
 	var label: Label = hud.get_node(^"%Cooldown") as Label
-	var ring: CPUParticles2D = hud.get_node(^"%PowerRing") as CPUParticles2D
 	var rest: Vector2 = hud.get_cross_rest_scale()
 	if not await _spend(crucifix, stand_in):
 		return report(false, "Spent cross: the crucifix never cooled down")
@@ -198,7 +197,7 @@ func _the_spent_cross_is_grey_with_its_seconds_centred_and_ticking(hud: SoulHud,
 	var early_tick: float = 1.0
 	var late_tick: float = 1.0
 	var ready_largest: float = 1.0
-	var ring_lit: bool = false
+	var light_peak: float = 0.0
 	while crucifix.get_phase() == Crucifix.Phase.COOLDOWN:
 		await process_frame
 		var seconds: int = ceili(crucifix.get_cooldown_left())
@@ -206,22 +205,24 @@ func _the_spent_cross_is_grey_with_its_seconds_centred_and_ticking(hud: SoulHud,
 			early_tick = maxf(early_tick, label.scale.x)
 		else:
 			late_tick = maxf(late_tick, label.scale.x)
-	for _frame: int in roundi(hud.ready_pop_time * Engine.physics_ticks_per_second) + SETTLE_FRAMES:
-		ring_lit = ring_lit or ring.emitting
+	for _frame: int in roundi((hud.light_rise_time + hud.ready_light_hold) * Engine.physics_ticks_per_second) \
+			+ SETTLE_FRAMES:
 		await process_frame
 		ready_largest = maxf(ready_largest, cross.scale.x / rest.x)
+		light_peak = maxf(light_peak, _light_strength(hud))
 	var coloured: bool = await wait_until(func() -> bool: return is_equal_approx(_saturation_of(cross), 1.0),
 			roundi(hud.colour_back_time * Engine.physics_ticks_per_second) + SETTLE_FRAMES)
 	var back: bool = cross.scale == rest
 	return report(grey and off_centre <= CENTRE_TOLERANCE
 			and absf(refused_largest - hud.refuse_pulse_scale) <= SCALE_TOLERANCE
 			and is_equal_approx(early_tick, 1.0) and late_tick > 1.0 + SCALE_TOLERANCE
-			and absf(ready_largest - hud.ready_pop_scale) <= SCALE_TOLERANCE and ring_lit and coloured and back,
+			and absf(ready_largest - hud.ready_pop_scale) <= SCALE_TOLERANCE
+			and is_equal_approx(light_peak, hud.ready_light_peak) and coloured and back,
 			("Spent cross: grey %s, its seconds %.2f px off its drawn centre, a refusal grows it %.2f times"
 			+ " (%.2f); the seconds tick %.2f before the last %d and %.2f in them; ready, it pops %.2f times"
-			+ " (%.2f), the ring %s, the colour back %s, its size back %s") % [grey, off_centre, refused_largest,
-			hud.refuse_pulse_scale, early_tick, hud.tick_from_seconds, late_tick, ready_largest,
-			hud.ready_pop_scale, ring_lit, coloured, back])
+			+ " (%.2f), its light up to %.2f (%.2f), the colour back %s, its size back %s") % [grey, off_centre,
+			refused_largest, hud.refuse_pulse_scale, early_tick, hud.tick_from_seconds, late_tick, ready_largest,
+			hud.ready_pop_scale, light_peak, hud.ready_light_peak, coloured, back])
 
 
 func _with_reduce_motion_the_bar_keeps_still(hud: SoulHud, soul_points: SoulPoints) -> bool:
@@ -265,14 +266,14 @@ func _with_reduce_motion_the_bar_keeps_still(hud: SoulHud, soul_points: SoulPoin
 func _with_reduce_motion_the_cross_keeps_still(hud: SoulHud, crucifix: Crucifix, stand_in: StandInInput) -> bool:
 	var cross: TextureRect = hud.get_node(^"%Cross") as TextureRect
 	var label: Label = hud.get_node(^"%Cooldown") as Label
-	var ring: CPUParticles2D = hud.get_node(^"%PowerRing") as CPUParticles2D
+	var light: CanvasItem = hud.get_node(^"%CrossLight") as CanvasItem
 	var rest: Vector2 = hud.get_cross_rest_scale()
 	if not await _spend(crucifix, stand_in):
 		return report(false, "Reduce motion on the cross: the crucifix never cooled down")
 	crucifix.refused.emit()
 	var largest: float = 1.0
 	var label_largest: float = 1.0
-	var ring_lit: bool = false
+	var lit: bool = false
 	var flashed: bool = false
 	while crucifix.get_phase() == Crucifix.Phase.COOLDOWN:
 		await process_frame
@@ -280,15 +281,24 @@ func _with_reduce_motion_the_cross_keeps_still(hud: SoulHud, crucifix: Crucifix,
 		label_largest = maxf(label_largest, label.scale.x)
 		flashed = flashed or cross.self_modulate.v > 1.0
 	for _frame: int in roundi(hud.ready_pop_time * Engine.physics_ticks_per_second) + SETTLE_FRAMES:
-		ring_lit = ring_lit or ring.emitting
+		lit = lit or (light.visible and _light_strength(hud) > 0.0)
 		await process_frame
 		largest = maxf(largest, cross.scale.x / rest.x)
+	var shader: ShaderMaterial = light.material as ShaderMaterial
+	var rays_held: bool = shader.get_shader_parameter(&"motion") == 0.0
 	var coloured: bool = await wait_until(func() -> bool: return is_equal_approx(_saturation_of(cross), 1.0),
 			roundi(hud.colour_back_time * Engine.physics_ticks_per_second) + SETTLE_FRAMES)
-	return report(is_equal_approx(largest, 1.0) and is_equal_approx(label_largest, 1.0) and not ring_lit
+	return report(is_equal_approx(largest, 1.0) and is_equal_approx(label_largest, 1.0) and lit and rays_held
 			and flashed and coloured,
-			("Reduce motion on the cross: grows %.2f times, its seconds %.2f, ring %s; the refusal flashes %s"
-			+ " and the colour comes back %s") % [largest, label_largest, ring_lit, flashed, coloured])
+			("Reduce motion on the cross: grows %.2f times, its seconds %.2f, its light shown %s with the rays held"
+			+ " %s; the refusal flashes %s and the colour comes back %s") % [largest, label_largest, lit, rays_held,
+			flashed, coloured])
+
+
+func _light_strength(hud: SoulHud) -> float:
+	var shader: ShaderMaterial = (hud.get_node(^"%CrossLight") as CanvasItem).material as ShaderMaterial
+	var value: Variant = shader.get_shader_parameter(&"strength")
+	return 0.0 if value == null else float(value)
 
 
 func _fewer_particles_halves_the_burst(hud: SoulHud, soul_points: SoulPoints) -> bool:

@@ -9,6 +9,8 @@ const ART_SIZE: Vector2 = Vector2(1024.0, 512.0)
 const ART_USED: Rect2 = Rect2(38.0, 60.0, 867.0, 395.0)
 const GAME_STATE_PATH: NodePath = ^"/root/GameState"
 const SATURATION: StringName = &"saturation"
+const LIGHT_STRENGTH: StringName = &"strength"
+const LIGHT_MOTION: StringName = &"motion"
 const SWAP_POWERS: int = 2
 const BarFeedback = preload("res://scenes/screens/soul_hud/soul_bar_feedback.gd")
 const BarInk = preload("res://scenes/screens/soul_hud/soul_bar_ink.gd")
@@ -69,7 +71,14 @@ const BarInk = preload("res://scenes/screens/soul_hud/soul_bar_ink.gd")
 @export_range(1.0, 2.0, 0.05) var tick_scale: float = 1.3
 @export_range(0.05, 0.5, 0.01, "suffix:s") var tick_time: float = 0.2
 @export var refuse_flash: Color = Color(1.6, 1.6, 1.6)
-@export_range(1, 64) var ring_amount: int = 12
+
+@export_group("Cross light")
+@export_range(0.0, 3.0, 0.05) var reveal_light_peak: float = 1.0
+@export_range(0.0, 3.0, 0.05) var ready_light_peak: float = 0.45
+@export_range(0.0, 1.0, 0.01, "suffix:s") var light_rise_time: float = 0.15
+@export_range(0.0, 2.0, 0.05, "suffix:s") var reveal_light_hold: float = 0.4
+@export_range(0.0, 2.0, 0.05, "suffix:s") var ready_light_hold: float = 0.15
+@export_range(0.05, 2.0, 0.05, "suffix:s") var light_fall_time: float = 0.5
 
 var _aura_time: float = 0.0
 var _aura_index: int = 0
@@ -90,6 +99,8 @@ var _progress: GameProgress
 var _tick: Tween
 var _tint: Tween
 var _flash: Tween
+var _light: Tween
+var _light_strength: float = 0.0
 
 @onready var _art: Control = %Art
 @onready var _back: ColorRect = %BarBack
@@ -100,7 +111,7 @@ var _flash: Tween
 @onready var _placeholder: Control = %Placeholder
 @onready var _left_arrow: CanvasItem = %LeftArrow
 @onready var _right_arrow: CanvasItem = %RightArrow
-@onready var _ring: CPUParticles2D = %PowerRing
+@onready var _cross_light: ColorRect = %CrossLight
 @onready var _bar_feedback: BarFeedback = %BarFeedback
 @onready var _bar_ink: BarInk = %BarInk
 
@@ -266,9 +277,9 @@ func _play_due_reveal() -> void:
 	if not _reveal_due:
 		return
 	_reveal_due = false
+	_flare_light(reveal_light_peak, reveal_light_hold)
 	if not _bar_feedback.reduces_motion():
 		_pop_cross(Vector2.ZERO, reveal_scale, reveal_time, Tween.TRANS_BACK)
-		_bar_feedback.emit_from(_ring, ring_amount)
 		return
 	_cross.scale = _cross_rest_scale
 	_cross.self_modulate.a = 0.0
@@ -289,10 +300,36 @@ func _on_cooldown_finished() -> void:
 		_tint.kill()
 	_tint = create_tween()
 	_tint.tween_method(_set_saturation, 0.0, 1.0, colour_back_time)
-	if not _revealed or _bar_feedback.reduces_motion():
+	if not _revealed:
 		return
-	_pop_cross(_cross_rest_scale, ready_pop_scale, ready_pop_time, Tween.TRANS_BACK)
-	_bar_feedback.emit_from(_ring, ring_amount)
+	_flare_light(ready_light_peak, ready_light_hold)
+	if not _bar_feedback.reduces_motion():
+		_pop_cross(_cross_rest_scale, ready_pop_scale, ready_pop_time, Tween.TRANS_BACK)
+
+
+func _flare_light(peak: float, hold: float) -> void:
+	if is_instance_valid(_light):
+		_light.kill()
+	var top: float = peak * _bar_feedback.flash_strength()
+	var shader: ShaderMaterial = _cross_light.material as ShaderMaterial
+	if shader == null or top <= 0.0:
+		_set_light(0.0)
+		_cross_light.hide()
+		return
+	shader.set_shader_parameter(LIGHT_MOTION, 0.0 if _bar_feedback.reduces_motion() else 1.0)
+	_cross_light.show()
+	_light = create_tween().set_trans(Tween.TRANS_SINE)
+	_light.tween_method(_set_light, _light_strength, top, light_rise_time).set_ease(Tween.EASE_OUT)
+	_light.tween_interval(hold)
+	_light.tween_method(_set_light, top, 0.0, light_fall_time).set_ease(Tween.EASE_IN_OUT)
+	_light.tween_callback(_cross_light.hide)
+
+
+func _set_light(value: float) -> void:
+	_light_strength = value
+	var shader: ShaderMaterial = _cross_light.material as ShaderMaterial
+	if shader != null:
+		shader.set_shader_parameter(LIGHT_STRENGTH, value)
 
 
 func _pop_cross(from: Vector2, peak: float, time: float, trans: Tween.TransitionType) -> void:
@@ -336,7 +373,7 @@ func _centre_cooldown() -> void:
 	var centre: Vector2 = _cross.position + _cross.pivot_offset + (drawn - _cross.pivot_offset) * _cross_rest_scale
 	_cooldown.pivot_offset = _cooldown.size / 2.0
 	_cooldown.position = centre - _cooldown.size / 2.0
-	_ring.position = centre
+	_cross_light.position = centre - _cross_light.size / 2.0
 
 
 func _show_swap_arrows() -> void:
