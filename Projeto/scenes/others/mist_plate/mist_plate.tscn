@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/others/mist_plate/mist_plate.gd" id="1_script"]
+[ext_resource type="Shader" path="res://scenes/others/shaders/soft_shadow.gdshader" id="2_mist"]
+
+[node name="MistPlate" type="MarginContainer"]
+mouse_filter = 2
+script = ExtResource("1_script")
+shader = ExtResource("2_mist")

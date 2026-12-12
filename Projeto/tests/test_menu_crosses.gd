@@ -6,7 +6,7 @@ const EMPTY_SPOT: Vector2 = Vector2(10.0, 10.0)
 const BREATH_KEPT_TOLERANCE: float = 1.5
 const WIDE_SHARE: float = 0.8
 const FRAMES_PER_SECOND: float = 60.0
-const MOST_STEP_SHARE: float = 0.35
+const MOST_STEP_SHARE: float = 0.25
 const FEWEST_GLIDE_FRAMES: int = 5
 const MOVED: float = 0.5
 const LEVEL_TOLERANCE: float = 0.5
@@ -16,6 +16,8 @@ const GLIDE_MARGIN: int = 2
 const FIRST_FRAME_MOST_ALPHA: float = 0.5
 const OPAQUE: float = 0.999
 const FADE_MARGIN: int = 1
+const QUICK_RETURN_FRAMES: int = 4
+const ALPHA_SLACK: float = 0.01
 
 var _mouse_at: Vector2 = Vector2.ZERO
 
@@ -34,6 +36,7 @@ func _initialize() -> void:
 	results.append(await _they_fade_in_as_they_show())
 	results.append(await _reduce_motion_jumps_and_still_fades_in())
 	results.append(await _a_question_s_crosses_fade_across_not_over_the_words())
+	results.append(await _a_quick_return_in_a_question_never_dims_the_cross())
 	finish(results)
 
 
@@ -121,17 +124,19 @@ func _a_new_option_is_reached_in_a_glide() -> bool:
 	var option: Control = root.gui_get_focus_owner()
 	var left: TextureRect = _left_cross(crosses)
 	var level: float = heights[heights.size() - 1] + left.size.y / 2.0 - option.get_global_rect().get_center().y
+	var glide_frames: int = _glide_frames(crosses)
 	await remove_main(main)
 	var travel: float = absf(heights[heights.size() - 1] - heights[0])
 	var biggest: float = _biggest_step(heights)
 	var moving: int = _moving_frames(heights)
+	var last_moving: int = _last_moving_frame(heights)
 	return report(travel > MOVED and biggest <= MOST_STEP_SHARE * travel
-			and moving >= FEWEST_GLIDE_FRAMES and absf(level) <= LEVEL_TOLERANCE,
+			and moving >= FEWEST_GLIDE_FRAMES and last_moving <= glide_frames and absf(level) <= LEVEL_TOLERANCE,
 			("On a Down, the left cross goes %.1f px down; its biggest step in a frame is %.1f px "
-			+ "(%.0f %% of the way, at most %.0f %%), moving on %d frames (at least %d); it ends %.1f px "
-			+ "off the option's middle (at most %.1f)")
+			+ "(%.0f %% of the way, at most %.0f %%), moving on %d frames (at least %d), the last on frame %d "
+			+ "(at most %d); it ends %.1f px off the option's middle (at most %.1f)")
 			% [travel, biggest, 100.0 * biggest / maxf(travel, MOVED), 100.0 * MOST_STEP_SHARE, moving,
-			FEWEST_GLIDE_FRAMES, level, LEVEL_TOLERANCE])
+			FEWEST_GLIDE_FRAMES, last_moving, glide_frames, level, LEVEL_TOLERANCE])
 
 
 func _they_fade_in_as_they_show() -> bool:
@@ -214,6 +219,61 @@ func _a_question_s_crosses_fade_across_not_over_the_words() -> bool:
 			% [moved, over_words, fading_out, FEWEST_GLIDE_FRAMES])
 
 
+func _a_quick_return_in_a_question_never_dims_the_cross() -> bool:
+	var main: Node = await new_main()
+	var dialog: MenuDialog = main_menu_node(main, ^"%ReplaceSaveDialog") as MenuDialog
+	var crosses: MenuCrosses = dialog.get_node(^"Crosses") as MenuCrosses
+	dialog.popup_centered()
+	await _wait_to_settle(crosses)
+	var answers: Array[Button] = _answers(dialog)
+	var home: Control = dialog.gui_get_focus_owner()
+	var home_spot: Vector2 = _left_cross(crosses).get_global_rect().get_center()
+	var away: Key = KEY_LEFT if home == answers[answers.size() - 1] else KEY_RIGHT
+	var back: Key = KEY_RIGHT if away == KEY_LEFT else KEY_LEFT
+	await _press_for_a_frame(away)
+	var left_home: bool = dialog.gui_get_focus_owner() != home
+	await wait_frames(QUICK_RETURN_FRAMES)
+	var lights: Array[float] = [_light_at(crosses, home_spot)]
+	Input.parse_input_event(_key_event(back, true))
+	for _frame: int in WATCH_FRAMES:
+		await process_frame
+		lights.append(_light_at(crosses, home_spot))
+	Input.parse_input_event(_key_event(back, false))
+	await process_frame
+	var returned: bool = dialog.gui_get_focus_owner() == home
+	dialog.hide()
+	await remove_main(main)
+	var dimmed_at: int = -1
+	for index: int in range(1, lights.size()):
+		if lights[index] < lights[index - 1] - ALPHA_SLACK:
+			dimmed_at = index
+			break
+	return report(left_home and returned and lights[0] > 0.0 and dimmed_at < 0,
+			("In a question, to the answer beside and back within %d frames: left %s, back %s; the light by "
+			+ "the first answer, from the frame before the return, %s%s")
+			% [QUICK_RETURN_FRAMES, left_home, returned, _first_alphas(lights),
+			"" if dimmed_at < 0 else " (dimmer on frame %d)" % dimmed_at])
+
+
+func _press_for_a_frame(key: Key) -> void:
+	Input.parse_input_event(_key_event(key, true))
+	await process_frame
+	Input.parse_input_event(_key_event(key, false))
+	await process_frame
+
+
+func _light_at(crosses: MenuCrosses, spot: Vector2) -> float:
+	var light: float = 0.0
+	for child: Node in crosses.get_children():
+		var cross: TextureRect = child as TextureRect
+		if cross == null or not cross.visible:
+			continue
+		var rect: Rect2 = cross.get_global_rect()
+		if rect.get_center().distance_to(spot) < rect.size.x / 2.0:
+			light = maxf(light, cross.self_modulate.a * cross.modulate.a)
+	return light
+
+
 func _answers(dialog: MenuDialog) -> Array[Button]:
 	var answers: Array[Button] = []
 	for child: Node in dialog.get_ok_button().get_parent().get_children():
@@ -284,6 +344,14 @@ func _biggest_step(heights: Array[float]) -> float:
 	for index: int in range(1, heights.size()):
 		biggest = maxf(biggest, absf(heights[index] - heights[index - 1]))
 	return biggest
+
+
+func _last_moving_frame(heights: Array[float]) -> int:
+	var last: int = 0
+	for index: int in range(1, heights.size()):
+		if absf(heights[index] - heights[index - 1]) > MOVED:
+			last = index
+	return last
 
 
 func _moving_frames(heights: Array[float]) -> int:

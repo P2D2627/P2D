@@ -98,7 +98,7 @@ func _process(delta: float) -> void:
 	var right: Vector2 = Vector2(middle.x + side, middle.y - cross_size.y / 2.0)
 	var changed: bool = focused != _last
 	if changed:
-		_set_off(middle.y, cross_size)
+		_set_off(middle.y, left, cross_size)
 	_last = focused
 	_fade = _advance(_fade, fade_time, delta)
 	_fade_ghosts(delta)
@@ -114,18 +114,21 @@ func _process(delta: float) -> void:
 	_place(_right, _right.global_position.lerp(right, weight), cross_size)
 
 
-func _set_off(row: float, cross_size: Vector2) -> void:
+func _set_off(row: float, left: Vector2, cross_size: Vector2) -> void:
 	_glide = 1.0
 	if not _left.visible:
 		_fade = 0.0
 	elif _still:
 		return
 	elif absf(_left.get_global_rect().get_center().y - row) < cross_size.y / 2.0:
+		var back_where_they_fade: bool = _left_ghost.visible \
+				and _left_ghost.global_position.distance_to(left) < cross_size.x / 2.0
+		var fading_alpha: float = _ghost_alpha * (1.0 - _ghost_fade)
 		_leave_ghost(_left_ghost, _left)
 		_leave_ghost(_right_ghost, _right)
 		_ghost_alpha = _fade
 		_ghost_fade = 0.0
-		_fade = 0.0
+		_fade = fading_alpha if back_where_they_fade else 0.0
 	else:
 		_left_from = _left.global_position
 		_right_from = _right.global_position

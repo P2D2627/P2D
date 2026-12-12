@@ -6,6 +6,9 @@ const SETTLE_FRAMES: int = 60
 const PLATE_INSET: float = 10.0
 const EDGE_INSET: float = 8.0
 const OUTSIDE_GAP: float = 4.0
+const SURROUND: float = 72.0
+const MOTION_FRAMES: int = 150
+const MOTION_IDLE_REPEAT: float = 60.0
 
 
 func _initialize() -> void:
@@ -69,7 +72,46 @@ func _initialize() -> void:
 				var drawn: Color = behind.lerp(Color(frame.border_color, 1.0), frame.border_color.a)
 				print("  worked out over %s: outline %.2f:1 (border alpha %.2f)" % [under.to_html(false),
 						_contrast(drawn, behind), frame.border_color.a])
+	var around: Rect2 = band.get_plate_rect().grow(SURROUND)
+	image.get_region(_crop(around, to_image, image)).save_png("%s/prompt_band_around.png" % out_dir)
+	band.idle_repeat_time = MOTION_IDLE_REPEAT
+	var light: CanvasLayer = CanvasLayer.new()
+	light.layer = band.layer - 1
+	var backdrop: ColorRect = ColorRect.new()
+	backdrop.color = Color.WHITE
+	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
+	light.add_child(backdrop)
+	root.add_child(light)
+	var over_white: Image = await _shot()
+	over_white.get_region(_crop(around, to_image, over_white)).save_png("%s/prompt_band_over_white.png" % out_dir)
+	var white_plate: Color = over_white.get_pixelv(Vector2i(plate_rect.position + Vector2(PLATE_INSET * to_image,
+			plate_rect.size.y * 0.5)))
+	print("over white: plate %s, caption ink %.2f:1 against it" % [white_plate.to_html(false),
+			_contrast(_brightest(over_white, _in_image(caption.get_global_rect(), to_image)), white_plate)])
+	settings.set_reduce_motion(false)
+	settings.set_background_motion(true)
+	await _film(around, to_image, "%s/motion_over_white" % out_dir)
+	light.queue_free()
+	await _film(around, to_image, "%s/motion_over_level" % out_dir)
 	quit(0)
+
+
+func _shot() -> Image:
+	await process_frame
+	await RenderingServer.frame_post_draw
+	return root.get_texture().get_image()
+
+
+func _film(area: Rect2, to_image: float, dir: String) -> void:
+	DirAccess.make_dir_recursive_absolute(dir)
+	for i: int in MOTION_FRAMES:
+		var image: Image = await _shot()
+		image.get_region(_crop(area, to_image, image)).save_png("%s/frame_%03d.png" % [dir, i])
+	print("%d frames in %s" % [MOTION_FRAMES, dir])
+
+
+func _crop(area: Rect2, scale: float, image: Image) -> Rect2i:
+	return Rect2i(_in_image(area, scale)).intersection(Rect2i(Vector2i.ZERO, image.get_size()))
 
 
 func _in_image(rect: Rect2, scale: float) -> Rect2:
