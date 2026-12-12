@@ -15,6 +15,14 @@ extends Resource
 		low_threshold = value
 		emit_changed()
 
+@export_group("Extra")
+## Extra SP eating a demon gives, apart from the SP: hits take them first.
+@export_range(0.0, 100.0, 1.0, "suffix:SP") var extra_max: float = 25.0
+## Seconds the extra SP last whole after eating, before they start to fade.
+@export_range(0.0, 60.0, 0.5, "suffix:s") var extra_hold: float = 2.0
+## SP per second the extra SP fade by once Extra Hold is over, down to none.
+@export_range(0.0, 50.0, 0.1, "suffix:SP/s") var extra_decay: float = 2.0
+
 @export_group("Regeneration")
 ## Seconds after the last damage before regeneration starts again.
 @export_range(0.0, 30.0, 0.1, "suffix:s") var regen_delay: float = 3.0
@@ -29,6 +37,11 @@ extends Resource
 ## regen_delay in whole physics frames, rounded to the nearest one.
 func get_regen_delay_frames() -> int:
 	return roundi(regen_delay * Engine.physics_ticks_per_second)
+
+
+## extra_hold in whole physics frames, rounded to the nearest one.
+func get_extra_hold_frames() -> int:
+	return roundi(extra_hold * Engine.physics_ticks_per_second)
 
 
 ## regen_ramp_time in whole physics frames, rounded to the nearest one.

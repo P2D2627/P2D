@@ -14,6 +14,7 @@ const LIGHT_MOTION: StringName = &"motion"
 const SWAP_POWERS: int = 2
 const BarFeedback = preload("res://scenes/screens/soul_hud/soul_bar_feedback.gd")
 const BarInk = preload("res://scenes/screens/soul_hud/soul_bar_ink.gd")
+const ExtraBar = preload("res://scenes/screens/soul_hud/extra_bar.gd")
 
 @export var player: Player
 ## The crucifix it shows.
@@ -71,6 +72,13 @@ const BarInk = preload("res://scenes/screens/soul_hud/soul_bar_ink.gd")
 @export_range(1.0, 2.0, 0.05) var tick_scale: float = 1.3
 @export_range(0.05, 0.5, 0.01, "suffix:s") var tick_time: float = 0.2
 @export var refuse_flash: Color = Color(1.6, 1.6, 1.6)
+## The empty slot's diamond once the demon's stomach can eat, until it has a drawing of its own.
+@export var stomach_ready_color: Color = Color(0.59, 0.16, 0.16, 0.92)
+## The empty slot's diamond once Asmodeus's charm is charged, until it has a drawing of its own.
+@export var charm_ready_color: Color = Color(0.85, 0.32, 0.62, 0.92)
+## The tint an arrow flashes when its key swaps the power, back to white over Swap Flash Time.
+@export var swap_flash_color: Color = Color(1.0, 0.84, 0.45)
+@export_range(0.05, 1.0, 0.01, "suffix:s") var swap_flash_time: float = 0.3
 
 @export_group("Cross light")
 @export_range(0.0, 3.0, 0.05) var reveal_light_peak: float = 1.0
@@ -101,6 +109,13 @@ var _tint: Tween
 var _flash: Tween
 var _light: Tween
 var _light_strength: float = 0.0
+## The man's upgrades, shown in the empty slot while theirs is the active power.
+var _stomach: Stomach
+var _charm: Charm
+## The diamond's colour in the scene, while the slot has no power.
+var _diamond_color: Color
+var _slot_pop: Tween
+var _arrow_flash: Tween
 
 @onready var _art: Control = %Art
 @onready var _back: ColorRect = %BarBack
@@ -114,6 +129,9 @@ var _light_strength: float = 0.0
 @onready var _cross_light: ColorRect = %CrossLight
 @onready var _bar_feedback: BarFeedback = %BarFeedback
 @onready var _bar_ink: BarInk = %BarInk
+@onready var _extra_bar: ExtraBar = %ExtraBar
+@onready var _diamond: ColorRect = $Art/Placeholder/Diamond
+@onready var _mark: Label = $Art/Placeholder/Mark
 
 
 func _ready() -> void:
@@ -127,6 +145,19 @@ func _ready() -> void:
 		_on_sp_changed(player.soul_points.get_sp(), player.soul_points.get_max_sp())
 		_bar_feedback.watch(player.soul_points)
 		_bar_ink.watch(player.soul_points)
+		_extra_bar.watch(player.soul_points, _back.size.x)
+		_stomach = player.get_node_or_null(^"Stomach") as Stomach
+		if _stomach != null:
+			_stomach.digested.connect(_pop_slot_of.bind(Stomach.UPGRADE))
+		_charm = player.get_node_or_null(^"Charm") as Charm
+		if _charm != null:
+			_charm.recharged.connect(_pop_slot_of.bind(Charm.UPGRADE))
+			_charm.refused.connect(_pop_slot_of.bind(Charm.UPGRADE))
+		var swap: PowerSwap = player.get_node_or_null(^"PowerSwap") as PowerSwap
+		if swap != null:
+			swap.swapped.connect(_on_swapped)
+	_diamond_color = _diamond.color
+	_placeholder.pivot_offset = _placeholder.size / 2.0
 	if cross_ready != null:
 		_cross.texture = cross_ready
 	_cross_rest_scale = _cross.scale
@@ -229,19 +260,35 @@ func _step_aura(delta: float) -> void:
 	_aura.texture = aura_frames[_aura_index]
 
 
-## The power's slot: the crucifix while there is one, gold, or grey with its seconds.
+## The power's slot: the crucifix while there is one, gold, or grey with its seconds; with no crucifix,
+## the active upgrade, in its colour when ready or grey with the seconds of its digestion or recharge.
 func _update_power() -> void:
 	var has_crucifix: bool = is_instance_valid(crucifix) and not crucifix.is_queued_for_deletion()
-	_placeholder.visible = _revealed and not has_crucifix
+	var active: StringName = _active_power() if not has_crucifix else &""
+	var shows_stomach: bool = active == Stomach.UPGRADE and is_instance_valid(_stomach)
+	var shows_charm: bool = active == Charm.UPGRADE and is_instance_valid(_charm)
+	var has_power: bool = shows_stomach or shows_charm
+	var waiting_left: float = 0.0
+	if shows_stomach:
+		waiting_left = _stomach.get_digest_left()
+	elif shows_charm:
+		waiting_left = _charm.get_recharge_left()
+	var waiting: bool = waiting_left > 0.0
+	_placeholder.visible = (_revealed or has_power) and not has_crucifix
+	_mark.visible = not has_power
+	if has_power and not waiting:
+		_diamond.color = stomach_ready_color if shows_stomach else charm_ready_color
+	else:
+		_diamond.color = _diamond_color
 	_cross.visible = _revealed and has_crucifix
 	_cooling = has_crucifix and crucifix.get_phase() == Crucifix.Phase.COOLDOWN
 	_kept_down = has_crucifix and crucifix.is_blocked()
 	_cross.modulate = blocked_tint if _kept_down else Color.WHITE
-	_cooldown.visible = _cooling and _revealed
-	if not _cooling:
+	_cooldown.visible = (_cooling and _revealed) or waiting
+	if not _cooling and not waiting:
 		_shown_seconds = -1
 		return
-	var seconds: int = ceili(crucifix.get_cooldown_left())
+	var seconds: int = ceili(crucifix.get_cooldown_left() if _cooling else waiting_left)
 	if seconds != _shown_seconds:
 		var ticks: bool = _shown_seconds != -1 and seconds <= tick_from_seconds
 		_shown_seconds = seconds
@@ -339,6 +386,41 @@ func _pop_cross(from: Vector2, peak: float, time: float, trans: Tween.Transition
 	_pulse = create_tween().set_ease(Tween.EASE_OUT)
 	_pulse.tween_property(_cross, ^"scale", _cross_rest_scale * peak, time / 2.0).set_trans(trans)
 	_pulse.tween_property(_cross, ^"scale", _cross_rest_scale, time / 2.0).set_trans(Tween.TRANS_SINE)
+
+
+func _active_power() -> StringName:
+	return _progress.active_power if _progress != null else &""
+
+
+## Power's slot pops when it is ready again or refuses, as the cross does, but only while it is the one shown.
+func _pop_slot_of(power: StringName) -> void:
+	if power == _active_power():
+		_pop_slot()
+
+
+## A swap key: its arrow flashes gold and the slot pops with the power it brought.
+func _on_swapped(step: int) -> void:
+	var arrow: CanvasItem = _right_arrow if step > 0 else _left_arrow
+	if is_instance_valid(_arrow_flash):
+		_arrow_flash.kill()
+		_left_arrow.modulate = Color.WHITE
+		_right_arrow.modulate = Color.WHITE
+	arrow.modulate = swap_flash_color
+	_arrow_flash = create_tween()
+	_arrow_flash.tween_property(arrow, ^"modulate", Color.WHITE, swap_flash_time)
+	_pop_slot()
+
+
+func _pop_slot() -> void:
+	if _bar_feedback.reduces_motion():
+		return
+	if is_instance_valid(_slot_pop):
+		_slot_pop.kill()
+	_slot_pop = create_tween().set_ease(Tween.EASE_OUT)
+	_slot_pop.tween_property(_placeholder, ^"scale", Vector2.ONE * ready_pop_scale, ready_pop_time / 2.0) \
+			.set_trans(Tween.TRANS_BACK)
+	_slot_pop.tween_property(_placeholder, ^"scale", Vector2.ONE, ready_pop_time / 2.0) \
+			.set_trans(Tween.TRANS_SINE)
 
 
 func _flash_cross() -> void:

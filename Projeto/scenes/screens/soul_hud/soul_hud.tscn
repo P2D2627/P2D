@@ -19,6 +19,8 @@
 [ext_resource type="Shader" path="res://scenes/others/shaders/soul_bar_ink.gdshader" id="11_ink_shader"]
 [ext_resource type="Shader" path="res://scenes/others/shaders/soul_bar_burn.gdshader" id="12_burn_shader"]
 [ext_resource type="Shader" path="res://scenes/others/shaders/cross_light.gdshader" id="13_light_shader"]
+[ext_resource type="Script" path="res://scenes/screens/soul_hud/extra_bar.gd" id="10_extra"]
+[ext_resource type="PackedScene" path="res://scenes/levels/prompt_glyph.tscn" id="11_glyph"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_grey"]
 resource_local_to_scene = true
@@ -208,6 +210,17 @@ offset_bottom = 512.0
 mouse_filter = 2
 texture = ExtResource("6_arrow")
 
+[node name="NextKey" parent="Art/RightArrow" instance=ExtResource("11_glyph")]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 750.0
+offset_top = 349.0
+offset_right = 806.0
+offset_bottom = 405.0
+scale = Vector2(0.85, 0.85)
+pivot_offset = Vector2(28, 0)
+action = &"power_next"
+
 [node name="LeftArrow" type="TextureRect" parent="Art"]
 unique_name_in_owner = true
 visible = false
@@ -218,6 +231,17 @@ offset_bottom = 512.0
 mouse_filter = 2
 texture = ExtResource("6_arrow")
 flip_h = true
+
+[node name="PreviousKey" parent="Art/LeftArrow" instance=ExtResource("11_glyph")]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 217.0
+offset_top = 349.0
+offset_right = 273.0
+offset_bottom = 405.0
+scale = Vector2(0.85, 0.85)
+pivot_offset = Vector2(28, 0)
+action = &"power_previous"
 
 [node name="CrossLight" type="ColorRect" parent="Art"]
 unique_name_in_owner = true
@@ -289,6 +313,29 @@ theme_override_font_sizes/font_size = 64
 text = "?"
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="ExtraBar" type="Control" parent="Art"]
+unique_name_in_owner = true
+editor_description = "The extra SP from eating a demon, a piece of its own past the end of the soul bar: the code sets its width, Extra Max at the bar's scale."
+layout_mode = 0
+offset_left = 909.0
+offset_top = 198.0
+offset_right = 1038.0
+offset_bottom = 225.0
+mouse_filter = 2
+script = ExtResource("10_extra")
+
+[node name="Back" type="ColorRect" parent="Art/ExtraBar"]
+layout_mode = 0
+offset_right = 129.0
+offset_bottom = 27.0
+mouse_filter = 2
+
+[node name="Fill" type="ColorRect" parent="Art/ExtraBar"]
+layout_mode = 0
+offset_right = 129.0
+offset_bottom = 27.0
+mouse_filter = 2
 
 [node name="BarFeedback" type="Node" parent="." node_paths=PackedStringArray("soul_hud", "back", "fill", "trail", "glint", "burst", "tip_burst")]
 unique_name_in_owner = true

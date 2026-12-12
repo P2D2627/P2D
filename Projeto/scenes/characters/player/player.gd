@@ -301,6 +301,10 @@ func let_go() -> void:
 	_held_still = false
 
 
+func is_held_still() -> bool:
+	return _held_still
+
+
 ## Holds him exactly where he is, in the air too, with nothing moving him, gravity included.
 func pin() -> void:
 	_pinned = true

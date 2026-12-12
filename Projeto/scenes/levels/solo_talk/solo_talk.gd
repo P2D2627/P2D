@@ -40,14 +40,15 @@ func block_crucifix(blocked: bool, silent: bool = false) -> void:
 		_crucifix.unblock(_source)
 
 
-## Opens his balloon on the host, from cue, with next_action to go on and to skip the typing.
+## Opens his balloon on the host, from cue, with next_action to go on and to skip the typing;
+## the lines also reach what extra_game_states hold.
 func talk(balloon_scene: PackedScene, dialogue: DialogueResource, cue: String,
-		next_action: StringName) -> bool:
+		next_action: StringName, extra_game_states: Array = []) -> bool:
 	var balloon: DialogueBalloon = balloon_scene.instantiate()
 	balloon.next_action = next_action
 	balloon.skip_action = next_action
 	_host.add_child(balloon)
-	balloon.start(dialogue, cue)
+	balloon.start(dialogue, cue, extra_game_states)
 	await balloon.tree_exited
 	return is_instance_valid(_host) and _host.is_inside_tree() and not _host.is_queued_for_deletion()
 

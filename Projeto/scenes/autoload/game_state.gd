@@ -5,9 +5,15 @@ extends Node
 
 ## He was given the upgrade id, with the crucifix already taken away if it was his first.
 signal upgrade_granted(id: StringName)
+## The crucifix key now uses the upgrade id's power.
+signal power_selected(id: StringName)
 
 const DEFAULT_PLAYER_NAME: String = "..."
 const CRUCIFIX_RAISED: StringName = &"crucifix_raised"
+## The offers his money weighs on his record in phase N of level 3: stolen, and stolen with clean.
+const STOLEN_OFFER: String = "greed_toll_%d"
+const BOTH_OFFER: String = "greed_both_%d"
+const OFFERS_PATH: NodePath = ^"/root/Offers"
 
 ## The man's name in the lines.
 var player_name: String = DEFAULT_PLAYER_NAME
@@ -17,6 +23,10 @@ var opening_due: bool = false
 var has_crucifix: bool = true
 ## The id of the ArrivalPoint where he comes into the phase, as after a shortcut.
 var arrival_point: StringName = &""
+## The upgrade whose power the crucifix key uses; empty with none.
+var active_power: StringName = &""
+## Who holds each coin of level 3.
+var ledger: CoinLedger = CoinLedger.new()
 
 ## The events that happened, each once.
 var _events: Array[StringName] = []
@@ -24,6 +34,10 @@ var _events: Array[StringName] = []
 var _upgrades: Array[StringName] = []
 
 @onready var _moral: GameMoral = get_node(^"/root/Moral") as GameMoral
+
+
+func _ready() -> void:
+	ledger.taken.connect(_on_money_taken)
 
 
 func has_event(event: StringName) -> bool:
@@ -51,7 +65,9 @@ func grant_upgrade(id: StringName) -> void:
 	_upgrades.append(id)
 	if has_crucifix:
 		lose_crucifix()
+	active_power = id
 	upgrade_granted.emit(id)
+	power_selected.emit(id)
 
 
 func has_upgrade(id: StringName) -> bool:
@@ -62,6 +78,15 @@ func count_powers() -> int:
 	return (1 if has_crucifix else 0) + _upgrades.size()
 
 
+## Moves the active power step upgrades on, in the order he took them, round from the last to the first.
+func select_power(step: int) -> void:
+	if _upgrades.size() < 2 or step == 0:
+		return
+	var index: int = posmod(_upgrades.find(active_power) + step, _upgrades.size())
+	active_power = _upgrades[index]
+	power_selected.emit(active_power)
+
+
 ## Back to the start of a new game, moral record included.
 func reset() -> void:
 	player_name = DEFAULT_PLAYER_NAME
@@ -70,6 +95,8 @@ func reset() -> void:
 	arrival_point = &""
 	_events.clear()
 	_upgrades.clear()
+	active_power = &""
+	ledger.reset()
 	_moral.reset()
 
 
@@ -88,6 +115,8 @@ func to_save() -> Dictionary:
 		"arrival_point": String(arrival_point),
 		"events": events,
 		"upgrades": upgrades,
+		"active_power": String(active_power),
+		"coins": ledger.to_save(),
 		"moral": _moral.to_save(),
 	}
 
@@ -115,6 +144,25 @@ func from_save(data: Dictionary) -> void:
 	if saved_upgrades is PackedStringArray:
 		for upgrade: String in saved_upgrades:
 			_upgrades.append(StringName(upgrade))
+	var saved_power: Variant = data.get("active_power")
+	if saved_power is String and _upgrades.has(StringName(saved_power)):
+		active_power = StringName(saved_power)
+	elif not _upgrades.is_empty():
+		active_power = _upgrades.back()
+	var saved_coins: Variant = data.get("coins")
+	if saved_coins is Dictionary:
+		ledger.from_save(saved_coins)
 	var saved_moral: Variant = data.get("moral")
 	if saved_moral is Dictionary:
 		_moral.from_save(saved_moral)
+
+
+## His record weighs his money as he takes it, never at the toll: stolen takes the phase's offer once,
+## stolen with clean one more. Clean money weighs nothing.
+func _on_money_taken(of_phase: int, sources: int) -> void:
+	var offers: GameOffers = get_node_or_null(OFFERS_PATH) as GameOffers
+	if offers == null or (sources & CoinLedger.STOLEN) == 0:
+		return
+	offers.accept(StringName(STOLEN_OFFER % of_phase))
+	if (sources & CoinLedger.CLEAN) != 0:
+		offers.accept(StringName(BOTH_OFFER % of_phase))

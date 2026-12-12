@@ -1,0 +1,24 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/characters/demon/asmodeus.tscn" id="1_asmodeus"]
+[ext_resource type="Resource" path="res://dialogue/gluttony.dialogue" id="2_gluttony"]
+
+[sub_resource type="Gradient" id="Gradient_body"]
+colors = PackedColorArray(0.85, 0.42, 0.2, 1, 0.85, 0.42, 0.2, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_body"]
+gradient = SubResource("Gradient_body")
+width = 380
+height = 600
+
+[node name="Beelzebub" instance=ExtResource("1_asmodeus")]
+editor_description = "Beelzebub, who talks as Asmodeus does, from gluttony.dialogue. Not in level 2 yet: whoever builds it adds this scene and beelzebub_director.tscn, as level 1 has Asmodeus and her director."
+dialogue_resource = ExtResource("2_gluttony")
+close_cues = Array[String](["beelzebub_offer"])
+
+[node name="Aura" parent="." index="0"]
+modulate = Color(1, 0.6, 0.3, 1)
+
+[node name="Sprite" parent="." index="1"]
+editor_description = "Placeholder until his art: a block the size of Asmodeus's art (380 x 600 at scale 0.25, 95 x 150 px), in the glutton's orange, feet on y = 0."
+texture = SubResource("GradientTexture2D_body")
