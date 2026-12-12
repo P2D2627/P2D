@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="ShaderWarmupList" load_steps=27 format=3]
+[gd_resource type="Resource" script_class="ShaderWarmupList" load_steps=31 format=3]
 
 [ext_resource type="Script" path="res://scenes/others/shader_warmup/shader_warmup_list.gd" id="1_list"]
 [ext_resource type="Shader" path="res://scenes/levels/prototypes/lighting/proto_shard.gdshader" id="2_shard"]
@@ -13,6 +13,8 @@
 [ext_resource type="Shader" path="res://scenes/others/shaders/screen_blur.gdshader" id="11_screen_blur"]
 [ext_resource type="Shader" path="res://scenes/others/shaders/menu_row_shadow.gdshader" id="12_row_shadow"]
 [ext_resource type="Shader" path="res://scenes/others/shaders/desaturate.gdshader" id="13_desaturate"]
+[ext_resource type="Shader" path="res://scenes/others/shaders/soul_bar_ink.gdshader" id="14_soul_bar_ink"]
+[ext_resource type="Shader" path="res://scenes/others/shaders/soul_bar_burn.gdshader" id="15_soul_bar_burn"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_shard"]
 shader = ExtResource("2_shard")
@@ -50,6 +52,12 @@ shader = ExtResource("12_row_shadow")
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_desaturate"]
 shader = ExtResource("13_desaturate")
 
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_soul_bar_ink"]
+shader = ExtResource("14_soul_bar_ink")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_soul_bar_burn"]
+shader = ExtResource("15_soul_bar_burn")
+
 [sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_unshaded"]
 light_mode = 1
 
@@ -57,8 +65,9 @@ light_mode = 1
 script = ExtResource("1_list")
 lit_rects = Array[Material]([SubResource("ShaderMaterial_shard"), SubResource("ShaderMaterial_flash")])
 lit_polygons = Array[Material]([SubResource("ShaderMaterial_soul")])
-unlit_rects = Array[Material]([SubResource("ShaderMaterial_iris"), SubResource("ShaderMaterial_motion_blur"), SubResource("ShaderMaterial_invert"), SubResource("ShaderMaterial_soft_shadow"), SubResource("ShaderMaterial_screen_blur"), SubResource("ShaderMaterial_row_shadow"), SubResource("ShaderMaterial_desaturate")])
+unlit_rects = Array[Material]([SubResource("ShaderMaterial_iris"), SubResource("ShaderMaterial_motion_blur"), SubResource("ShaderMaterial_invert"), SubResource("ShaderMaterial_soft_shadow"), SubResource("ShaderMaterial_screen_blur"), SubResource("ShaderMaterial_row_shadow"), SubResource("ShaderMaterial_desaturate"), SubResource("ShaderMaterial_soul_bar_ink"), SubResource("ShaderMaterial_soul_bar_burn")])
 unlit_polygons = Array[Material]([SubResource("CanvasItemMaterial_unshaded")])
 unlit_ninepatches = Array[Material]([SubResource("ShaderMaterial_invert")])
 lit_particles = Array[Material]([SubResource("ShaderMaterial_puff"), SubResource("ShaderMaterial_puff_unshaded"), null])
 unlit_clipped = Array[Material]([null])
+unlit_particles = Array[Material]([null])

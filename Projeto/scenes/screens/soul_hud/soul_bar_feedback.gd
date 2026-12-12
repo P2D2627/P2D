@@ -2,6 +2,7 @@ extends Node
 
 const SETTINGS_PATH: NodePath = ^"/root/Settings"
 const JOLT_STEPS: float = 3.0
+const FILL_EDGE: StringName = &"fill_edge"
 
 @export var soul_hud: CanvasLayer
 @export var back: ColorRect
@@ -9,6 +10,8 @@ const JOLT_STEPS: float = 3.0
 @export var trail: ColorRect
 @export var glint: ColorRect
 @export var burst: CPUParticles2D
+@export var tip_burst: CPUParticles2D
+@export var trail_burn: ShaderMaterial
 
 @export_group("Hit")
 @export_range(0.34, 2.0, 0.01, "suffix:s") var hit_gap: float = 0.4
@@ -19,7 +22,7 @@ const JOLT_STEPS: float = 3.0
 @export_range(0.0, 20.0, 0.5, "suffix:px") var jolt_distance: float = 5.0
 @export_range(0.05, 0.5, 0.01, "suffix:s") var jolt_time: float = 0.15
 @export_range(0.0, 1.0, 0.05) var jolt_rebound: float = 0.5
-@export_range(1, 64) var burst_amount: int = 16
+@export_range(1, 64) var burst_amount: int = 4
 
 @export_group("Low")
 @export var low_color: Color = Color("e0603a")
@@ -28,11 +31,13 @@ const JOLT_STEPS: float = 3.0
 
 @export_group("Full")
 @export_range(0.1, 1.0, 0.05, "suffix:s") var glint_time: float = 0.3
+@export_range(1, 64) var tip_burst_amount: int = 10
 
 var _soul_points: SoulPoints
 var _settings: GameSettings
 var _normal_color: Color
 var _was_full: bool = true
+var _burning: bool = false
 var _next_flash_frame: int = 0
 var _trail_tween: Tween
 var _flash: Tween
@@ -56,7 +61,9 @@ func watch(soul_points: SoulPoints) -> void:
 	soul_points.damaged.connect(_on_damaged)
 	soul_points.sp_changed.connect(_on_sp_changed)
 	soul_points.low_changed.connect(_on_low_changed)
+	fill.resized.connect(_on_fill_resized)
 	_on_low_changed(soul_points.is_low())
+	_on_fill_resized()
 
 
 func reduces_motion() -> bool:
@@ -100,10 +107,22 @@ func _on_damaged(_amount: float) -> void:
 func _drain_trail(to: float) -> void:
 	if is_instance_valid(_trail_tween):
 		_trail_tween.kill()
+	_burn_trail(false)
 	_trail_tween = create_tween()
 	_trail_tween.tween_interval(trail_hold)
+	_trail_tween.tween_callback(_burn_trail.bind(true))
 	_trail_tween.tween_property(trail, ^"size:x", to, trail_drain).set_trans(Tween.TRANS_SINE) \
 			.set_ease(Tween.EASE_IN_OUT)
+	_trail_tween.tween_callback(_burn_trail.bind(false))
+
+
+func _burn_trail(on: bool) -> void:
+	_burning = on
+	_show_burn()
+
+
+func _show_burn() -> void:
+	trail.material = trail_burn if _burning and not reduces_motion() else null
 
 
 func _flash_fill() -> void:
@@ -153,6 +172,13 @@ func _glint() -> void:
 	_sweep = create_tween()
 	_sweep.tween_property(glint, ^"position:x", back.position.x + back.size.x - glint.size.x, glint_time)
 	_sweep.tween_callback(glint.hide)
+	tip_burst.position = back.position + Vector2(back.size.x, back.size.y / 2.0)
+	emit_from(tip_burst, tip_burst_amount)
+
+
+func _on_fill_resized() -> void:
+	if trail_burn != null:
+		trail_burn.set_shader_parameter(FILL_EDGE, fill.position.x + fill.size.x - trail.position.x)
 
 
 func _on_low_changed(is_low: bool) -> void:
@@ -173,4 +199,5 @@ func _refresh_pulse() -> void:
 
 
 func _on_option_changed(_section: String, _key: String) -> void:
+	_show_burn()
 	_refresh_pulse()

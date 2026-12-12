@@ -11,6 +11,7 @@ const GAME_STATE_PATH: NodePath = ^"/root/GameState"
 const SATURATION: StringName = &"saturation"
 const SWAP_POWERS: int = 2
 const BarFeedback = preload("res://scenes/screens/soul_hud/soul_bar_feedback.gd")
+const BarInk = preload("res://scenes/screens/soul_hud/soul_bar_ink.gd")
 
 @export var player: Player
 ## The crucifix it shows.
@@ -101,6 +102,7 @@ var _flash: Tween
 @onready var _right_arrow: CanvasItem = %RightArrow
 @onready var _ring: CPUParticles2D = %PowerRing
 @onready var _bar_feedback: BarFeedback = %BarFeedback
+@onready var _bar_ink: BarInk = %BarInk
 
 
 func _ready() -> void:
@@ -113,6 +115,7 @@ func _ready() -> void:
 		player.soul_points.sp_changed.connect(_on_sp_changed)
 		_on_sp_changed(player.soul_points.get_sp(), player.soul_points.get_max_sp())
 		_bar_feedback.watch(player.soul_points)
+		_bar_ink.watch(player.soul_points)
 	if cross_ready != null:
 		_cross.texture = cross_ready
 	_cross_rest_scale = _cross.scale

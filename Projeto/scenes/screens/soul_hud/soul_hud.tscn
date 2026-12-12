@@ -15,14 +15,49 @@
 [ext_resource type="Theme" path="res://themes/ui_theme.tres" id="7_theme"]
 [ext_resource type="Shader" path="res://scenes/others/shaders/desaturate.gdshader" id="8_desaturate"]
 [ext_resource type="Script" path="res://scenes/screens/soul_hud/soul_bar_feedback.gd" id="9_feedback"]
+[ext_resource type="Script" path="res://scenes/screens/soul_hud/soul_bar_ink.gd" id="10_ink"]
+[ext_resource type="Shader" path="res://scenes/others/shaders/soul_bar_ink.gdshader" id="11_ink_shader"]
+[ext_resource type="Shader" path="res://scenes/others/shaders/soul_bar_burn.gdshader" id="12_burn_shader"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_grey"]
 resource_local_to_scene = true
 shader = ExtResource("8_desaturate")
 shader_parameter/saturation = 1.0
 
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ink"]
+resource_local_to_scene = true
+shader = ExtResource("11_ink_shader")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_burn"]
+resource_local_to_scene = true
+shader = ExtResource("12_burn_shader")
+shader_parameter/core_color = Color(1, 0.92, 0.58, 1)
+shader_parameter/rim_color = Color(0.24, 0.07, 0.03, 1)
+
 [sub_resource type="Gradient" id="Gradient_fade"]
 colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="Gradient" id="Gradient_spark"]
+offsets = PackedFloat32Array(0, 0.6, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="Gradient" id="Gradient_disc"]
+interpolation_mode = 1
+offsets = PackedFloat32Array(0, 0.9)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_disc"]
+gradient = SubResource("Gradient_disc")
+width = 16
+height = 16
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="Gradient" id="Gradient_ember"]
+interpolation_mode = 1
+offsets = PackedFloat32Array(0, 0.3, 0.75)
+colors = PackedColorArray(1, 0.92, 0.58, 1, 0.93, 0.42, 0.16, 1, 0.93, 0.42, 0.16, 0)
 
 [node name="SoulHud" type="CanvasLayer" groups=["hidden_during_dialogue"]]
 process_mode = 3
@@ -62,6 +97,7 @@ color = Color(0.95, 0.92, 0.85, 1)
 
 [node name="BarFill" type="ColorRect" parent="Art"]
 unique_name_in_owner = true
+material = SubResource("ShaderMaterial_ink")
 layout_mode = 0
 offset_left = 378.0
 offset_top = 198.0
@@ -103,21 +139,66 @@ texture = ExtResource("3_aura1")
 unique_name_in_owner = true
 process_mode = 1
 emitting = false
-amount = 16
-lifetime = 0.6
+amount = 4
+lifetime = 0.8
 one_shot = true
-explosiveness = 1.0
+explosiveness = 0.6
+fixed_fps = 12
+texture = SubResource("GradientTexture2D_disc")
 emission_shape = 3
 emission_rect_extents = Vector2(1, 1)
 direction = Vector2(0, -1)
-spread = 70.0
-gravity = Vector2(0, 600)
-initial_velocity_min = 60.0
-initial_velocity_max = 180.0
-scale_amount_min = 4.0
-scale_amount_max = 8.0
-color = Color(0.18, 0.902, 0.875, 1)
-color_ramp = SubResource("Gradient_fade")
+spread = 20.0
+gravity = Vector2(0, -60)
+initial_velocity_min = 20.0
+initial_velocity_max = 50.0
+scale_amount_min = 0.3
+scale_amount_max = 0.5
+color_ramp = SubResource("Gradient_ember")
+
+[node name="TipSparks" type="CPUParticles2D" parent="Art"]
+unique_name_in_owner = true
+process_mode = 1
+position = Vector2(895, 211.5)
+emitting = false
+amount = 10
+lifetime = 0.7
+fixed_fps = 12
+texture = SubResource("GradientTexture2D_disc")
+emission_shape = 3
+emission_rect_extents = Vector2(1, 12)
+direction = Vector2(0, -1)
+spread = 25.0
+gravity = Vector2(0, -40)
+initial_velocity_min = 40.0
+initial_velocity_max = 90.0
+scale_amount_min = 0.23
+scale_amount_max = 0.46
+color = Color(0.59, 0.95, 0.94, 1)
+color_ramp = SubResource("Gradient_spark")
+
+[node name="TipBurst" type="CPUParticles2D" parent="Art"]
+unique_name_in_owner = true
+process_mode = 1
+position = Vector2(895, 211.5)
+emitting = false
+amount = 10
+lifetime = 0.5
+one_shot = true
+explosiveness = 1.0
+fixed_fps = 12
+texture = SubResource("GradientTexture2D_disc")
+emission_shape = 3
+emission_rect_extents = Vector2(1, 12)
+direction = Vector2(1, -1)
+spread = 40.0
+gravity = Vector2(0, -40)
+initial_velocity_min = 80.0
+initial_velocity_max = 200.0
+scale_amount_min = 0.3
+scale_amount_max = 0.53
+color = Color(0.85, 1, 0.98, 1)
+color_ramp = SubResource("Gradient_spark")
 
 [node name="RightArrow" type="TextureRect" parent="Art"]
 unique_name_in_owner = true
@@ -160,6 +241,8 @@ amount = 12
 lifetime = 0.5
 one_shot = true
 explosiveness = 1.0
+fixed_fps = 12
+texture = SubResource("GradientTexture2D_disc")
 emission_shape = 2
 emission_sphere_radius = 60.0
 direction = Vector2(1, 0)
@@ -167,8 +250,8 @@ spread = 180.0
 gravity = Vector2(0, 0)
 initial_velocity_min = 120.0
 initial_velocity_max = 220.0
-scale_amount_min = 5.0
-scale_amount_max = 9.0
+scale_amount_min = 0.38
+scale_amount_max = 0.69
 color = Color(1, 0.84, 0.45, 1)
 color_ramp = SubResource("Gradient_fade")
 
@@ -221,7 +304,7 @@ text = "?"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="BarFeedback" type="Node" parent="." node_paths=PackedStringArray("soul_hud", "back", "fill", "trail", "glint", "burst")]
+[node name="BarFeedback" type="Node" parent="." node_paths=PackedStringArray("soul_hud", "back", "fill", "trail", "glint", "burst", "tip_burst")]
 unique_name_in_owner = true
 process_mode = 1
 script = ExtResource("9_feedback")
@@ -231,3 +314,13 @@ fill = NodePath("../Art/BarFill")
 trail = NodePath("../Art/BarTrail")
 glint = NodePath("../Art/BarGlint")
 burst = NodePath("../Art/BarBurst")
+tip_burst = NodePath("../Art/TipBurst")
+trail_burn = SubResource("ShaderMaterial_burn")
+
+[node name="BarInk" type="Node" parent="." node_paths=PackedStringArray("back", "fill", "sparks")]
+unique_name_in_owner = true
+process_mode = 1
+script = ExtResource("10_ink")
+back = NodePath("../Art/BarBack")
+fill = NodePath("../Art/BarFill")
+sparks = NodePath("../Art/TipSparks")
