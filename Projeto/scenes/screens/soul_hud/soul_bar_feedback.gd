@@ -97,15 +97,19 @@ func _ratio() -> float:
 func _on_damaged(_amount: float) -> void:
 	var before: float = fill.size.x
 	var after: float = back.size.x * _ratio()
-	trail.size.x = maxf(trail.size.x, before)
-	_drain_trail(after)
+	var bar_lost: bool = after < before and not is_equal_approx(after, before)
+	if bar_lost:
+		trail.size.x = maxf(trail.size.x, before)
+		_drain_trail(after)
 	if not claim_flash():
 		return
-	_flash_fill()
+	if bar_lost:
+		_flash_fill()
 	if reduces_motion():
 		return
 	_jolt_layer()
-	_burst_between(after, before)
+	if bar_lost:
+		_burst_between(after, before)
 
 
 func _drain_trail(to: float) -> void:

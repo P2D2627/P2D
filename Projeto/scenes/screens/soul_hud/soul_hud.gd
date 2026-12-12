@@ -109,6 +109,7 @@ var _tint: Tween
 var _flash: Tween
 var _light: Tween
 var _light_strength: float = 0.0
+var _light_peak: float = 0.0
 ## The man's upgrades, shown in the empty slot while theirs is the active power.
 var _stomach: Stomach
 var _charm: Charm
@@ -355,21 +356,30 @@ func _on_cooldown_finished() -> void:
 
 
 func _flare_light(peak: float, hold: float) -> void:
+	var top: float = peak * _bar_feedback.flash_strength()
+	if top > 0.0 and top <= _light_peak:
+		return
 	if is_instance_valid(_light):
 		_light.kill()
-	var top: float = peak * _bar_feedback.flash_strength()
 	var shader: ShaderMaterial = _cross_light.material as ShaderMaterial
 	if shader == null or top <= 0.0:
+		_light_peak = 0.0
 		_set_light(0.0)
 		_cross_light.hide()
 		return
 	shader.set_shader_parameter(LIGHT_MOTION, 0.0 if _bar_feedback.reduces_motion() else 1.0)
 	_cross_light.show()
+	_light_peak = top
 	_light = create_tween().set_trans(Tween.TRANS_SINE)
 	_light.tween_method(_set_light, _light_strength, top, light_rise_time).set_ease(Tween.EASE_OUT)
 	_light.tween_interval(hold)
+	_light.tween_callback(_let_the_light_fall)
 	_light.tween_method(_set_light, top, 0.0, light_fall_time).set_ease(Tween.EASE_IN_OUT)
 	_light.tween_callback(_cross_light.hide)
+
+
+func _let_the_light_fall() -> void:
+	_light_peak = 0.0
 
 
 func _set_light(value: float) -> void:

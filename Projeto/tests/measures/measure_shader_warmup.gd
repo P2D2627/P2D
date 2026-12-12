@@ -198,6 +198,11 @@ func _fire_the_soul_bar(main: Node) -> void:
 	_tag = HUD_TAG + " first raise"
 	crucifix.raised.emit()
 	await wait_frames(SPOT_FRAMES)
+	_tag = HUD_TAG + " cross light"
+	crucifix.cooldown_finished.emit()
+	var light: CanvasItem = hud.get_node(^"%CrossLight") as CanvasItem
+	print("soul bar: the cross's light %s on the crucifix's ready signal" % ("lit" if light.visible else "never lit"))
+	await wait_frames(SPOT_FRAMES)
 	_tag = HUD_TAG + " hit"
 	player.soul_points.take_damage(HUD_HIT)
 	await wait_frames(SPOT_FRAMES)

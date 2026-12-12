@@ -1686,9 +1686,11 @@ Sem janela, como nos testes, nada se desenha, e o nível
 entra logo que o ecrã fica preto. O pré-aquecimento desliga-se no Inspector do Main (Warm Shaders). Testes: `test_shader_warmup.gd` e
 `test_level_entry.gd`.
 
-Cada shader novo tem de ficar classificado, ou o `test_shader_coverage.gd` falha. Dos 35 ficheiros
-`.gdshader`, 25 contam como aquecidos: estão na lista de efeitos ou são desenhados pelo menu ou pelo
-nível 1. Os outros 10 ficam frios de propósito, cada um com o motivo escrito no teste.
+Cada shader novo tem de ficar classificado, ou o `test_shader_coverage.gd` falha. Dos 40 ficheiros
+`.gdshader` (contados pelo teste a 12/12), 29 contam como aquecidos: estão na lista de efeitos ou são
+desenhados pelo menu ou pelo nível 1. Dez ficam frios de propósito, cada um com o motivo escrito no
+teste. O `stomach_vortex.gdshader`, do estômago, ainda não está em nenhum dos dois grupos, e por isso
+o teste falha desde que o estômago entrou no `dev` (issue #391).
 O `background_fire_blur` está desligado de vez. O `sink` é substituído pelo `proto_rim` no modo de
 luz do jogo. Seis só ligam na página de iluminação da depuração, que não existe no jogo exportado
 sem debug. O `bramble_cut_piece` só aparece se as silvas cortarem o homem (`cut_apart`), e no jogo
@@ -2018,10 +2020,11 @@ pelas mesmas funções do Main que o menu usa, mas sem gravar e sem a abertura d
 põe a personagem, duas vezes, em 71 pontos do percurso, afastados pelo menos 600 px, com os cães
 parados, por isso não há perseguições nem mortes. Marca o encontro com a Velvet e a lição do
 crucifixo como feitos, para nenhuma fala parar o percurso nem esconder a barra de alma. No fim, espera
-que a barra se veja por inteiro, emite o sinal de levantar o crucifixo pela primeira vez (reagem a
-barra, o som, os estilhaços, o abanão e a vibração do comando; o crucifixo não muda de fase nem acende
-a luz) e tira 10 SP, para disparar as
-partículas e a queima da barra, e nessa fase lê a cache em todos os frames. De cada fase mostra o pior
+que a barra se veja por inteiro, até 600 frames, e diz se ela chegou a ver-se. Emite o sinal de
+levantar o crucifixo pela primeira vez (reagem o som, os estilhaços, o abanão e a vibração do comando;
+a barra não, porque a lição marcada já revelou a cruz, e o crucifixo não muda de fase), depois o
+sinal de o crucifixo estar pronto, que acende a luz da cruz, e diz se ela acendeu. Por fim tira
+10 SP, para disparar as partículas e a queima da barra. Nesta fase lê a cache em todos os frames. De cada fase mostra o pior
 frame, dividido em tempo antes do processamento, processamento e desenho. Lista cada frame acima de 33,3 ms, ou em que se compilou um shader, e diz se
 ficou atrás do preto ou à vista e que shaders compilou, lidos da cache de shaders do Godot. De cada
 um mostra também o tempo de jogo que o motor contou (o delta do processo) e os passos de física,
@@ -2117,6 +2120,46 @@ vão para a pasta indicada depois do `--`. Os números estão em "Ecrã dos cré
 
 ```
 godot --path Projeto --script res://tests/measures/measure_credits_contrast.gd -- <pasta>
+```
+
+O `measure_soul_bar.gd` também corre com janela e não verifica resultados. Numa janela de
+1920 × 1080, sem sincronização vertical, mostra só a barra de alma a 60 SP, com a personagem
+escondida, e mede 600 frames em cada estado: a barra escondida, parada, a regenerar, com a barra
+clara a arder, com a luz da cruz acesa e parada com o Reduce motion. Repete tudo três vezes. De cada
+estado dá o tempo do frame, o tempo de render no CPU e no GPU e as draw calls, em média. Os números
+estão em "Barra de alma: o que mostra e como reage".
+
+```
+godot --path Projeto --script res://tests/measures/measure_soul_bar.gd
+```
+
+O `shoot_soul_bar.gd` também corre com janela. Fotografa a barra em sequência e guarda duas folhas
+de imagens na pasta da variável de ambiente `SHOOT_DIR` (sem ela, no `user://`); as variáveis
+`SHOOT_LOW_COLOR` e `SHOOT_RIM_COLOR` trocam duas cores da barra. Sai com o código 1 se a borda
+clara da queima tocar no enchimento. O que fotografa e o que conta está em "Barra de alma: o que
+mostra e como reage".
+
+```
+SHOOT_DIR=<pasta> godot --path Projeto --script res://tests/measures/shoot_soul_bar.gd
+```
+
+O `shoot_hud_motion.gd` também corre com janela e não verifica resultados. Mostra a barra num fundo
+escuro durante 5 s e depois sobe o crucifixo pela primeira vez, o que revela a cruz com a luz. Serve
+para gravar um vídeo com o Movie Maker do Godot (`--write-movie`), que escreve todos os frames a
+60 fps, mesmo que a máquina não os consiga desenhar a tempo.
+
+```
+godot --path Projeto --write-movie <pasta>/hud.avi --script res://tests/measures/shoot_hud_motion.gd
+```
+
+O `shoot_soul_hud.gd` também corre com janela e não verifica resultados, além de a cruz subir e a
+barra regenerar e encher. Fotografa a barra inteira com as peças do estômago e do encanto: o SP extra
+depois de uma refeição, a luz da cruz no primeiro uso, com as setas e as teclas de troca, a regeneração
+ao lado do SP extra e a barra a encher de novo. Guarda uma folha de 8 imagens na pasta de `SHOOT_DIR`
+(sem ela, no `user://`).
+
+```
+SHOOT_DIR=<pasta> godot --path Projeto --script res://tests/measures/shoot_soul_hud.gd
 ```
 
 O `measure_joypads.gd` precisa de um comando ligado e também corre sem `--headless`, porque
@@ -4351,12 +4394,12 @@ onde o fundo dos menus também corre, ou num teste sem ele, tudo funciona como a
 
 | Opção (separador) | Predefinido | Efeito |
 |---|---|---|
-| Flashes (Accessibility) | 100 % | multiplica a luz dos relâmpagos (`lightning_flash.gd`) e o branco da morte (`bramble_death.gd`); a 0 % nenhum acende, e a paragem do golpe mantém-se; no encanto, multiplica a luz da onda e baixa o brilho do anel e das faixas dos paralisados até 85 % (`charm_wave.gd`, `charmed_look.gd`) |
+| Flashes (Accessibility) | 100 % | multiplica a luz dos relâmpagos (`lightning_flash.gd`) e o branco da morte (`bramble_death.gd`); a 0 % nenhum acende, e a paragem do golpe mantém-se; no encanto, multiplica a luz da onda e baixa o brilho do anel e das faixas dos paralisados até 85 % (`charm_wave.gd`, `charmed_look.gd`); na barra de alma, multiplica a força da luz atrás da cruz e, a 0 %, não a acende (`soul_hud.gd`); mudar a opção com a luz acesa só vale na luz seguinte, no máximo 1,05 s depois |
 | Motion blur (Display) | ligado | o rasto das deslocações rápidas da câmara nas cenas de câmara (`GameCamera.set_motion_blur`) |
-| Reduce motion (Accessibility) | desligado | as cenas de câmara cortam para cada plano e de volta à personagem, sem viagem nem rasto, e cada plano fica o mesmo tempo (`camera_cutscene.gd`); no encanto, o anel deixa de deformar o cenário e de separar a cor, não há estilhaços, e as faixas dos paralisados param, sem fiapos (`charm_wave.gd`, `charmed_look.gd`); na conversa, a câmara não se desloca (a partir da conversa seguinte, se mudar a meio de uma) e as barras entram por fade; a abertura do nível 1 e a lição do crucifixo não mudam a câmara (a partir do momento seguinte, se mudar a meio de um); a névoa da resposta apontada na roda fica parada; as cruzes dos menus deixam de se afastar e voltar (`menu_crosses.gd`); o aviso do tutorial não pulsa quando chama a atenção (`prompt_band.gd`); na barra de alma nada se mexe: a aura fica no primeiro desenho e saem o solavanco, os pulsos, os estalos, o brilho e as partículas, ficando as cores, a barra que fica para trás, o clarão e, a regenerar, um brilho fixo na ponta; a faixa do enchimento fica parada e a barra clara desce sem arder (`soul_hud.gd`, `soul_bar_feedback.gd`, `soul_bar_ink.gd`) |
+| Reduce motion (Accessibility) | desligado | as cenas de câmara cortam para cada plano e de volta à personagem, sem viagem nem rasto, e cada plano fica o mesmo tempo (`camera_cutscene.gd`); no encanto, o anel deixa de deformar o cenário e de separar a cor, não há estilhaços, e as faixas dos paralisados param, sem fiapos (`charm_wave.gd`, `charmed_look.gd`); na conversa, a câmara não se desloca (a partir da conversa seguinte, se mudar a meio de uma) e as barras entram por fade; a abertura do nível 1 e a lição do crucifixo não mudam a câmara (a partir do momento seguinte, se mudar a meio de um); a névoa da resposta apontada na roda fica parada; as cruzes dos menus deixam de se afastar e voltar (`menu_crosses.gd`); o aviso do tutorial não pulsa quando chama a atenção (`prompt_band.gd`); na barra de alma nada se mexe: a aura fica no primeiro desenho e saem o solavanco, os pulsos, os estalos, o brilho e as partículas, ficando as cores, a barra que fica para trás, o clarão e, a regenerar, um brilho fixo na ponta; a faixa do enchimento fica parada e a barra clara desce sem arder; a luz atrás da cruz acende-se na mesma, com os raios parados, e ligar a opção com a luz acesa só a para na luz seguinte, no máximo 1,05 s depois (`soul_hud.gd`, `soul_bar_feedback.gd`, `soul_bar_ink.gd`) |
 | Cinematic bars (Accessibility) | ligado | as barras pretas das conversas e as que um momento segura sem conversa, como a abertura do nível 1 e a espera da lição do crucifixo |
 | Background motion (Accessibility) | ligado | desligado, imobiliza o fumo, o brilho, os raios e a respiração da personagem no fundo dos menus e esconde as brasas; no nível, o vento e o fogo deixam de lançar brasas, as que estão no ar apagam-se e a poeira do ar esconde-se. A poeira de contacto mantém-se, porque responde à personagem e aos cães. Na roda das respostas, a névoa da apontada fica parada |
-| Fewer particles (Display) | desligado | metade das partículas, arredondada e com pelo menos uma (`GameSettings.particle_amount`): poeira do ar e de contacto, brasas do vento e do fogo, partículas da barra de alma (no dano, à volta da cruz, nas faíscas da regeneração e na ponta quando a barra enche); as brasas do fundo dos menus não mudam |
+| Fewer particles (Display) | desligado | metade das partículas, arredondada e com pelo menos uma (`GameSettings.particle_amount`): poeira do ar e de contacto, brasas do vento e do fogo, partículas da barra de alma (as brasas do dano, as faíscas da regeneração e as da ponta quando a barra enche; a luz da cruz não tem partículas); as brasas do fundo dos menus não mudam |
 | Mono (Audio) | desligado | junta os dois canais no bus Master, para quem ouve de um só lado: um `AudioEffectStereoEnhance` chamado Mono, com Pan Pullout a 0, o valor que a [documentação do Godot](https://docs.godotengine.org/en/stable/classes/class_audioeffectstereoenhance.html) indica para passar o estéreo a mono |
 | Sound in background (Audio) | ligado | desligado, o Master fica em silêncio enquanto a janela não tem o foco |
 | Pause when unfocused (Display) | ligado | perder o foco pausa o jogo (ver "Menus, pausa e opções") |
@@ -5633,7 +5676,7 @@ de 300 × 300 px, com o centro em (146, 138) (Cross Centre). Antes, o centro dos
 
 | Acontecimento | Reação | Com Reduce motion |
 |---|---|---|
-| Dano | a barra brilha (a 1,8 vezes, de volta em 0,12 s); uma barra clara fica na largura de antes durante 0,4 s e desce até à nova em 0,4 s; a barra de alma desloca-se 5 px para a direita, 2,5 px para a esquerda e volta, em 0,15 s; 4 brasas sobem do pedaço perdido e apagam-se em 0,6 s; enquanto a barra clara desce, a ponta dela arde, dentada, com uma borda quase branca por fora e uma faixa azul quase preta por dentro, que mudam continuamente | ficam o brilho e a barra clara, que desce sem arder |
+| Dano | a barra brilha (a 1,8 vezes, de volta em 0,12 s); uma barra clara fica na largura de antes durante 0,4 s e desce até à nova em 0,4 s; a barra de alma desloca-se 5 px para a direita, 2,5 px para a esquerda e volta, em 0,15 s; 4 brasas sobem do pedaço perdido e apagam-se em 0,6 s; enquanto a barra clara desce, a ponta dela arde, dentada, com uma borda quase branca por fora e uma faixa azul quase preta por dentro, que mudam continuamente; um golpe que só tira SP extra (o pedaço laranja do estômago) não mexe na barra: fica só o deslocamento, e uma barra clara que já esteja a arder continua | ficam o brilho e a barra clara, que desce sem arder; no golpe que só tira SP extra, nada |
 | SP baixo (25 SP ou menos) | a barra passa a um azul mais escuro (`#1a86a6`) e o brilho desce 8 % e volta, uma vez por segundo | fica a cor |
 | Em repouso | dentro do enchimento, uma faixa um pouco mais clara em cima, com a fronteira a mexer e a correr devagar para a direita; de 4 em 4 s, um brilho inclinado atravessa o enchimento em 1,3 s | a faixa fica parada, sem o brilho |
 | Regeneração | a ponta brilha por dentro do enchimento, com uma força que segue a taxa; o trecho ganho nos últimos 0,3 s fica mais claro, mais perto da ponta; sobem 10 faíscas da ponta; o brilho do repouso apaga-se em 0,25 s e volta quando a regeneração pára | a ponta fica com um brilho fixo, sem faíscas nem trecho mais claro |
@@ -5674,12 +5717,16 @@ luminância, qualquer que seja a cor da barra (Band Lift, no material do `BarFil
 imagem com o `shoot_soul_bar.gd`, a diferença máxima foi de 6,9 % no ciano e de 6,7 % no laranja do
 SP baixo de então, abaixo dos 10 % decididos para a faixa não competir com o valor, e de 6,4 % no azul
 do SP baixo, com o Reduce motion. De 4 em 4 s (Sweep Period), um brilho inclinado (Sweep Slant 0,6),
-com 90 px de arte de largura (Sweep Width), atravessa o enchimento da esquerda para a direita em 1,3 s
-(Sweep Travel). Clareia o enchimento 10 % (Sweep Lift) e, onde passa sobre a faixa, que já é mais
-clara, chega a 17,9 % acima do resto, medido em 24 capturas ao longo de 4 s. Fica acima dos 10 %
-pedidos para o repouso no plano de 7/12, por decisão de 12/12, que escolheu um pico de cerca de 17 %.
+com 90 px de arte para cada lado da linha central (Sweep Width), 180 px no total, atravessa o
+enchimento da esquerda para a direita em 1,3 s (Sweep Travel). Clareia o enchimento 10 % (Sweep Lift)
+e, onde passa sobre a faixa, que já é mais clara, chega a 17,9 % acima do resto, medido em 24
+capturas ao longo de 4 s. Fica acima do limite de 10 % usado para a faixa em repouso, por decisão
+de 12/12, tomada sobre as capturas: com cerca de 17 %, o brilho lê-se a passar.
 Os 3600 s ao fim dos quais o tempo do motor volta a zero são um múltiplo do período, por isso nenhuma
-passagem é cortada a meio. Enquanto a ponta brilha, na regeneração, o brilho apaga-se em 0,25 s (Sweep
+passagem é cortada a meio. A fervura da faixa não tem esse cuidado: quando o tempo volta a zero, a
+fronteira muda de forma num só frame, até cerca de 2 px num ecrã de 1920 × 1080, uma vez por hora
+de jogo. Ficou assim porque o salto é pequeno e raro; evitá-lo pedia uma deriva e um ruído com
+período de 3600 s. Enquanto a ponta brilha, na regeneração, o brilho apaga-se em 0,25 s (Sweep
 Fade Time, no `BarInk`) e volta quando ela pára; com o Reduce motion, não aparece. A ponta da barra não muda
 de forma, por isso o valor lê-se como antes. O script `soul_bar_ink.gd` (nó `BarInk`, grupo Gain)
 guarda a largura da barra nos últimos 0,3 s, uma por passo de física, para saber onde começa o
@@ -5695,9 +5742,19 @@ receber a ponta do enchimento (abaixo), a mesma medida deu até mais 0,01 ms de 
 partículas em todos os frames (12/12), a barra visível custa 0,016 a 0,028 ms de CPU e 0,016 a
 0,035 ms de GPU de render acima da escondida (médias de três rondas por estado), contra 0,017 a
 0,024 ms e 0,017 a 0,026 ms antes; as diferenças, até 0,011 ms, ficam abaixo da variação da barra
-escondida entre rondas (0,017 ms), e as draw calls não mudam. Os shaders e as partículas entram no
-pré-aquecimento, e a luz da cruz também: na medida a frio do `measure_shader_warmup.gd`, o primeiro
-uso da cruz não compilou nenhum shader, e o pior frame da fase da barra foi de 13,2 ms com a barra vazia e de 9,9 ms com a barra cheia, contra 12,5 ms com a barra vazia na versão anterior, medida na mesma sessão e pelo mesmo método; todos ficam abaixo dos 16,7 ms de um frame a 60 fps. O `shoot_soul_bar.gd` guarda também uma folha com 18 capturas da barra em
+escondida entre rondas (0,017 ms), e as draw calls não mudam. Com a luz da cruz acesa no pico do
+primeiro uso, na mesma medida, a barra custa entre 0,006 ms a menos e 0,008 ms a mais de CPU e entre
+0,012 ms a menos e 0,015 ms a mais de GPU de render do que parada (três rondas), dentro da variação
+entre rondas, com mais uma draw call (5 em vez de 4). Os shaders e as partículas entram no
+pré-aquecimento, e a luz da cruz também está na lista. Na medida a frio do `measure_shader_warmup.gd`,
+o primeiro uso da cruz não compilou nenhum shader. O pior frame da fase da barra foi de 13,2 ms numa
+corrida em que a barra ficou escondida (opacidade 0) e de 9,9 ms numa em que se viu, contra 12,5 ms
+na versão anterior, também com a barra escondida, medida na mesma sessão e pelo mesmo método. Todos
+ficam abaixo dos 16,7 ms de um frame a 60 fps. A medida passou depois a acender também a luz da cruz,
+com o sinal de o crucifixo estar pronto. Nas duas corridas de 12/12 a luz acendeu e a fase não
+compilou nada (pior frame de 12,3 ms nas duas), mas a barra ficou escondida, e a luz, filha da arte
+da barra, não se viu. Por isso a medida ainda não prova que a luz não compila: isso só se apoia em ela
+estar na lista do pré-aquecimento. O `shoot_soul_bar.gd` guarda também uma folha com 18 capturas da barra em
 sequência (repouso, regeneração, cheio, dano e queima, SP baixo, dano com o SP baixo e Reduce
 motion) e outra com a ponta da barra clara ampliada 8 vezes nos seis tiros dos danos, para rever o
 efeito, e conta os píxeis da ponta que arde encostados ao enchimento e à barra vazia (abaixo). As
@@ -5716,6 +5773,9 @@ todos os frames, como a fervura da faixa e da queima.
 Desde 12/12, depois do playtest da demo, a barra é só azul: o ciano do enchimento (`#2ee6df`) fica, e
 o vermelho, o laranja e o amarelo deram lugar a azuis mais claros ou mais escuros, no SP baixo
 (`#1a86a6`), na barra clara (`#cdeeff`), nas brasas (de `#e8fbff` a `#2e99d9`) e na ponta que arde.
+O pedaço do SP extra, depois do fim da barra (`ExtraBar`, do estômago), mantém o laranja
+(`#ff8949`) e ficou fora desta mudança. As faíscas e as partículas da ponta desenham-se por cima
+dele, para não desaparecerem por baixo quando a barra enche com SP extra.
 Esta tem, de fora para dentro, uma borda quase branca (Core Color, `#e8fbff`) e uma faixa azul quase
 preta (Rim Color, `#010f18`), no material Trail Burn, pela ordem de um papel a arder: a linha
 incandescente, o carvão e o papel. A faixa escura separa a ponta do enchimento pela luminância, e não
@@ -5755,20 +5815,35 @@ tem cerca de 1,5 px e a faixa escura 2,5 px num ecrã de 1920 × 1080, e 1 px e 
 1280 × 720. As capturas são só a 1920 × 1080.
 
 A luz da cruz é um shader (`cross_light.gdshader`) num retângulo de 420 × 420 px de arte atrás da
-cruz (`CrossLight`, no `SoulHud`), somado ao que está por baixo, com os raios da luz do menu
+cruz (`CrossLight`, no `SoulHud`), somado ao cenário, com os raios da luz do menu
 principal: a conta dos raios passou do `god_rays.gdshader` para um ficheiro que os dois partilham
 (`light_rays.gdshaderinc`), com as mesmas operações no menu. A luz é mais forte no centro e apaga-se
-antes da borda do retângulo, e os raios mexem-se devagar. Substituiu as 12 partículas douradas da
+antes da borda do retângulo, e os raios mexem-se devagar. É o primeiro nó da arte da barra, por isso
+tudo o resto se desenha por cima: a barra, a moldura, as setas com as teclas de troca e a cruz não
+mudam de cor nem de contraste com a luz acesa. Desenhada depois delas, somava-se à parte vazia da
+barra e às teclas, e os contrastes medidos acima deixavam de valer durante a luz. Substituiu as 12 partículas douradas da
 entrada e do fim da recarga (`PowerRing`), que no playtest da demo de 5/12 se liam como quadrados
 amarelos. Um Tween sobe e desce a força da luz (Strength); fora disso, o nó fica escondido e não se
 desenha. Com o Reduce motion, a luz acende-se com os raios parados, porque é o sinal de a cruz estar
-pronta; a opção Flashes multiplica-lhe a força e, a 0, a luz não aparece. Acende-se uma vez no
-primeiro uso e uma no fim de cada recarga, muito abaixo de três clarões por segundo. Os tempos e as
+pronta; a opção Flashes multiplica-lhe a força e, a 0, a luz não aparece. As duas opções leem-se ao
+acender: mudadas com a luz acesa, só valem na luz seguinte, no máximo 1,05 s depois, e as faíscas da
+regeneração que já estão no ar acabam de subir (até 0,7 s). Acende-se uma vez no
+primeiro uso e uma no fim de cada recarga, muito abaixo de três clarões por segundo. Um pedido mais
+fraco não corta uma luz mais forte enquanto ela sobe ou se mantém: se a recarga acabar durante a luz
+do primeiro uso, esta chega ao fim inteira. Os tempos e as
 forças estão no `SoulHud`, grupo Cross light (Reveal Light Peak 1, Ready Light Peak 0,45, Light Rise
 Time 0,15 s, Reveal Light Hold 0,4 s, Ready Light Hold 0,15 s, Light Fall Time 0,5 s); a cor, os
 raios e o alcance, no material do `CrossLight`. O `shoot_hud_motion.gd` corre com janela e não
-verifica resultados: mostra a barra e a cruz num fundo escuro, espera 5 s e sobe o crucifixo pela
-primeira vez. Corre-se com `--write-movie`, para gravar o brilho que passa e a luz da cruz.
+verifica resultados: mostra a barra num fundo escuro, espera 5 s e sobe o crucifixo pela primeira
+vez, o que revela a cruz com a luz. Corre-se com `--write-movie`, para gravar o brilho que passa e a
+luz da cruz. O `test_soul_hud_light_and_extra.gd` verifica a ordem de desenho (a luz antes da barra,
+das setas e da cruz; as partículas da ponta depois do SP extra), o golpe que só tira SP extra, a luz
+do primeiro uso com a recarga a acabar a meio, dois fins de recarga seguidos, a luz com a barra
+escondida, os raios parados com o Reduce motion e a ausência de luz sem crucifixo.
+
+A aura continua a mudar de desenho a 12 fps: são 8 desenhos feitos à mão, e passá-la a contínua
+pedia uma transição entre desenhos, que os misturaria. Fica como a única animação em passos da
+barra, com o ritmo da moldura desenhada.
 
 Ficaram fora desta versão uma vinheta nos cantos do ecrã com o SP baixo e a barra a desvanecer
 quando nada muda. A arte nova da barra é decisão do grupo.

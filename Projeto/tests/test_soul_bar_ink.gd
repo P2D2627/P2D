@@ -205,9 +205,8 @@ func _every_particle_is_a_disc_moved_every_frame(hud: SoulHud) -> bool:
 
 
 func _the_sweep_passes_whole_before_time_rolls_over(hud: SoulHud) -> bool:
-	var shader: Shader = (_fill_of(hud).material as ShaderMaterial).shader
-	var period: float = _uniform_default(shader, "sweep_period")
-	var travel: float = _uniform_default(shader, "sweep_travel")
+	var period: float = _sweep_value(hud, "sweep_period")
+	var travel: float = _sweep_value(hud, "sweep_travel")
 	var rollover: float = ProjectSettings.get_setting(TIME_ROLLOVER_SETTING)
 	var passes: float = rollover / period
 	var whole: bool = is_equal_approx(passes, roundf(passes))
@@ -462,6 +461,13 @@ func _frames_of(seconds: float) -> int:
 func _fill_parameter(hud: SoulHud, parameter: StringName) -> float:
 	var value: Variant = (_fill_of(hud).material as ShaderMaterial).get_shader_parameter(parameter)
 	return NAN if value == null else float(value)
+
+
+func _sweep_value(hud: SoulHud, uniform: String) -> float:
+	var set_in_scene: float = _fill_parameter(hud, StringName(uniform))
+	if not is_nan(set_in_scene):
+		return set_in_scene
+	return _uniform_default((_fill_of(hud).material as ShaderMaterial).shader, uniform)
 
 
 func _uniform_default(shader: Shader, uniform: String) -> float:

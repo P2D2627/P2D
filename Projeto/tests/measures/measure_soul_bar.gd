@@ -60,6 +60,7 @@ func _run() -> void:
 		await _hold_at(soul_points, SHOWN_SP)
 		await _measure_the_burn(hud, soul_points, viewport)
 		await _hold_at(soul_points, SHOWN_SP)
+		await _measure_the_cross_light(hud, viewport)
 		settings.set_reduce_motion(true)
 		await _measure("still, Reduce motion", viewport)
 		settings.set_reduce_motion(false)
@@ -87,6 +88,17 @@ func _measure_the_burn(hud: SoulHud, soul_points: SoulPoints, viewport: RID) -> 
 	await _measure("burning, the lost piece draining" if burning else "the burn never started", viewport)
 	feedback.trail_drain = drain_was
 	await wait_until(func() -> bool: return trail.material == null, burn_frames)
+
+
+func _measure_the_cross_light(hud: SoulHud, viewport: RID) -> void:
+	var light: CanvasItem = hud.get_node(^"%CrossLight") as CanvasItem
+	var shader: ShaderMaterial = light.material as ShaderMaterial
+	shader.set_shader_parameter(SoulHud.LIGHT_STRENGTH, hud.reveal_light_peak)
+	shader.set_shader_parameter(SoulHud.LIGHT_MOTION, 1.0)
+	light.show()
+	await _measure("the cross's light lit at its first raise's peak", viewport)
+	light.hide()
+	shader.set_shader_parameter(SoulHud.LIGHT_STRENGTH, 0.0)
 
 
 func _measure(bar: String, viewport: RID) -> void:

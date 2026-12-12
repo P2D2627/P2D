@@ -22,7 +22,7 @@ func _the_effects_load_from_their_exact_paths() -> Array[bool]:
 	warmup.queue_free()
 	var lists: Array[Array] = [effects.lit_rects, effects.lit_polygons, effects.unlit_rects,
 			effects.unlit_polygons, effects.unlit_ninepatches, effects.lit_particles,
-			effects.unlit_clipped]
+			effects.unlit_particles, effects.unlit_clipped]
 	var shaders: Array[Shader] = []
 	var wrong: PackedStringArray = []
 	for list: Array in lists:
