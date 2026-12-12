@@ -64,6 +64,22 @@ func write_run(run: Dictionary) -> bool:
 	return _write_through_a_copy(file, run_path)
 
 
+func mark_fallen() -> bool:
+	var file: ConfigFile = _load(path, SECTION)
+	if file == null:
+		return false
+	file.set_value(SECTION, "fallen", true)
+	return _write_through_a_copy(file, path)
+
+
+func is_fallen() -> bool:
+	var file: ConfigFile = _load(path, SECTION)
+	if file == null:
+		return false
+	var fallen: Variant = file.get_value(SECTION, "fallen", false)
+	return fallen is bool and fallen
+
+
 ## The run's numbers as write_run() got them; empty when missing, damaged or of a later version.
 func read_run() -> Dictionary:
 	var file: ConfigFile = _load(get_run_path(), RUN_SECTION)
