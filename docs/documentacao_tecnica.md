@@ -4686,7 +4686,14 @@ cabeçalhos são linhas da própria grelha, sem foco nem rato, para as colunas c
 as setas passarem por cima deles; a ordem de cada grelha está numa lista só, no `options_menu.gd`
 (`_arrange`). Medido a 1080 px, o ecrã das opções passou de 951 px para 1045 px. Para caber, o KEYS
 ocupa a linha da lista dos perfis, no lugar da palavra Profile: com uma linha própria, o ecrã
-chegava aos 1101 px (`test_options_sections.gd`). Por
+chegava aos 1101 px (`test_options_sections.gd`). Os títulos das linhas, incluindo os nomes das ações
+na tabela das teclas e a linha Gamepad buttons, recuam 32 px em relação ao cabeçalho da sua secção
+(tema › OptionsRowTitle, com 32 px de margem à esquerda), para a hierarquia se ler sem depender só da
+cor (#395). Como a coluna dos títulos tem a largura do título mais largo de todas as abas, o recuo
+alarga o ecrã das opções de 1052 px para 1084 px, medidos a 1920 × 1080; a coluna central do menu,
+de 960 px, já era ultrapassada antes da mudança, pela tabela das teclas. Mesmo assim, a faixa da
+opção selecionada começa em x = 700 px e a arte da personagem acaba em x = 639 px
+(`test_options_indent.gd`, que mede também o recuo nas quatro abas). Por
 baixo das páginas, uma linha explica a opção selecionada. O Reset, o Apply e o Back ficam numa
 barra à parte, em baixo e em letra mais pequena, o Reset à esquerda e o Apply e o Back à direita,
 cada um com a sua tecla à frente, a do aparelho usado por último (R, F e Escape no teclado; Y, X e B

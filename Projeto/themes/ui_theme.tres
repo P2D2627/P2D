@@ -126,6 +126,9 @@ bg_color = Color(0.93, 0.89, 0.84, 1)
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_section"]
 content_margin_top = 4.0
 
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_row_title"]
+content_margin_left = 32.0
+
 [resource]
 default_font = ExtResource("1_font")
 default_font_size = 40
@@ -183,6 +186,9 @@ OptionsList/base_type = &"VBoxContainer"
 OptionsList/constants/separation = 12
 OptionsPrompt/base_type = &"Button"
 OptionsPrompt/font_sizes/font_size = 30
+OptionsRowTitle/base_type = &"Label"
+OptionsRowTitle/font_sizes/font_size = 32
+OptionsRowTitle/styles/normal = SubResource("StyleBoxEmpty_row_title")
 OptionsSection/base_type = &"Label"
 OptionsSection/colors/font_color = Color(0.66, 0.6, 0.54, 1)
 OptionsSection/font_sizes/font_size = 30
