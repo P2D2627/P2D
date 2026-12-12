@@ -75,7 +75,7 @@ func lock() -> void:
 func open_now() -> void:
 	_stop_slide()
 	_is_unlocked = true
-	position = _shut_position + slide_offset()
+	_jump_to(_shut_position + slide_offset())
 	_art.position = _art_place(position)
 	reset_physics_interpolation()
 	_art.show_open()
@@ -83,6 +83,12 @@ func open_now() -> void:
 
 func is_unlocked() -> bool:
 	return _is_unlocked
+
+
+func shut_rect() -> Rect2:
+	var box: Rect2 = _box()
+	box.position += global_position - position + _shut_position
+	return box
 
 
 ## How far the gate moves once unlocked, in px: up by its height, or sideways by its width.
@@ -105,6 +111,14 @@ func _slide_to(target: Vector2, done: Callable) -> void:
 	_slide.parallel().tween_property(_art, ^"position", _art_place(target), slide_time) \
 			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	_slide.tween_callback(done)
+
+
+func _jump_to(target: Vector2) -> void:
+	position = target
+	var body: RID = get_rid()
+	PhysicsServer2D.body_set_mode(body, PhysicsServer2D.BODY_MODE_STATIC)
+	PhysicsServer2D.body_set_state(body, PhysicsServer2D.BODY_STATE_TRANSFORM, global_transform)
+	PhysicsServer2D.body_set_mode(body, PhysicsServer2D.BODY_MODE_KINEMATIC)
 
 
 ## Where the Art goes with the gate at its_position: where the gate is shut.

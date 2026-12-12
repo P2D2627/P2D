@@ -5,6 +5,7 @@ extends Node
 const Opening = preload("res://scenes/levels/opening/level_opening.gd")
 const Lesson = preload("res://scenes/levels/crucifix_lesson/crucifix_lesson.gd")
 const Warmup = preload("res://scenes/others/shader_warmup/shader_warmup.gd")
+const GateCheckpoint = preload("res://scenes/objects/gates/gate_checkpoint.gd")
 ## The feature tag of a build that plays the run's first level alone, as the itch.io one of level
 ## 1: in its export preset (Features, Custom), so the scene is the same in every build.
 const FIRST_LEVEL_ONLY_FEATURE: String = "first_level_only"
@@ -28,6 +29,8 @@ const MS_PER_SECOND: float = 1000.0
 @export_range(0.0, 3.0, 0.05, "suffix:s") var menu_hold_time: float = 0.8
 ## The time Quit takes to make the screen black before the game ends, its own.
 @export_range(0.15, 1.0, 0.05, "suffix:s") var quit_fade_time: float = 0.25
+@export_range(0.5, 6.0, 0.1, "suffix:s") var run_over_time: float = 2.5
+@export_range(0.0, 1.5, 0.05, "suffix:s") var run_over_fade_time: float = 0.4
 @export var warm_shaders: bool = true
 @export var show_loading: bool = true
 
@@ -49,15 +52,18 @@ var _unfocused_on_the_way: bool = false
 var _save_file: SaveFile = SaveSlots.file_of(1)
 ## True while the level in the slot is part of the saved game: from a new game or from Continue.
 var _in_the_run: bool = false
+var _run_fallen: bool = false
 ## True from Quit until the game ends, so a second Quit is ignored.
 var _quitting: bool = false
 var _black_since: int = 0
+var _new_game_difficulty: GameProgress.Difficulty = GameProgress.Difficulty.NORMAL
 
 @onready var _level_slot: Node = %LevelSlot
 @onready var _main_menu: MainMenu = %MainMenu
 @onready var _pause_menu: PauseMenu = %PauseMenu
 @onready var _fade: ColorRect = %Fade
 @onready var _loading: Label = %Loading
+@onready var _run_over: Label = %RunOver
 @onready var _save_indicator: SaveIndicator = %SaveIndicator
 @onready var _progress: GameProgress = get_node(^"/root/GameState") as GameProgress
 @onready var _offers: GameOffers = get_node_or_null(^"/root/Offers") as GameOffers
@@ -72,6 +78,7 @@ func _ready() -> void:
 	if OS.has_feature(FIRST_LEVEL_ONLY_FEATURE):
 		first_level_only = true
 	var titles: PackedStringArray = []
+	var new_games: Array[bool] = []
 	for index: int in levels.size():
 		var level: LevelEntry = levels[index]
 		if level == null or level.scene == null:
@@ -81,7 +88,9 @@ func _ready() -> void:
 			continue
 		_playable_levels.append(level)
 		titles.append(level.title)
-	_main_menu.add_levels(titles)
+		new_games.append(level.starts_game)
+	_main_menu.add_levels(titles, new_games)
+	_main_menu.difficulty_chosen.connect(_on_difficulty_chosen)
 	_main_menu.level_chosen.connect(_on_level_chosen)
 	_main_menu.continue_requested.connect(_on_continue_requested)
 	_main_menu.load_slot_chosen.connect(_continue_slot)
@@ -145,6 +154,10 @@ func _can_start_a_level() -> bool:
 	return not _changing_phase and not _has_level()
 
 
+func _on_difficulty_chosen(mode: GameProgress.Difficulty) -> void:
+	_new_game_difficulty = mode
+
+
 ## A level outside the run just starts.
 func _on_level_chosen(index: int) -> void:
 	if not _can_start_a_level():
@@ -173,9 +186,13 @@ func _play_level(index: int, slot: int) -> void:
 		return
 	var entry: LevelEntry = _playable_levels[index]
 	_in_the_run = false
+	_run_fallen = false
+	var mode: GameProgress.Difficulty = _new_game_difficulty
+	_new_game_difficulty = GameProgress.Difficulty.NORMAL
 	if entry.starts_game:
 		_save_file = SaveSlots.file_of(slot)
 		_progress.reset()
+		_progress.difficulty = mode
 		_progress.opening_due = true
 		if _run_stats != null:
 			_run_stats.reset()
@@ -199,13 +216,14 @@ func _continue_slot(slot: int) -> void:
 	var saved: Dictionary = SaveSlots.file_of(slot).read() if slot != 0 else {}
 	var scene: PackedScene = load(saved["scene"]) as PackedScene if not saved.is_empty() else null
 	if (scene == null
-			or _mark_if_finished(SaveSlots.summary_of(slot)).state == SaveSlots.State.FINISHED):
+			or _mark_if_finished(SaveSlots.summary_of(slot)).state != SaveSlots.State.READY):
 		_show_slots_in_menu()
 		return
 	if not await _leave_the_menu():
 		return
 	_save_file = SaveSlots.file_of(slot)
 	_in_the_run = true
+	_run_fallen = false
 	_progress.from_save(saved["state"])
 	if _run_stats != null:
 		_run_stats.from_save(_save_file.read_run())
@@ -237,9 +255,9 @@ func _come_into_the_level() -> void:
 	await _come_in(menu_fade_time)
 
 
-## True once the phase at scene_path and the state are on disk.
+## True once the phase at scene_path and the state are on disk; after a Hardcore death, never.
 func _save(scene_path: String, phase: int) -> bool:
-	if not (_in_the_run and _save_file.write(scene_path, _progress.to_save(), phase)):
+	if _run_fallen or not (_in_the_run and _save_file.write(scene_path, _progress.to_save(), phase)):
 		return false
 	_save_the_run()
 	return true
@@ -253,6 +271,8 @@ func _save_the_run() -> void:
 
 ## A save point of the level in the slot was reached.
 func _on_save_point_reached() -> void:
+	if GateCheckpoint.is_checkpoint_id(_progress.arrival_point):
+		_progress.arrival_point = &""
 	_save_the_current_phase()
 
 
@@ -347,6 +367,8 @@ func _start_level(scene: PackedScene) -> void:
 		push_warning("Main: %s has no Level script at its root, so it never starts over."
 				% scene.resource_path)
 	_add_level(level)
+	if level is Level and (level as Level).player != null:
+		(level as Level).player.died.connect(_on_player_died)
 
 
 func _enter_level(scene: PackedScene) -> void:
@@ -404,14 +426,20 @@ func _add_shader_warmup() -> Warmup:
 	return warmup
 
 
-## Before level joins the tree, puts its player on the ArrivalPoint GameState names.
+## Before level joins the tree, puts its player on the ArrivalPoint GameState names, or by its gate.
 func _place_at_the_arrival(level: Node) -> void:
 	var arrival: StringName = _progress.arrival_point
 	if arrival.is_empty() or not level is Level:
 		return
 	var player: Player = (level as Level).player
 	var point: ArrivalPoint = ArrivalPoint.find_in(level, arrival)
-	if point == null or player == null:
+	var by_a_gate: bool = GateCheckpoint.is_in(level, arrival)
+	if GateCheckpoint.is_checkpoint_id(arrival) and not by_a_gate:
+		push_warning("Main: %s has no gate %s, so he starts at the last save point."
+				% [level.scene_file_path, arrival])
+		_progress.arrival_point = &""
+		return
+	if (point == null and not by_a_gate) or player == null:
 		push_warning("Main: %s has no ArrivalPoint %s, so he starts at the phase's start."
 				% [level.scene_file_path, arrival])
 		return
@@ -419,18 +447,71 @@ func _place_at_the_arrival(level: Node) -> void:
 		push_warning("Main: the player of %s is not a child of its root, so he starts at the start."
 				% level.scene_file_path)
 		return
-	player.position = point.position_in(level)
+	player.position = _progress.arrival_spot if by_a_gate else point.position_in(level)
 
 
 ## Only while level is still in the slot: had Main Menu taken it out on the same frame.
 func _restart_level(level: Node, scene: PackedScene) -> void:
 	if not is_instance_valid(level) or level.get_parent() != _level_slot:
 		return
+	if _ends_the_run(level):
+		_end_the_fallen_run()
+		return
 	_clear_level()
 	# The death counts: the numbers go to disk before the save puts the rest back.
 	_save_the_run()
 	_go_back_to_the_save()
 	_start_level(scene)
+
+
+func _is_a_hardcore_run() -> bool:
+	return _in_the_run and _progress.difficulty == GameProgress.Difficulty.HARDCORE
+
+
+func _on_player_died() -> void:
+	if not _is_a_hardcore_run():
+		return
+	_run_fallen = true
+	_save_the_run()
+	if not _save_file.mark_fallen():
+		push_warning("Main: the Hardcore run is over, but its save could not be marked fallen.")
+
+
+func _ends_the_run(level: Node) -> bool:
+	if not _is_a_hardcore_run():
+		return false
+	var player: Player = (level as Level).player if level is Level else null
+	return player != null and player.is_dead()
+
+
+func _end_the_fallen_run() -> void:
+	while _changing_phase:
+		await get_tree().process_frame
+	_changing_phase = true
+	_holding_input = true
+	_fade.mouse_filter = Control.MOUSE_FILTER_STOP
+	_level_slot.set_deferred(&"process_mode", Node.PROCESS_MODE_DISABLED)
+	_save_the_run()
+	_in_the_run = false
+	await _fade_to(1.0)
+	_clear_level()
+	_level_slot.process_mode = Node.PROCESS_MODE_PAUSABLE
+	await _show_the_run_over()
+	_show_slots_in_menu()
+	_main_menu.open()
+	await _fade_to(0.0, menu_fade_time)
+	_end_the_change()
+
+
+func _show_the_run_over() -> void:
+	_run_over.modulate.a = 0.0
+	_run_over.show()
+	var tween: Tween = create_tween()
+	tween.tween_property(_run_over, ^"modulate:a", 1.0, run_over_fade_time)
+	tween.tween_interval(maxf(run_over_time - 2.0 * run_over_fade_time, 0.0))
+	tween.tween_property(_run_over, ^"modulate:a", 0.0, run_over_fade_time)
+	await tween.finished
+	_run_over.hide()
 
 
 ## What the man did since the save is as if he had not done it.
@@ -444,6 +525,8 @@ func _go_back_to_the_save() -> void:
 
 ## The next phase starts loading on another thread as the screen goes black.
 func _on_phase_exit_reached(next_scene_path: String) -> void:
+	if _run_fallen:
+		return
 	if next_scene_path.is_empty():
 		_finish_level()
 	else:
@@ -525,7 +608,7 @@ func _next_level_past_done(scene_path: String) -> LevelEntry:
 ## The phase at next_scene_path takes the current one's place, behind fade, a black hold and fade.
 func _change_phase(next_scene_path: String, arrival: StringName, fade: float = fade_time,
 		hold: float = 0.0) -> void:
-	if _changing_phase:
+	if _changing_phase or _run_fallen:
 		return
 	if ResourceLoader.load_threaded_request(next_scene_path) != OK:
 		push_error("Main: the next phase, %s, cannot be loaded." % next_scene_path)
@@ -602,6 +685,10 @@ func _add_level(level: Node) -> void:
 	for node: Node in get_tree().get_nodes_in_group(SavePoint.GROUP):
 		if level.is_ancestor_of(node):
 			(node as SavePoint).reached.connect(_on_save_point_reached)
+	for node: Node in get_tree().get_nodes_in_group(GateCheckpoint.GROUP):
+		if level.is_ancestor_of(node):
+			(node as GateCheckpoint).reached.connect(_save_the_current_phase)
+			(node as GateCheckpoint).watch(level as Level)
 	for node: Node in get_tree().get_nodes_in_group(CameraCutscene.GROUP):
 		if level.is_ancestor_of(node):
 			(node as CameraCutscene).event_marked.connect(_on_cutscene_seen)

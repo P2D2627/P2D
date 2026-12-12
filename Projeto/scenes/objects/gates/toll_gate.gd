@@ -63,10 +63,7 @@ func _ready() -> void:
 	_use_area.body_exited.connect(_on_man_left)
 	_show_price()
 	if not paid_event.is_empty() and _progress.has_event(paid_event):
-		_is_activated = true
-		_show_state()
-		for gate: Gate in gates:
-			gate.open_now()
+		open_as_before()
 
 
 func _physics_process(delta: float) -> void:

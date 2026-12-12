@@ -15,6 +15,7 @@
 [ext_resource type="PackedScene" path="res://scenes/levels/greed/level3.tscn" id="13_level3"]
 [ext_resource type="Theme" path="res://themes/ui_theme.tres" id="14_ui_theme"]
 [ext_resource type="Script" path="res://scenes/screens/dots_label.gd" id="15_dots"]
+[ext_resource type="Script" path="res://scenes/others/text_size/text_scaler.gd" id="16_text_scaler"]
 
 [sub_resource type="Resource" id="Resource_test_room"]
 script = ExtResource("2_level_entry")
@@ -112,3 +113,23 @@ theme = ExtResource("14_ui_theme")
 text = "Loading..."
 vertical_alignment = 2
 script = ExtResource("15_dots")
+
+[node name="RunOver" type="Label" parent="FadeLayer"]
+unique_name_in_owner = true
+visible = false
+modulate = Color(1, 1, 1, 0)
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("14_ui_theme")
+theme_override_font_sizes/font_size = 64
+text = "The climb ends here."
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="TextScaler" type="Node" parent="FadeLayer/RunOver"]
+script = ExtResource("16_text_scaler")
+pivot_share = Vector2(0.5, 0.5)

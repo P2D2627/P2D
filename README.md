@@ -21,7 +21,7 @@ mas o jogo regista, sem o mostrar, o que o jogador aceita e como joga. No fim, e
 
 O MVP são os três primeiros níveis: luxúria, gula e avareza.
 
-- **Jogável:** menu principal, opções e gravação em três slots. O **nível 1 (luxúria)** está completo, com tutorial,
+- **Jogável:** menu principal, opções, gravação em três slots e três dificuldades (Easy, Normal e Hardcore). O **nível 1 (luxúria)** está completo, com tutorial,
   três fases, cães-demónio, o crucifixo que os afasta e a Asmodeu, que oferece o atalho e o encanto.
 - **Em curso:** os níveis 2 (gula) e 3 (avareza). Os imps da avareza, o estômago de demónio e o Belzebu já estão
   feitos; falta montá-los nos níveis.

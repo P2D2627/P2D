@@ -28,6 +28,11 @@ const TRAPDOOR_WIDTH: int = 5
 const TRAPDOOR_AT: Vector2 = Vector2(0.0, -2000.0)
 ## A gate that locks, away from the rest.
 const LOCKING_AT: Vector2 = Vector2(0.0, -4000.0)
+const BESIDE_AT: Vector2 = Vector2(0.0, -6000.0)
+const BESIDE_FLOOR_HALF_WIDTH: float = 600.0
+const BESIDE_GAP: float = 0.07
+const BESIDE_FRAMES: int = 30
+const RISE_TOLERANCE: float = 1.0
 
 
 func _initialize() -> void:
@@ -49,6 +54,7 @@ func _initialize() -> void:
 	results.append(await _a_trapdoor_slides_sideways_by_its_width(Gate.SlideWay.LEFT))
 	results.append(await _a_trapdoor_slides_sideways_by_its_width(Gate.SlideWay.RIGHT))
 	results.append(await _an_open_gate_locks_back_in_place())
+	results.append(await _opening_at_once_as_he_appears_beside_it_leaves_him_there())
 	finish(results)
 
 
@@ -182,6 +188,31 @@ func _an_open_gate_locks_back_in_place() -> bool:
 			and said == ["locked", "shut", "unlocked", "opened"])
 	return report(ok, "Locking: open at once at %s with no signal %s, back at %s in %d frames (%d expected), open again at %s, said %s"
 			% [opened_at, silent, back, slide_frames, expected_frames, open_again, said])
+
+
+func _opening_at_once_as_he_appears_beside_it_leaves_him_there() -> bool:
+	make_platform(BESIDE_AT.x - BESIDE_FLOOR_HALF_WIDTH, BESIDE_AT.x + BESIDE_FLOOR_HALF_WIDTH,
+			BESIDE_AT.y)
+	var gate: Gate = GATE_SCENE.instantiate() as Gate
+	gate.position = BESIDE_AT
+	root.add_child(gate)
+	var face: float = BESIDE_AT.x - gate.width_tiles * TILE / 2.0
+	var player: Player = spawn_player(BESIDE_AT)
+	var standing_at: Vector2 = Vector2(face - body_size(player).x / 2.0 - BESIDE_GAP,
+			BESIDE_AT.y - BESIDE_GAP)
+	player.position = standing_at
+	player.reset_physics_interpolation()
+	gate.open_now()
+	var rise: float = 0.0
+	for frame: int in BESIDE_FRAMES:
+		await physics_frame
+		rise = maxf(rise, standing_at.y - player.position.y)
+	var moved_on: bool = gate.position.is_equal_approx(BESIDE_AT + gate.slide_offset())
+	await remove_player(player)
+	gate.queue_free()
+	return report(rise < RISE_TOLERANCE and moved_on,
+			"Opening at once as the man appears at its bottom corner: open %s, he rises %.2f px (under %.1f)"
+			% [moved_on, rise, RISE_TOLERANCE])
 
 
 ## A gate lying across a drop, five tiles wide and one high.

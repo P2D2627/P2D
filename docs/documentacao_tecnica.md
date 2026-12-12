@@ -3598,8 +3598,8 @@ essa tecla feriria a personagem sempre que fosse usada nas versões de depuraç�
 
 As teclas F7 e F8 aceitam e recusam a última oferta feita, ou, se ainda não houve nenhuma, a primeira
 do catálogo ainda por aceitar, tal como as falas o fariam. Permitem experimentar o atalho ou um dom
-sem jogar até lá. A tecla F9 recomeça o estado da partida: ofertas, registo moral, upgrades e
-crucifixo. O overlay mostra a oferta em causa, se já foi aceite, as recusas, o estádio moral e se o
+sem jogar até lá. A tecla F9 recomeça o estado da partida: ofertas, registo moral, upgrades,
+crucifixo e dificuldade, que volta ao Normal. O overlay mostra a oferta em causa, se já foi aceite, as recusas, o estádio moral e se o
 homem ainda tem o crucifixo. As três teclas estão reservadas nos perfis de controlos, pelas mesmas
 razões do F4.
 
@@ -5823,8 +5823,9 @@ e dali em diante a fase 1 começa nessa sala. O fluxo está no `main.gd`; cada s
 | O registo moral | O julgamento final depende de tudo o que o homem fez. |
 | Se ainda tem o crucifixo | Perdê-lo é definitivo. |
 | Os upgrades aceites | Os dons dos demónios ficam para os níveis seguintes. |
-| O ponto de chegada na fase, se houver | Depois de um atalho, a morte e o Continue voltam lá, e não ao início da fase. |
+| O ponto de chegada na fase, se houver | Depois de um atalho, a morte e o Continue voltam lá, e não ao início da fase. No Easy, é também o último portão passado, com o sítio onde o homem parou (`arrival_spot`). |
 | Os acontecimentos únicos, como já ter falado com a Velvet | Não se repetem, nem contam duas vezes. |
+| A dificuldade | Escolhe-se no New Game e não muda até ao fim da partida. |
 | O nome da alma | As falas do homem são ditas por ele. Dá-se na primeira conversa com a Velvet, e o jogo grava logo no fim dela, para uma morte na fase 1 não o perder. |
 | Se a abertura do nível 1 ainda está por ver | Um New Game marca-a; quem sai antes do fim das falas do homem volta a vê-la no Continue. |
 
@@ -5841,7 +5842,8 @@ partida.
 
 Até à gravação seguinte, o que o homem faz conta como não feito. A morte não grava: recomeça a fase
 e repõe o autoload `GameState` e o registo moral tal como estavam na última gravação, e sair e usar
-o Continue tem o mesmo efeito. As fases são curtas, pelo que não se perde muito. A exceção é um
+o Continue tem o mesmo efeito. As fases são curtas, pelo que não se perde muito. No Hardcore, a
+morte não recomeça a fase: acaba a partida (ver Dificuldade, abaixo). A exceção é um
 upgrade aceite: não se pode desfazer, por isso o jogo grava logo que o homem o recebe, e uma morte
 antes do checkpoint seguinte não o tira nem devolve o crucifixo. Uma resposta a uma oferta também
 grava logo, porque é uma decisão: sair depois dela não faz repetir a conversa. Se a oferta aceite
@@ -5871,10 +5873,10 @@ deixar desatualizada, e um índice danificado esconderia os três slots.
   tempo de jogo, as mortes e a data, escrita como 2026-11-19 17:40 para se ler da mesma forma em
   qualquer país. Abre com o último slot jogado selecionado (na versão só com o nível 1, o último por
   acabar). Um slot vazio, ou com um ficheiro que não
-  se lê ("Unreadable save": estragado, de uma versão mais recente ou de uma cena que já não existe), aparece na lista, mas não se pode escolher; na versão só com o nível 1, o mesmo vale para um slot com o nível acabado, que mostra «Complete» no lugar da fase. No caso mais comprido medido
-  (10h 33m e 127 mortes), o texto ocupa 534 dos 600 px do botão.
-- **New Game:** sem nenhum ficheiro de gravação, começa logo no slot 1. Caso contrário, mostra os
-  slots com o primeiro vazio selecionado. Um slot ocupado, ou com um ficheiro que não se lê, pede
+  se lê ("Unreadable save": estragado, de uma versão mais recente ou de uma cena que já não existe), aparece na lista, mas não se pode escolher; o mesmo vale para uma partida Hardcore perdida, que mostra «Fallen» no lugar da fase, e, na versão só com o nível 1, para um slot com o nível acabado, que mostra «Complete». No caso mais comprido medido
+  (nível 2, Hardcore, fase 3, 10h 33m e 127 mortes), a linha mais comprida ocupa 603 dos 640 px do botão.
+- **New Game:** pergunta primeiro a dificuldade (ver abaixo). Depois, sem nenhum ficheiro de
+  gravação, começa logo no slot 1; caso contrário, mostra os slots com o primeiro vazio selecionado. Um slot ocupado, ou com um ficheiro que não se lê, pede
   confirmação antes de ser substituído, com a opção de o manter já selecionada.
 
 **Versões.** O ficheiro guarda a versão do formato. A versão 2 é a dos slots e acrescenta a fase e
@@ -5883,6 +5885,50 @@ data da alteração mais recente dos seus dois ficheiros, a gravação e as esta
 substituiu no menu. A gravação seguinte passa-a à versão 2. A data mostra a hora deste computador
 com o desfasamento de hoje em relação ao UTC, pelo que uma gravação feita do outro lado de uma
 mudança de hora aparece com uma hora de diferença.
+
+**Dificuldade.** O New Game pergunta a dificuldade num painel próprio, com o Normal selecionado,
+antes dos slots, para que a pergunta de substituir uma gravação continue a ser o último passo. O
+Back e o Esc voltam ao New Game. A escolha fica na gravação e não muda até ao fim da partida; a
+possibilidade de a baixar a meio fica como proposta ao grupo.
+
+- **Easy:** passar um portão aberto grava. O jogo espera que o homem fique 0,3 s vivo e no chão do
+  outro lado e grava esse sítio: depois de uma porta, é logo a seguir a ela; depois de um alçapão,
+  é onde ele aterra. Conta só a passagem pelo vão: a mudança de lado tem de acontecer dentro do
+  retângulo do portão fechado, alargado 48 px (`Reach`), e não grava se o portão voltar a fechar
+  antes dos 0,3 s nem se o chão for uma plataforma em movimento. Voltar para trás pelo vão antes
+  de gravar anula a passagem. A morte e o Continue voltam lá,
+  com o portão aberto e a estátua que o abriu acesa, e o checkpoint de fase seguinte volta a
+  mandar; se a gravação apontar para um portão que já não existe no nível, o homem volta ao último
+  checkpoint de fase. O portão aparece já aberto também no motor de física: o `Gate.open_now()`
+  passa o corpo a estático, coloca-o na posição aberta e volta a pô-lo cinemático, o que o deixa lá
+  sem velocidade (comportamento do motor de física 2D do Godot, verificado no 4.7.2). Mudar só a
+  posição de um corpo cinemático faz o motor deslocá-lo num passo, com a velocidade correspondente:
+  o homem encostado à esquina de baixo do portão contava-o como chão, herdava 14 400 px/s
+  (240 px em 1/60 s) e subia 143 px, valores medidos antes da correção, numa sonda e no
+  `test_difficulty_runs.gd`.
+  O nó `Checkpoint` faz parte da cena do
+  portão (`gate.tscn`), pelo que todos os portões de todos os níveis o têm, sem trabalho em cada
+  nível. Ficou de lado gravar ao acender a estátua, porque a estátua fica longe do portão e o
+  homem teria de refazer o caminho até ele.
+- **Normal:** grava como antes, nos checkpoints de fase.
+- **Hardcore:** a primeira morte acaba a partida, incluindo no tutorial. O slot fica marcado
+  «Fallen» no momento da morte, com o tempo e as mortes, pelo que sair para o menu ou fechar a
+  janela antes do preto não salva a partida; sai do Continue e do Load, e um jogo novo pode
+  substituí-lo.
+  Depois da morte, o ecrã fica preto com «The climb ends here.» durante 2,5 s, e o jogo volta ao
+  menu. Um reinício com o homem vivo, como o salto de fase da depuração, não acaba a partida.
+
+O slot diz o modo, exceto o Normal, para que os slots anteriores fiquem iguais. As gravações de
+antes da dificuldade abrem como Normal, e a versão do formato continua a 2, porque as chaves novas
+(`difficulty`, `arrival_spot` e `fallen`) só acrescentam. Medido no `test_difficulty_menu.gd`, com
+as margens do botão e os três níveis que gravam: com o modo, a linha mais comprida de um slot
+passava os 600 px dos painéis do menu, que passaram a 640 px (a medida está acima, no Load), e a
+descrição mais comprida de um modo ocupa 561. Os testes são o `test_difficulty_save.gd`, o
+`test_difficulty_menu.gd` e o `test_difficulty_runs.gd`; o último passa o portão B do nível 1 no
+Easy e no Normal, cai pelo alçapão da fase 3 e prova que atravessar a linha longe do vão, com o
+portão a fechar ou para voltar para trás, não grava, e que o homem renasce encostado ao portão sem
+ser levantado. Cobre ainda a morte no Hardcore: acaba a partida, mesmo durante a entrada no nível,
+e depois dela nada grava.
 
 #### Sala de treino
 
