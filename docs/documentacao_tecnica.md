@@ -4563,6 +4563,21 @@ motion, que deixa as cruzes paradas. Com o rato, as cruzes só aparecem na opç�
 ponteiro e desaparecem quando ele sai, sem mudar a seleção; uma seta, uma tecla ou o comando
 trazem-nas de volta à opção selecionada (`test_menu_crosses.gd`).
 
+Quando a seleção muda, as cruzes deslizam para a nova opção em 0,15 s, numa curva que abranda no
+fim (Crosses › Glide Time e Glide Easing). A 60 fps, o maior passo num frame é 21 % do caminho;
+antes da #395, as cruzes saltavam todo o caminho num só frame. Nas perguntas, as respostas estão
+lado a lado na mesma linha, e um deslize faria as cruzes passar por cima do texto da outra
+resposta. Por isso, quando a nova opção está na mesma linha, as cruzes antigas desvanecem-se no
+sítio e as novas aparecem na resposta selecionada, no mesmo tempo (Crosses › Fade Time, 0,15 s).
+As cruzes que voltam depois de escondidas, porque o rato saiu ou porque uma pergunta abriu,
+aparecem com a opacidade a subir de 0 a 1 nesse tempo. Na pergunta, que é uma janela transparente,
+a cruz chega ao ecrã a meio do aparecimento cerca de 10 % mais fraca do que a opacidade pedida e
+acaba no mesmo frame, por isso não se compensa. Com o Reduce motion, as cruzes saltam como antes,
+e só o aparecimento continua gradual, porque um desvanecimento não desloca nada no ecrã. Medido
+com `tests/measures/measure_menu_frames.gd` (janela de 1600 × 900, sem vsync, três rondas de 300
+frames), o tempo por frame do menu e da pergunta ficou entre 1,1 e 1,5 ms, antes e depois da
+mudança.
+
 As opções e os controlos abrem na mesma coluna, com o mesmo estilo. As opções abrem num ecrã com quatro separadores em linha
 (Audio, Display, Controls e Accessibility), com o primeiro já escolhido, para o jogador nunca ver
 todas as opções de uma vez. Até à #355 havia um quinto, Effects: o Screen shake, os Flashes, o
@@ -4872,7 +4887,8 @@ grave as opções (`test_options_apply.gd`, `test_settings_draft.gd`).
   do meio entre as duas de cima, e cada linha desenhada da haste fica, no máximo, a 0,5 px do
   centro da resposta. Uma ligação desenhada para o meio, pelo grupo, substituirá o recorte.
 - **Cruzes** (`scenes/screens/menu_crosses.gd`): seguem o foco, de teclado, comando ou rato, e
-  saltam para a opção selecionada; o rato por cima de um botão dá-lhe o foco, salvo no ecrã das
+  deslizam para a opção selecionada, ou trocam-se por desvanecimento entre respostas da mesma
+  linha (ver «Aspeto dos menus»); o rato por cima de um botão dá-lhe o foco, salvo no ecrã das
   opções, que escolhe sozinho a linha debaixo do ponteiro (grupo `menu_no_hover_focus`). Ficam só
   nos botões: um slider mostra a sua própria seleção.
 - **Letra:** Times New Roman em todo o jogo (menus, tutorial, falas, indicador de gravação e overlay),

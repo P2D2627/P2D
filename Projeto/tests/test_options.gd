@@ -1021,9 +1021,12 @@ func _the_question_s_crosses_never_cover_another_answer() -> bool:
 		for child: Node in dialog.get_ok_button().get_parent().get_children():
 			if child is Button:
 				answers.append(child as Button)
+		var dialog_crosses: MenuCrosses = dialog.get_node(^"Crosses") as MenuCrosses
+		var settle_frames: int = ceili(maxf(dialog_crosses.glide_time, dialog_crosses.fade_time)
+				* Engine.physics_ticks_per_second)
 		for answer: Button in answers:
 			answer.grab_focus()
-			await wait_frames(2)
+			await wait_frames(2 + settle_frames)
 			var crosses: Array[Rect2] = []
 			for cross: Node in dialog.get_node(^"Crosses").get_children():
 				if cross is Control and (cross as Control).visible:
