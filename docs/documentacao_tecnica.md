@@ -2089,8 +2089,11 @@ godot --path Projeto --script res://tests/measures/shoot_prompt_band.gd -- <past
 O `shoot_dialog_plate.gd` também corre com janela e não verifica resultados. Mostra a pergunta dos
 menus sobre um ecrã branco e depois sobre um preto, e fotografa cada um. Na imagem mede a placa por
 dentro do esbatimento e junto à borda, contra o fundo, e o contraste do texto da pergunta contra a
-placa. Sobre o branco, calcula também a opacidade com que a placa foi desenhada. Os números estão em
-"Formato do ficheiro das opções", no parágrafo do modo da janela no separador Display.
+placa. Sobre o branco, calcula também a opacidade com que a placa foi desenhada. Depois enche os três
+slots de gravações numa pasta à parte, abre a pergunta do New Game sobre o slot 1 em janelas de
+1600×900 e de 1280×720, e fotografa-a. Em cada caso mede a linha da moldura, pelo píxel mais claro de
+cada lado, contra a placa logo ao lado. Os números estão em "Formato do ficheiro das opções", no
+parágrafo do modo da janela no separador Display.
 
 ```
 godot --path Projeto --script res://tests/measures/shoot_dialog_plate.gd -- <pasta>
@@ -4348,7 +4351,17 @@ larga (`test_menu_dialog_plate.gd`). Esse teste lê as propriedades da placa, po
 desenha nada; os píxeis mediram-se com janela a 6/12 (`tests/measures/shoot_dialog_plate.gd`). Com um
 ecrã branco por trás, a placa sai opaca a 76 % no centro, a pergunta lê-se a 9,8:1 e, junto à borda,
 a placa já não se distingue do fundo (1,04:1). Com um ecrã preto por trás, a pergunta lê-se a
-20,6:1. O mínimo da WCAG para texto é 4,5:1. O Godot só fecha um diálogo com o `ui_cancel` de uma tecla,
+20,6:1. O mínimo da WCAG para texto é 4,5:1. Sobre o desfoque escuro dos menus, a placa também não se
+distingue do ecrã ao lado: 1,06:1 na pergunta do New Game sobre um slot ocupado, o caso do playtest de
+12/12. Por isso, uma linha creme de 3 px liga a ponta de cada braço de um canto ao canto seguinte,
+rente à borda exterior dos cantos e 2 px por baixo deles, para não ficar uma falha na junção
+(MenuDialog › Ornaments › Frame; `test_menu_dialog_plate.gd`). A cor é a do contorno das teclas sobre
+fundo preto (o creme a 55 %, `827d76`), mas opaca: a pergunta é uma janela transparente, e o que nela é
+translúcido chega ao ecrã com o alfa aplicado duas vezes. Com o creme a 55 %, a linha saía a `4d4a46`
+sobre preto (2,4:1). Opaca e com 2 px, ficava com 1,33 px numa janela de 1280×720 e descia para 1,8:1
+em três lados. Com 3 px, mede-se a 12/12 entre 4,6:1 e 5,0:1 contra a placa, em 1600×900 e em
+1280×720, e a 5,1:1 sobre preto. O mínimo da WCAG para elementos gráficos é 3:1. Sobre um ecrã branco,
+que nenhum menu mostra atrás de uma pergunta, a linha quase não se vê (1,2:1). O Godot só fecha um diálogo com o `ui_cancel` de uma tecla,
 pelo que o `MenuDialog` trata também o B do comando, que antes não fechava a pergunta do menu
 principal.
 
