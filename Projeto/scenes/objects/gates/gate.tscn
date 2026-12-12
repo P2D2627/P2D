@@ -5,6 +5,7 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/gates/gate_door_sheet.png" id="3_door"]
 [ext_resource type="Texture2D" path="res://assets/sprites/gates/gate_frame_back.png" id="4_back"]
 [ext_resource type="Texture2D" path="res://assets/sprites/gates/gate_frame_front.png" id="5_front"]
+[ext_resource type="Script" path="res://scenes/objects/gates/gate_checkpoint.gd" id="6_checkpoint"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_gate"]
 resource_local_to_scene = true
@@ -27,3 +28,6 @@ script = ExtResource("2_art")
 door_sheet = ExtResource("3_door")
 frame_back = ExtResource("4_back")
 frame_front = ExtResource("5_front")
+
+[node name="Checkpoint" type="Node" parent="."]
+script = ExtResource("6_checkpoint")

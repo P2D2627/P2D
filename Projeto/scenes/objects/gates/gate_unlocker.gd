@@ -79,6 +79,19 @@ func activate() -> void:
 		_unlock_gates()
 
 
+func open_as_before() -> void:
+	_is_activated = true
+	_show_state()
+	set_process(true)
+	for gate: Gate in gates:
+		if not is_instance_valid(gate):
+			continue
+		if gate.is_node_ready():
+			gate.open_now()
+		elif not gate.ready.is_connected(gate.open_now):
+			gate.ready.connect(gate.open_now, CONNECT_ONE_SHOT)
+
+
 func _unlock_gates() -> void:
 	for gate: Gate in gates:
 		if is_instance_valid(gate):

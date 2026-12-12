@@ -335,6 +335,7 @@ func _a_new_game_over_a_save_asks_first() -> bool:
 	await tap(KEY_DOWN)
 	await tap(KEY_DOWN)
 	await tap(KEY_ENTER)
+	await tap(KEY_ENTER)
 	await tap(KEY_UP)
 	await tap(KEY_ENTER)
 	var asked: bool = (dialog.visible and level_in(main) == null
@@ -517,9 +518,10 @@ func _a_new_game_after_continue_starts_in_the_slot_picked() -> bool:
 	await process_frame
 	var slot_1_text: String = FileAccess.get_file_as_string(SaveSlots.path_of(1))
 	var slot_3_text: String = FileAccess.get_file_as_string(SaveSlots.path_of(3))
-	# Past Load to New Game, then the slot selected, the first empty one.
+	# Past Load to New Game, then Normal, then the slot selected, the first empty one.
 	await tap(KEY_DOWN)
 	await tap(KEY_DOWN)
+	await tap(KEY_ENTER)
 	await tap(KEY_ENTER)
 	await tap(KEY_ENTER)
 	await wait_for_the_change(main)

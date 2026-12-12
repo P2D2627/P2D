@@ -8,7 +8,14 @@ signal upgrade_granted(id: StringName)
 ## The crucifix key now uses the upgrade id's power.
 signal power_selected(id: StringName)
 
+enum Difficulty {
+	EASY,
+	NORMAL,
+	HARDCORE,
+}
+
 const DEFAULT_PLAYER_NAME: String = "..."
+const DIFFICULTY_KEYS: PackedStringArray = ["easy", "normal", "hardcore"]
 const CRUCIFIX_RAISED: StringName = &"crucifix_raised"
 ## The offers his money weighs on his record in phase N of level 3: stolen, and stolen with clean.
 const STOLEN_OFFER: String = "greed_toll_%d"
@@ -17,12 +24,14 @@ const OFFERS_PATH: NodePath = ^"/root/Offers"
 
 ## The man's name in the lines.
 var player_name: String = DEFAULT_PLAYER_NAME
+var difficulty: Difficulty = Difficulty.NORMAL
 ## True from a new game, which Main sets, until the end of his lines in the level's opening.
 var opening_due: bool = false
 ## False once the crucifix is lost for good: the next levels start without it.
 var has_crucifix: bool = true
-## The id of the ArrivalPoint where he comes into the phase, as after a shortcut.
+## Where he comes into the phase: an ArrivalPoint, as after a shortcut, or in Easy the last gate.
 var arrival_point: StringName = &""
+var arrival_spot: Vector2 = Vector2.ZERO
 ## The upgrade whose power the crucifix key uses; empty with none.
 var active_power: StringName = &""
 ## Who holds each coin of level 3.
@@ -38,6 +47,16 @@ var _upgrades: Array[StringName] = []
 
 func _ready() -> void:
 	ledger.taken.connect(_on_money_taken)
+
+
+static func difficulty_key(mode: Difficulty) -> String:
+	return DIFFICULTY_KEYS[mode]
+
+
+static func difficulty_from_key(key: Variant) -> Difficulty:
+	if key is String and DIFFICULTY_KEYS.has(key):
+		return DIFFICULTY_KEYS.find(key) as Difficulty
+	return Difficulty.NORMAL
 
 
 func has_event(event: StringName) -> bool:
@@ -90,9 +109,11 @@ func select_power(step: int) -> void:
 ## Back to the start of a new game, moral record included.
 func reset() -> void:
 	player_name = DEFAULT_PLAYER_NAME
+	difficulty = Difficulty.NORMAL
 	opening_due = false
 	has_crucifix = true
 	arrival_point = &""
+	arrival_spot = Vector2.ZERO
 	_events.clear()
 	_upgrades.clear()
 	active_power = &""
@@ -110,9 +131,11 @@ func to_save() -> Dictionary:
 		upgrades.append(String(upgrade))
 	return {
 		"player_name": player_name,
+		"difficulty": difficulty_key(difficulty),
 		"opening_due": opening_due,
 		"has_crucifix": has_crucifix,
 		"arrival_point": String(arrival_point),
+		"arrival_spot": arrival_spot,
 		"events": events,
 		"upgrades": upgrades,
 		"active_power": String(active_power),
@@ -127,6 +150,7 @@ func from_save(data: Dictionary) -> void:
 	var saved_name: Variant = data.get("player_name")
 	if saved_name is String:
 		player_name = saved_name
+	difficulty = difficulty_from_key(data.get("difficulty"))
 	var saved_opening: Variant = data.get("opening_due")
 	if saved_opening is bool:
 		opening_due = saved_opening
@@ -136,6 +160,9 @@ func from_save(data: Dictionary) -> void:
 	var saved_arrival: Variant = data.get("arrival_point")
 	if saved_arrival is String:
 		arrival_point = StringName(saved_arrival)
+	var saved_spot: Variant = data.get("arrival_spot")
+	if saved_spot is Vector2:
+		arrival_spot = saved_spot
 	var saved_events: Variant = data.get("events")
 	if saved_events is PackedStringArray:
 		for event: String in saved_events:
