@@ -3,9 +3,18 @@ extends "res://tests/support/player_test.gd"
 const THEME_PATH: String = "res://themes/ui_theme.tres"
 const GRAB_PROMPT_PATH: String = "res://scenes/characters/player/grab_prompt.tscn"
 const KEY_PROMPT_PATH: String = "res://scenes/levels/key_prompt.tscn"
+const BAND_PATH: String = "res://scenes/levels/prompt_band.tscn"
+const MistPlateScript = preload("res://scenes/others/mist_plate/mist_plate.gd")
 const CREAM: Color = Color(0.93, 0.89, 0.84, 1.0)
-const MAX_BAR_HEIGHT: float = 4.0
 const MIN_FRAME_CONTRAST: float = 3.0
+const FIRST_TEXTS: Array[String] = ["Break free!", "Hold to break free"]
+const FIRST_FONT_SIZE: int = 42
+const FIRST_OUTLINE: int = 8
+const FIRST_KEY: Vector2 = Vector2(56.0, 56.0)
+const FIRST_BAR_HEIGHT: float = 16.0
+const MIST_HALF_REACH: float = 0.5
+const LAYOUT_FRAMES: int = 2
+const FLOOR_HALF: float = 200.0
 
 
 func _initialize() -> void:
@@ -16,9 +25,10 @@ func _initialize() -> void:
 	results.append(_the_key_wears_the_binding_frame(theme))
 	results.append(_a_world_key_fills_the_same_frame(theme, key_prompt))
 	results.append(_the_prompts_use_the_menu_serif(theme))
-	results.append(_break_free_reads_like_a_caption(prompt))
-	results.append(_the_bar_is_a_thin_cream_line(theme, prompt))
+	results.append(_break_free_keeps_its_first_measures(theme, prompt))
+	results.append(_break_free_sits_on_the_band_s_mist_with_no_box(prompt))
 	results.append(_a_key_s_frame_reads_against_what_is_behind_it(theme, key_prompt))
+	results.append(await _the_mist_clears_the_man_s_head_at_every_text_size())
 	prompt.free()
 	key_prompt.free()
 	finish(results)
@@ -50,37 +60,99 @@ func _the_prompts_use_the_menu_serif(theme: Theme) -> bool:
 	return report(own.is_empty(), "The key's name and the caption use the menus' serif (own font: %s)" % [own])
 
 
-func _break_free_reads_like_a_caption(prompt: Node) -> bool:
+func _break_free_keeps_its_first_measures(theme: Theme, prompt: Node) -> bool:
 	var label: Label = prompt.get_node(^"%Label") as Label
-	var texts: Array[String] = [GrabPrompt.PRESS_TEXT, GrabPrompt.HOLD_TEXT]
-	var shouting: bool = texts.any(func(text: String) -> bool: return text != text.to_upper() or text.contains("!"))
-	var outlined: bool = label.has_theme_constant_override(&"outline_size")
-	var on_plate: bool = (prompt as Control).theme_type_variation == &"PromptPlate"
-	var passed: bool = (not shouting and not outlined and on_plate
-			and label.theme_type_variation == &"PromptCaption" and label.text == GrabPrompt.PRESS_TEXT)
-	return report(passed, "Break free is a caption on the band's plate, in capitals, no \"!\", no outline (%s, %s, %s, %s, %s)"
-			% [texts, label.theme_type_variation, outlined, on_plate, label.text])
-
-
-func _the_bar_is_a_thin_cream_line(theme: Theme, prompt: Node) -> bool:
+	var glyph: Control = prompt.get_node(^"%Glyph") as Control
 	var bar: ProgressBar = prompt.get_node(^"%Bar") as ProgressBar
 	var fill: StyleBoxFlat = theme.get_stylebox(&"fill", bar.theme_type_variation) as StyleBoxFlat
-	var cream: bool = fill != null and fill.bg_color == CREAM
-	var thin: bool = bar.custom_minimum_size.y > 0.0 and bar.custom_minimum_size.y <= MAX_BAR_HEIGHT
-	return report(cream and thin, "The escape bar is a thin cream line (%s, fill %s, %.0f px)"
-			% [bar.theme_type_variation, fill.bg_color if fill != null else "none", bar.custom_minimum_size.y])
+	var texts: Array[String] = [GrabPrompt.PRESS_TEXT, GrabPrompt.HOLD_TEXT]
+	var font_size: int = label.get_theme_font_size(&"font_size") if label.has_theme_font_size_override(&"font_size") else 0
+	var outline: int = label.get_theme_constant(&"outline_size") if label.has_theme_constant_override(&"outline_size") else 0
+	var outline_color: Color = (label.get_theme_color(&"font_outline_color")
+			if label.has_theme_color_override(&"font_outline_color") else Color.TRANSPARENT)
+	var looks: Array = [texts, label.text, label.theme_type_variation, font_size, outline, outline_color,
+			glyph.custom_minimum_size, bar.custom_minimum_size.y, fill.bg_color if fill != null else Color.TRANSPARENT]
+	var first: Array = [FIRST_TEXTS, FIRST_TEXTS[0], &"PromptCaption", FIRST_FONT_SIZE, FIRST_OUTLINE, Color.BLACK,
+			FIRST_KEY, FIRST_BAR_HEIGHT, CREAM]
+	return report(looks == first, "Break free keeps its first measures in today's colours (%s, wanted %s)"
+			% [looks, first])
+
+
+func _break_free_sits_on_the_band_s_mist_with_no_box(prompt: Node) -> bool:
+	var label: Label = prompt.get_node(^"%Label") as Label
+	var boxes: Array[String] = []
+	var node: Node = label
+	while node != null:
+		if node is PanelContainer:
+			boxes.append(String(node.name))
+		node = null if node == prompt else node.get_parent()
+	var plate: Control = prompt.get_node_or_null(^"%Plate") as Control
+	var on_mist: bool = (plate != null and plate.get_script() == MistPlateScript and plate.is_ancestor_of(label)
+			and plate.is_ancestor_of(prompt.get_node(^"%Bar")) and plate.is_ancestor_of(prompt.get_node(^"%Glyph")))
+	var band: Node = (load(BAND_PATH) as PackedScene).instantiate()
+	var band_plate: Control = band.get_node(^"%Plate") as Control
+	var look: Array = _mist_look(plate) if on_mist else []
+	var band_look: Array = _mist_look(band_plate)
+	var margins: Array = _margins(plate) if on_mist else []
+	var band_margins: Array = _margins(band_plate)
+	band.free()
+	return report(boxes.is_empty() and on_mist and look == band_look and margins == band_margins,
+			"Break free sits on the band's mist, with no box (boxes %s, on the mist %s, look %s against %s, margins %s against %s)"
+			% [boxes, on_mist, look, band_look, margins, band_margins])
+
+
+func _the_mist_clears_the_man_s_head_at_every_text_size() -> bool:
+	var settings: GameSettings = root.get_node(^"Settings") as GameSettings
+	var floor_body: StaticBody2D = make_platform(-FLOOR_HALF, FLOOR_HALF)
+	var player: Player = await spawn_on_floor(Vector2.ZERO)
+	if player == null:
+		floor_body.queue_free()
+		return report(false, "The grab's mist clears the man's head (the man never landed)")
+	var prompt: GrabPrompt = player.get_node(^"GrabPrompt") as GrabPrompt
+	var plate: Control = prompt.get_node_or_null(^"%Plate") as Control
+	if plate == null:
+		await remove_player(player)
+		floor_body.queue_free()
+		return report(false, "The grab's mist clears the man's head (no mist plate)")
+	(player.get_node(^"GrabEscape") as GrabEscape).grabbed.emit()
+	var gaps: Array[float] = []
+	for text_size: float in GameSettings.TEXT_SIZES:
+		settings.set_text_size(text_size)
+		for _frame: int in LAYOUT_FRAMES:
+			await process_frame
+		var head_top: float = player.global_position.y - body_size(player).y
+		var bottom: float = (plate.get_global_transform() * Vector2(0.0, plate.size.y)).y
+		var reach: float = float(plate.get(&"feather")) * plate.get_global_transform().get_scale().y
+		gaps.append(head_top - (bottom + reach * MIST_HALF_REACH))
+	settings.set_text_size(GameSettings.DEFAULT_TEXT_SIZE)
+	await remove_player(player)
+	floor_body.queue_free()
+	return report(gaps.min() >= 0.0, "The grab's mist thins to half before the man's head at text sizes %s (gaps %s px)"
+			% [GameSettings.TEXT_SIZES, gaps])
+
+
+static func _mist_look(plate: Control) -> Array:
+	return [plate.get(&"shader"), plate.get(&"darkness"), plate.get(&"feather"), plate.get(&"corner"),
+			plate.get(&"grain"), plate.get(&"ragged"), plate.get(&"drift")]
+
+
+static func _margins(plate: Control) -> Array:
+	return [plate.get_theme_constant(&"margin_left"), plate.get_theme_constant(&"margin_top"),
+			plate.get_theme_constant(&"margin_right"), plate.get_theme_constant(&"margin_bottom")]
 
 
 func _a_key_s_frame_reads_against_what_is_behind_it(theme: Theme, key_prompt: Node) -> bool:
-	var plate: StyleBoxFlat = theme.get_stylebox(&"panel", &"PromptPlate") as StyleBoxFlat
+	var band: Node = (load(BAND_PATH) as PackedScene).instantiate()
+	var plate: Color = band.get_node(^"%Plate").get_core_color()
+	band.free()
 	var band_key: StyleBoxFlat = theme.get_stylebox(&"panel", &"PromptKey") as StyleBoxFlat
 	var variation: StringName = (key_prompt.get_node(^"%Glyph") as Control).theme_type_variation
 	var world_key: StyleBoxFlat = theme.get_stylebox(&"panel", variation) as StyleBoxFlat
-	if plate == null or band_key == null or world_key == null:
+	if band_key == null or world_key == null:
 		return report(false, "A key's frame reads against what is behind it (missing a style)")
 	var ratios: Array[float] = []
 	for screen: Color in [Color.BLACK, Color.WHITE]:
-		ratios.append(_frame_contrast(band_key, screen.lerp(Color(plate.bg_color, 1.0), plate.bg_color.a)))
+		ratios.append(_frame_contrast(band_key, screen.lerp(Color(plate, 1.0), plate.a)))
 		ratios.append(_frame_contrast(world_key, screen.lerp(Color(world_key.bg_color, 1.0), world_key.bg_color.a)))
 	var least: float = ratios.min()
 	return report(least >= MIN_FRAME_CONTRAST,

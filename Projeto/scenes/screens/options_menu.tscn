@@ -94,7 +94,7 @@ columns = 3
 
 [node name="WindowModeLabel" type="Label" parent="Pages/DisplayPage/Display"]
 layout_mode = 2
-theme_type_variation = &"OptionsLabel"
+theme_type_variation = &"OptionsRowTitle"
 text = "Display mode"
 
 [node name="WindowModeOption" type="OptionButton" parent="Pages/DisplayPage/Display"]
@@ -109,7 +109,7 @@ theme_type_variation = &"OptionsLabel"
 
 [node name="WindowSizeLabel" type="Label" parent="Pages/DisplayPage/Display"]
 layout_mode = 2
-theme_type_variation = &"OptionsLabel"
+theme_type_variation = &"OptionsRowTitle"
 text = "Window size"
 
 [node name="WindowSizeOption" type="OptionButton" parent="Pages/DisplayPage/Display"]
@@ -124,7 +124,7 @@ theme_type_variation = &"OptionsLabel"
 
 [node name="VSyncLabel" type="Label" parent="Pages/DisplayPage/Display"]
 layout_mode = 2
-theme_type_variation = &"OptionsLabel"
+theme_type_variation = &"OptionsRowTitle"
 text = "V-Sync"
 
 [node name="VSyncCheck" type="CheckButton" parent="Pages/DisplayPage/Display"]
@@ -139,7 +139,7 @@ theme_type_variation = &"OptionsLabel"
 
 [node name="FpsCapLabel" type="Label" parent="Pages/DisplayPage/Display"]
 layout_mode = 2
-theme_type_variation = &"OptionsLabel"
+theme_type_variation = &"OptionsRowTitle"
 text = "Frame rate limit"
 
 [node name="FpsCapOption" type="OptionButton" parent="Pages/DisplayPage/Display"]

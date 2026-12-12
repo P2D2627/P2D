@@ -6,6 +6,7 @@ extends CanvasLayer
 const GLYPH_SCENE: PackedScene = preload("res://scenes/levels/prompt_glyph.tscn")
 const SETTINGS_PATH: NodePath = ^"/root/Settings"
 const Scaler = preload("res://scenes/others/text_size/text_scaler.gd")
+const Mist = preload("res://scenes/others/mist_plate/mist_plate.gd")
 
 ## Space between the plate and the bottom of the screen, in px of the 1920 × 1080 view.
 @export_range(0.0, 400.0, 1.0, "suffix:px") var bottom_gap: float = 40.0:
@@ -30,7 +31,7 @@ var _pulse_left: float = 0.0
 var _idle_time: float = 0.0
 var _settings: GameSettings
 
-@onready var _plate: PanelContainer = %Plate
+@onready var _plate: Mist = %Plate
 @onready var _row: HBoxContainer = %Row
 @onready var _caption: Label = %Caption
 
@@ -133,9 +134,9 @@ func get_plate_rect() -> Rect2:
 	return _plate.get_global_rect()
 
 
-## The plate's colour, see-through.
+## The plate's colour where it is lightest, see-through.
 func get_plate_color() -> Color:
-	return (_plate.get_theme_stylebox(&"panel") as StyleBoxFlat).bg_color
+	return _plate.get_core_color()
 
 
 func get_caption_color() -> Color:

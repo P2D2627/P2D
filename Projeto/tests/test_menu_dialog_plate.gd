@@ -11,6 +11,13 @@ const CENTRE_ALPHA: float = 0.75
 const CENTRE_ALPHA_TOLERANCE: float = 0.05
 const TEXT_MARGIN_X: float = 100.0
 const TEXT_MARGIN_Y: float = 80.0
+const KEY_TYPE: StringName = &"PromptKey"
+const FRAME_PATH: NodePath = ^"Ornaments/Frame"
+const CORNER_NAMES: Array[StringName] = [&"TopLeft", &"TopRight", &"BottomLeft", &"BottomRight"]
+const LINE_WIDTH: float = 3.0
+const LINE_TUCK: float = 2.0
+const SETTLE_FRAMES: int = 2
+const PLACE_TOLERANCE: float = 0.5
 
 
 func _initialize() -> void:
@@ -22,6 +29,7 @@ func _initialize() -> void:
 	results.append(_the_text_keeps_its_margins(plate))
 	results.append(_every_question_stands_on_the_plate())
 	dialog.free()
+	results.append(await _a_line_in_the_keys_colour_joins_the_corners())
 	finish(results)
 
 
@@ -77,3 +85,60 @@ func _every_question_stands_on_the_plate() -> bool:
 	var passed: bool = off_plate.is_empty() and without_questions.is_empty()
 	return report(passed, "Every menu question stands on the dialog's own plate (own style: %s, no question: %s)"
 			% [off_plate, without_questions])
+
+
+func _a_line_in_the_keys_colour_joins_the_corners() -> bool:
+	await process_frame
+	var dialog: Window = (load(DIALOG_PATH) as PackedScene).instantiate() as Window
+	root.add_child(dialog)
+	dialog.popup_centered()
+	for _frame: int in SETTLE_FRAMES:
+		await process_frame
+	var frame: Control = dialog.get_node_or_null(FRAME_PATH) as Control
+	if frame == null:
+		dialog.queue_free()
+		return report(false, "A line joins the dialog's corners (no %s)" % FRAME_PATH)
+	var corners: Dictionary[StringName, Rect2] = {}
+	var under_corners: bool = true
+	for corner_name: StringName in CORNER_NAMES:
+		var corner: Control = frame.get_parent().get_node(NodePath(corner_name)) as Control
+		corners[corner_name] = corner.get_global_rect()
+		under_corners = under_corners and frame.get_index() < corner.get_index()
+	var top_left: Rect2 = corners[&"TopLeft"]
+	var top_right: Rect2 = corners[&"TopRight"]
+	var bottom_left: Rect2 = corners[&"BottomLeft"]
+	var bottom_right: Rect2 = corners[&"BottomRight"]
+	var wanted: Array[Rect2] = [
+		Rect2(top_left.end.x, top_left.position.y, top_right.position.x - top_left.end.x, LINE_WIDTH)
+				.grow_individual(LINE_TUCK, 0.0, LINE_TUCK, 0.0),
+		Rect2(bottom_left.end.x, bottom_left.end.y - LINE_WIDTH,
+				bottom_right.position.x - bottom_left.end.x, LINE_WIDTH)
+				.grow_individual(LINE_TUCK, 0.0, LINE_TUCK, 0.0),
+		Rect2(top_left.position.x, top_left.end.y, LINE_WIDTH, bottom_left.position.y - top_left.end.y)
+				.grow_individual(0.0, LINE_TUCK, 0.0, LINE_TUCK),
+		Rect2(top_right.end.x - LINE_WIDTH, top_right.end.y, LINE_WIDTH,
+				bottom_right.position.y - top_right.end.y)
+				.grow_individual(0.0, LINE_TUCK, 0.0, LINE_TUCK),
+	]
+	var key: StyleBoxFlat = dialog.get_theme_stylebox(&"panel", KEY_TYPE) as StyleBoxFlat
+	var key_on_black: Color = Color.BLACK.blend(key.border_color) if key != null else Color.TRANSPARENT
+	var drawn: Array[Rect2] = []
+	var in_key_colour: bool = key != null and frame.get_child_count() == wanted.size()
+	for line: Node in frame.get_children():
+		var rect: ColorRect = line as ColorRect
+		if rect == null:
+			in_key_colour = false
+			continue
+		drawn.append(rect.get_global_rect())
+		in_key_colour = in_key_colour and (frame.modulate * rect.color).is_equal_approx(key_on_black)
+	var missing: Array[Rect2] = wanted.filter(func(want: Rect2) -> bool:
+			return not drawn.any(func(line: Rect2) -> bool: return _same_place(line, want)))
+	dialog.queue_free()
+	var passed: bool = missing.is_empty() and under_corners and in_key_colour
+	return report(passed, ("A %.0f px line in the keys' colour %s joins each corner to the next, under them %s "
+			+ "(lines %s; not drawn %s)") % [LINE_WIDTH, in_key_colour, under_corners, drawn, missing])
+
+
+static func _same_place(a: Rect2, b: Rect2) -> bool:
+	return (a.position.distance_to(b.position) <= PLACE_TOLERANCE
+			and a.end.distance_to(b.end) <= PLACE_TOLERANCE)

@@ -90,17 +90,6 @@ corner_radius_top_right = 6
 corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_prompt_plate"]
-content_margin_left = 28.0
-content_margin_top = 12.0
-content_margin_right = 28.0
-content_margin_bottom = 12.0
-bg_color = Color(0.03, 0.02, 0.04, 0.72)
-corner_radius_top_left = 14
-corner_radius_top_right = 14
-corner_radius_bottom_right = 14
-corner_radius_bottom_left = 14
-
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_prompt_key_world"]
 content_margin_left = 12.0
 content_margin_top = 2.0
@@ -125,6 +114,9 @@ bg_color = Color(0.93, 0.89, 0.84, 1)
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_section"]
 content_margin_top = 4.0
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_row_title"]
+content_margin_left = 32.0
 
 [resource]
 default_font = ExtResource("1_font")
@@ -183,6 +175,9 @@ OptionsList/base_type = &"VBoxContainer"
 OptionsList/constants/separation = 12
 OptionsPrompt/base_type = &"Button"
 OptionsPrompt/font_sizes/font_size = 30
+OptionsRowTitle/base_type = &"Label"
+OptionsRowTitle/font_sizes/font_size = 32
+OptionsRowTitle/styles/normal = SubResource("StyleBoxEmpty_row_title")
 OptionsSection/base_type = &"Label"
 OptionsSection/colors/font_color = Color(0.66, 0.6, 0.54, 1)
 OptionsSection/font_sizes/font_size = 30
@@ -216,8 +211,6 @@ PromptKeyName/colors/font_color = Color(0.93, 0.89, 0.84, 1)
 PromptKeyName/font_sizes/font_size = 42
 PromptKeyWorld/base_type = &"PanelContainer"
 PromptKeyWorld/styles/panel = SubResource("StyleBoxFlat_prompt_key_world")
-PromptPlate/base_type = &"PanelContainer"
-PromptPlate/styles/panel = SubResource("StyleBoxFlat_prompt_plate")
 PromptRow/base_type = &"HBoxContainer"
 PromptRow/constants/separation = 16
 VBoxContainer/constants/separation = 20

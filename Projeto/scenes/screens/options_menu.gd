@@ -35,6 +35,7 @@ const SCREEN_HEADING: String = "SCREEN"
 const HELP_HEADING: String = "HELP"
 ## The theme's look for the rows' text: smaller than the menu's, so every row fits a 1080 px screen.
 const ROW_TEXT: StringName = &"OptionsLabel"
+const ROW_TITLE: StringName = &"OptionsRowTitle"
 ## What the frame rate list shows for no cap, for the display's rate with its frames a second.
 const NO_CAP_TEXT: String = "No limit"
 const DISPLAY_RATE_TEXT: String = "Display rate (%d FPS)"
@@ -928,6 +929,7 @@ func _row_rect(control: Control) -> Rect2:
 ## A row of the volumes grid: the bus's name, its slider and its volume in %.
 func _add_volume_row(bus: StringName) -> void:
 	var title: Label = _new_row_text()
+	title.theme_type_variation = ROW_TITLE
 	title.text = BUS_TITLES.get(bus, String(bus))
 	var slider: HSlider = _new_slider(VOLUME_STEP)
 	slider.value_changed.connect(_on_volume_changed.bind(bus))
@@ -1057,6 +1059,7 @@ func _on_switch_input(event: InputEvent, switch: CheckButton) -> void:
 func _add_row(grid: GridContainer, title_text: String, description: String, control: Control,
 		value_text: Label) -> void:
 	var title: Label = _new_row_text()
+	title.theme_type_variation = ROW_TITLE
 	title.text = title_text
 	grid.add_child(title)
 	grid.add_child(control)

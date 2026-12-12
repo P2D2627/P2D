@@ -3,47 +3,58 @@
 [ext_resource type="Script" path="res://scenes/characters/player/grab_prompt.gd" id="1_script"]
 [ext_resource type="Theme" path="res://themes/ui_theme.tres" id="2_theme"]
 [ext_resource type="PackedScene" path="res://scenes/levels/prompt_glyph.tscn" id="3_glyph"]
+[ext_resource type="PackedScene" path="res://scenes/others/mist_plate/mist_plate.tscn" id="4_mist_plate"]
 
-[node name="GrabPrompt" type="PanelContainer"]
+[node name="GrabPrompt" type="CenterContainer"]
 visible = false
 z_index = 10
-offset_left = -150.0
-offset_top = -225.0
-offset_right = 150.0
-offset_bottom = -120.0
+offset_top = -150.0
+offset_bottom = -150.0
 grow_horizontal = 2
+grow_vertical = 0
 mouse_filter = 2
 theme = ExtResource("2_theme")
-theme_type_variation = &"PromptPlate"
 script = ExtResource("1_script")
 
-[node name="Content" type="VBoxContainer" parent="."]
+[node name="Plate" parent="." instance=ExtResource("4_mist_plate")]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/margin_left = 28
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 28
+theme_override_constants/margin_bottom = 12
+noise_seed = Vector2(5.9, 13.1)
+
+[node name="Content" type="VBoxContainer" parent="Plate"]
+custom_minimum_size = Vector2(300, 0)
 layout_mode = 2
 mouse_filter = 2
 alignment = 1
 
-[node name="Row" type="HBoxContainer" parent="Content"]
+[node name="Row" type="HBoxContainer" parent="Plate/Content"]
 layout_mode = 2
 mouse_filter = 2
 alignment = 1
 
-[node name="Glyph" parent="Content/Row" instance=ExtResource("3_glyph")]
+[node name="Glyph" parent="Plate/Content/Row" instance=ExtResource("3_glyph")]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 4
 action = &"jump"
 
-[node name="Label" type="Label" parent="Content/Row"]
+[node name="Label" type="Label" parent="Plate/Content/Row"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"PromptCaption"
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 8
 theme_override_font_sizes/font_size = 42
-text = "BREAK FREE"
+text = "Break free!"
 horizontal_alignment = 1
 
-[node name="Bar" type="ProgressBar" parent="Content"]
+[node name="Bar" type="ProgressBar" parent="Plate/Content"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 3)
+custom_minimum_size = Vector2(0, 16)
 layout_mode = 2
 mouse_filter = 2
 theme_type_variation = &"PromptBar"

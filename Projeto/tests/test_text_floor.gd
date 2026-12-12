@@ -14,7 +14,7 @@ const MENU_TYPES: Dictionary[StringName, String] = {
 	&"OptionsLabel": "Label", &"OptionsChoice": "Label", &"OptionsBinding": "Button",
 	&"OptionsDescription": "Label", &"OptionsPrompt": "Button", &"OptionsTab": "Button",
 	&"OptionsTabSelected": "Button", &"PromptCaption": "Label", &"PromptKeyName": "Label",
-	&"OptionsSection": "Label",
+	&"OptionsSection": "Label", &"OptionsRowTitle": "Label",
 }
 
 

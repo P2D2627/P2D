@@ -21,6 +21,8 @@ const SPEC_KINDS: PackedStringArray = ["ninepatch", "primitive", "attributes", "
 const MS_PER_SECOND: float = 1000.0
 const HUD_TAG: String = "hud"
 const HUD_HIT: float = 10.0
+const GRAB_TAG: String = "grab"
+const MistPlateScript = preload("res://scenes/others/mist_plate/mist_plate.gd")
 
 var _tag: String = "start"
 var _fade: ColorRect
@@ -90,6 +92,7 @@ func _run() -> void:
 			player.velocity = Vector2.ZERO
 			await wait_frames(SPOT_FRAMES)
 	await _fire_the_soul_bar(main)
+	await _fire_the_grab_prompt(main)
 	RenderingServer.frame_post_draw.disconnect(_on_post_draw)
 	RenderingServer.frame_pre_draw.disconnect(_on_pre_draw)
 	process_frame.disconnect(_on_process_frame)
@@ -99,6 +102,7 @@ func _run() -> void:
 	_print_part("pass 1", "pass 1 ")
 	_print_part("pass 2", "pass 2 ")
 	_print_part("soul bar", HUD_TAG + " ")
+	_print_part("grab", GRAB_TAG + " ")
 	var listed: int = 0
 	for index: int in _frames.size():
 		var frame: Array = _frames[index]
@@ -128,7 +132,8 @@ func _on_pre_draw() -> void:
 func _on_post_draw() -> void:
 	var now: int = Time.get_ticks_usec()
 	var ms: float = (now - _last_post_draw) / 1000.0
-	var compiled: String = _new_programs() if ms > MISSED_MS or _tag.begins_with(HUD_TAG) else ""
+	var compiled: String = (_new_programs() if ms > MISSED_MS or _tag.begins_with(HUD_TAG)
+			or _tag.begins_with(GRAB_TAG) else "")
 	_frames.append([_tag, ms, (_process_start - _last_post_draw) / 1000.0,
 			(_draw_start - _process_start) / 1000.0, (now - _draw_start) / 1000.0, compiled,
 			_shown_alpha >= BLACK_ALPHA, _process_delta_ms, _physics_steps])
@@ -205,6 +210,28 @@ func _fire_the_soul_bar(main: Node) -> void:
 	await wait_frames(SPOT_FRAMES)
 	_tag = HUD_TAG + " hit"
 	player.soul_points.take_damage(HUD_HIT)
+	await wait_frames(SPOT_FRAMES)
+
+
+func _fire_the_grab_prompt(main: Node) -> void:
+	var player: Player = _player_of(main)
+	var prompt: GrabPrompt = player.get_node_or_null(^"GrabPrompt") as GrabPrompt if player != null else null
+	if prompt == null:
+		print("grab prompt: no player or prompt in the level")
+		return
+	var escape: GrabEscape = player.get_node(^"GrabEscape") as GrabEscape
+	var plate: MistPlateScript = prompt.get_node_or_null(^"%Plate") as MistPlateScript
+	var mist: ColorRect = plate.get_mist() if plate != null else null
+	var mask: String = OS.get_environment("PROBE_MIST_LIGHT_MASK")
+	if mist != null and not mask.is_empty():
+		mist.light_mask = mask.to_int()
+	_tag = GRAB_TAG + " shown"
+	escape.grabbed.emit()
+	await wait_frames(SPOT_FRAMES)
+	print("grab prompt: %s, its mist on light mask %s" % ["shown" if prompt.is_visible_in_tree() else "never shown",
+			str(mist.light_mask) if mist != null else "none (no mist)"])
+	_tag = GRAB_TAG + " gone"
+	escape.broke_free.emit()
 	await wait_frames(SPOT_FRAMES)
 
 

@@ -519,8 +519,21 @@ Para quem não consegue premir depressa, a opção Hold to escape (separador Con
 Crucifix) troca os toques por manter o salto premido: 1,2 s com um demónio, mais 0,9 s com o
 segundo, o que cabe nos 3 s do agarrão. Só conta a partir de um toque dado já durante o agarrão,
 para que um salto que vinha premido de antes não solte a personagem sozinho, e o texto passa de
-"BREAK FREE" a "HOLD TO BREAK FREE", em maiúsculas como os menus, sobre a placa da faixa do tutorial,
-com a barra reduzida a uma linha creme de 3 px (#380). O texto não escreve o nome da ação: ao lado aparece a tecla do
+"Break free!" a "Hold to break free". O aviso tem as medidas de antes da #380 (texto de 42 px com
+contorno preto de 8 px, tecla de 56 px e barra de 16 px), nas cores atuais da interface (creme), sem
+caixa e sobre a névoa da faixa do tutorial (MistPlate, com os mesmos valores e as mesmas margens;
+#395, `test_prompt_look.gd`). A #380 tinha posto o aviso em maiúsculas, numa caixa, com
+letra sem contorno e barra de 3 px; no playtest de 12/12 decidiu-se voltar ao tamanho de antes
+dela, com a névoa das falas por trás. A névoa passa 56 px para fora do aviso e cresce com o tamanho do
+texto, por isso o aviso fica 150 px acima dos pés do homem, e não 120: a 120 px, sobre um fundo
+branco, a zona da cabeça escurecia 15 % (28 % com o texto a 140 %); a 150 px escurece menos de
+0,5 %. O teste exige que a névoa chegue a metade do seu alcance antes do topo do corpo, em todos os
+tamanhos de texto. Medido em capturas do nível com luz, junto a uma fogueira e junto a um cão
+(`tests/measures/shoot_grab_prompt.gd`): em duas corridas, a legenda dá 11,1 a 14,0:1 contra a névoa
+(12,7 a 14,4:1 com a caixa) e a barra 12,0 a 14,7:1 (10,9 a 13,2:1 com a caixa). Com o homem sozinho numa janela de 1920 × 1080 sem vsync
+(`tests/measures/measure_grab_prompt.gd`), o aviso passa de 5 para 7 draw calls, o desenho na CPU
+de 0,072 a 0,078 ms para 0,077 a 0,082 ms (0,062 a 0,065 ms sem aviso) e na GPU de 0,049 a 0,061 ms
+para 0,053 a 0,062 ms. O texto não escreve o nome da ação: ao lado aparece a tecla do
 salto no aparelho usado por último, como na faixa do tutorial (`PromptGlyph`, #284,
 `test_grab_prompt_glyph.gd`). O texto desenha-se por cima da rocha (z 10), embora a
 personagem fique atrás dela, para se ver sempre (#284, `test_grab_prompt_over_rock.gd`). Largar o salto esvazia a barra como parar de premir: ao fim de 0,25 s,
@@ -2024,7 +2037,9 @@ que a barra se veja por inteiro, até 600 frames, e diz se ela chegou a ver-se. 
 levantar o crucifixo pela primeira vez (reagem o som, os estilhaços, o abanão e a vibração do comando;
 a barra não, porque a lição marcada já revelou a cruz, e o crucifixo não muda de fase), depois o
 sinal de o crucifixo estar pronto, que acende a luz da cruz, e diz se ela acendeu. Por fim tira
-10 SP, para disparar as partículas e a queima da barra. Nesta fase lê a cache em todos os frames. De cada fase mostra o pior
+10 SP, para disparar as partículas e a queima da barra. Depois mostra e esconde o aviso do agarrão,
+para ver se a névoa dele compila algum shader; `PROBE_MIST_LIGHT_MASK=1` põe essa névoa na máscara
+de luz 1, como controlo. Nestas fases lê a cache em todos os frames. De cada fase mostra o pior
 frame, dividido em tempo antes do processamento, processamento e desenho. Lista cada frame acima de 33,3 ms, ou em que se compilou um shader, e diz se
 ficou atrás do preto ou à vista e que shaders compilou, lidos da cache de shaders do Godot. De cada
 um mostra também o tempo de jogo que o motor contou (o delta do processo) e os passos de física,
@@ -2079,18 +2094,56 @@ O `shoot_prompt_band.gd` também corre com janela e não verifica resultados. Ab
 Reduce motion ligado, espera pelo primeiro aviso da faixa e fotografa o ecrã inteiro e a placa. Na
 imagem, mede o contraste da legenda e do nome de cada tecla contra a placa, e o do contorno de cada
 tecla contra a placa logo acima dela. Para o contorno, calcula também o contraste com um ecrã preto
-e com um ecrã branco atrás da placa, que é semitransparente. As imagens vão para a pasta indicada
-depois do `--`. Os números estão em "Avisos do tutorial: faixa em baixo e último aparelho".
+e com um ecrã branco atrás da placa, que é semitransparente. Depois fotografa a placa com a névoa
+à volta, sobre o nível e sobre um ecrã branco, onde volta a medir a legenda, e filma 150 frames de
+cada, com o Reduce motion desligado, para se ver a névoa a mexer (`motion_over_level/` e
+`motion_over_white/`). As imagens vão para a pasta indicada depois do `--`. Os números estão em
+"Avisos do tutorial: faixa em baixo e último aparelho".
 
 ```
 godot --path Projeto --script res://tests/measures/shoot_prompt_band.gd -- <pasta>
 ```
 
+O `measure_prompt_band.gd` também corre com janela, a 1920 × 1080 e sem vsync. Mostra a faixa
+sozinha, sem aviso, com um aviso e com o texto no maior tamanho, três rondas, e escreve o tempo de
+frame, o tempo de desenho na CPU e na GPU e as draw calls. Espera que o desvanecimento da faixa
+acabe antes de cada medida.
+
+```
+godot --path Projeto --script res://tests/measures/measure_prompt_band.gd
+```
+
+O `shoot_grab_prompt.gd` também corre com janela, a 1600 × 900, e não verifica resultados. Abre o
+nível 1 iluminado, sem cães, e mostra o aviso do agarrão por cima do homem: com a primeira tecla,
+sem tecla, com a barra de segurar, com a barra no maior tamanho de texto e depois da morte. De cada
+um fotografa o ecrã inteiro e o aviso. Na imagem mede o contraste da legenda contra o que fica atrás
+dela, o do contorno da tecla contra o píxel ao lado, o do nome da tecla e o da barra, cheia e vazia.
+Mede também a luminância média da cabeça do homem, com e sem o aviso, para se ver se a névoa a
+escurece. Filma 120 frames com a barra a encher (`motion_level/`) e repete as imagens sobre um ecrã
+branco. Aceita os argumentos `--lighting-near-fire=N` e `--lighting-near-dog=N` do nível iluminado,
+para pôr o homem junto a uma fogueira ou a um cão. As imagens vão para a pasta indicada depois do
+`--`. Os números estão em "Pancada e agarrão".
+
+```
+godot --path Projeto --script res://tests/measures/shoot_grab_prompt.gd -- <pasta> --lighting-near-fire=20
+```
+
+O `measure_grab_prompt.gd` também corre com janela, a 1920 × 1080 e sem vsync. Põe o homem sozinho
+numa plataforma e mede sem aviso, com o aviso e com o aviso no maior tamanho de texto, três rondas
+de 3000 frames, e escreve o tempo de frame, o tempo de desenho na CPU e na GPU e as draw calls.
+
+```
+godot --path Projeto --script res://tests/measures/measure_grab_prompt.gd
+```
+
 O `shoot_dialog_plate.gd` também corre com janela e não verifica resultados. Mostra a pergunta dos
 menus sobre um ecrã branco e depois sobre um preto, e fotografa cada um. Na imagem mede a placa por
 dentro do esbatimento e junto à borda, contra o fundo, e o contraste do texto da pergunta contra a
-placa. Sobre o branco, calcula também a opacidade com que a placa foi desenhada. Os números estão em
-"Formato do ficheiro das opções", no parágrafo do modo da janela no separador Display.
+placa. Sobre o branco, calcula também a opacidade com que a placa foi desenhada. Depois enche os três
+slots de gravações numa pasta à parte, abre a pergunta do New Game sobre o slot 1 em janelas de
+1600×900 e de 1280×720, e fotografa-a. Em cada caso mede a linha da moldura, pelo píxel mais claro de
+cada lado, contra a placa logo ao lado. Os números estão em "Formato do ficheiro das opções", no
+parágrafo do modo da janela no separador Display.
 
 ```
 godot --path Projeto --script res://tests/measures/shoot_dialog_plate.gd -- <pasta>
@@ -4348,7 +4401,17 @@ larga (`test_menu_dialog_plate.gd`). Esse teste lê as propriedades da placa, po
 desenha nada; os píxeis mediram-se com janela a 6/12 (`tests/measures/shoot_dialog_plate.gd`). Com um
 ecrã branco por trás, a placa sai opaca a 76 % no centro, a pergunta lê-se a 9,8:1 e, junto à borda,
 a placa já não se distingue do fundo (1,04:1). Com um ecrã preto por trás, a pergunta lê-se a
-20,6:1. O mínimo da WCAG para texto é 4,5:1. O Godot só fecha um diálogo com o `ui_cancel` de uma tecla,
+20,6:1. O mínimo da WCAG para texto é 4,5:1. Sobre o desfoque escuro dos menus, a placa também não se
+distingue do ecrã ao lado: 1,06:1 na pergunta do New Game sobre um slot ocupado, o caso do playtest de
+12/12. Por isso, uma linha creme de 3 px liga a ponta de cada braço de um canto ao canto seguinte,
+rente à borda exterior dos cantos e 2 px por baixo deles, para não ficar uma falha na junção
+(MenuDialog › Ornaments › Frame; `test_menu_dialog_plate.gd`). A cor é a do contorno das teclas sobre
+fundo preto (o creme a 55 %, `827d76`), mas opaca: a pergunta é uma janela transparente, e o que nela é
+translúcido chega ao ecrã com o alfa aplicado duas vezes. Com o creme a 55 %, a linha saía a `4d4a46`
+sobre preto (2,4:1). Opaca e com 2 px, ficava com 1,33 px numa janela de 1280×720 e descia para 1,8:1
+em três lados. Com 3 px, mede-se a 12/12 entre 4,6:1 e 5,0:1 contra a placa, em 1600×900 e em
+1280×720, e a 5,1:1 sobre preto. O mínimo da WCAG para elementos gráficos é 3:1. Sobre um ecrã branco,
+que nenhum menu mostra atrás de uma pergunta, a linha quase não se vê (1,2:1). O Godot só fecha um diálogo com o `ui_cancel` de uma tecla,
 pelo que o `MenuDialog` trata também o B do comando, que antes não fechava a pergunta do menu
 principal.
 
@@ -4550,6 +4613,23 @@ motion, que deixa as cruzes paradas. Com o rato, as cruzes só aparecem na opç�
 ponteiro e desaparecem quando ele sai, sem mudar a seleção; uma seta, uma tecla ou o comando
 trazem-nas de volta à opção selecionada (`test_menu_crosses.gd`).
 
+Quando a seleção muda, as cruzes deslizam para a nova opção em 0,15 s, numa curva que abranda no
+fim (Crosses › Glide Time e Glide Easing). A 60 fps, o maior passo num frame é 21 % do caminho;
+antes da #395, as cruzes saltavam todo o caminho num só frame. Nas perguntas, as respostas estão
+lado a lado na mesma linha, e um deslize faria as cruzes passar por cima do texto da outra
+resposta. Por isso, quando a nova opção está na mesma linha, as cruzes antigas desvanecem-se no
+sítio e as novas aparecem na resposta selecionada, no mesmo tempo (Crosses › Fade Time, 0,15 s).
+Se a seleção volta à resposta de onde as cruzes antigas ainda se estão a apagar, as novas começam na
+opacidade delas, para a cruz não piscar (`test_menu_crosses.gd`).
+As cruzes que voltam depois de escondidas, porque o rato saiu ou porque uma pergunta abriu,
+aparecem com a opacidade a subir de 0 a 1 nesse tempo. Na pergunta, que é uma janela transparente,
+a cruz chega ao ecrã a meio do aparecimento cerca de 10 % mais fraca do que a opacidade pedida e
+acaba no mesmo frame, por isso não se compensa. Com o Reduce motion, as cruzes saltam como antes,
+e só o aparecimento continua gradual, porque um desvanecimento não desloca nada no ecrã. Medido
+com `tests/measures/measure_menu_frames.gd` (janela de 1600 × 900, sem vsync, três rondas de 300
+frames), o tempo por frame do menu e da pergunta ficou entre 1,1 e 1,5 ms, antes e depois da
+mudança.
+
 As opções e os controlos abrem na mesma coluna, com o mesmo estilo. As opções abrem num ecrã com quatro separadores em linha
 (Audio, Display, Controls e Accessibility), com o primeiro já escolhido, para o jogador nunca ver
 todas as opções de uma vez. Até à #355 havia um quinto, Effects: o Screen shake, os Flashes, o
@@ -4658,7 +4738,14 @@ cabeçalhos são linhas da própria grelha, sem foco nem rato, para as colunas c
 as setas passarem por cima deles; a ordem de cada grelha está numa lista só, no `options_menu.gd`
 (`_arrange`). Medido a 1080 px, o ecrã das opções passou de 951 px para 1045 px. Para caber, o KEYS
 ocupa a linha da lista dos perfis, no lugar da palavra Profile: com uma linha própria, o ecrã
-chegava aos 1101 px (`test_options_sections.gd`). Por
+chegava aos 1101 px (`test_options_sections.gd`). Os títulos das linhas, incluindo os nomes das ações
+na tabela das teclas e a linha Gamepad buttons, recuam 32 px em relação ao cabeçalho da sua secção
+(tema › OptionsRowTitle, com 32 px de margem à esquerda), para a hierarquia se ler sem depender só da
+cor (#395). Como a coluna dos títulos tem a largura do título mais largo de todas as abas, o recuo
+alarga o ecrã das opções de 1052 px para 1084 px, medidos a 1920 × 1080; a coluna central do menu,
+de 960 px, já era ultrapassada antes da mudança, pela tabela das teclas. Mesmo assim, a faixa da
+opção selecionada começa em x = 700 px e a arte da personagem acaba em x = 639 px
+(`test_options_indent.gd`, que mede também o recuo nas quatro abas). Por
 baixo das páginas, uma linha explica a opção selecionada. O Reset, o Apply e o Back ficam numa
 barra à parte, em baixo e em letra mais pequena, o Reset à esquerda e o Apply e o Back à direita,
 cada um com a sua tecla à frente, a do aparelho usado por último (R, F e Escape no teclado; Y, X e B
@@ -4859,7 +4946,8 @@ grave as opções (`test_options_apply.gd`, `test_settings_draft.gd`).
   do meio entre as duas de cima, e cada linha desenhada da haste fica, no máximo, a 0,5 px do
   centro da resposta. Uma ligação desenhada para o meio, pelo grupo, substituirá o recorte.
 - **Cruzes** (`scenes/screens/menu_crosses.gd`): seguem o foco, de teclado, comando ou rato, e
-  saltam para a opção selecionada; o rato por cima de um botão dá-lhe o foco, salvo no ecrã das
+  deslizam para a opção selecionada, ou trocam-se por desvanecimento entre respostas da mesma
+  linha (ver «Aspeto dos menus»); o rato por cima de um botão dá-lhe o foco, salvo no ecrã das
   opções, que escolhe sozinho a linha debaixo do ponteiro (grupo `menu_no_hover_focus`). Ficam só
   nos botões: um slider mostra a sua própria seleção.
 - **Letra:** Times New Roman em todo o jogo (menus, tutorial, falas, indicador de gravação e overlay),
@@ -5081,6 +5169,23 @@ capturas das quatro zonas do tutorial no nível com luz.
 - Sítio. A faixa (`scenes/levels/prompt_band.tscn`) fica a 40 px do fundo do ecrã e tem 80 px de
   altura. Nas quatro zonas, em duas capturas, fica 41 a 82 px abaixo dos pés do homem, sobre o preto
   por baixo do chão, sem tapar o homem nem os buracos.
+- Placa de fumo (#395). No playtest de 12/12, a caixa escura atrás do aviso destoava do resto do
+  jogo, e passou a usar a névoa das respostas das falas: o mesmo shader (`soft_shadow.gdshader`) e os
+  mesmos valores. A névoa é uma peça partilhada, `scenes/others/mist_plate/` (nó MistPlate: Darkness
+  0,7, Feather 56 px, Corner 64 px, Grain 70 px, Ragged 1, Drift 8 px/s), um contentor que desenha a
+  névoa por trás do que tem dentro, 56 px para fora de cada lado, sem mudar o tamanho da faixa. Por
+  baixo do texto escurece pelo menos 70 %. Tem relógio próprio: pára na pausa, com o Reduce motion e
+  com o Background motion desligado. Como a faixa fica a 40 px do fundo, os últimos 16 px da névoa
+  caem fora do ecrã, onde já quase desapareceu. Custo, com a faixa sozinha numa janela de
+  1920 × 1080 sem vsync, na média de três rondas (`tests/measures/measure_prompt_band.gd`): com um
+  aviso, a GPU passa de 0,089 para 0,104 ms por frame, a CPU de desenho fica nos 0,094 ms e as draw
+  calls ficam em 6. Testes: `test_mist_plate.gd` e `test_prompt_band.gd`. O aviso do agarrão usa a
+  mesma peça (ver "Pancada e agarrão"). A roda das respostas mantém por agora a sua própria
+  cópia da névoa. A névoa está na máscara de luz 0, para as luzes do nível não a acenderem, e o
+  pré-aquecimento dos shaders só prepara o `soft_shadow` sem luz. Medido no nível com luz, sem cache
+  de shaders (`tests/measures/measure_shader_warmup.gd`): mostrar o aviso do agarrão não compila
+  nenhum shader e o pior frame dessa fase é de 13,3 ms; com a névoa na máscara 1, o controlo, o
+  aviso compila à vista a versão com luz do shader, num frame de 82,4 ms.
 - Um aviso de cada vez: o primeiro, da esquerda para a direita, que a câmara vê e que o homem ainda
   não passou. Cada aviso fica pelo menos 2 s (`min_show_time` do nó Tutorial), para não piscar
   numa corrida. Este valor é uma estimativa, a confirmar num playtest. Enquanto a Velvet fala, e na
@@ -5106,9 +5211,11 @@ capturas das quatro zonas do tutorial no nível com luz.
   de altura de letra (`test_text_floor.gd`). Com esta letra, o nome da tecla passou de 40 para 42 px:
   a 40 px, no zoom mais afastado (0,70), as teclas do cenário ficavam com 25,5 px. O contorno estava
   a 30 % e dava 2,2:1; subiu para 55 %, também na aba Controls, onde o desenho é o mesmo. Medido numa
-  captura do início do nível 1, a 6/12 (`tests/measures/shoot_prompt_band.gd`): a legenda e o nome da
-  tecla dão 16,2:1 contra a placa, e o contorno 5,1:1. Com um ecrã branco atrás da placa, que é
-  semitransparente, a legenda daria 6,8:1 e o contorno 3,3:1.
+  captura do início do nível 1, a 12/12, já com a placa de fumo (`tests/measures/shoot_prompt_band.gd`):
+  a legenda e o nome da tecla dão 16,6:1 contra a placa, e o contorno 5,1:1 (com a caixa de 6/12,
+  16,2:1 e 5,1:1). Com um ecrã branco atrás da placa, que é semitransparente, a legenda dá 7,7:1 na
+  captura e 6,7:1 no pior caso calculado, com a névoa no mínimo de 70 %; o contorno, calculado, dá
+  3,3:1.
 - Teclado e comando. No teclado, o aviso desenha uma tecla com o nome da tecla do perfil escolhido.
   No comando, mostra o ícone do botão (Kenney Input Prompts, tingido com o bege da interface). Um
   botão sem ícone mostra o nome numa tecla. As letras, as cores e as molduras estão no tema
@@ -5145,8 +5252,8 @@ capturas das quatro zonas do tutorial no nível com luz.
   comando pousado não mexa no jogo com a janela em segundo plano.
 - A tecla da Velvet e a do portão continuam no cenário, com o desenho da faixa e a mesma troca: o
   `KeyPrompt` usa o mesmo `PromptGlyph`. Por isso, todas as teclas do cenário passaram de 80 px para 56 px. No
-  cenário não há placa por trás, e por isso a tecla leva dentro do contorno o fundo escuro da placa
-  (72 %): o nome fica a 6,8:1 sobre um fundo branco (`test_prompt_band.gd`). Sem faixa, o `TutorialHints`
+  cenário não há névoa por trás, e por isso a tecla leva dentro do contorno um fundo escuro a 72 %, o
+  da antiga caixa da faixa: o nome fica a 6,8:1 sobre um fundo branco (`test_prompt_band.gd`). Sem faixa, o `TutorialHints`
   desenha os avisos no cenário, como antes, e é o que acontece nas cenas antigas do nível 1.
 - Testes: `test_last_device.gd` (o que conta, o que não conta, a pausa e os comandos) e
   `test_prompt_band.gd` (a tecla e o ícone, o sítio da faixa, o contraste, um aviso de cada vez e a
