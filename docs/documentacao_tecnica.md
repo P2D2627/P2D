@@ -4641,7 +4641,7 @@ grave as opções (`test_options_apply.gd`, `test_settings_draft.gd`).
   de luz e a personagem. Os raios são um shader (`scenes/others/shaders/god_rays.gdshader`), somado
   ao que está por trás, que ondula lentamente; a cor, a intensidade, a direção, o alcance e o brilho
   junto à origem afinam-se no material do nó Rays.
-- **Personagem:** desenhada pelo grupo já com a luz e as sombras pintadas
+- **Personagem:** pintada pelo Cisco, do grupo, já com a luz e as sombras
   (`assets/sprites/menu/menu_character.png`). O
   `scenes/screens/builders/build_menu_art.gd` traz a personagem e a cruz para o projeto, recortadas,
   cada uma em separado ou as duas; a cruz sai com todos os píxeis brancos (ver acima).
@@ -6245,7 +6245,7 @@ mais de meia hora. Se o ambiente se repete ou respira bem só se ouve a jogar.
 #### Trovões e relâmpagos
 
 O nível 1 tem uma trovoada fora de vista, em três camadas, seguindo as indicações de quem fez os
-sons (Diogo, do grupo), com os ficheiros em `assets/audio/ambience/thunder/`:
+sons (Veríssimo, do grupo), com os ficheiros em `assets/audio/ambience/thunder/`:
 
 - ThunderBacklayer, o fundo da trovoada, a camada mais baixa: `thunder_spontaneous_backlayer_1.wav`
   (17,7 s) e `_2.wav` (15,6 s), de 32 a 48 s uns dos outros (cerca de 40 s, com um desvio ao acaso),
@@ -6572,7 +6572,7 @@ disponível começam no seu ponto. Se a sincronia está certa confirma-se a joga
 
 ## Créditos
 
-A arte sem linha nesta secção foi feita pelo grupo. O jogo mostra os nomes
+A arte e o som sem linha nesta secção foram feitos pelo grupo. O jogo mostra os nomes
 da equipa sem dizer quem fez cada peça (decisão do grupo, 3 de dezembro de 2026).
 
 - Dialogue Manager 4.1.0, de Nathan Hoad. Licença MIT. Plugin de diálogo, em
@@ -6590,21 +6590,21 @@ da equipa sem dizer quem fez cada peça (decisão do grupo, 3 de dezembro de 202
   feitas com o ffmpeg. Saem quando chegarem os sons definitivos.
 - `amb_layer_1.ogg` e `amb_layer_2.ogg`, em `Projeto/assets/audio/ambience/`, e os sons soltos do
   vento, em `Projeto/assets/audio/ambience/wind/`: os fundos e as rajadas de ambiente do nível 1,
-  feitos por Diogo, do grupo, por edição e mistura de sons com licença CC0 (domínio público), que
+  feitos por Veríssimo, do grupo, por edição e mistura de sons com licença CC0 (domínio público), que
   não pede atribuição e permite qualquer uso, incluindo o vídeo, as apresentações e o portefólio.
 - `fire_base_layer.ogg`, em `Projeto/assets/audio/textures/fire/`, e os quatro estalos, em
-  `Projeto/assets/audio/textures/fire/crackles/`: o som das fogueiras, feito por Diogo, do grupo,
+  `Projeto/assets/audio/textures/fire/crackles/`: o som das fogueiras, feito por Veríssimo, do grupo,
   por edição de sons com licença CC0 (domínio público), que não pede atribuição e permite qualquer
   uso, incluindo o vídeo, as apresentações e o portefólio.
 - Os seis trovões, em `Projeto/assets/audio/ambience/thunder/` (`thunder_1.wav`, `thunder_2.wav`,
   `thunder_background_1.wav`, `thunder_background_2.wav`, `thunder_spontaneous_backlayer_1.wav` e
-  `thunder_spontaneous_backlayer_2.wav`): os trovões de ambiente do nível 1, feitos por Diogo, do
+  `thunder_spontaneous_backlayer_2.wav`): os trovões de ambiente do nível 1, feitos por Veríssimo, do
   grupo, por edição e mistura de sons com licença CC0 (domínio público), que não pede atribuição e
   permite qualquer uso, incluindo o vídeo, as apresentações e o portefólio.
 - Os cinco sons dos cães-demónio, em `Projeto/assets/audio/sfx/demons/` (`demon_dog_alert.wav`,
   `demon_dog_latch_1.wav`, `demon_dog_latch_2.wav`, `demon_dog_cruci_hit_1.wav` e
   `demon_dog_cruci_hit_2.wav`): o alerta, o ataque depois do alerta e o golpe do crucifixo, feitos
-  por Diogo, do grupo, por edição e mistura de sons com licença CC0 (domínio público), que não pede
+  por Veríssimo, do grupo, por edição e mistura de sons com licença CC0 (domínio público), que não pede
   atribuição e permite qualquer uso, incluindo o vídeo, as apresentações e o portefólio.
 - `level1_cave_map.png` e `level1_cave_shade.png`, em `Projeto/assets/sprites/backgrounds/`:
   imagens provisórias feitas a partir do mapa do nível 1, sem material de
@@ -6619,11 +6619,11 @@ da equipa sem dizer quem fez cada peça (decisão do grupo, 3 de dezembro de 202
 - `bramble.png`, em `Projeto/assets/sprites/traps/`, e `platform_slab.png`, em
   `Projeto/assets/sprites/environment/`: a silva dos picos letais e a laje das plataformas,
   desenhadas por von Hafe, do grupo, recortadas e reduzidas dos PNG originais (#263). A silva foi
-  substituída na #284 pela versão nova, desenhada pelo grupo, recortada e reduzida da mesma forma.
+  substituída na #284 pela versão nova, também de von Hafe, recortada e reduzida da mesma forma.
 - `collapsing_slab_sheet.png`, em `Projeto/assets/sprites/environment/`, e `gate_door_sheet.png`,
   `gate_frame_back.png`, `gate_frame_front.png` e `unlocker_statue_sheet.png`, em
   `Projeto/assets/sprites/gates/` (#284): a laje que se parte, o portão (porta parada, a abrir e a
-  fechar, poste e pilar) e a estátua do desbloqueador (apagada e acesa), desenhados pelo grupo,
+  fechar, poste e pilar) e a estátua do desbloqueador (apagada e acesa), desenhados por von Hafe, do grupo,
   convertidos dos GIF e WEBP originais em folhas de frames, todos com o mesmo recorte por objeto,
   para ficarem alinhados.
 - `velvet_walk_sheet.png`, em `Projeto/assets/sprites/velvet/`: a Velvet a andar, 8 frames,
@@ -6633,13 +6633,14 @@ da equipa sem dizer quem fez cada peça (decisão do grupo, 3 de dezembro de 202
   do grupo, para a visual novel de CDJ, recortada e reduzida do PNG original (#263).
 - `soul_frame.png`, `soul_aura_1.png` a `soul_aura_8.png`, `cross_ready.png`, `cross_spent.png` e
   `power_arrow.png`, em `Projeto/assets/sprites/hud/`: a barra de alma (moldura, aura animada, as duas
-  cruzes do crucifixo e a seta dos poderes), desenhadas pelo grupo, usadas tal como foram entregues.
+  cruzes do crucifixo e a seta dos poderes), desenhadas pelo Cisco, do grupo, usadas tal como foram entregues.
   Desde a #356, a cruz gasta é a `cross_ready.png` a preto e branco, e a `cross_spent.png` ficou sem
   uso.
-- `dialogue_box.png`, `option_platform.png`, `option_link_1.png`, `option_link_2.png`,
-  `option_link_3.png`, `option_link_3_with_4.png` e `option_link_4_with_3.png`, em
-  `Projeto/assets/ui/dialogue/`: a caixa do balão de diálogo e as plataformas e ligações da roda das
-  respostas, desenhadas pelo grupo, usadas tal como foram entregues. Com três respostas, a ligação
+- `dialogue_box.png`, `vignette_mask.png`, `option_platform.png`, `option_link_1.png`,
+  `option_link_2.png`, `option_link_3.png`, `option_link_3_with_4.png` e `option_link_4_with_3.png`,
+  em `Projeto/assets/ui/dialogue/`: a caixa do balão de diálogo, a máscara da vinheta dos retratos e
+  as plataformas e ligações da roda das respostas, desenhadas pelo Cisco, do grupo, usadas tal como
+  foram entregues. Com três respostas, a ligação
   da terceira é a haste do `option_link_3.png` (a região de 44 × 144 px a partir de x 146, y 4),
   recortada, virada na vertical e esticada até ao comprimento da ligação, no próprio Godot (um
   `NinePatchRect` na cena do balão, à escala do resto da roda), sem alterar o ficheiro (ver «Roda de
@@ -6647,9 +6648,32 @@ da equipa sem dizer quem fez cada peça (decisão do grupo, 3 de dezembro de 202
   reto estica, 3,2 vezes.
 - `main_character_cross_idle.png` e `main_character_cross_walk.png`, em
   `Projeto/assets/sprites/player/`: o homem com o crucifixo erguido, parado (4 frames) e a andar
-  (9 frames), desenhado pelo grupo. As folhas `_384` usadas no jogo saem destas pelo
+  (9 frames), desenhado pela Sofia, do grupo. As folhas `_384` usadas no jogo saem destas pelo
   `Projeto/tests/tools/make_player_cells.gd`, que reduz cada frame e o põe na sua célula; a folha
   a andar é também espelhada, por estar desenhada virada para o lado contrário (#346).
+- `main_character_idle.png`, `main_character_walk.png`, `main_character_jump.png`,
+  `main_character_wall_slide.png` e `main_character_escape.png`, em `Projeto/assets/sprites/player/`,
+  e as folhas `_384` correspondentes: o homem parado, a andar, a saltar, a deslizar na parede e a
+  soltar-se de um cão, desenhado pela Sofia, do grupo.
+- Os ficheiros `dog_*.png`, em `Projeto/assets/sprites/demon_lust/`: os cães-demónio do nível 1,
+  parados, a andar e a correr, desenhados pela Sofia, do grupo.
+- `glutton_walk_sheet.png` e `glutton_pour_sheet.png`, em `Projeto/assets/sprites/demon_gluttony/`:
+  o demónio da gula, a andar e a vomitar, desenhado por von Hafe, do grupo.
+- `rocha1.png` a `rocha8.png`, `chao_sprite.png`, `floor_strip.png`, `extern_angle.png` e
+  `intern_angle.png`, em `Projeto/assets/sprites/environment/`: as rochas, o chão e os cantos do
+  nível 1, desenhados por von Hafe, do grupo.
+- `menu_character.png`, `menu_cross.png` e `menu_corner.png`, em `Projeto/assets/sprites/menu/`: a
+  personagem pintada do menu principal, as cruzes e o canto das janelas de confirmação, desenhados
+  pelo Cisco, do grupo.
+- `main_menu_theme.ogg`, em `Projeto/assets/audio/music/`: a música do menu principal, composta por
+  Joaquim, do grupo, no FL Studio.
+- Os sons do homem e do crucifixo, em `Projeto/assets/audio/sfx/` (`footstep_1.wav` a
+  `footstep_6.wav`, `footstep_d_1.wav` a `footstep_d_6.wav`, `player_jump.wav`, `soft_land.wav`,
+  `hard_land.wav`, `hard_land_2.wav`, `wall_slide.wav`, `crucifix_raise.wav`, `crucifix_holster.wav`,
+  `crucifix_hold_loopable.wav`, `crucifix_cd.wav`, `crucifix_avail.wav`, `upgrade_unavail.wav` e
+  `low_sp.ogg`), e `demon_dog_cruci_hit_3.wav`, em `Projeto/assets/audio/sfx/demons/`: os passos, o
+  salto, as aterragens, o deslizar na parede, o crucifixo, o aviso de poder indisponível, o aviso de
+  alma baixa e a terceira variação do golpe do crucifixo nos cães, feitos por Veríssimo, do grupo.
 - Sons dos menus, em `Projeto/assets/audio/ui/` (#267), todos de domínio público (CC0), cortados,
   filtrados e misturados pelo `tools/audio/make_menu_sounds.py`, cada um à intensidade do seu evento
   (ver "Aspeto dos menus"):
