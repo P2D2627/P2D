@@ -27,6 +27,10 @@ func _initialize() -> void:
 	results.append(await _the_cross_draws_the_art_set_in_the_inspector(player, crucifix))
 	results.append(await _with_reduce_motion_the_cross_fades_in_at_its_size(player, crucifix, stand_in))
 	results.append(await _the_arrows_show_only_with_two_powers(player, crucifix))
+	results.append(await _the_first_raise_lights_the_cross_then_puts_it_out(player, crucifix, stand_in))
+	results.append(await _with_reduce_motion_the_light_shows_with_its_rays_held(player, crucifix, stand_in))
+	results.append(await _the_flashes_option_scales_the_light(player, crucifix, stand_in, 0.5))
+	results.append(await _the_flashes_option_scales_the_light(player, crucifix, stand_in, 0.0))
 	_progress().reset()
 	await remove_player(player)
 	finish(results)
@@ -155,6 +159,79 @@ func _with_reduce_motion_the_cross_fades_in_at_its_size(player: Player, crucifix
 	return report(raised and faint and at_its_size and opaque,
 			"Reduce motion, his first raise %s: the cross faint at first %s, always at its size %s, then opaque %s"
 			% [raised, faint, at_its_size, opaque])
+
+
+func _the_first_raise_lights_the_cross_then_puts_it_out(player: Player, crucifix: Crucifix,
+		stand_in: StandInInput) -> bool:
+	var hud: SoulHud = await _make_hud(player, crucifix)
+	var light: CanvasItem = hud.get_node(^"%CrossLight") as CanvasItem
+	var dark_at_rest: bool = not light.visible
+	var raised: bool = await _raise(crucifix, stand_in)
+	await process_frame
+	var lit: bool = light.visible
+	var swaying: bool = is_equal_approx(_light_parameter(hud, &"motion"), 1.0)
+	var peak: Array[float] = [0.0]
+	var watch: Callable = func() -> bool:
+		peak[0] = maxf(peak[0], _light_parameter(hud, &"strength"))
+		return not light.visible
+	var out: bool = await wait_until(watch, _light_frames(hud))
+	var faded: bool = is_zero_approx(_light_parameter(hud, &"strength"))
+	var wanted: float = hud.reveal_light_peak
+	await _drop(hud, crucifix)
+	return report(dark_at_rest and raised and lit and swaying and is_equal_approx(peak[0], wanted)
+			and out and faded, ("His first raise: the light off at rest %s; raised %s, it lights %s with its rays"
+			+ " swaying %s, up to %.2f (%.2f), then goes out %s at 0 %s") % [dark_at_rest, raised, lit, swaying,
+			peak[0], wanted, out, faded])
+
+
+func _with_reduce_motion_the_light_shows_with_its_rays_held(player: Player, crucifix: Crucifix,
+		stand_in: StandInInput) -> bool:
+	var settings: GameSettings = root.get_node(^"Settings") as GameSettings
+	var motion_was: bool = settings.is_reduce_motion_on()
+	settings.set_reduce_motion(true)
+	var hud: SoulHud = await _make_hud(player, crucifix)
+	var light: CanvasItem = hud.get_node(^"%CrossLight") as CanvasItem
+	var raised: bool = await _raise(crucifix, stand_in)
+	await process_frame
+	var lit: bool = light.visible
+	var held: bool = is_zero_approx(_light_parameter(hud, &"motion"))
+	var out: bool = await wait_until(func() -> bool: return not light.visible, _light_frames(hud))
+	await _drop(hud, crucifix)
+	settings.set_reduce_motion(motion_was)
+	return report(raised and lit and held and out, ("Reduce motion, his first raise %s: the light shows %s with"
+			+ " its rays held %s, then goes out %s") % [raised, lit, held, out])
+
+
+func _the_flashes_option_scales_the_light(player: Player, crucifix: Crucifix, stand_in: StandInInput,
+		flashes: float) -> bool:
+	var settings: GameSettings = root.get_node(^"Settings") as GameSettings
+	var flashes_were: float = settings.get_flashes()
+	settings.set_flashes(flashes)
+	var hud: SoulHud = await _make_hud(player, crucifix)
+	var light: CanvasItem = hud.get_node(^"%CrossLight") as CanvasItem
+	var raised: bool = await _raise(crucifix, stand_in)
+	var peak: float = 0.0
+	var shown: bool = false
+	for _frame: int in _light_frames(hud):
+		await process_frame
+		shown = shown or light.visible
+		peak = maxf(peak, _light_parameter(hud, &"strength"))
+	var wanted: float = hud.reveal_light_peak * flashes
+	await _drop(hud, crucifix)
+	settings.set_flashes(flashes_were)
+	return report(raised and is_equal_approx(peak, wanted) and shown == (wanted > 0.0), ("Flashes at %.1f, his first"
+			+ " raise %s: the light up to %.2f (%.2f), shown %s") % [flashes, raised, peak, wanted, shown])
+
+
+func _light_parameter(hud: SoulHud, parameter: StringName) -> float:
+	var shader: ShaderMaterial = (hud.get_node(^"%CrossLight") as CanvasItem).material as ShaderMaterial
+	var value: Variant = shader.get_shader_parameter(parameter)
+	return 0.0 if value == null else float(value)
+
+
+func _light_frames(hud: SoulHud) -> int:
+	return roundi((hud.light_rise_time + hud.reveal_light_hold + hud.light_fall_time)
+			* Engine.physics_ticks_per_second) + SETTLE_FRAMES
 
 
 func _make_hud(player: Player, crucifix: Crucifix) -> SoulHud:

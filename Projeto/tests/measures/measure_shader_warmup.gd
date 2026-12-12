@@ -6,6 +6,8 @@ const ROUTE_PATH: String = "res://tests/support/level1_route.json"
 const SHADER_DIRS: PackedStringArray = ["res://scenes/others/shaders", "res://scenes/others/camera",
 		"res://scenes/others/ambience", "res://scenes/levels/prototypes/lighting"]
 const VELVET_MET: StringName = &"velvet_met"
+const LESSON_DONE: StringName = &"crucifix_lesson"
+const SHOWN_WAIT_FRAMES: int = 600
 const START_FRAMES: int = 90
 const SPOT_SPACING: float = 600.0
 const SPOT_FRAMES: int = 45
@@ -17,6 +19,8 @@ const CACHE_DIR: String = "user://shader_cache"
 const CANVAS_SHADER: String = "CanvasShaderGLES3"
 const SPEC_KINDS: PackedStringArray = ["ninepatch", "primitive", "attributes", "instancing"]
 const MS_PER_SECOND: float = 1000.0
+const HUD_TAG: String = "hud"
+const HUD_HIT: float = 10.0
 
 var _tag: String = "start"
 var _fade: ColorRect
@@ -43,7 +47,9 @@ func _run() -> void:
 	var nonce: String = OS.get_environment("PROBE_NONCE")
 	_add_nonce(nonce)
 	await process_frame
-	(root.get_node(^"GameState") as GameProgress).mark_event(VELVET_MET)
+	var progress: GameProgress = root.get_node(^"GameState") as GameProgress
+	progress.mark_event(VELVET_MET)
+	progress.mark_event(LESSON_DONE)
 	var main: Node = (load(MAIN_PATH) as PackedScene).instantiate()
 	main.set(&"warm_shaders", OS.get_environment("PROBE_WARMUP") != "0")
 	root.add_child(main)
@@ -83,6 +89,7 @@ func _run() -> void:
 			player.global_position = spots[spot_index]
 			player.velocity = Vector2.ZERO
 			await wait_frames(SPOT_FRAMES)
+	await _fire_the_soul_bar(main)
 	RenderingServer.frame_post_draw.disconnect(_on_post_draw)
 	RenderingServer.frame_pre_draw.disconnect(_on_pre_draw)
 	process_frame.disconnect(_on_process_frame)
@@ -91,6 +98,7 @@ func _run() -> void:
 	_print_part("start", "start")
 	_print_part("pass 1", "pass 1 ")
 	_print_part("pass 2", "pass 2 ")
+	_print_part("soul bar", HUD_TAG + " ")
 	var listed: int = 0
 	for index: int in _frames.size():
 		var frame: Array = _frames[index]
@@ -120,7 +128,7 @@ func _on_pre_draw() -> void:
 func _on_post_draw() -> void:
 	var now: int = Time.get_ticks_usec()
 	var ms: float = (now - _last_post_draw) / 1000.0
-	var compiled: String = _new_programs() if ms > MISSED_MS else ""
+	var compiled: String = _new_programs() if ms > MISSED_MS or _tag.begins_with(HUD_TAG) else ""
 	_frames.append([_tag, ms, (_process_start - _last_post_draw) / 1000.0,
 			(_draw_start - _process_start) / 1000.0, (now - _draw_start) / 1000.0, compiled,
 			_shown_alpha >= BLACK_ALPHA, _process_delta_ms, _physics_steps])
@@ -176,6 +184,30 @@ func _spec_name(key: int) -> String:
 	return spec_name
 
 
+func _fire_the_soul_bar(main: Node) -> void:
+	var player: Player = _player_of(main)
+	var hud: SoulHud = main.get_node(^"%LevelSlot").find_child("SoulHud", true, false) as SoulHud
+	var crucifix: Crucifix = player.get_node_or_null(^"Crucifix") as Crucifix if player != null else null
+	if hud == null or crucifix == null:
+		print("soul bar: no player, crucifix or soul bar in the level")
+		return
+	_tag = "bar settling"
+	var shown: bool = await wait_until(func() -> bool: return hud.get_opacity() >= 1.0, SHOWN_WAIT_FRAMES)
+	print("soul bar: shown at %.2f when the crucifix first goes up%s"
+			% [hud.get_opacity(), "" if shown else ", never in full after %d physics frames" % SHOWN_WAIT_FRAMES])
+	_tag = HUD_TAG + " first raise"
+	crucifix.raised.emit()
+	await wait_frames(SPOT_FRAMES)
+	_tag = HUD_TAG + " cross light"
+	crucifix.cooldown_finished.emit()
+	var light: CanvasItem = hud.get_node(^"%CrossLight") as CanvasItem
+	print("soul bar: the cross's light %s on the crucifix's ready signal" % ("lit" if light.visible else "never lit"))
+	await wait_frames(SPOT_FRAMES)
+	_tag = HUD_TAG + " hit"
+	player.soul_points.take_damage(HUD_HIT)
+	await wait_frames(SPOT_FRAMES)
+
+
 func _rendered(frames: int) -> void:
 	for _frame: int in frames:
 		await RenderingServer.frame_post_draw
@@ -216,11 +248,14 @@ func _print_part(title: String, prefix: String) -> void:
 	var stalled_ms: float = 0.0
 	var worst_on_screen: float = 0.0
 	var hidden: int = 0
+	var worst_frame: Array = []
 	for frame: Array in _frames:
 		if not String(frame[0]).begins_with(prefix):
 			continue
 		count += 1
-		worst = maxf(worst, frame[1])
+		if frame[1] > worst:
+			worst = frame[1]
+			worst_frame = frame
 		if not frame[6]:
 			worst_on_screen = maxf(worst_on_screen, frame[1])
 		missed += 1 if frame[1] > MISSED_MS else 0
@@ -231,6 +266,10 @@ func _print_part(title: String, prefix: String) -> void:
 	print(("%-7s %5d frames, worst %6.1f ms (on screen %6.1f), %3d over %.1f ms, %3d over %.1f ms"
 			+ " (%.0f ms in them, %d behind black)") % [title, count, worst, worst_on_screen, missed,
 			MISSED_MS, stalls, STALL_MS, stalled_ms, hidden])
+	if not worst_frame.is_empty():
+		print(("        its worst at %s: before %.1f, process %.1f, draw %.1f ms; delta %.0f ms in %d physics"
+				+ " steps%s") % [worst_frame[0], worst_frame[2], worst_frame[3], worst_frame[4], worst_frame[7],
+				worst_frame[8], "" if String(worst_frame[5]).is_empty() else "; compiled " + worst_frame[5]])
 
 
 func _add_nonce(nonce: String) -> void:
