@@ -1018,8 +1018,27 @@ definem onde a morte recomeça: depois do tutorial, no início da fase 1; dentro
 cópia da fase 2 tem três plataformas deslocadas um tile, porque deixavam exatamente a altura da personagem por
 baixo da rocha e a podiam prender. O `test_level1.gd` aplica as verificações de câmara às 151 zonas (38 da fase 3), confirma as
 ligações e os pontos de gravação e deixa os 99 cães (13 da fase 3) a patrulhar durante 5 s, sem que nenhum caia do seu chão. O
-`test_level1_route.gd` joga, sem os cães, o caminho curto do início ao fim e depois o caminho longo da fase 1: 184
+`test_level1_route.gd` joga, sem os cães, o caminho curto do início ao fim e depois o caminho longo da fase 1: 187
 movimentos com a personagem real.
+
+A sala 1.1, onde o homem acorda, foi refeita no mesmo corredor, sem alargar o mapa (#393, do playtest de 3/12). O nível exige o salto quase completo, com 46 subidas de 192 px nas fases 1 e 2, e o salto completo, com duas
+subidas de 240 px na fase 3, mas o primeiro salto do tutorial era o bloco de 4 tiles (192 px), depois da Velvet. Agora,
+antes da Velvet, há no chão do corredor três blocos de 3 tiles de largura, por ordem de altura: 1 tile (colunas 10 a
+12), 3 tiles (colunas 19 a 21) e 5 tiles, ou 240 px (colunas 28 a 30). O aviso de andar passou de x = 420 para x = 120
+e o de saltar de x = 1656 para x = 552, no primeiro bloco. O aviso novo, «Hold to jump higher» (nó `Tutorial/HoldJump`,
+em x = 1524), vem a seguir ao de saltar. Cada aviso sai da faixa 300 px depois do seu sítio (`hide_margin` do nó
+Tutorial), mas fica pelo menos 2 s (`min_show_time`). O bloco de 5 tiles não tem aviso próprio. A Velvet passou de x = 1272 para x = 1656, depois dos três blocos, e o bloco de 4 tiles (colunas 38 a 40)
+ficou onde estava, depois dela e sem aviso. O salto na parede e a lição do crucifixo não mudaram. O fundo foi acertado
+à volta dos blocos: o `CaveMap` e o `Shade` foram repintados e uma rocha do plano próximo passou de x = 671 para x =
+768. A altura livre do corredor continua a ser 19 tiles.
+
+O `tests/measures/measure_tutorial_jumps.gd` mede, para cada bloco, o menor tempo de botão com que o homem chega ao
+topo, parado e a correr a 600 px/s, partindo de várias distâncias do bloco. Medido a 12/12: o salto completo chega ao
+ponto mais alto com o botão premido 28 frames (0,47 s); o bloco de 1 tile sobe-se com 1 frame, o de 3 tiles com 5
+frames (0,08 s), o de 5 tiles com 19 frames (0,32 s) e o de 4 tiles com 11 frames (0,18 s), parado ou a correr. O bloco
+de 5 tiles só se sobe com o botão premido durante pelo menos dois terços da subida do salto completo. A rota do
+`test_level1_route.gd` passa pelos três blocos novos, o `test_level1.gd` conta 7 teclas de aviso (`KeyPrompt`) no tutorial
+(eram 6) e o `test_tutorial_hints.gd` verifica que os cinco avisos da faixa existem.
 
 A fase 3 do nível 1 foi acrescentada à mesma cena, a partir do desenho do grupo no Miro, por
 `scenes/levels/lust/builders/add_level1_phase3.gd`, que lê o texto `scenes/levels/lust/builders/level1_phase3.txt` (154 × 158 tiles) e o junta ao
@@ -1923,6 +1942,13 @@ durante ele. Os números e as decisões estão em "Crucifixo: componentes e modi
 
 ```
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/measures/measure_crucifix_repel.gd
+```
+
+O `measure_tutorial_jumps.gd` também não verifica resultados: mede o menor tempo de botão que sobe cada bloco da sala
+1.1, parado e a correr. Os números estão no parágrafo da sala 1.1, a seguir à descrição do `level1.tscn`.
+
+```
+godot --headless --fixed-fps 60 --path Projeto --script res://tests/measures/measure_tutorial_jumps.gd
 ```
 
 O `measure_soul_points.gd` também não verifica resultados: aplica um golpe que deixa a personagem
@@ -2973,7 +2999,8 @@ que fala e que o crucifixo afasta. Pela mesma razão, o demónio do tutorial, qu
 não é esta cena com a perseguição desligada.
 
 O demónio do tutorial, a Velvet (`scenes/characters/demon/tutorial_demon.tscn`), é um cão que passeia
-na sua zona: anda 128 px para cada lado do sítio onde está no nível, a 88 px/s, e descansa 1,5 s em
+na sua zona: anda 128 px para cada lado do sítio onde está no nível (no nível 1, entre o bloco de 5 tiles e o de 4,
+anda 48 px: `walk_reach`), a 88 px/s, e descansa 1,5 s em
 cada ponta (grupo Walk do Inspector). Enquanto o homem está na Talk Area dela, ou enquanto fala, fica
 parada e virada para ele. A Talk Area não acompanha o passeio, para que o sítio onde a conversa começa
 não dependa do momento em que o homem chega. O frame da folha segue o chão percorrido, 11 px por
@@ -5162,7 +5189,7 @@ durante o jogo (ver "Tamanho do texto e brilho").
 
 #### Avisos do tutorial: faixa em baixo e último aparelho
 
-Os avisos do tutorial do nível 1 (andar, saltar, salto na parede e crucifixo) aparecem numa faixa em
+Os avisos do tutorial do nível 1 (andar, saltar, saltar mais alto, salto na parede e crucifixo) aparecem numa faixa em
 baixo, ao centro, e não no cenário. O sítio, as letras e as medidas resultam de uma pesquisa e de
 capturas das quatro zonas do tutorial no nível com luz.
 

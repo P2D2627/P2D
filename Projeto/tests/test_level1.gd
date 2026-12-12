@@ -11,8 +11,8 @@ const WAKE_FEET: Vector2 = Vector2(216.0, 17568.0)
 const S_FEET: Vector2 = Vector2(5400.0, 17568.0)
 const PHASE_2_FEET: Vector2 = Vector2(16872.0, 11856.0)
 const PHASE_3_FEET: Vector2 = Vector2(9096.0, 864.0)
-## The prompts of the tutorial: move left, move right, jump, wall jump, crucifix.
-const TUTORIAL_PROMPTS: int = 6
+## The prompts of the tutorial: move left, move right, Velvet's, jump, hold to jump higher, wall jump, crucifix.
+const TUTORIAL_PROMPTS: int = 7
 const TUTORIAL_SAVE: String = "TutorialSave"
 const PHASE_2_SAVE: String = "Phase2Save"
 const PHASE_3_SAVE: String = "Phase3Save"

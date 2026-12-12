@@ -1,8 +1,8 @@
 extends "res://tests/support/player_test.gd"
 
 const LEVEL_SCENE: PackedScene = preload("res://scenes/levels/lust/level1.tscn")
-const NEAR: float = 200.0
-const AWAY: float = -272.0
+const NEAR: float = 132.0
+const AWAY: float = -360.0
 const SETTLE_FRAMES: int = 10
 const PRESS_FRAMES: int = 5
 

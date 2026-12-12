@@ -8,7 +8,7 @@ const MARGIN: float = 300.0
 const FADE: float = 0.2
 ## Physics frames for the fade to end, with room to spare.
 const FADE_FRAMES: int = 30
-const LEVEL_1_HINTS: PackedStringArray = ["Move", "Jump", "WallJump", "Crucifix"]
+const LEVEL_1_HINTS: PackedStringArray = ["Move", "Jump", "HoldJump", "WallJump", "Crucifix"]
 const PROMPT_BAND_SCENE: PackedScene = preload("res://scenes/levels/prompt_band.tscn")
 const CAVE_PATH: String = "res://scenes/levels/lust/LustLevel_Phase1_Cave.tscn"
 ## The crucifix's caption, under the level's root, in both scenes.

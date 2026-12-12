@@ -5,9 +5,9 @@ const LEVEL_SCENE: PackedScene = preload("res://scenes/levels/lust/level1.tscn")
 ## Frames to watch her stroll: from her first pause, to both ends and back.
 const STROLL_FRAMES: int = 600
 ## Where the man waits away from her, in px from where she stands: just left of her Talk Area.
-const AWAY: float = -272.0
+const AWAY: float = -360.0
 ## Where the man stands near her, in px from where she stands, on either side.
-const NEAR: float = 200.0
+const NEAR: float = 132.0
 ## Frames he stays near her while she has to stand still.
 const NEAR_FRAMES: int = 90
 ## How far above the floor the man is dropped to land on her back, in px: over her trunk's 54.
