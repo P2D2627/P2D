@@ -24,6 +24,8 @@ uniform float glow : hint_range(0.0, 3.0) = 0.55;
 // How far the glow spreads, as a share of the screen's height.
 uniform float glow_size : hint_range(0.01, 1.0) = 0.3;
 
+#include "res://scenes/others/shaders/light_rays.gdshaderinc"
+
 void fragment() {
 	float aspect = SCREEN_PIXEL_SIZE.y / SCREEN_PIXEL_SIZE.x;
 	vec2 p = (SCREEN_UV - origin) * vec2(aspect, 1.0);
@@ -34,9 +36,7 @@ void fragment() {
 	float fan = smoothstep(fan_width * 0.5, 0.0, abs(off));
 	float t = TIME * sway_speed;
 	float a = off * beams;
-	float rays = 0.5 + 0.5 * sin(a + t * 3.1);
-	rays *= 0.6 + 0.4 * sin(a * 1.73 - t * 2.3 + 1.7);
-	rays *= 0.7 + 0.3 * sin(a * 0.47 + t * 1.3 + 4.1);
+	float rays = ray_weave(vec3(a, a * 1.73, a * 0.47), t);
 	float falloff = exp(-dist / reach);
 	float light = strength * fan * falloff * (0.45 + 0.55 * rays);
 	light += glow * exp(-dist / glow_size);

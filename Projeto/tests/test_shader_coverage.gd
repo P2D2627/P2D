@@ -109,7 +109,7 @@ func _listed_for_the_warm_up() -> Dictionary[String, bool]:
 	warmup.queue_free()
 	var lists: Array[Array] = [effects.lit_rects, effects.lit_polygons, effects.unlit_rects,
 			effects.unlit_polygons, effects.unlit_ninepatches, effects.lit_particles,
-			effects.unlit_clipped]
+			effects.unlit_particles, effects.unlit_clipped]
 	var listed: Dictionary[String, bool] = {}
 	for list: Array in lists:
 		for material: Material in list:

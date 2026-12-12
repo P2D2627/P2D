@@ -90,6 +90,8 @@ func _unlit_view() -> SubViewport:
 		view.add_child(_ninepatch(material))
 	for material: Material in effects.unlit_clipped:
 		view.add_child(_clipped(material))
+	for material: Material in effects.unlit_particles:
+		view.add_child(_particles(material))
 	return view
 
 

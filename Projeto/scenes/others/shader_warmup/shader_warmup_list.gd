@@ -8,3 +8,4 @@ extends Resource
 @export var unlit_ninepatches: Array[Material] = []
 @export var lit_particles: Array[Material] = []
 @export var unlit_clipped: Array[Material] = []
+@export var unlit_particles: Array[Material] = []
