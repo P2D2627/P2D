@@ -70,14 +70,13 @@ func _draw() -> void:
 		return
 	var phase: WindVent.Phase = WindVent.Phase.REST if Engine.is_editor_hint() else vent.get_phase()
 	var warning: float = vent.get_phase_progress() if phase == WindVent.Phase.WARN else 0.0
-	if vent.show_body or Engine.is_editor_hint():
-		_draw_body(warning)
+	_draw_body(warning)
 	if phase == WindVent.Phase.WARN:
 		_draw_pebbles(warning)
 		# Sucked in, the trail is on the far side, where each mote comes from.
 		_draw_motes(dust_colour, 0.35 + 0.65 * warning, dust_size, -dust_trail * (0.4 + warning))
 	elif phase == WindVent.Phase.BLOW:
-		_draw_motes(streak_colour, vent.get_blow_share() * vent.wind_opacity, 2.0, streak_length)
+		_draw_motes(streak_colour, vent.get_blow_share(), 2.0, streak_length)
 
 
 ## The cone below the mouth, shaking harder as the warning ends, and the dark rim of the mouth.
@@ -106,7 +105,8 @@ func _draw_pebbles(warning: float) -> void:
 
 ## Every mote short of its lane's end and near the screen: a dot.
 func _draw_motes(colour: Color, alpha: float, size: float, tail: float) -> void:
-	if alpha <= 0.0:
+	# A see-through colour draws nothing: skip the motes.
+	if alpha <= 0.0 or colour.a <= 0.0:
 		return
 	var tint: Color = Color(colour, colour.a * alpha)
 	var view: Rect2 = _view_in_local().grow(streak_length)

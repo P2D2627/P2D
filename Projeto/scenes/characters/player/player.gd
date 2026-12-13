@@ -94,6 +94,10 @@ var _jump_blocked: bool = false
 var _winds: Dictionary[StringName, Vector2] = {}
 ## Every wind in _winds added together; zero with none.
 var _wind: Vector2 = Vector2.ZERO
+## The updrafts on him now, by who blows them, in px/s: each takes its speed off his top fall speed.
+var _updrafts: Dictionary[StringName, float] = {}
+## Every updraft in _updrafts added together; zero with none.
+var _updraft: float = 0.0
 ## Physics frames left of a hit's knockback, which landing ends sooner.
 var _knockback_frames_left: int = 0
 ## True from bounce() until he stops going up: the rise keeps the jump's own gravity.
@@ -224,6 +228,26 @@ func clear_wind(source: StringName) -> void:
 ## Every wind on him, added together, in px/s.
 func get_wind() -> Vector2:
 	return _wind
+
+
+## Puts source's updraft on the player, in px/s: his fall tops out at Max Fall Speed less it, and over it he rises.
+func set_updraft(source: StringName, speed: float) -> void:
+	if speed <= 0.0:
+		clear_updraft(source)
+		return
+	_updrafts[source] = speed
+	_add_up_updrafts()
+
+
+## Takes source's updraft off; nothing happens if source has none on.
+func clear_updraft(source: StringName) -> void:
+	if _updrafts.erase(source):
+		_add_up_updrafts()
+
+
+## Every updraft on him, added together, in px/s.
+func get_updraft() -> float:
+	return _updraft
 
 
 ## Share of the running speed kept by every modifier together: 1 with none.
@@ -471,7 +495,7 @@ func _physics_on_floor(delta: float) -> void:
 	_keep_jump_press()
 	if _jump_buffer_frames_left > 0:
 		_jump(delta, 0)
-	elif _wind.y < 0.0:
+	elif _wind.y < 0.0 or _updraft > 0.0:
 		# A wind blowing up stronger than his weight lifts him off the floor, jump or not.
 		_apply_vertical_wind(delta)
 	_apply_run(delta, 1.0, true)
@@ -698,14 +722,20 @@ func _run_strength(direction: float) -> float:
 	return strength if signf(strength) == direction else direction
 
 
-## A wind blowing up or down brings his speed up or down at Wind Lift Accel, on top of gravity.
+## A wind blowing up or down, or an updraft, brings his speed up or down at Wind Lift Accel, on top of gravity.
 func _apply_vertical_wind(delta: float) -> void:
-	if _wind.y == 0.0:
+	if _wind.y > 0.0:
+		if velocity.y < _wind.y:
+			velocity.y = move_toward(velocity.y, _wind.y, stats.wind_lift_accel * delta)
 		return
-	var carried: float = _wind.y + stats.body_weight if _wind.y < 0.0 else _wind.y
-	if (velocity.y - carried) * signf(_wind.y) >= 0.0:
-		return
-	velocity.y = move_toward(velocity.y, carried, stats.wind_lift_accel * delta)
+	# Blowing up, a wind holds his fall at his weight less its speed, an updraft at his top fall speed less its.
+	var slowest: float = INF
+	if _wind.y < 0.0:
+		slowest = _wind.y + stats.body_weight
+	if _updraft > 0.0:
+		slowest = minf(slowest, stats.max_fall_speed - _updraft)
+	if velocity.y > slowest:
+		velocity.y = move_toward(velocity.y, slowest, stats.wind_lift_accel * delta)
 
 
 ## Adds every wind in _winds together, once per change instead of once per frame.
@@ -717,6 +747,15 @@ func _add_up_winds() -> void:
 		_wind.x = 0.0
 	if absf(_wind.y) < WIND_DEAD_ZONE:
 		_wind.y = 0.0
+
+
+## Adds every updraft in _updrafts together, once per change instead of once per frame.
+func _add_up_updrafts() -> void:
+	_updraft = 0.0
+	for speed: float in _updrafts.values():
+		_updraft += speed
+	if _updraft < WIND_DEAD_ZONE:
+		_updraft = 0.0
 
 
 ## Max Run Speed, as the modifiers leave it.
