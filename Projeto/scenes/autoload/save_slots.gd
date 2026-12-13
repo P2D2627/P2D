@@ -9,6 +9,8 @@ enum State {
 	READY,
 	## A file that can't be used: damaged, of a later version or of a scene that is gone.
 	DAMAGED,
+	FINISHED,
+	FALLEN,
 }
 
 const COUNT: int = 3
@@ -22,10 +24,12 @@ class Summary:
 	var scene: String = ""
 	## 0 when the save does not say, as one from before the slots.
 	var phase: int = 0
+	var events: PackedStringArray = []
 	var seconds: float = 0.0
 	var deaths: int = 0
 	## In Unix seconds, as SaveFile.last_played() gives it.
 	var last_played: float = 0.0
+	var difficulty: GameProgress.Difficulty = GameProgress.Difficulty.NORMAL
 
 
 ## Slot's file path, slot from 1 to Count; empty when the saves keep nothing, and, with an error.
@@ -58,11 +62,18 @@ static func summary_of(slot: int) -> Summary:
 	summary.state = State.READY
 	summary.scene = saved["scene"]
 	summary.phase = saved["phase"]
+	var state: Dictionary = saved["state"]
+	var events: Variant = state.get("events")
+	if events is PackedStringArray:
+		summary.events = events
+	summary.difficulty = GameProgress.difficulty_from_key(state.get("difficulty"))
 	var record: RunRecord = RunRecord.new()
 	record.from_save(file.read_run())
 	summary.seconds = record.total_seconds()
 	summary.deaths = record.total_deaths()
 	summary.last_played = file.last_played()
+	if file.is_fallen():
+		summary.state = State.FALLEN
 	return summary
 
 
@@ -72,11 +83,6 @@ static func summaries() -> Array[Summary]:
 	for slot: int in range(1, COUNT + 1):
 		all.append(summary_of(slot))
 	return all
-
-
-## The Ready slot played last, for Continue; the lower one on a tie, and 0 with none.
-static func last_played() -> int:
-	return latest_of(summaries())
 
 
 ## The first slot with no file, for a new game; 0 when every slot has one.

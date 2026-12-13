@@ -1,7 +1,7 @@
 extends Node2D
 ## PROTOTYPE (#261): the crucifix's light on its events, drawn as proto_puff.gdshaderinc shards.
 
-const ProtoContactDust := preload("res://scenes/levels/prototypes/lighting/proto_contact_dust.gd")
+const ContactDustScript := preload("res://scenes/characters/components/contact_dust/contact_dust.gd")
 const SHADER: Shader = preload("res://scenes/levels/prototypes/lighting/proto_shard.gdshader")
 const LIGHT_PATH := ^"Light"
 ## Near white and warm, as the crucifix's light, the one light that never takes the level's colour.
@@ -252,7 +252,7 @@ func _move(shard: Shard, delta: float) -> void:
 		shard.age = -1.0
 		shard.sprite.visible = false
 		return
-	var fps: float = float(ProtoContactDust.INK_FPS)
+	var fps: float = float(ContactDustScript.INK_FPS)
 	var t: float = floorf(shard.age * fps) / fps if _ink else shard.age
 	var travel_time: float = minf(t, shard.speed / shard.damping) if shard.damping > 0.0 else t
 	var travel: float = shard.speed * travel_time - 0.5 * shard.damping * travel_time * travel_time

@@ -27,7 +27,7 @@ streams_count = 2
 stream_0/stream = ExtResource("7_confirm_1")
 stream_1/stream = ExtResource("8_confirm_2")
 
-[sub_resource type="Resource" id="Resource_move"]
+[sub_resource type="Resource" id="Resource_switch"]
 script = ExtResource("2_pulse")
 weak = 0.3
 duration = 0.06
@@ -59,6 +59,6 @@ confirm_volume_db = 0.0
 back_volume_db = 0.0
 tick_volume_db = 0.0
 switch_volume_db = 0.0
-move_pulse = SubResource("Resource_move")
+switch_pulse = SubResource("Resource_switch")
 confirm_pulse = SubResource("Resource_confirm")
 back_pulse = SubResource("Resource_back")

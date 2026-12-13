@@ -4,6 +4,7 @@ extends "res://tests/support/base_test.gd"
 const GLYPH_SCENE: PackedScene = preload("res://scenes/levels/prompt_glyph.tscn")
 const BAND_SCENE: PackedScene = preload("res://scenes/levels/prompt_band.tscn")
 const KEY_PROMPT_SCENE: PackedScene = preload("res://scenes/levels/key_prompt.tscn")
+const BALLOON_SCENE: PackedScene = preload("res://scenes/screens/dialogue_balloon.tscn")
 const LEVEL_1_PATH: String = "res://scenes/levels/lust/level1.tscn"
 const SCREEN: Vector2i = Vector2i(1920, 1080)
 ## How far the band may be from where it should be, in px: the plate's size is rounded.
@@ -46,6 +47,7 @@ func _initialize() -> void:
 	results.append(await _the_band_sits_at_the_bottom_centre())
 	results.append(await _the_plate_is_drawn_only_with_a_hint_not_held())
 	results.append(await _the_caption_reads_over_a_white_screen())
+	results.append(await _the_hint_sits_on_the_answers_mist_with_no_box())
 	results.append(await _with_a_band_the_hints_show_there_one_at_a_time())
 	results.append(await _the_band_hides_while_velvet_talks())
 	results.append(await _level_1_shows_its_hints_in_the_band())
@@ -192,17 +194,57 @@ func _the_caption_reads_over_a_white_screen() -> bool:
 	var band: PromptBand = BAND_SCENE.instantiate() as PromptBand
 	root.add_child(band)
 	var plate: Color = band.get_plate_color()
-	var ratio: float = _contrast(band.get_caption_color(), Color.WHITE.lerp(Color(plate, 1.0), plate.a))
+	var under_plate: Color = Color.WHITE.lerp(Color(plate, 1.0), plate.a)
+	var ratio: float = _contrast(band.get_caption_color(), under_plate)
 	var glyph: PromptGlyph = await _new_glyph(&"jump")
-	var frame: Color = (glyph.get_theme_stylebox(&"panel") as StyleBoxFlat).bg_color
-	var key_name: Color = (glyph.get_node(^"%Label") as Label).get_theme_color(&"font_color")
-	var key_ratio: float = _contrast(key_name, Color.WHITE.lerp(Color(frame, 1.0), frame.a))
+	var key_ratio: float = _contrast(_key_name_color(glyph), under_plate)
+	var key_prompt: KeyPrompt = KEY_PROMPT_SCENE.instantiate() as KeyPrompt
+	key_prompt.action = &"jump"
+	root.add_child(key_prompt)
+	await process_frame
+	var world_glyph: PromptGlyph = key_prompt.get_node(^"%Glyph") as PromptGlyph
+	var world_frame: StyleBoxFlat = world_glyph.get_theme_stylebox(&"panel") as StyleBoxFlat
+	var world_ratio: float = 0.0
+	if world_frame != null and world_frame.draw_center:
+		var fill: Color = world_frame.bg_color
+		world_ratio = _contrast(_key_name_color(world_glyph), Color.WHITE.lerp(Color(fill, 1.0), fill.a))
 	band.queue_free()
 	glyph.queue_free()
+	key_prompt.queue_free()
 	await process_frame
-	return _report(ratio >= MIN_CONTRAST and key_ratio >= MIN_CONTRAST,
-			"Over white: caption against the plate %.2f:1, key's name against its frame %.2f:1 (at least %.1f:1)"
-			% [ratio, key_ratio, MIN_CONTRAST])
+	return _report(ratio >= MIN_CONTRAST and key_ratio >= MIN_CONTRAST and world_ratio >= MIN_CONTRAST,
+			("Over white: caption against the plate %.2f:1, the band's key name against the plate %.2f:1, "
+			+ "a world key's name against its fill %.2f:1 (at least %.1f:1)")
+			% [ratio, key_ratio, world_ratio, MIN_CONTRAST])
+
+
+func _the_hint_sits_on_the_answers_mist_with_no_box() -> bool:
+	var balloon: Node = BALLOON_SCENE.instantiate()
+	root.add_child(balloon)
+	var wheel: DialogueWheel = balloon.get_node(^"%Wheel") as DialogueWheel
+	var band: PromptBand = BAND_SCENE.instantiate() as PromptBand
+	root.add_child(band)
+	band.show_hint([&"jump"] as Array[StringName], "Jump")
+	await process_frame
+	var plate: Control = band.get_node(^"%Plate") as Control
+	var mist: ColorRect = plate.get_mist() if plate.has_method(&"get_mist") else null
+	var shader: Shader = (mist.material as ShaderMaterial).shader if mist != null else null
+	var boxed: bool = plate is PanelContainer
+	var look: Array = [plate.get(&"darkness"), plate.get(&"feather"), plate.get(&"grain"), plate.get(&"ragged"),
+			plate.get(&"drift")]
+	var answers_look: Array = [wheel.plate_darkness, wheel.plate_feather, wheel.plate_grain, wheel.plate_ragged,
+			wheel.plate_drift]
+	var answers_shader: Shader = wheel.plate_shader
+	band.queue_free()
+	balloon.queue_free()
+	await process_frame
+	return _report(not boxed and shader != null and shader == answers_shader and look == answers_look,
+			"The hint sits on the answers' mist, with no box (box %s, mist %s, look %s against the answers' %s)"
+			% [boxed, shader.resource_path if shader != null else "none", look, answers_look])
+
+
+static func _key_name_color(glyph: PromptGlyph) -> Color:
+	return (glyph.get_node(^"%Label") as Label).get_theme_color(&"font_color")
 
 
 func _with_a_band_the_hints_show_there_one_at_a_time() -> bool:

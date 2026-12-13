@@ -22,6 +22,7 @@ const SHADER_CLOCKS: Dictionary[NodePath, StringName] = {
 	^"Rays": &"sway_speed",
 }
 const EMBER_LAYERS: Array[NodePath] = [^"EmbersFar", ^"Ash", ^"EmbersNear", ^"EmbersBokeh"]
+const MOST_RECEDED_RAYS: float = 0.3
 
 
 func _initialize() -> void:
@@ -33,6 +34,7 @@ func _initialize() -> void:
 	results.append(await _background_motion_off_holds_the_scene_still_and_hides_the_embers())
 	results.append(await _with_background_motion_off_he_still_steps_back())
 	results.append(await _with_background_motion_already_off_it_starts_still())
+	results.append(await _the_rays_dim_with_him_as_he_steps_back())
 	finish(results)
 
 
@@ -124,6 +126,40 @@ func _with_background_motion_already_off_it_starts_still() -> bool:
 			("Background motion off from the start: it moves %s, %d ember layers show, clocks %s; "
 			+ "turned on, it moves %s, %d of %d show")
 			% [moves_off, shown_off, clocks_off, moves_on, shown_on, EMBER_LAYERS.size()])
+
+
+func _the_rays_dim_with_him_as_he_steps_back() -> bool:
+	var settings: GameSettings = root.get_node_or_null(^"Settings") as GameSettings
+	if settings == null:
+		return report(false, "Rays: the autoload Settings is missing")
+	var backdrop: MenuBackdrop = _new_backdrop()
+	settings.set_background_motion(false)
+	await wait_frames(2)
+	var front: Vector2 = _rays_light(backdrop)
+	backdrop.recede(true, true)
+	await wait_frames(2)
+	var back: Vector2 = _rays_light(backdrop)
+	backdrop.recede(false, true)
+	await wait_frames(2)
+	var again: Vector2 = _rays_light(backdrop)
+	settings.set_background_motion(GameSettings.DEFAULT_BACKGROUND_MOTION)
+	var share: float = backdrop.receded_rays
+	backdrop.queue_free()
+	await process_frame
+	var lit: bool = front.x > 0.0 and front.y > 0.0
+	return report(lit and share <= MOST_RECEDED_RAYS and is_equal_approx(back.x, front.x * share)
+			and is_equal_approx(back.y, front.y * share) and again.is_equal_approx(front),
+			("Rays: in front, strength %.3f and glow %.3f; stepped back, %.3f and %.3f (expected %.3f "
+			+ "and %.3f, %.2f of them); in front again, %.3f and %.3f. Receded Rays is %.2f, at most %.2f: "
+			+ "above it, text over the rays falls under the 5:1 aimed at (0.4 gave 4.77:1 in "
+			+ "tests/measures/measure_credits_contrast.gd)")
+			% [front.x, front.y, back.x, back.y, front.x * share, front.y * share, share, again.x,
+			again.y, share, MOST_RECEDED_RAYS])
+
+
+func _rays_light(backdrop: MenuBackdrop) -> Vector2:
+	return Vector2(float(_parameter(backdrop, ^"Rays", &"strength")),
+			float(_parameter(backdrop, ^"Rays", &"glow")))
 
 
 ## A backdrop over the whole screen.

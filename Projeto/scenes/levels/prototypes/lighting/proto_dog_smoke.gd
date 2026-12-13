@@ -6,7 +6,7 @@ const RIM_SHADER: Shader = preload("res://scenes/levels/prototypes/lighting/prot
 ## The skin's boil (proto_rim.gdshader's Boil Amount): off.
 const BOIL_AMOUNT: float = 0.0
 const BOIL_DRAWINGS_PER_S: float = 12.0
-## The effects' ink rate (proto_contact_dust.gd's): the flakes move in held drawings at it.
+## The effects' ink rate (contact_dust.gd's): the flakes move in held drawings at it.
 const INK_FPS: float = 20.0
 ## The wake of puffs behind a running dog, from #261: off, the boil is meant to be light.
 const WAKE_ON: bool = false

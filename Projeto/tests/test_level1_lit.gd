@@ -148,6 +148,7 @@ func _a_restart_through_main_brings_the_rig_back_with_its_settings() -> bool:
 	var levels: Array[LevelEntry] = [entry]
 	var main: Node = await new_main(levels)
 	(main.get_node(^"%MainMenu") as MainMenu).level_chosen.emit(0)
+	await wait_for_the_change(main)
 	var first: Node = level_in(main)
 	var first_rig: LightingRig = null
 	if first != null:
@@ -209,6 +210,7 @@ func _lust_s_shortcut_keeps_the_light_and_saves_the_lit_level() -> bool:
 	var main: Node = await new_main(levels)
 	await tap(KEY_ENTER)
 	await tap(KEY_ENTER)
+	await wait_for_the_change(main)
 	var first: Node = level_in(main)
 	var first_rig: LightingRig = await _rig_in(first) if first != null else null
 	var first_set_up: bool = first_rig != null
@@ -286,7 +288,7 @@ func _the_effects_options_reach_the_dust() -> bool:
 	var air: Node2D = lit.find_child("ProtoDust", true, false) as Node2D
 	var air_emitters: Array[CPUParticles2D] = _emitters_in(air)
 	var emitters: Array[CPUParticles2D] = air_emitters.duplicate()
-	emitters.append_array(_emitters_in(lit.find_child("ProtoContactDust", true, false)))
+	emitters.append_array(_emitters_in(lit.find_child("ContactDust", true, false)))
 	var full: Array[int] = _amounts_of(emitters)
 	global_settings.set_reduced_particles(true)
 	await wait_frames(2)
@@ -329,7 +331,7 @@ func _with_the_effects_options_already_chosen_the_dust_starts_fitted() -> bool:
 	root.add_child(lit)
 	var rig_ready: bool = await _rig_in(lit) != null
 	var air: Node2D = lit.find_child("ProtoDust", true, false) as Node2D if rig_ready else null
-	var contact: Node2D = lit.find_child("ProtoContactDust", true, false) as Node2D
+	var contact: Node2D = lit.find_child("ContactDust", true, false) as Node2D
 	var air_emitters: Array[CPUParticles2D] = _emitters_in(air)
 	var contact_emitters: Array[CPUParticles2D] = _emitters_in(contact)
 	var expected: Array[int] = []

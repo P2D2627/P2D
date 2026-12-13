@@ -37,6 +37,7 @@ const BARS_OPTIONS: Array[String] = ["cinematic_bars", "reduce_motion"]
 @export_range(0.0, 200.0, 1.0, "suffix:px") var feet_gap: float = 16.0
 ## Room between the figures' heads and the bottom of the answers' wheel, in px of the screen.
 @export_range(0.0, 200.0, 1.0, "suffix:px") var head_gap: float = 8.0
+@export_range(0.0, 600.0, 1.0, "suffix:px") var min_room_height: float = 221.0
 ## Room kept on each side of the screen, in px of the screen.
 @export_range(0.0, 600.0, 1.0, "suffix:px") var side_gap: float = 96.0
 ## Seconds the camera takes to the shot as a talk starts: it settles before the first line is read.
@@ -398,11 +399,13 @@ func _drawn_rect_of(figure: Node2D, stand_in: Node2D) -> Rect2:
 	return drawn_rect(figure) if is_instance_valid(figure) else Rect2(stand_in.global_position, Vector2.ZERO)
 
 
-## The part of the screen the figures may take: under the wheel by Head Gap.
+## The part of the screen the figures may take: under the wheel by Head Gap, but never under Min Room Height.
 func _room(close: bool) -> Rect2:
 	var screen: Vector2 = _screen()
+	var bottom: float = screen.y * (1.0 - bar_share) - feet_gap
 	var top: float = (screen.y * bar_share if close else _balloon.get_answers_rect().end.y) + head_gap
-	var bottom: float = maxf(top + 1.0, screen.y * (1.0 - bar_share) - feet_gap)
+	top = minf(top, bottom - min_room_height)
+	bottom = maxf(top + 1.0, bottom)
 	return Rect2(side_gap, top, screen.x - 2.0 * side_gap, bottom - top)
 
 

@@ -87,7 +87,7 @@ func get_stage() -> Stage:
 	return _stage
 
 
-## His lines are his alone: the camera's talk framing leaves them be, with no shot.
+## His lines are his alone: the camera's talk framing leaves them be, and its scene framing shows them.
 func frames_its_own_talks() -> bool:
 	return true
 
@@ -113,6 +113,7 @@ func is_asking_name() -> bool:
 func _begin() -> void:
 	_stage = Stage.FADING
 	_solo.hold(true)
+	_solo.pull_back()
 	if is_instance_valid(hud):
 		hud.hold_hidden(SOURCE)
 	_cover.color.a = 1.0
@@ -129,7 +130,7 @@ func _talk() -> void:
 		_end()
 
 
-## He moves again on the next physics frame.
+## He moves again once the camera is back on him.
 func _end() -> void:
 	if not await _solo.let_go():
 		return

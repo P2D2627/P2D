@@ -73,6 +73,7 @@ func _a_level_pauses_it_and_the_pause_goes_on_from_there() -> bool:
 	music.seek(SONG_SPOT)
 	await tap(KEY_ENTER)
 	await tap(KEY_ENTER)
+	await wait_for_the_change(main)
 	await wait_frames(_fade_frames(TEST_FADE_TIME))
 	var in_a_level: bool = levels_in(main) == 1
 	var paused_in_the_level: bool = music.stream_paused
@@ -126,6 +127,7 @@ func _main_menu_from_the_pause_keeps_it_playing() -> bool:
 	var note_the_volume: Callable = _note_the_volume.bind(music)
 	process_frame.connect(note_the_volume)
 	await press_on(main.get_node(^"%PauseMenu"), ^"%MainMenuButton", KEY_ENTER)
+	await agree_to_leave_the_pause(main)
 	await wait_frames(SWAP_FRAMES)
 	process_frame.disconnect(note_the_volume)
 	var menu_shows: bool = (main.get_node(^"%MainMenu") as CanvasLayer).visible

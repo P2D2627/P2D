@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://5pjnqw8qfj0x" path="res://scenes/characters/demon/demon_stats.gd" id="1_script"]
 [ext_resource type="Script" uid="uid://bghijfm4lswje" path="res://scenes/characters/demon/demon_attack.gd" id="2_attack"]
+[ext_resource type="Resource" path="res://scenes/characters/components/throw_stats.tres" id="3_2cbpe"]
 
 [sub_resource type="Resource" id="Resource_bite"]
 script = ExtResource("2_attack")
@@ -32,6 +33,9 @@ alert_time = 0.3
 search_time = 2.5
 out_of_reach_wait = 3.0
 out_of_reach_pace_width = 160.0
+out_of_reach_pause_min = 0.2
+out_of_reach_pause_max = 0.4
+out_of_reach_stand_off = 240.0
 sight_behind_share = 0.22
 chases_only_on_screen = true
 screen_margin = 160.0

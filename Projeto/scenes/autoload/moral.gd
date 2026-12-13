@@ -24,6 +24,15 @@ func record_tone(tone: StringName) -> void:
 	_record.record_tone(tone)
 
 
+## He ate a demon with the demon's stomach.
+func record_meal() -> void:
+	_record.record_meal()
+
+
+func get_meal_count() -> int:
+	return _record.get_meal_count()
+
+
 ## He refused offer_id after listening to it for seconds.
 func record_listening(offer_id: StringName, seconds: float) -> void:
 	_record.record_listening(offer_id, seconds)

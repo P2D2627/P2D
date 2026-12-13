@@ -18,7 +18,8 @@ const EXPECTED_CUES: Dictionary = {
 	"greed.dialogue": [
 		"arrival", "tally_and_chip", "ledger", "gate_1", "toll_1_stolen", "toll_1_climbed",
 		"toll_1_paid", "gate_2", "toll_2_stolen", "toll_2_climbed", "toll_2_paid", "gate_3",
-		"toll_3_stolen", "toll_3_climbed", "toll_3_paid", "mammon_gift", "stairs", "climbing_away",
+		"toll_3_stolen", "toll_3_climbed", "toll_3_paid", "toll_change", "mammon_gift", "stairs",
+		"climbing_away",
 	],
 }
 

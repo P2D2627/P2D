@@ -2,6 +2,7 @@
 extends "res://tests/support/base_test.gd"
 
 const Lesson = preload("res://scenes/levels/crucifix_lesson/crucifix_lesson.gd")
+const AnswerContrast = preload("res://tests/support/answer_contrast.gd")
 const SCENE_PATH: String = "res://scenes/levels/lust/level1.tscn"
 const SCREEN: Vector2 = Vector2(1920.0, 1080.0)
 ## Frames past the camera's move before a shot is taken.
@@ -22,6 +23,8 @@ func _initialize() -> void:
 	var out_dir: String = args[0]
 	var shot_name: String = args[1] if args.size() > 1 else "shot"
 	await process_frame
+	if args.size() > 2:
+		(root.get_node(^"Settings") as GameSettings).set_text_size(float(args[2]))
 	var progress: GameProgress = root.get_node(^"GameState") as GameProgress
 	progress.reset()
 	progress.opening_due = false
@@ -53,6 +56,9 @@ func _initialize() -> void:
 				+ " for her %s" % asmodeus.can_appear_next_to(level.player.global_position))
 		quit(1)
 		return
+	var wheel: DialogueWheel = balloon.get_node(^"%Wheel") as DialogueWheel
+	if args.size() > 3:
+		wheel.unpointed_plate_darkness = float(args[3])
 	await wait_frames(ceili(framing.enter_time * Engine.physics_ticks_per_second) + SETTLE_FRAMES)
 	_shoot(out_dir, shot_name + "_line", level, asmodeus, camera, framing, balloon)
 	frames = 0
@@ -70,8 +76,9 @@ func _initialize() -> void:
 		return
 	await wait_frames(ceili(framing.lean_time * Engine.physics_ticks_per_second) + SETTLE_FRAMES)
 	_shoot(out_dir, shot_name + "_answers", level, asmodeus, camera, framing, balloon)
+	for line: String in await AnswerContrast.of_answers(self, wheel):
+		print("%s_answers, mist %.2f not pointed at: %s" % [shot_name, wheel.unpointed_plate_darkness, line])
 	# The first answer pointed at, as the stick held left does, to see its plate.
-	var wheel: DialogueWheel = balloon.get_node(^"%Wheel") as DialogueWheel
 	Input.action_press(wheel.aim_left)
 	await wait_frames(SETTLE_FRAMES)
 	_shoot(out_dir, shot_name + "_pointed", level, asmodeus, camera, framing, balloon)

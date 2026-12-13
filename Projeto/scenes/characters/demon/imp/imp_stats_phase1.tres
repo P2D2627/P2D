@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="ImpStats" format=3]
+
+[ext_resource type="Script" path="res://scenes/characters/demon/imp/imp_stats.gd" id="1_stats"]
+
+[resource]
+script = ExtResource("1_stats")
+count_time_min = 3.0
+count_time_max = 5.0
+patrol_width = 480.0

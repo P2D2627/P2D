@@ -1,0 +1,46 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/characters/charm/charmed_look.gd" id="1_script"]
+[ext_resource type="Shader" path="res://scenes/characters/charm/charmed_look.gdshader" id="2_body"]
+[ext_resource type="Shader" path="res://scenes/characters/charm/charm_shard.gdshader" id="3_wisp"]
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_ink"]
+frequency = 0.05
+fractal_octaves = 3
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_ink"]
+width = 64
+height = 64
+seamless = true
+noise = SubResource("FastNoiseLite_ink")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_body"]
+shader = ExtResource("2_body")
+shader_parameter/noise_texture = SubResource("NoiseTexture2D_ink")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_wisp"]
+shader = ExtResource("3_wisp")
+shader_parameter/noise_texture = SubResource("NoiseTexture2D_ink")
+shader_parameter/erosion = 1.5
+shader_parameter/ink_width = 0.08
+shader_parameter/core_tone = 1.0
+shader_parameter/body_tone = 0.82
+
+[sub_resource type="Gradient" id="Gradient_wisp"]
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_wisp"]
+gradient = SubResource("Gradient_wisp")
+width = 16
+height = 64
+
+[node name="CharmedLook" type="Sprite2D"]
+visible = false
+script = ExtResource("1_script")
+body_material = SubResource("ShaderMaterial_body")
+wisp_material = SubResource("ShaderMaterial_wisp")
+wisp_texture = SubResource("GradientTexture2D_wisp")
+
+[node name="Wisps" type="Node2D" parent="."]
+unique_name_in_owner = true
+show_behind_parent = true

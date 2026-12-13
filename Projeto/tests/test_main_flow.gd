@@ -153,6 +153,7 @@ func _with_one_level_play_starts_it_at_once() -> bool:
 	var main: Node = await new_main(levels)
 	var menu: CanvasLayer = _menu(main)
 	await tap(KEY_ENTER)
+	await wait_for_the_change(main)
 	var started: bool = (levels_in(main) == 1
 			and level_in(main).scene_file_path == room.scene.resource_path)
 	var no_list: bool = not _is_shown(menu, ^"%LevelPanel")
@@ -231,6 +232,7 @@ func _each_level_s_button_starts_its_scene_and_hides_the_menu() -> bool:
 		for _step: int in index:
 			await tap(KEY_DOWN)
 		await tap(KEY_ENTER)
+		await wait_for_the_change(main)
 		var started: bool = (levels_in(main) == 1
 				and level_in(main).scene_file_path == level.scene.resource_path
 				and not menu.visible)
@@ -256,6 +258,7 @@ func _broken_levels_are_left_out_and_the_rest_work() -> bool:
 	for button: Button in _level_buttons(menu):
 		shown.append(button.text)
 	await tap(KEY_ENTER)
+	await wait_for_the_change(main)
 	var started: bool = (levels_in(main) == 1
 			and level_in(main).scene_file_path == room.scene.resource_path)
 	await remove_main(main)
@@ -280,6 +283,7 @@ func _a_level_out_of_the_menu_gets_no_button() -> bool:
 	for button: Button in _level_buttons(menu):
 		shown.append(button.text)
 	await tap(KEY_ENTER)
+	await wait_for_the_change(main)
 	var started: bool = (levels_in(main) == 1
 			and level_in(main).scene_file_path == gym.scene.resource_path)
 	await remove_main(main)

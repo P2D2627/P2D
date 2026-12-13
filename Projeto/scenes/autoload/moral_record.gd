@@ -17,6 +17,8 @@ var _catalog: OfferCatalog
 var _taken: Array[StringName] = []
 var _humble_answers: int = 0
 var _arrogant_answers: int = 0
+## The demons he ate.
+var _meals: int = 0
 ## The longest he listened to each offer before refusing it, in seconds.
 var _listening: Dictionary[StringName, float] = {}
 ## How many times he refused each offer.
@@ -74,6 +76,16 @@ func record_tone(tone: StringName) -> void:
 	_update_stage()
 
 
+## He ate a demon; each one counts.
+func record_meal() -> void:
+	_meals += 1
+	_update_stage()
+
+
+func get_meal_count() -> int:
+	return _meals
+
+
 ## He refused offer_id after listening to it for seconds.
 func record_listening(offer_id: StringName, seconds: float) -> void:
 	if offer_id.is_empty() or not is_finite(seconds) or seconds < 0.0:
@@ -104,6 +116,7 @@ func stage() -> int:
 func get_points() -> float:
 	var points: float = maxf(_arrogant_answers * _stats.arrogant_answer_points
 			- _humble_answers * _stats.humble_answer_points, 0.0)
+	points += _meals * _stats.meal_points
 	for id: StringName in _taken:
 		var offer: OfferData = _catalog.find(id)
 		points += offer.moral_weight if offer != null else _stats.unknown_temptation_points
@@ -138,6 +151,7 @@ func reset() -> void:
 	_taken.clear()
 	_humble_answers = 0
 	_arrogant_answers = 0
+	_meals = 0
 	_listening.clear()
 	_refusals.clear()
 	_update_stage()
@@ -158,6 +172,7 @@ func to_save() -> Dictionary:
 		"taken": taken,
 		"humble": _humble_answers,
 		"arrogant": _arrogant_answers,
+		"meals": _meals,
 		"listening": listening,
 		"refusals": refusals,
 	}
@@ -174,6 +189,8 @@ func from_save(data: Dictionary) -> void:
 	_humble_answers = humble if humble is int else 0
 	var arrogant: Variant = data.get("arrogant")
 	_arrogant_answers = arrogant if arrogant is int else 0
+	var meals: Variant = data.get("meals")
+	_meals = meals if meals is int else 0
 	_listening.clear()
 	var listening: Variant = data.get("listening")
 	if listening is Dictionary:

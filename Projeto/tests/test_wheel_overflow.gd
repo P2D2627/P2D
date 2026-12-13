@@ -89,7 +89,7 @@ func _no_answer_is_cut_from(cue: String, walked: Array[String]) -> bool:
 				problems.append("place %d of %s confirms nothing" % [place + 1, shown])
 				continue
 			var answer: DialogueResponse = chosen.back()
-			if answer.text != shown[place]:
+			if _as_shown(answer.text) != shown[place]:
 				problems.append("place %d shows %s but confirms %s" % [place + 1, shown[place],
 						answer.text])
 				continue
@@ -153,8 +153,12 @@ func _block_of(line: DialogueLine) -> String:
 func _texts(responses: Array) -> Array[String]:
 	var texts: Array[String] = []
 	for response: DialogueResponse in responses:
-		texts.append(response.text)
+		texts.append(_as_shown(response.text))
 	return texts
+
+
+static func _as_shown(answer: String) -> String:
+	return DialogueBalloon.intent_text(answer) if DialogueBalloon.is_intent(answer) else answer
 
 
 func _allowed_texts(line: DialogueLine) -> Array[String]:

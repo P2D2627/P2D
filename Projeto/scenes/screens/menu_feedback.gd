@@ -5,6 +5,7 @@ extends Node
 
 ## A sound was played: &"move", &"switch", &"slider", &"confirm", &"back" or &"refuse".
 signal played(sound: StringName)
+signal pulsed(sound: StringName)
 
 const Synth := preload("res://scenes/screens/menu_sound_synth.gd")
 ## How long after the player's input a change of the selection still counts as theirs, in ms.
@@ -31,6 +32,7 @@ const MADE_MIX_DB: Dictionary[StringName, float] = {&"move": -14.0, &"confirm": 
 @export var menu: CanvasLayer
 ## With no menu, it listens to nothing and plays only what play_move() and play_confirm() ask.
 @export var only_asked: bool = false
+@export var back_answers: Array[StringName] = [&"discard"]
 
 @export_group("Sounds")
 ## The selection's click; empty, it is made in code.
@@ -64,11 +66,11 @@ const MADE_MIX_DB: Dictionary[StringName, float] = {&"move": -14.0, &"confirm": 
 @export_range(0, 200, 5, "suffix:ms") var move_gap_ms: int = 35
 
 @export_group("Vibration")
-@export var move_pulse: RumblePulse
+@export var switch_pulse: RumblePulse
 @export var confirm_pulse: RumblePulse
 @export var back_pulse: RumblePulse
-## The shortest time between two move pulses: the motors take about this long to start and stop.
-@export_range(0, 300, 5, "suffix:ms") var move_pulse_gap_ms: int = 90
+## The shortest time between two switch pulses: the motors take about this long to start and stop.
+@export_range(0, 300, 5, "suffix:ms") var switch_pulse_gap_ms: int = 90
 
 ## The streams made in code, shared by every menu, so they are made once a run.
 static var _made: Dictionary[StringName, AudioStream] = {}
@@ -81,7 +83,7 @@ var clock: Callable = Time.get_ticks_msec
 var _input_msec: int = -INPUT_WINDOW_MS - 1
 var _cancel_msec: int = -INPUT_WINDOW_MS - 1
 var _last_click_msec: int = LONG_AGO_MS
-var _last_move_pulse_msec: int = LONG_AGO_MS
+var _last_switch_pulse_msec: int = LONG_AGO_MS
 var _confirm_msec: int = LONG_AGO_MS
 ## True once an item of the open list is picked, so its closing does not thud.
 var _list_picked: bool = false
@@ -134,8 +136,12 @@ func _ready() -> void:
 	get_tree().node_added.connect(_on_node_added)
 
 
-## Notes the player's own input, so the selection's next move counts as theirs.
 func _input(event: InputEvent) -> void:
+	_note_input(event)
+
+
+## Notes the player's own input, so the selection's next move counts as theirs.
+func _note_input(event: InputEvent) -> void:
 	if not _is_showing():
 		return
 	var now: int = _now()
@@ -160,9 +166,9 @@ func play_confirm() -> void:
 	_play_confirm()
 
 
-## A switch's click and the move pulse, with the gaps of any move.
+## A switch's click and pulse, for a press where it cannot see, as a key typed.
 func play_switch() -> void:
-	_play_move(_switch_player, 1.0 if switch_stream else switch_pitch, &"switch")
+	_play_switch()
 
 
 ## The way back's thud and pulse, for a step back where it cannot see, as a character deleted.
@@ -198,7 +204,9 @@ func _listen_to(node: Node) -> void:
 		if not dialog.confirmed.is_connected(_play_confirm):
 			dialog.confirmed.connect(_play_confirm)
 			dialog.canceled.connect(_play_back)
+			dialog.custom_action.connect(_on_custom_answer)
 			dialog.gui_focus_changed.connect(_on_focus_changed)
+			dialog.window_input.connect(_note_input)
 	elif node is ControlsMenu and not (node as ControlsMenu).rebound.is_connected(_on_rebound):
 		(node as ControlsMenu).rebound.connect(_on_rebound)
 		(node as ControlsMenu).wait_cancelled.connect(_on_wait_cancelled)
@@ -239,20 +247,31 @@ func _on_pressed(button: BaseButton) -> void:
 	if not _is_showing():
 		return
 	if button is CheckButton or button is CheckBox or button is OptionButton:
-		_play_move(_switch_player, 1.0 if switch_stream else switch_pitch, &"switch")
+		_play_switch()
 	elif button.name == &"BackButton":
 		_play_back()
 	else:
 		_play_confirm()
 
 
-## Only a slider the player is on, and only right after their input.
+## Only a slider the player is on, and only right after their input or while they hold a side.
 func _on_slid(value: float, slider: Range) -> void:
-	var now: int = _now()
-	if not _is_showing() or not slider.has_focus() or now - _input_msec > INPUT_WINDOW_MS:
+	var by_the_player: bool = _now() - _input_msec <= INPUT_WINDOW_MS or _holds_a_side()
+	if not _is_showing() or not slider.has_focus() or not by_the_player:
 		return
 	var share: float = inverse_lerp(slider.min_value, slider.max_value, value)
 	_play_move(_tick_player, lerpf(slider_pitch.x, slider_pitch.y, share), &"slider")
+
+
+func _holds_a_side() -> bool:
+	return Input.is_action_pressed(&"ui_left") or Input.is_action_pressed(&"ui_right")
+
+
+func _on_custom_answer(answer: StringName) -> void:
+	if answer in back_answers:
+		_play_back()
+	else:
+		_play_confirm()
 
 
 func _on_list_opening() -> void:
@@ -306,30 +325,44 @@ func _play_move(player: AudioStreamPlayer, pitch: float, sound: StringName) -> v
 	_last_click_msec = now
 	player.pitch_scale = pitch
 	player.play()
-	if (now - _last_move_pulse_msec >= move_pulse_gap_ms
-			and now - _confirm_msec >= _pulse_ms(confirm_pulse)):
-		_last_move_pulse_msec = now
-		_rumble.play(move_pulse)
 	played.emit(sound)
+
+
+func _play_switch() -> void:
+	var now: int = _now()
+	if now - _last_click_msec < move_gap_ms:
+		return
+	_play_move(_switch_player, 1.0 if switch_stream else switch_pitch, &"switch")
+	if (now - _last_switch_pulse_msec >= switch_pulse_gap_ms
+			and now - _confirm_msec >= _pulse_ms(confirm_pulse)):
+		_last_switch_pulse_msec = now
+		_pulse(switch_pulse, &"switch")
 
 
 func _play_confirm() -> void:
 	_confirm_msec = _now()
 	_confirm_player.play()
-	_rumble.play(confirm_pulse)
+	_pulse(confirm_pulse, &"confirm")
 	played.emit(&"confirm")
 
 
 func _play_back() -> void:
 	_back_player.play()
-	_rumble.play(back_pulse)
+	_pulse(back_pulse, &"back")
 	played.emit(&"back")
 
 
 func _play_refuse() -> void:
 	_refuse_player.play()
-	_rumble.play(back_pulse)
+	_pulse(back_pulse, &"refuse")
 	played.emit(&"refuse")
+
+
+func _pulse(pulse: RumblePulse, sound: StringName) -> void:
+	if pulse == null:
+		return
+	_rumble.play(pulse)
+	pulsed.emit(sound)
 
 
 func _new_player(stream: AudioStream, volume_db: float, polyphony: int) -> AudioStreamPlayer:

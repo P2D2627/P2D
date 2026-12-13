@@ -14,7 +14,7 @@ const CAUSE: StringName = &"spikes"
 const GROUP: StringName = &"lethal_spikes"
 ## Added to a strip's seed for its brambles' sway, so the sway's chance never changes their look.
 const SWAY_SEED: int = 7919
-## The man's body, which he is stirred and dies by.
+## The man's body, which he is stirred by.
 const MAN_BODY_PATH: NodePath = ^"CollisionShape2D"
 
 ## Off: a touch kills at once.
@@ -70,6 +70,7 @@ const MAN_BODY_PATH: NodePath = ^"CollisionShape2D"
 		queue_redraw()
 ## How the brambles move; one resource for every strip.
 @export var motion_stats: BrambleMotionStats = DEFAULT_MOTION
+@export_flags_2d_physics var man_body_layers: int = 2
 ## The Z Index a strip turned off the floor, onto a wall or a ceiling, takes when it starts.
 @export var turned_z_index: int = 2
 
@@ -83,6 +84,7 @@ var _moved_frame: int = -1
 ## The man while he is within the brambles' reach, and his body; null otherwise.
 var _man: Player
 var _man_body: CollisionShape2D
+var _man_areas_in: int = 0
 ## Where he died on spikes near the strip, in its space, and the clock then; x is NAN until then.
 var _death_at: Vector2 = Vector2(NAN, NAN)
 var _death_clock: float = 0.0
@@ -104,8 +106,8 @@ func _ready() -> void:
 		z_index = turned_z_index
 	assert(motion_stats != null, "LethalSpikes: assign a bramble motion resource to Motion Stats.")
 	add_to_group(GROUP)
-	body_entered.connect(_on_body_entered)
-	body_exited.connect(_on_body_exited)
+	area_entered.connect(_on_area_entered)
+	area_exited.connect(_on_area_exited)
 	_set_up_motion()
 
 
@@ -177,9 +179,12 @@ func _draw_teeth() -> void:
 	draw_colored_polygon(teeth, color)
 
 
-func _on_body_entered(body: Node2D) -> void:
-	var player: Player = body as Player
+func _on_area_entered(area: Area2D) -> void:
+	var player: Player = _man_of(area)
 	if player == null:
+		return
+	_man_areas_in += 1
+	if _man_areas_in > 1:
 		return
 	# Each strip counts as its own spot: one jump is harder than another.
 	if catches and player.snag != null:
@@ -194,11 +199,18 @@ func _on_body_entered(body: Node2D) -> void:
 		player.bramble_death.catch(up, maxf((player.global_position - global_position).dot(up), 0.0))
 
 
-func _on_body_exited(body: Node2D) -> void:
-	var player: Player = body as Player
+func _on_area_exited(area: Area2D) -> void:
+	var player: Player = _man_of(area)
+	if player == null:
+		return
+	_man_areas_in = maxi(_man_areas_in - 1, 0)
 	# Always: Catches turned off while he is in them must still let him go.
-	if player != null and player.snag != null:
+	if _man_areas_in == 0 and player.snag != null:
 		player.snag.release(self)
+
+
+func _man_of(area: Area2D) -> Player:
+	return area.get_parent() as Player
 
 
 func _apply_size() -> void:
@@ -216,7 +228,7 @@ func _set_up_motion() -> void:
 	_motion = BrambleMotion.new(motion_stats)
 	_sense = Area2D.new()
 	_sense.collision_layer = 0
-	_sense.collision_mask = collision_mask
+	_sense.collision_mask = man_body_layers
 	_sense.monitorable = false
 	_sense_shape = RectangleShape2D.new()
 	var sense_shape := CollisionShape2D.new()

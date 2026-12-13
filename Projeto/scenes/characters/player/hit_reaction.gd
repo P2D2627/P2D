@@ -28,7 +28,7 @@ func _on_hurtbox_hit_received(hitbox: Hitbox) -> void:
 		player.die(hitbox.get_cause())
 		return
 	var soul_points: SoulPoints = player.soul_points
-	if _held or soul_points.is_low() or hitbox.damage >= soul_points.get_sp():
+	if hitbox.grabs and (_held or soul_points.is_low() or hitbox.damage >= soul_points.get_sp() + soul_points.get_extra()):
 		grab_hit.emit(hitbox)
 		return
 	player.lose_sp(hitbox.damage)

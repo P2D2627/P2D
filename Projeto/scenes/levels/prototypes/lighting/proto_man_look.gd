@@ -1,7 +1,7 @@
 extends Node2D
 ## PROTOTYPE (#261): what ties the man into the cave, each part switched by the rig.
 
-const ProtoContactDust := preload("res://scenes/levels/prototypes/lighting/proto_contact_dust.gd")
+const ContactDustScript := preload("res://scenes/characters/components/contact_dust/contact_dust.gd")
 const ProtoSmoke := preload("res://scenes/levels/prototypes/lighting/proto_smoke.gd")
 const ProtoSoulLight := preload("res://scenes/levels/prototypes/lighting/proto_soul_light.gd")
 ## The shadow: its size on the floor, how dark it is there.
@@ -148,7 +148,7 @@ func set_ink(on: bool) -> void:
 func _process(delta: float) -> void:
 	if _sprite == null:
 		return
-	var fps: float = float(ProtoContactDust.INK_FPS)
+	var fps: float = float(ContactDustScript.INK_FPS)
 	if _squash_time >= 0.0:
 		_squash_time += delta
 		var step_time: float = _squash_time * fps

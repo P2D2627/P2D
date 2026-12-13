@@ -156,6 +156,7 @@ func _load_opens_the_slot_picked() -> bool:
 	await tap(KEY_DOWN)
 	var passes_empty: bool = has_focus(_slot_button(main, 3))
 	await tap(KEY_ENTER)
+	await wait_for_the_change(main)
 	await wait_frames(3)
 	var level: Node = level_in(main)
 	var opened: bool = (level != null and level.scene_file_path == PHASE_1_PATH
@@ -163,6 +164,7 @@ func _load_opens_the_slot_picked() -> bool:
 	await tap(KEY_ESCAPE)
 	opened = opened and paused
 	main.call(&"_on_main_menu_requested")
+	await wait_for_the_change(main)
 	await process_frame
 	var played_at_3: bool = SaveSlots.file_of(3).last_played() > 300.0
 	var slot_1_left: bool = (FileAccess.get_file_as_string(SaveSlots.file_of(1).get_run_path())
@@ -180,6 +182,8 @@ func _a_new_game_with_no_save_starts_in_slot_1() -> bool:
 	_delete_slots()
 	var main: Node = await new_main(_level_1_entry())
 	await tap(KEY_ENTER)
+	await tap(KEY_ENTER)
+	await wait_for_the_change(main)
 	await wait_frames(3)
 	var started: bool = level_in(main) != null
 	var no_list: bool = not (main_menu_node(main, ^"%SlotPanel") as Control).visible
@@ -201,9 +205,11 @@ func _a_new_game_with_a_save_starts_in_the_slot_picked() -> bool:
 	await tap(KEY_DOWN)
 	await tap(KEY_DOWN)
 	await tap(KEY_ENTER)
+	await tap(KEY_ENTER)
 	var listed: bool = _slots_shown(main) and level_in(main) == null
 	var empty_selected: bool = has_focus(_slot_button(main, 2))
 	await tap(KEY_ENTER)
+	await wait_for_the_change(main)
 	await wait_frames(3)
 	var in_slot_2: bool = (level_in(main) != null
 			and SaveSlots.file_of(2).read().get("scene", "") == PHASE_1_PATH)
@@ -229,6 +235,7 @@ func _a_slot_that_holds_a_file_asks_first() -> bool:
 	await tap(KEY_DOWN)
 	await tap(KEY_DOWN)
 	await tap(KEY_ENTER)
+	await tap(KEY_ENTER)
 	var first_selected: bool = has_focus(_slot_button(main, 1))
 	await tap(KEY_DOWN)
 	await tap(KEY_ENTER)
@@ -249,6 +256,7 @@ func _a_slot_that_holds_a_file_asks_first() -> bool:
 			and root.gui_get_focus_owner() == _slot_button(main, 1))
 	await tap(KEY_ENTER)
 	dialog.get_ok_button().pressed.emit()
+	await wait_for_the_change(main)
 	await process_frame
 	await process_frame
 	var saved: Dictionary = SaveSlots.file_of(1).read()
@@ -280,7 +288,9 @@ func _esc_goes_back_to_the_button_that_opened_the_slots() -> bool:
 			and has_focus(main_menu_node(main, ^"%LoadButton") as Control))
 	await tap(KEY_DOWN)
 	await tap(KEY_ENTER)
+	await tap(KEY_ENTER)
 	var listed: bool = _slots_shown(main)
+	await tap(KEY_ESCAPE)
 	await tap(KEY_ESCAPE)
 	var back_to_new_game: bool = (not _slots_shown(main)
 			and has_focus(main_menu_node(main, ^"%PlayButton") as Control))
@@ -403,7 +413,9 @@ func _slots_opened_from_the_level_list_go_back_to_that_level() -> bool:
 	var level_1: Control = main_menu_node(main, ^"%LevelButtons").get_child(1) as Control
 	var on_level_1: bool = has_focus(level_1)
 	await tap(KEY_ENTER)
+	await tap(KEY_ENTER)
 	var listed: bool = _slots_shown(main)
+	await tap(KEY_ESCAPE)
 	await tap(KEY_ESCAPE)
 	var back_to_level: bool = (not _slots_shown(main)
 			and (main_menu_node(main, ^"%LevelPanel") as Control).is_visible_in_tree()

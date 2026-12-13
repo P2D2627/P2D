@@ -87,6 +87,7 @@ func _held_from_the_main_menu_into_a_saved_game_it_stays_down() -> bool:
 	var main: Node = await new_main()
 	await press_mouse(MOUSE_BUTTON_LEFT, true)
 	await tap(KEY_ENTER)
+	await wait_for_the_change(main)
 	var crucifix: Crucifix = await crucifix_on_the_floor(main)
 	var level: Node = level_in(main)
 	var in_level_1: bool = level != null and level.scene_file_path == LEVEL1_PATH

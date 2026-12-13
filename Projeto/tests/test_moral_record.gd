@@ -20,6 +20,8 @@ const GRACE: float = 2.0
 const POINTS_PER_SECOND: float = 0.5
 const MOST_LISTENING_POINTS: float = 1.0
 const STAGE_1_POINTS: float = 1.0
+## Points each demon eaten adds, in the meal case.
+const MEAL_POINTS: float = 0.1
 const STAGE_2_POINTS: float = 2.0
 ## How far apart two point totals can be and still count as the same.
 const TOLERANCE: float = 0.0001
@@ -45,6 +47,8 @@ func _initialize() -> void:
 	results.append(_stage_2_below_stage_1_starts_with_stage_1())
 	results.append(_tuned_values_count_at_once())
 	results.append(_reset_empties_the_record_and_says_stage_0_once())
+	results.append(_each_meal_counts_is_saved_and_reset())
+	results.append(_the_game_s_meal_is_a_tenth_of_a_shortcut())
 	finish(results)
 
 
@@ -384,4 +388,27 @@ func _test_stats() -> MoralStats:
 	stats.most_listening_points = MOST_LISTENING_POINTS
 	stats.stage_1_points = STAGE_1_POINTS
 	stats.stage_2_points = STAGE_2_POINTS
+	stats.meal_points = MEAL_POINTS
 	return stats
+
+
+## Every meal adds Meal Points, the save keeps them, and a new game starts with none.
+func _each_meal_counts_is_saved_and_reset() -> bool:
+	var record: MoralRecord = MoralRecord.new(_test_stats(), _test_catalog())
+	for meal: int in 3:
+		record.record_meal()
+	var points: float = record.get_points()
+	var loaded: MoralRecord = MoralRecord.new(_test_stats(), _test_catalog())
+	loaded.from_save(record.to_save())
+	var kept: bool = loaded.get_meal_count() == 3 and is_equal_approx(loaded.get_points(), points)
+	record.reset()
+	return report(is_equal_approx(points, 3 * MEAL_POINTS) and kept and record.get_meal_count() == 0
+			and is_zero_approx(record.get_points()),
+			"3 meals: %s points; saved and loaded %s; after a reset %d meals"
+			% [points, kept, record.get_meal_count()])
+
+
+## The game's value: 0.1 a meal, so eating every imp of level 3 never takes him a stage on its own.
+func _the_game_s_meal_is_a_tenth_of_a_shortcut() -> bool:
+	return report(is_equal_approx(STATS.meal_points, 0.1),
+			"The game's meal: %s points" % STATS.meal_points)

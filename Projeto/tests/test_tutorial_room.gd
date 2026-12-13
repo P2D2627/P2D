@@ -246,6 +246,7 @@ func _after_the_first_talk_interact_talks_again() -> bool:
 	await wait_until(func() -> bool: return velvet.get_state() == TutorialDemon.State.TALKING)
 	_balloon(velvet).queue_free()
 	await wait_until(func() -> bool: return velvet.get_state() == TutorialDemon.State.IDLE)
+	await _walk_away_and_back(player)
 	var key_shows: bool = (velvet.get_node(^"TalkKey") as Node2D).visible
 	Input.action_press(&"interact")
 	var talks_again: bool = await wait_until(
@@ -267,23 +268,31 @@ func _the_x_button_and_e_talk_to_her_again() -> bool:
 	var player: Player = room.get_node(^"Player") as Player
 	player.global_position = AT_VELVET
 	await wait_until(func() -> bool: return velvet.get_state() == TutorialDemon.State.TALKING)
-	var by_x: bool = await _talks_again_after(velvet, _x_button)
-	var by_e: bool = await _talks_again_after(velvet, _e_key)
+	var by_x: bool = await _talks_again_after(velvet, player, _x_button)
+	var by_e: bool = await _talks_again_after(velvet, player, _e_key)
 	await _remove_room(room)
 	return report(by_x and by_e, "Talking again by the devices: X talks %s, E talks %s"
 			% [by_x, by_e])
 
 
 ## Closes her balloon, waits for her to stand idle.
-func _talks_again_after(velvet: TutorialDemon, make: Callable) -> bool:
+func _talks_again_after(velvet: TutorialDemon, player: Player, make: Callable) -> bool:
 	_balloon(velvet).queue_free()
 	await wait_until(func() -> bool: return velvet.get_state() == TutorialDemon.State.IDLE)
+	await _walk_away_and_back(player)
 	Input.parse_input_event(make.call(true))
 	var talks: bool = await wait_until(
 			func() -> bool: return velvet.get_state() == TutorialDemon.State.TALKING, 5)
 	Input.parse_input_event(make.call(false))
 	await process_frame
 	return talks
+
+
+func _walk_away_and_back(player: Player) -> void:
+	player.global_position = BEFORE_VELVET
+	await wait_frames(5)
+	player.global_position = AT_VELVET
+	await wait_frames(5)
 
 
 func _x_button(pressed: bool) -> InputEventJoypadButton:

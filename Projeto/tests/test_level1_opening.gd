@@ -81,7 +81,8 @@ func _a_new_game_fades_in_with_him_held_and_the_band_hidden() -> bool:
 		return report(false, "New game: level 1 has no opening at %s" % OPENING_PATH)
 	var band: PromptBand = level.get_node(^"PromptBand") as PromptBand
 	var crucifix: Crucifix = level.get_node(^"Player/Crucifix") as Crucifix
-	var camera: GameCamera = level.get_node(^"GameCamera") as GameCamera
+	var camera: GameCamera = level.get_node(CAMERA_PATH) as GameCamera
+	var scene_framing: Framing = level.get_node(FRAMING_PATH) as Framing
 	var framing: TalkFraming = _framing_of(level)
 	var cover: ColorRect = _cover_of(opening)
 	var fade_frames: int = roundi(opening.fade_time * Engine.physics_ticks_per_second)
@@ -105,18 +106,18 @@ func _a_new_game_fades_in_with_him_held_and_the_band_hidden() -> bool:
 	var first_line: bool = (line != null and line.character == DEFAULT_NAME
 			and line.text.contains("Oh my God"))
 	var cleared: bool = not cover.visible or cover.color.a < 0.01
-	var on_him: bool = not camera.is_directed()
+	var in_shot: bool = camera.is_directed() and scene_framing.is_framing(Opening.SOURCE)
 	var blocked: bool = crucifix.is_blocked()
 	band_seen = band_seen or band.is_showing()
 	await _drop(level)
 	return report(black_first and bars_from_black and absi(frames - fade_frames) <= FADE_TOLERANCE
 			and half_alpha > 0.3 and half_alpha < 0.7 and cleared and moved < 1.0 and blocked
-			and not band_seen and first_line and on_him,
+			and not band_seen and first_line and in_shot,
 			("New game: black at first %s, the bars all in already %s; the first line after %d frames (%d"
 			+ " expected), half way %.2f black, then clear %s; he moved %.1f px, the crucifix blocked %s, the"
-			+ " band seen %s; his first line %s (%s), the camera on him %s") % [black_first, bars_from_black,
-			frames, fade_frames, half_alpha, cleared, moved, blocked, band_seen, first_line, _said(line),
-			on_him])
+			+ " band seen %s; his first line %s (%s), the camera in the opening's shot %s") % [black_first,
+			bars_from_black, frames, fade_frames, half_alpha, cleared, moved, blocked, band_seen, first_line,
+			_said(line), in_shot])
 
 
 ## With the crucifix's lesson done, so the crucifix coming back is the opening's doing.
@@ -137,6 +138,7 @@ func _he_talks_alone_in_the_bars_and_then_walks() -> bool:
 	var bars: bool = framing.get_bar_height() >= _full_bar_height(framing)
 	var on_him: bool = not framing.is_framing()
 	var speakers: Array[String] = await _talk_through(opening, false)
+	var camera_back: bool = await wait_for_the_camera_back(level)
 	await wait_frames(SETTLE_FRAMES)
 	var walked: float = await _walk(level)
 	var out_frames: int = roundi(framing.bars_out_time * Engine.physics_ticks_per_second)
@@ -151,14 +153,15 @@ func _he_talks_alone_in_the_bars_and_then_walks() -> bool:
 	var name_now: String = _progress().player_name
 	await _drop(level)
 	var expected: Array[String] = [DEFAULT_NAME, DEFAULT_NAME, DEFAULT_NAME]
-	return report(speakers == expected and bars and on_him and moved_in_talk < 1.0
+	return report(speakers == expected and bars and on_him and moved_in_talk < 1.0 and camera_back
 			and walked >= LEAST_WALK and bars_gone and band_back and free_crucifix and not due
 			and not playing and _finished_count == 1 and not asked and she_waits and name_now == DEFAULT_NAME,
 			("His lines: the speakers %s (%s expected), the bars all in %s, the camera on him %s, he moved"
-			+ " %.1f px in them; then he walks %.0f px, the bars gone %s, the band back %s, the crucifix free"
-			+ " %s, still due %s, playing %s, finished %d times; the name asked %s, Velvet still waiting %s,"
-			+ " the name \"%s\"") % [speakers, expected, bars, on_him, moved_in_talk, walked, bars_gone,
-			band_back, free_crucifix, due, playing, _finished_count, asked, she_waits, name_now])
+			+ " %.1f px in them; then the camera back %s, he walks %.0f px, the bars gone %s, the band back %s,"
+			+ " the crucifix free %s, still due %s, playing %s, finished %d times; the name asked %s, Velvet"
+			+ " still waiting %s, the name \"%s\"") % [speakers, expected, bars, on_him, moved_in_talk,
+			camera_back, walked, bars_gone, band_back, free_crucifix, due, playing, _finished_count, asked,
+			she_waits, name_now])
 
 
 ## The soul bar shows nothing of the opening: hidden from the black to his last line.
@@ -187,7 +190,8 @@ func _the_soul_bar_waits_out_the_opening_and_fades_in() -> bool:
 			if opening.is_playing():
 				most_in_opening = maxf(most_in_opening, hud.get_opacity())
 	frames = 0
-	while opening.is_playing() and frames < SETTLE_FRAMES:
+	var end_frames: int = camera_back_frames(level) + SETTLE_FRAMES
+	while opening.is_playing() and frames < end_frames:
 		most_in_opening = maxf(most_in_opening, hud.get_opacity())
 		await process_frame
 		frames += 1
@@ -373,6 +377,7 @@ func _a_new_game_saves_his_lines_and_her_first_talk() -> bool:
 	# Enter opens the list and Enter picks the level: with no save, a new game in slot 1.
 	await tap(KEY_ENTER)
 	await tap(KEY_ENTER)
+	await wait_for_the_change(main)
 	var level: Level = level_in(main) as Level
 	var opening: Opening = _opening_of(level) if level != null else null
 	if opening == null:
@@ -382,7 +387,7 @@ func _a_new_game_saves_his_lines_and_her_first_talk() -> bool:
 	var due_saved: bool = _saved_state().get("opening_due", false) == true
 	await _wait_for_the_balloon(opening)
 	await _talk_through(opening, false)
-	await wait_until(func() -> bool: return not opening.is_playing(), SETTLE_FRAMES)
+	await wait_until(func() -> bool: return not opening.is_playing(), camera_back_frames(level) + SETTLE_FRAMES)
 	var done_saved: bool = _saved_state().get("opening_due", true) == false
 	var velvet: TutorialDemon = _velvet_of(level)
 	await _to_the_screen(level, velvet, opening)
@@ -419,6 +424,7 @@ func _continue_before_his_last_line_plays_it_again() -> bool:
 	var main: Node = await new_main(_level_1_entry())
 	await tap(KEY_ENTER)
 	await tap(KEY_ENTER)
+	await wait_for_the_change(main)
 	var level: Level = level_in(main) as Level
 	var opening: Opening = _opening_of(level) if level != null else null
 	if opening == null:
@@ -428,9 +434,11 @@ func _continue_before_his_last_line_plays_it_again() -> bool:
 	await _wait_for_the_balloon(opening)
 	var level_id: int = level.get_instance_id()
 	(main.get_node(^"%PauseMenu") as PauseMenu).main_menu_requested.emit()
+	await wait_for_the_change(main)
 	await wait_frames(SETTLE_FRAMES)
 	var due_saved: bool = _saved_state().get("opening_due", false) == true
 	(main.get_node(^"%MainMenu") as MainMenu).continue_requested.emit()
+	await wait_for_the_change(main)
 	await wait_until(func() -> bool:
 		var now: Node = level_in(main)
 		return now != null and now.get_instance_id() != level_id)

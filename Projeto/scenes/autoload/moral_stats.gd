@@ -7,6 +7,10 @@ extends Resource
 ## Points a temptation missing from the offer catalog adds.
 @export_range(0.0, 5.0, 0.05) var unknown_temptation_points: float = 1.0
 
+@export_group("Meals")
+## Points each demon he eats with the demon's stomach adds, every time: eating for its own sake is a sin.
+@export_range(0.0, 2.0, 0.05) var meal_points: float = 0.1
+
 @export_group("Tone")
 ## Points each arrogant answer adds.
 @export_range(0.0, 2.0, 0.05) var arrogant_answer_points: float = 0.5

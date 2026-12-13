@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scenes/screens/save_indicator.gd" id="1_script"]
 [ext_resource type="Theme" path="res://themes/ui_theme.tres" id="2_theme"]
+[ext_resource type="Script" path="res://scenes/screens/dots_label.gd" id="3_dots"]
 
 [node name="SaveIndicator" type="CanvasLayer"]
 layer = 101
@@ -23,5 +24,5 @@ grow_vertical = 0
 mouse_filter = 2
 theme = ExtResource("2_theme")
 text = "Saving..."
-horizontal_alignment = 2
 vertical_alignment = 2
+script = ExtResource("3_dots")

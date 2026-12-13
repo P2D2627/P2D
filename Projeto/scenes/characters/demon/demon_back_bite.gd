@@ -25,6 +25,7 @@ static var _last_bite_frames: Dictionary[int, int] = {}
 var stats: DemonStats = null
 ## The body in the space above the demon's top, or null.
 var _rider: CharacterBody2D = null
+var _held_back: bool = false
 ## The room the man needs beside the demon, as asked of the physics when the bite arms.
 var _room: RectangleShape2D = RectangleShape2D.new()
 var _room_query: PhysicsShapeQueryParameters2D = PhysicsShapeQueryParameters2D.new()
@@ -48,7 +49,7 @@ func _physics_process(_delta: float) -> void:
 	if not is_instance_valid(_rider):
 		_disarm()
 		return
-	if KnockOff.floor_body_of(_rider) == body and _may_bite(_rider):
+	if not _held_back and KnockOff.floor_body_of(_rider) == body and _may_bite(_rider):
 		_arm()
 
 
@@ -64,6 +65,12 @@ func set_on(on: bool) -> void:
 	else:
 		body.remove_from_group(KnockOff.STAND_ON_GROUP)
 		_disarm()
+
+
+func hold_back(held: bool) -> void:
+	_held_back = held
+	if held:
+		_put_away()
 
 
 ## The body above the demon's top, as the one on its back, or null.

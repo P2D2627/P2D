@@ -13,6 +13,7 @@
 [ext_resource type="Script" path="res://scenes/others/camera/fixed_framing.gd" id="10_fixed"]
 [ext_resource type="Resource" path="res://scenes/others/camera/fixed_framing_stats.tres" id="11_fixed_stats"]
 [ext_resource type="Script" path="res://scenes/others/camera/talk_framing.gd" id="12_talk"]
+[ext_resource type="Script" path="res://scenes/others/camera/scene_framing.gd" id="13_scene"]
 
 [node name="GameCamera" type="Camera2D"]
 process_physics_priority = 1
@@ -54,3 +55,9 @@ stats = ExtResource("11_fixed_stats")
 process_physics_priority = 1
 script = ExtResource("12_talk")
 camera = NodePath("..")
+
+[node name="SceneFraming" type="Node" parent="." node_paths=PackedStringArray("camera", "bars")]
+process_physics_priority = 1
+script = ExtResource("13_scene")
+camera = NodePath("..")
+bars = NodePath("../TalkFraming")

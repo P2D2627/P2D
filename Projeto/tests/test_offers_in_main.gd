@@ -51,6 +51,7 @@ func _a_level_left_mid_balloon_forgets_the_offers() -> bool:
 	dialogue_manager.dialogue_started.emit(null)
 	_offers().accept(SHORTCUT)
 	main.call(&"_on_main_menu_requested")
+	await wait_for_the_change(main)
 	await process_frame
 	_offers().accept(CHARM)
 	var given_at_once: bool = _progress().has_upgrade(CHARM)
@@ -75,6 +76,7 @@ func _new_game() -> Node:
 	var main: Node = await new_main(_test_room_entry())
 	await tap(KEY_ENTER)
 	await tap(KEY_ENTER)
+	await wait_for_the_change(main)
 	return main
 
 

@@ -12,6 +12,7 @@ signal new_game_slot_chosen(index: int, slot: int)
 ## The player agreed to replace slot's file with the new game of the level at index.
 signal new_game_confirmed(index: int, slot: int)
 signal quit_requested
+signal difficulty_chosen(mode: GameProgress.Difficulty)
 
 ## What the slot panel is open for.
 enum SlotsFor { LOAD, NEW_GAME }
@@ -20,12 +21,23 @@ enum SlotsFor { LOAD, NEW_GAME }
 const FIRST_OPTION: StringName = &"MenuFirstOption"
 const OPTION: StringName = &"MenuOption"
 const SLOT: StringName = &"MenuSlot"
+const CreditsScreen = preload("res://scenes/screens/credits/credits_screen.gd")
 const LOAD_HEADING: String = "LOAD"
 const NEW_GAME_HEADING: String = "NEW GAME"
 const EMPTY_SLOT_TEXT: String = "Empty"
 const DAMAGED_SLOT_TEXT: String = "Unreadable save"
+const FINISHED_SLOT_TEXT: String = "Complete"
+const FALLEN_SLOT_TEXT: String = "Fallen"
+const DIFFICULTY_NAMES: PackedStringArray = ["Easy", "Normal", "Hardcore"]
+const DIFFICULTY_TEXTS: PackedStringArray = [
+	"Each gate you pass through saves the game.",
+	"The game saves at set points along the way.",
+	"One death ends the run for good.",
+]
 ## A save's level when its scene is no level's in the menu.
 const UNNAMED_LEVEL: String = "Saved game"
+const VERSION_SETTING: String = "application/config/version"
+const VERSION_TEXT: String = "v%s"
 const REPLACE_TEXT: String = "Starting a new game in slot %d replaces its saved game."
 const REPLACE_DAMAGED_TEXT: String = "Slot %d can't be read. A new game there replaces it."
 
@@ -38,13 +50,18 @@ var _slots: Array[SaveSlots.Summary] = []
 var _slots_for: SlotsFor = SlotsFor.LOAD
 ## The button that opened the slot panel, selected again when it closes.
 var _slots_opener: Button = null
+var _new_games: Array[bool] = []
+var _difficulty_level: int = 0
+var _difficulty_opener: Button = null
 
 @onready var _title: Label = %Title
+@onready var _version_label: Label = %VersionLabel
 @onready var _main_panel: Control = %MainPanel
 @onready var _continue_button: Button = %ContinueButton
 @onready var _load_button: Button = %LoadButton
 @onready var _play_button: Button = %PlayButton
 @onready var _options_button: Button = %OptionsButton
+@onready var _credits_button: Button = %CreditsButton
 @onready var _quit_button: Button = %QuitButton
 @onready var _level_panel: Control = %LevelPanel
 @onready var _level_buttons: Container = %LevelButtons
@@ -54,14 +71,21 @@ var _slots_opener: Button = null
 @onready var _slot_buttons: Container = %SlotButtons
 ## Named BackButton, as every menu's way back, so MenuFeedback sounds it as going back.
 @onready var _slot_back_button: Button = $Center/SlotPanel/BackButton
+@onready var _difficulty_panel: Control = %DifficultyPanel
+@onready var _difficulty_buttons: Container = %DifficultyButtons
+@onready var _difficulty_back_button: Button = $Center/DifficultyPanel/BackButton
 @onready var _options_menu: OptionsMenu = %OptionsMenu
+@onready var _credits_screen: CreditsScreen = %CreditsScreen
 @onready var _backdrop: MenuBackdrop = $MenuBackdrop
+@onready var _feedback: MenuFeedback = $MenuFeedback
 @onready var _replace_save_dialog: ConfirmationDialog = %ReplaceSaveDialog
 @onready var _crosses: MenuCrosses = $Crosses
 
 
 func _ready() -> void:
 	_title.text = ProjectSettings.get_setting("application/config/name") as String
+	_version_label.text = VERSION_TEXT % _version()
+	_version_label.visible = not _version().is_empty()
 	_continue_button.pressed.connect(continue_requested.emit)
 	_load_button.pressed.connect(_open_slots.bind(SlotsFor.LOAD))
 	_slot_back_button.pressed.connect(_close_slots)
@@ -70,11 +94,21 @@ func _ready() -> void:
 		button.theme_type_variation = SLOT
 		button.pressed.connect(_on_slot_pressed.bind(slot))
 		_slot_buttons.add_child(button)
+	for mode: int in DIFFICULTY_NAMES.size():
+		var button: Button = Button.new()
+		button.theme_type_variation = SLOT
+		button.text = "%s\n%s" % [DIFFICULTY_NAMES[mode], DIFFICULTY_TEXTS[mode]]
+		button.pressed.connect(_on_difficulty_pressed.bind(mode))
+		_difficulty_buttons.add_child(button)
+	_difficulty_back_button.pressed.connect(_close_difficulty)
 	_play_button.pressed.connect(_on_play_pressed)
 	_options_button.pressed.connect(_show_options)
+	_credits_button.pressed.connect(_show_credits)
 	_quit_button.pressed.connect(quit_requested.emit)
 	_back_button.pressed.connect(_show_main_panel.bind(_play_button))
 	_options_menu.closed.connect(_show_main_panel.bind(_options_button))
+	_credits_screen.closed.connect(_show_main_panel.bind(_credits_button))
+	_credits_screen.tab_changed.connect(_feedback.play_move)
 	_replace_save_dialog.confirmed.connect(_on_replace_save_confirmed)
 	_replace_save_dialog.canceled.connect(_on_replace_save_canceled)
 	_replace_save_dialog.visibility_changed.connect(_on_replace_save_visibility_changed)
@@ -89,18 +123,22 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _slot_panel.is_visible_in_tree():
 		_close_slots()
 		get_viewport().set_input_as_handled()
+	elif _difficulty_panel.is_visible_in_tree():
+		_close_difficulty()
+		get_viewport().set_input_as_handled()
 	elif _level_panel.is_visible_in_tree():
 		_show_main_panel(_play_button)
 		get_viewport().set_input_as_handled()
 
 
 ## Adds a button to the level panel for each title, in order.
-func add_levels(titles: PackedStringArray) -> void:
+func add_levels(titles: PackedStringArray, new_games: Array[bool] = []) -> void:
+	_new_games = new_games
 	for index: int in titles.size():
 		var button: Button = Button.new()
 		button.text = titles[index]
 		button.theme_type_variation = OPTION
-		button.pressed.connect(level_chosen.emit.bind(index))
+		button.pressed.connect(_choose_level.bind(index))
 		_level_buttons.add_child(button)
 
 
@@ -144,7 +182,13 @@ static func slot_text(summary: SaveSlots.Summary, title: String) -> String:
 		SaveSlots.State.DAMAGED:
 			return "Slot %d\n%s" % [summary.slot, DAMAGED_SLOT_TEXT]
 	var where: String = title if not title.is_empty() else UNNAMED_LEVEL
-	if summary.phase > 0:
+	if summary.difficulty != GameProgress.Difficulty.NORMAL:
+		where += " · %s" % DIFFICULTY_NAMES[summary.difficulty]
+	if summary.state == SaveSlots.State.FINISHED:
+		where += " · %s" % FINISHED_SLOT_TEXT
+	elif summary.state == SaveSlots.State.FALLEN:
+		where += " · %s" % FALLEN_SLOT_TEXT
+	elif summary.phase > 0:
 		where += " · Phase %d" % summary.phase
 	return "Slot %d · %s\n%s · %s · %s" % [summary.slot, where, _play_time(summary.seconds),
 			_deaths(summary.deaths), date_text(summary.last_played,
@@ -201,6 +245,7 @@ func _open_slots(slots_for: SlotsFor) -> void:
 	_apply_slot_states()
 	_main_panel.hide()
 	_level_panel.hide()
+	_difficulty_panel.hide()
 	_slot_panel.show()
 	_select_likely_slot()
 
@@ -236,7 +281,10 @@ func _refresh_open_slots() -> void:
 ## Back to the button that opened the slots: Load or New Game on the main panel.
 func _close_slots() -> void:
 	_slot_panel.hide()
-	if _slots_opener != null and _level_buttons.is_ancestor_of(_slots_opener):
+	if _slots_opener != null and _difficulty_buttons.is_ancestor_of(_slots_opener):
+		_difficulty_panel.show()
+		_slots_opener.grab_focus()
+	elif _slots_opener != null and _level_buttons.is_ancestor_of(_slots_opener):
 		_level_panel.show()
 		_slots_opener.grab_focus()
 	else:
@@ -246,9 +294,39 @@ func _close_slots() -> void:
 ## With a single level there is nothing to choose: New Game starts it, as the list would.
 func _on_play_pressed() -> void:
 	if _level_buttons.get_child_count() == 1:
-		level_chosen.emit(0)
+		_choose_level(0)
 	else:
 		_show_level_panel()
+
+
+func _choose_level(index: int) -> void:
+	if index < _new_games.size() and _new_games[index]:
+		_ask_difficulty(index)
+	else:
+		level_chosen.emit(index)
+
+
+func _ask_difficulty(index: int) -> void:
+	_difficulty_level = index
+	_difficulty_opener = get_viewport().gui_get_focus_owner() as Button
+	_main_panel.hide()
+	_level_panel.hide()
+	_difficulty_panel.show()
+	(_difficulty_buttons.get_child(GameProgress.Difficulty.NORMAL) as Control).grab_focus()
+
+
+func _on_difficulty_pressed(mode: int) -> void:
+	difficulty_chosen.emit(mode as GameProgress.Difficulty)
+	level_chosen.emit(_difficulty_level)
+
+
+func _close_difficulty() -> void:
+	_difficulty_panel.hide()
+	if _difficulty_opener != null and _level_buttons.is_ancestor_of(_difficulty_opener):
+		_level_panel.show()
+		_difficulty_opener.grab_focus()
+	else:
+		_show_main_panel(_play_button)
 
 
 func _first_button() -> Button:
@@ -259,7 +337,7 @@ func _first_button() -> Button:
 func _size_options() -> void:
 	var first: Button = _first_button()
 	for button: Button in [_continue_button, _load_button, _play_button, _options_button,
-			_quit_button]:
+			_credits_button, _quit_button]:
 		button.theme_type_variation = FIRST_OPTION if button == first else OPTION
 
 
@@ -267,8 +345,10 @@ func _size_options() -> void:
 func _show_main_panel(selected: Button) -> void:
 	_level_panel.hide()
 	_slot_panel.hide()
+	_difficulty_panel.hide()
 	_backdrop.recede(false)
 	_main_panel.show()
+	_version_label.visible = not _version().is_empty()
 	selected.grab_focus()
 
 
@@ -285,8 +365,21 @@ func _show_level_panel() -> void:
 ## The character steps back while the options show, so the two do not fight for the eye.
 func _show_options() -> void:
 	_main_panel.hide()
+	_version_label.hide()
 	_backdrop.recede(true)
 	_options_menu.open()
+
+
+func _show_credits() -> void:
+	_main_panel.hide()
+	_version_label.hide()
+	_backdrop.recede(true)
+	_credits_screen.tab_underline_shown = _options_menu.tab_underline_shown
+	_credits_screen.open()
+
+
+func _version() -> String:
+	return str(ProjectSettings.get_setting(VERSION_SETTING, ""))
 
 
 ## seconds as hours and minutes, as 1h 02m, or minutes alone under an hour, as 45m.

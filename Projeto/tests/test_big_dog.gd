@@ -14,9 +14,9 @@ const THROW_AT: Vector2 = Vector2(-1000.0, -2.0)
 const CRUCIFIX_GAP: float = 60.0
 ## How many times the regular dog's size the big dog is.
 const SIZE: float = 1.25
-## SP the big dog's bite and lunge take: the regular dog's 10 and 20, a quarter more.
-const BITE_DAMAGE: float = 12.5
-const LUNGE_DAMAGE: float = 25.0
+## SP the big dog's bite and lunge take: the regular dog's 10 and 20, half again (#352).
+const BITE_DAMAGE: float = 15.0
+const LUNGE_DAMAGE: float = 30.0
 const FLOOR_LEFT: float = -2000.0
 const FLOOR_RIGHT: float = 2000.0
 ## Where the man stands, just over the floor.

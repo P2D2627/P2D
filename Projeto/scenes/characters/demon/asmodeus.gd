@@ -58,8 +58,8 @@ const BODY_LIFT: float = 2.0
 @export_range(0.0, 300.0, 5.0, "suffix:px") var centre_height: float = 80.0
 ## The cues whose talks TalkFraming shows closer, up to Close Zoom: her first meeting with the man.
 @export var close_cues: Array[String] = ["asmodeus_offer"]
-## How close the camera comes for Close Cues: 2.0 shows her art one texel to a pixel at 1080p.
-@export_range(1.0, 4.0, 0.05) var close_zoom: float = 2.0
+## How close the camera comes for Close Cues; her art stays one texel or more to a pixel up to 4.0 at 1080p.
+@export_range(1.0, 4.0, 0.05) var close_zoom: float = 2.2
 
 var _talking_cue: String = ""
 ## The camera she holds while she talks, as a cutscene would; null when none.

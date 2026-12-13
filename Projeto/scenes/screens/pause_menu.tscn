@@ -6,6 +6,11 @@
 [ext_resource type="PackedScene" path="res://scenes/screens/menu_backdrop.tscn" id="4_backdrop"]
 [ext_resource type="Script" path="res://scenes/screens/menu_crosses.gd" id="5_crosses"]
 [ext_resource type="PackedScene" path="res://scenes/screens/menu_feedback.tscn" id="6_feedback"]
+[ext_resource type="Shader" path="res://scenes/others/shaders/screen_blur.gdshader" id="7_blur"]
+[ext_resource type="PackedScene" path="res://scenes/screens/menu_dialog.tscn" id="8_dialog"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_blur"]
+shader = ExtResource("7_blur")
 
 [node name="PauseMenu" type="CanvasLayer"]
 process_mode = 3
@@ -58,6 +63,14 @@ text = "MAIN MENU"
 unique_name_in_owner = true
 layout_mode = 2
 
+[node name="MainMenuDialog" parent="." node_paths=PackedStringArray("blur") instance=ExtResource("8_dialog")]
+unique_name_in_owner = true
+title = "MAIN MENU"
+ok_button_text = "LEAVE"
+dialog_text = "Going back to the main menu loses what you did since the last save."
+cancel_button_text = "KEEP PLAYING"
+blur = NodePath("../Blur")
+
 [node name="Crosses" type="Control" parent="." node_paths=PackedStringArray("menu")]
 layout_mode = 3
 anchors_preset = 15
@@ -68,6 +81,12 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("5_crosses")
 menu = NodePath("../Center")
+
+[node name="Blur" type="ColorRect" parent="."]
+visible = false
+z_index = 2
+material = SubResource("ShaderMaterial_blur")
+mouse_filter = 2
 
 [node name="MenuFeedback" parent="." node_paths=PackedStringArray("menu") instance=ExtResource("6_feedback")]
 menu = NodePath("..")

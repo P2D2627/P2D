@@ -34,6 +34,11 @@ const TIP_LEAN: float = 0.6
 @export var emitter: SoundEmitter
 ## What the embers take their opacity from, such as the fire: hidden, it throws none.
 @export var fade_with: CanvasItem
+@export var draw_in: Node2D:
+	set(value):
+		draw_in = value
+		if is_node_ready():
+			_place_canvases()
 
 @export_group("Burst")
 ## How many embers a crackle throws, from the fewest (x) to the most (y).
@@ -109,7 +114,7 @@ var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _flicker_rng: RandomNumberGenerator = RandomNumberGenerator.new()
 ## The autoload Settings, for Background motion and Fewer particles; null where there is none.
 var _settings: GameSettings
-## What the embers are drawn on, in the world's coordinates: the layer follows the camera.
+## What the embers are drawn on, in the world's coordinates: the layer follows the camera, or Draw In.
 var _canvas: Node2D
 var _glow: Node2D
 var _noise: FastNoiseLite = FastNoiseLite.new()
@@ -154,6 +159,7 @@ func _ready() -> void:
 	_glow.material = EmberLook.light_material()
 	_glow.draw.connect(_draw_bloom)
 	add_child(_glow)
+	_place_canvases.call_deferred()
 	if heat_ramp == null:
 		heat_ramp = EmberLook.blackbody_ramp()
 	_corners.resize(3)
@@ -184,6 +190,13 @@ func _ready() -> void:
 	set_process(false)
 	if emitter != null:
 		emitter.one_shot_played.connect(_on_emitter_one_shot_played)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and is_instance_valid(draw_in):
+		for part: Node2D in [_canvas, _glow]:
+			if is_instance_valid(part):
+				part.queue_free()
 
 
 func _process(delta: float) -> void:
@@ -389,6 +402,17 @@ func _put_out() -> void:
 	_canvas.queue_redraw()
 	_glow.queue_redraw()
 	set_process(false)
+
+
+func _place_canvases() -> void:
+	var into: Node = draw_in if is_instance_valid(draw_in) else self
+	for part: Node2D in [_canvas, _glow]:
+		if part.get_parent() != into:
+			part.reparent(into, false)
+		if into == self:
+			part.transform = Transform2D.IDENTITY
+		else:
+			part.global_transform = Transform2D.IDENTITY
 
 
 ## A free place in the pool, or -1 when every ember flies.

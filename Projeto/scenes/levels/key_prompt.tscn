@@ -8,3 +8,4 @@ script = ExtResource("1_script")
 
 [node name="Glyph" parent="." instance=ExtResource("2_glyph")]
 unique_name_in_owner = true
+theme_type_variation = &"PromptKeyWorld"

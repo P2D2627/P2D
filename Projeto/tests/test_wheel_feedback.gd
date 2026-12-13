@@ -41,13 +41,13 @@ func _initialize() -> void:
 
 func _the_feedback_asks_no_menu_and_its_pulses_come_from_the_scene(feedback: MenuFeedback) -> bool:
 	var bare: MenuFeedback = MenuFeedback.new()
-	var script_makes_none: bool = bare.move_pulse == null and bare.confirm_pulse == null
+	var script_makes_none: bool = bare.switch_pulse == null and bare.confirm_pulse == null
 	bare.free()
 	var passed: bool = (feedback.menu == null and feedback.only_asked and script_makes_none
-			and feedback.move_pulse != null and feedback.confirm_pulse != null)
+			and feedback.switch_pulse != null and feedback.confirm_pulse != null)
 	return report(passed, ("AnswerFeedback: no menu %s, Only Asked %s, pulses from the scene %s "
 			+ "(the script makes none %s)") % [feedback.menu == null, feedback.only_asked,
-			feedback.move_pulse != null and feedback.confirm_pulse != null, script_makes_none])
+			feedback.switch_pulse != null and feedback.confirm_pulse != null, script_makes_none])
 
 
 func _the_wheel_clicks_and_blows_as_the_menus(feedback: MenuFeedback, wheel: DialogueWheel) -> bool:
