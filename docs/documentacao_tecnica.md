@@ -1027,8 +1027,17 @@ antes da Velvet, há no chão do corredor três blocos de 3 tiles de largura, po
 12), 3 tiles (colunas 19 a 21) e 5 tiles, ou 240 px (colunas 28 a 30). O aviso de andar passou de x = 420 para x = 120
 e o de saltar de x = 1656 para x = 552, no primeiro bloco. O aviso novo, «Hold to jump higher» (nó `Tutorial/HoldJump`,
 em x = 1524), vem a seguir ao de saltar. Cada aviso sai da faixa 300 px depois do seu sítio (`hide_margin` do nó
-Tutorial), mas fica pelo menos 2 s (`min_show_time`). O bloco de 5 tiles não tem aviso próprio. A Velvet passou de x = 1272 para x = 1656, depois dos três blocos, e o bloco de 4 tiles (colunas 38 a 40)
-ficou onde estava, depois dela e sem aviso. O salto na parede e a lição do crucifixo não mudaram. O fundo foi acertado
+Tutorial), mas fica pelo menos 0,5 s (`min_show_time`). Com 2 s, a correr desde onde acorda, a faixa falhava de duas
+maneiras (medido a 13/12). Sem a abertura, como depois de um Continue, o homem passava o aviso de saltar antes de o de
+andar sair da faixa: a faixa ia de «Move» para «Hold to jump higher» (x = 947, 1,53 s) e o «Jump» nunca aparecia. Num
+jogo novo, a abertura segura a faixa e o tempo dela continua a contar; com a faixa segura 5 s antes da corrida, o
+«Jump» aparecia em x = 427, mas ficava 2 s, e o «Hold to jump higher» só chegava em x = 1320, depois do salto ao bloco
+de 5 tiles. Com 0,5 s, nos dois casos: «Move» em x = 217, «Jump» em x = 427 (0,42 s) e «Hold to jump higher» em
+x = 888 (1,22 s). A correr a fundo, o «Jump» aparece
+0,05 s antes de o homem chegar ao bloco de 1 tile; quem pára diante do bloco tem-no à frente. O bloco de 5 tiles não
+tem aviso próprio. A Velvet passou de x = 1272 para x = 1672, depois dos três blocos: na ponta esquerda do passeio, o
+corpo dela fica 11 px à direita do sítio onde o homem cai ao descer do bloco de 5 tiles a correr (x = 1541). O bloco
+de 4 tiles (colunas 38 a 40) ficou onde estava, depois dela e sem aviso. O salto na parede e a lição do crucifixo não mudaram. O fundo foi acertado
 à volta dos blocos: o `CaveMap` e o `Shade` foram repintados e uma rocha do plano próximo passou de x = 671 para x =
 768. A altura livre do corredor continua a ser 19 tiles.
 
@@ -1038,7 +1047,13 @@ ponto mais alto com o botão premido 28 frames (0,47 s); o bloco de 1 tile sobe-
 frames (0,08 s), o de 5 tiles com 19 frames (0,32 s) e o de 4 tiles com 11 frames (0,18 s), parado ou a correr. O bloco
 de 5 tiles só se sobe com o botão premido durante pelo menos dois terços da subida do salto completo. A rota do
 `test_level1_route.gd` passa pelos três blocos novos, o `test_level1.gd` conta 7 teclas de aviso (`KeyPrompt`) no tutorial
-(eram 6) e o `test_tutorial_hints.gd` verifica que os cinco avisos da faixa existem.
+(eram 6) e o `test_tutorial_hints.gd` verifica que os cinco avisos da faixa existem e que, numa corrida desde onde o
+homem acorda, com e sem a faixa segura antes, como na abertura, a faixa mostra «Move», «Jump» e «Hold to jump higher»
+por esta ordem, com o «Jump» antes do salto ao
+bloco de 3 tiles e o «Hold to jump higher» antes do salto ao de 5. O `test_level1_route.gd` confirma também que nenhum
+movimento da rota começa onde o tronco da Velvet pode estar, em todo o passeio dela: a física empurrava o homem para
+fora do corpo dela, e o movimento começava noutro sítio. O salto ao bloco de 4 tiles parte de x = 1536, perto de onde
+a primeira conversa deixa o homem.
 
 A fase 3 do nível 1 foi acrescentada à mesma cena, a partir do desenho do grupo no Miro, por
 `scenes/levels/lust/builders/add_level1_phase3.gd`, que lê o texto `scenes/levels/lust/builders/level1_phase3.txt` (154 × 158 tiles) e o junta ao
@@ -3003,9 +3018,16 @@ na sua zona: anda 128 px para cada lado do sítio onde está no nível (no níve
 anda 48 px: `walk_reach`), a 88 px/s, e descansa 1,5 s em
 cada ponta (grupo Walk do Inspector). Enquanto o homem está na Talk Area dela, ou enquanto fala, fica
 parada e virada para ele. A Talk Area não acompanha o passeio, para que o sítio onde a conversa começa
-não dependa do momento em que o homem chega. O frame da folha segue o chão percorrido, 11 px por
-frame, para que as patas não escorreguem a nenhuma velocidade. Ela anda sem colidir, por isso a zona
-tem de ser chão plano. A caixa de colisão cobre o tronco (66 × 54 px), sem a cabeça nem a cauda.
+não dependa do momento em que o homem chega. Na primeira vez, o homem pára ao entrar na Talk Area, sem
+corrida nem salto, e a conversa só começa quando ele pisa o chão; o tronco dela também conta como chão. Se ele
+sair da Talk Area antes de pisar o chão, fica livre outra vez e ela continua à espera. Ao descer do bloco de 5 tiles a correr,
+entra na Talk Area ainda no ar, cai a direito e a conversa começa no chão do corredor, em x = 1541,
+0,28 s depois de sair do bloco, também com ela na ponta esquerda do passeio
+(`test_velvet_talk_again.gd`). Antes, a conversa começava no ar e o homem caía cerca de 235 px com o
+balão aberto. Fica por resolver um caso, não medido: quem salta do bloco de 5 tiles pode passar por cima da Talk Area
+e entrar nela já sobre o tronco dela; cai-lhe então nas costas, e a conversa começa aí. O frame da folha segue o chão percorrido, 13,5 px por frame, para que as patas não
+escorreguem a nenhuma velocidade. Ela anda sem colidir, por isso a zona tem de ser chão plano. A caixa
+de colisão cobre o tronco (96 × 66 px), sem a cabeça nem a cauda.
 Depois de cada conversa, a tecla "Talk" e a ação de interagir ficam desligadas enquanto o homem
 continuar na Talk Area; voltam quando ele sai e se mostram quando regressa (#352). Antes, a tecla
 reaparecia logo no fim da conversa, com o homem ainda ao pé dela, e parecia pedir que se falasse
@@ -5214,8 +5236,10 @@ capturas das quatro zonas do tutorial no nível com luz.
   nenhum shader e o pior frame dessa fase é de 13,3 ms; com a névoa na máscara 1, o controlo, o
   aviso compila à vista a versão com luz do shader, num frame de 82,4 ms.
 - Um aviso de cada vez: o primeiro, da esquerda para a direita, que a câmara vê e que o homem ainda
-  não passou. Cada aviso fica pelo menos 2 s (`min_show_time` do nó Tutorial), para não piscar
-  numa corrida. Este valor é uma estimativa, a confirmar num playtest. Enquanto a Velvet fala, e na
+  não passou. Cada aviso fica pelo menos 0,5 s (`min_show_time` do nó Tutorial), para não piscar
+  numa corrida. Com 2 s, a correr, o aviso de saltar nunca aparecia ou o de saltar mais alto chegava
+  tarde (ver a sala 1.1). Este valor é
+  uma estimativa, a confirmar num playtest. Enquanto a Velvet fala, e na
   abertura do nível 1, do escuro até ao fim das falas do homem, a faixa esconde-se, para não ficar
   por baixo do balão. Na lição do crucifixo, esconde-se durante as falas do homem e, enquanto a lição
   espera, mostra só o aviso do crucifixo.
@@ -5756,8 +5780,7 @@ pronta; com Reduce Motion, entram por fade, com a altura toda. O cão passou a p
 impedido de reparar no homem (`Demon.keep_from_noticing`). Cada pedido tem um nome, e o cão só volta a
 reparar nele quando todos os pedidos acabam.
 
-Como a primeira conversa da Velvet, a lição arranca quando o homem chega a um sítio, possivelmente a
-meio de um salto, e o salto é a tecla que avança as falas. Por isso, o balão das falas passou a
+A lição arranca quando o homem chega a um sítio, possivelmente a meio de um salto, e o salto é a tecla que avança as falas. Por isso, o balão das falas passou a
 ignorar, para saltar falas, uma tecla que já estava em baixo quando ele abriu: só conta depois de
 solta e premida outra vez. Sem isto, quem entrasse na zona com o salto mantido perdia as duas falas,
 e o jogo contava-as como saltadas nos números da partida. A regra vale para todas as conversas,

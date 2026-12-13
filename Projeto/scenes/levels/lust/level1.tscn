@@ -16837,7 +16837,7 @@ label_settings = SubResource("LabelSettings_caption")
 horizontal_alignment = 1
 
 [node name="TutorialDemon" parent="Tutorial" unique_id=730119102 node_paths=PackedStringArray("player", "crucifix", "game_states") instance=ExtResource("12_blu3q")]
-position = Vector2(1656, 960)
+position = Vector2(1672, 960)
 player = NodePath("../../Player")
 crucifix = NodePath("../../Player/Crucifix")
 first_cue = "velvet_first"
