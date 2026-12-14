@@ -63,22 +63,25 @@ func _the_gift_at_the_exit(who: String, offerer: Asmodeus, director: AsmodeusDir
 	return report(passed, report_text)
 
 
-## Beelzebub's director: no offer for deaths, and every cue it says is a cue of gluttony.dialogue, his lines.
+## Beelzebub's director: his shortcut also for his deaths, on the level's own count, and every cue it says is a cue
+## of gluttony.dialogue, his lines.
 func _beelzebub_s_cues_are_in_his_lines() -> bool:
 	var offerer: Asmodeus = BEELZEBUB_SCENE.instantiate() as Asmodeus
 	var director: AsmodeusDirector = BEELZEBUB_DIRECTOR.instantiate() as AsmodeusDirector
 	var known: PackedStringArray = offerer.dialogue_resource.get_cues()
 	var cues: Array[String] = []
 	cues.append_array(director.phase_cues.values())
+	cues.append(director.death_cue)
 	cues.append_array(director.ending_cues)
 	var missing: Array[String] = cues.filter(func(cue: String) -> bool: return not known.has(cue))
-	var no_deaths: bool = director.death_cue.is_empty()
+	var deaths: bool = (director.death_cue == "beelzebub_deaths"
+			and director.offer_track == GameRunStats.SHORTCUT_TRACK)
 	var gift: bool = director.ending_cues.has("beelzebub_gift") and director.shortcut == &"gluttony_shortcut"
 	offerer.free()
 	director.free()
-	return report(missing.is_empty() and no_deaths and gift,
-			"Beelzebub's cues %s, missing from his lines %s; no offer for deaths %s; the gift at the end %s"
-			% [cues, missing, no_deaths, gift])
+	return report(missing.is_empty() and deaths and gift,
+			"Beelzebub's cues %s, missing from his lines %s; his shortcut for his deaths on the level's count %s; "
+			% [cues, missing, deaths] + "the gift at the end %s" % gift)
 
 
 ## Skips every line, answers Accept at the offer and the first answer elsewhere, until done says true.

@@ -15,6 +15,10 @@ const RESTART_FRAMES: int = 300
 const REPLAY_FRAMES: int = 120
 const CENTRE_TOLERANCE: float = 1.0
 const LOOKS: Dictionary[String, String] = {"Phase2Intro": "GateA", "GateAOpening": "GateA", "GateBOpening": "GateB"}
+## Beelzebub's phase 2 offer: frames to wait for his talk or a line, choices answered at most, and the first refusal.
+const TALK_FRAMES: int = 180
+const MAX_CHOICES: int = 8
+const REFUSE: int = 2
 
 
 func _initialize() -> void:
@@ -42,7 +46,8 @@ func _the_looks_are_level_1s() -> bool:
 			continue
 		var model: CameraCutscene = level1.get_node("Cutscenes/%s" % ("Phase2Intro" if look == "Phase2Intro"
 				else "GateBOpening")) as CameraCutscene
-		for key: StringName in [&"return_time", &"zoom_out_to_travel", &"motion_blur", &"max_blur", &"replay_phase",
+		# Not Replay Phase: level 1 stopped replaying (#352), level 2 replays once (_only_the_first_death_shows_it_again).
+		for key: StringName in [&"return_time", &"zoom_out_to_travel", &"motion_blur", &"max_blur",
 				&"replay_delay", &"skip_action", &"skip_delay"]:
 			if cutscene.get(key) != model.get(key):
 				wrong.append("%s %s" % [look, key])
@@ -67,13 +72,15 @@ func _phase_2_starts_with_gate_a_locking() -> bool:
 	await wait_frames(START_FRAMES)
 	var early: bool = look.is_playing()
 	_put(level, ON_THE_LEDGE)
+	var talked: bool = await _his_offer_refused(level, look)
 	var watched: Array[bool] = await _watch(look, _gate(level, "A"))
 	var again: bool = await wait_until(look.is_playing, START_FRAMES)
 	var alive: bool = not level.player.is_dead()
 	await _remove(level)
-	return report(not early and watched == [true, true, true, false] and alive and not again,
-			"Phase 2's start: at the level's start %s; on the ledge played, gate A open first, on the screen and shut at "
-			% early + "the end, open at the end %s; alive %s; again %s" % [watched, alive, again])
+	return report(not early and talked and watched == [true, true, true, false] and alive and not again,
+			"Phase 2's start: at the level's start %s; on the ledge Beelzebub's offer first, refused %s; then played, "
+			% [early, talked] + "gate A open first, on the screen and shut at the end, open at the end %s; alive %s; "
+			% [watched, alive] + "again %s" % again)
 
 
 func _in_the_air_it_waits_for_the_floor() -> bool:
@@ -82,15 +89,18 @@ func _in_the_air_it_waits_for_the_floor() -> bool:
 	_put(level, IN_THE_MOUTH)
 	await wait_frames(AIR_FRAMES)
 	var reached: bool = _progress().has_event(&"gluttony_phase_2_reached")
-	var in_the_air: bool = look.is_playing() or look.was_seen()
+	var in_the_air: bool = (look.is_playing() or look.was_seen()
+			or (level.get_node(^"Beelzebub") as Asmodeus).is_talking())
 	await _remove(level)
-	return report(reached and not in_the_air, "In the air in the shaft's mouth: checkpoint reached %s, look started %s"
+	return report(reached and not in_the_air,
+			"In the air in the shaft's mouth: checkpoint reached %s, Beelzebub's talk or the look started %s"
 			% [reached, in_the_air])
 
 
 func _only_the_first_death_shows_it_again() -> bool:
 	var level: Level = await _new_level()
 	_put(level, ON_THE_LEDGE)
+	await _his_offer_refused(level, _look(level, "Phase2Intro"))
 	await _watch(_look(level, "Phase2Intro"), _gate(level, "A"))
 	var shown: Array[Array] = []
 	for death: int in 3:
@@ -137,6 +147,46 @@ func _watch(look: CameraCutscene, gate: Gate, frames: int = START_FRAMES) -> Arr
 		arrived[0] = off.x < half.x and off.y < half.y, CONNECT_ONE_SHOT)
 	await wait_until(func() -> bool: return not look.is_playing(), LOOK_FRAMES)
 	return [true, open_first, arrived[0], gate.is_unlocked()]
+
+
+## Beelzebub says his phase 2 offer before look plays, and he refuses it: whether all of it happened, in that order.
+func _his_offer_refused(level: Level, look: CameraCutscene) -> bool:
+	var beelzebub: Asmodeus = level.get_node(^"Beelzebub") as Asmodeus
+	var found: Array[DialogueBalloon] = []
+	await wait_until(func() -> bool:
+		if beelzebub.get_talking_cue() != "beelzebub_offer":
+			return false
+		for child: Node in beelzebub.get_children():
+			if child is DialogueBalloon and (child as DialogueBalloon).dialogue_line != null:
+				found.append(child)
+				return true
+		return false, TALK_FRAMES)
+	if found.is_empty() or look.is_playing() or look.was_seen():
+		return false
+	# Weak, as the balloon goes when the talk ends.
+	var balloon: WeakRef = weakref(found[0])
+	found.clear()
+	var ended: Array[bool] = [false]
+	var refused: bool = false
+	beelzebub.talk_ended.connect(func(_cue: String) -> void: ended[0] = true, CONNECT_ONE_SHOT)
+	var at_a_choice: Callable = func() -> bool:
+		var open: DialogueBalloon = balloon.get_ref() as DialogueBalloon
+		return open != null and open.is_at_a_choice()
+	for i: int in MAX_CHOICES:
+		if ended[0] or balloon.get_ref() == null:
+			break
+		(balloon.get_ref() as DialogueBalloon).skip_to_the_next_choice()
+		await wait_until(func() -> bool: return ended[0] or balloon.get_ref() == null or at_a_choice.call(),
+				TALK_FRAMES)
+		if ended[0] or not at_a_choice.call():
+			break
+		var line: DialogueLine = (balloon.get_ref() as DialogueBalloon).dialogue_line
+		(balloon.get_ref() as DialogueBalloon).next(line.responses[REFUSE].next_id)
+		refused = true
+		await wait_until(func() -> bool:
+			var open: DialogueBalloon = balloon.get_ref() as DialogueBalloon
+			return ended[0] or open == null or open.dialogue_line != line, TALK_FRAMES)
+	return refused and await wait_until(func() -> bool: return ended[0], TALK_FRAMES)
 
 
 ## He dies and the level starts over: its new copy, or null.
