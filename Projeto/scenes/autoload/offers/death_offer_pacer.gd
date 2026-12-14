@@ -31,7 +31,7 @@ func _init(stats: DeathOfferStats, rng: RandomNumberGenerator) -> void:
 
 ## He died in phase, inside zone, where he had already died deaths_before times.
 func record_death(phase: int, zone: StringName, deaths_before: int) -> bool:
-	if _closed or phase < _stats.first_phase_with_offers or zone.is_empty():
+	if _closed or not offers_in(phase) or zone.is_empty():
 		return false
 	_pressure += 1.0 + _stats.same_spot_bonus * maxi(deaths_before, 0)
 	# A zone already waiting is not marked again: the pressure waits for another zone.
@@ -43,6 +43,17 @@ func record_death(phase: int, zone: StringName, deaths_before: int) -> bool:
 	_base = maxf(_base * _stats.gap_shrink, _stats.min_gap)
 	_threshold = _draw(_base)
 	return true
+
+
+## Whether deaths in phase can bring an offer.
+func offers_in(phase: int) -> bool:
+	return phase >= _stats.first_phase_with_offers and phase <= _stats.last_phase_with_offers
+
+
+## Its values from now on, with what it counted kept.
+func set_stats(stats: DeathOfferStats) -> void:
+	assert(stats != null, "DeathOfferPacer: give it the DeathOfferStats to use.")
+	_stats = stats
 
 
 ## Whether an offer waits at any zone.

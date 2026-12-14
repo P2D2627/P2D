@@ -18,7 +18,7 @@ const SHELF_HALF_WIDTH: float = 150.0
 const SHELF_TOP: float = -300.0
 const SHELF_THICKNESS: float = 24.0
 ## Where the man jumps from under the shelf: beside the glutton.
-const BESIDE_X: float = -72.0
+const BESIDE_X: float = -54.0
 const UNDER_X: float = 0.0
 ## How far across, in px, his run takes him at least on the way up the throw.
 const STEER_DISTANCE: float = 100.0

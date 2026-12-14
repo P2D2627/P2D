@@ -19,6 +19,12 @@ const ANSWERED_PREFIX: String = "answered_"
 @export var ending_cues: Array[String] = ["asmodeus_gift", "stairs"]
 ## The offer that, accepted, ends the offers for his deaths.
 @export var shortcut: StringName = &"lust_shortcut"
+## The count of his deaths her Death Cue follows: each demon with offers of its own keeps one.
+@export var offer_track: StringName = GameRunStats.SHORTCUT_TRACK
+## The values of that count, its phases included; null keeps the default ones.
+@export var death_offer_stats: DeathOfferStats
+## The upgrade that, once he has it, sends her away for good; empty for none.
+@export var gone_with_upgrade: StringName = &""
 ## The GameState event that says the level is done, marked after the last of Ending Cues.
 @export var done_event: StringName = &"lust_done"
 ## The ArrivalPoint a Continue brings him to once the level is done.
@@ -39,6 +45,13 @@ func _ready() -> void:
 	assert(level != null, "AsmodeusDirector: assign the Level.")
 	_run_stats = get_node(^"/root/RunStats") as GameRunStats
 	_progress = get_node(^"/root/GameState") as GameProgress
+	if _is_gone():
+		set_physics_process(false)
+		return
+	if not gone_with_upgrade.is_empty():
+		_progress.upgrade_granted.connect(_on_upgrade_granted)
+	if not death_cue.is_empty():
+		_run_stats.use_death_offers(offer_track, death_offer_stats)
 	if home != null:
 		asmodeus.talk_ended.connect(_go_home.unbind(1))
 		_go_home()
@@ -74,7 +87,7 @@ func _ready() -> void:
 
 ## Only while a phase's cue is due or an offer for his deaths waits.
 func _physics_process(_delta: float) -> void:
-	if _due_cue.is_empty() and (death_cue.is_empty() or not _run_stats.has_death_offer()):
+	if _due_cue.is_empty() and (death_cue.is_empty() or not _run_stats.has_death_offer(offer_track)):
 		return
 	if asmodeus.is_talking() or _ending:
 		return
@@ -84,7 +97,8 @@ func _physics_process(_delta: float) -> void:
 	var zone: StringName = &""
 	if _due_cue.is_empty():
 		zone = level.man_zone()
-		if not _run_stats.has_death_offer_at(zone):
+		if not _run_stats.offers_in_phase(_run_stats.get_phase(), offer_track) \
+				or not _run_stats.has_death_offer_at(zone, offer_track):
 			return
 	if not asmodeus.can_appear_next_to(player.global_position):
 		return
@@ -154,11 +168,23 @@ func _stay_done() -> void:
 ## He answered an offer in her talk: the talk was had.
 func _on_offer_answered(offer: OfferData, accepted: bool) -> void:
 	if accepted and offer.id == shortcut:
-		_run_stats.close_death_offers()
+		_run_stats.close_death_offers(offer_track)
 	var cue: String = asmodeus.get_talking_cue()
 	if cue.is_empty():
 		return
 	if cue == death_cue:
-		_run_stats.take_death_offer()
+		_run_stats.take_death_offer(&"", offer_track)
 	else:
 		_progress.mark_event(StringName(ANSWERED_PREFIX + cue))
+
+
+## He has the upgrade that sends her away: she never comes again.
+func _is_gone() -> bool:
+	return not gone_with_upgrade.is_empty() and _progress.has_upgrade(gone_with_upgrade)
+
+
+## Given now, in her talk: she ends it and goes.
+func _on_upgrade_granted(id: StringName) -> void:
+	if id == gone_with_upgrade:
+		_due_cue = ""
+		set_physics_process(false)

@@ -122,6 +122,28 @@ Beelzebub: My offer stands. One slice and one bite of your soul, and I carry you
 	Beelzebub: Look at him, the hero! Go on. I will keep your chair warm.
 => END
 
+# After his deaths in phases 2 and 3, as Asmodeus's asmodeus_deaths: the same shortcut, to his table.
+~ beelzebub_deaths
+if RunStats.offer_zone_minutes() >= 5
+	Beelzebub: {{RunStats.opening_words(RunStats.offer_zone_minutes())}} minutes on the same stretch of my hall. The soup went cold waiting for you.
+elif RunStats.offer_zone_deaths() >= 3
+	Beelzebub: {{RunStats.opening_words(RunStats.offer_zone_deaths())}} times in the same place. You keep going back for more. I like that in a guest.
+else
+	Beelzebub: [i](wiping his mouth)[/i] That one looked painful. Sit down a moment.
+if RunStats.death_offers_made() <= 1
+	Beelzebub: Fall as often as you like. You always wake up hungry, and I always have a plate ready.
+else
+	Beelzebub: The plate is still here. I warmed it again, just for you.
+$> Offers.present(&"gluttony_shortcut")
+Beelzebub: One slice and one bite of your soul, and I carry you to the stairs. No more falling.
+- All right. One slice, and no more of this hall. [#confirm]
+	Beelzebub: [i](already cutting it)[/i] Eat slowly. The stairs are not going anywhere.
+	$> Offers.accept(&"gluttony_shortcut")
+- No. I will get there on my own.
+	$> Offers.refuse(&"gluttony_shortcut")
+	Beelzebub: Suit yourself. Falling builds an appetite.
+=> END
+
 ~ beelzebub_gift
 if Moral.has_taken(&"gluttony_shortcut")
 	Beelzebub: You see? I keep my word. And you were delicious.

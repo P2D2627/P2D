@@ -11,6 +11,8 @@ signal phase_changed(phase: int)
 signal death_offer_due(zone: StringName)
 
 const DEATH_OFFER_STATS: DeathOfferStats = preload("res://scenes/autoload/offers/death_offer_stats.tres")
+## The count of the level's own shortcut offers, the one used when no other is named.
+const SHORTCUT_TRACK: StringName = &"shortcut"
 const LOG_HEADER: String = "time,level,phase,zone,cause,spot,x,y,spot_deaths,offer_due"
 
 ## The log every new RunStats writes the deaths to, for playtests; empty keeps none.
@@ -19,6 +21,8 @@ static var default_log_path: String = "user://deaths_log.csv"
 var _record: RunRecord = RunRecord.new()
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _pacer: DeathOfferPacer = DeathOfferPacer.new(DEATH_OFFER_STATS, _rng)
+## The other demons' counts of his deaths, by track, each with its own stats.
+var _tracks: Dictionary[StringName, DeathOfferPacer] = {}
 ## The level he is in, as its Level names itself; empty outside a level.
 var _level: StringName = &""
 ## The phase of that level he is in, from 1.
@@ -37,7 +41,8 @@ func _init() -> void:
 func enter(level: StringName, phase: int) -> void:
 	var changed: bool = level != _level or phase != _phase
 	if not _level.is_empty() and level != _level:
-		_pacer.reset()
+		for pacer: DeathOfferPacer in _all_pacers():
+			pacer.reset()
 	_level = level
 	_phase = maxi(phase, 1)
 	if changed:
@@ -63,6 +68,8 @@ func record_death(zone: StringName, point: Vector2 = Vector2.ZERO,
 	_record.record_death(_level, _phase, zone, cause, source)
 	death_recorded.emit(_phase, zone)
 	var offer_due: bool = _pacer.record_death(_phase, zone, deaths_before)
+	for pacer: DeathOfferPacer in _tracks.values():
+		offer_due = pacer.record_death(_phase, zone, deaths_before) or offer_due
 	CsvLog.append(_log_path, LOG_HEADER, "%s,%s,%d,%s,%s,%s,%.0f,%.0f,%d,%s" % [
 			Time.get_datetime_string_from_system(), _level, _phase, zone, cause, spot, point.x,
 			point.y, _record.deaths_in_spot(_level, zone, spot), offer_due])
@@ -75,19 +82,39 @@ func set_log_path(path: String) -> void:
 	_log_path = path
 
 
-## Whether a shortcut offer waits for him at any zone, after his deaths.
-func has_death_offer() -> bool:
-	return _pacer.has_pending()
+## The deaths in track count with stats from now on (null: the default ones); a new track starts empty.
+func use_death_offers(track: StringName, stats: DeathOfferStats = null) -> void:
+	var values: DeathOfferStats = stats if stats != null else DEATH_OFFER_STATS
+	if track == SHORTCUT_TRACK:
+		_pacer.set_stats(values)
+	elif _tracks.has(track):
+		_tracks[track].set_stats(values)
+	else:
+		_tracks[track] = DeathOfferPacer.new(values, _rng)
 
 
-## Whether a shortcut offer waits for him at zone.
-func has_death_offer_at(zone: StringName) -> bool:
-	return _pacer.has_pending_at(zone)
+## Whether an offer of track waits for him at any zone, after his deaths.
+func has_death_offer(track: StringName = SHORTCUT_TRACK) -> bool:
+	var pacer: DeathOfferPacer = _pacer_of(track)
+	return pacer != null and pacer.has_pending()
 
 
-## The first zone marked that waits for an offer; empty when none waits.
-func get_death_offer_zone() -> StringName:
-	return _pacer.get_pending_zone()
+## Whether an offer of track waits for him at zone.
+func has_death_offer_at(zone: StringName, track: StringName = SHORTCUT_TRACK) -> bool:
+	var pacer: DeathOfferPacer = _pacer_of(track)
+	return pacer != null and pacer.has_pending_at(zone)
+
+
+## Whether his deaths in phase can bring an offer of track.
+func offers_in_phase(phase: int, track: StringName = SHORTCUT_TRACK) -> bool:
+	var pacer: DeathOfferPacer = _pacer_of(track)
+	return pacer != null and pacer.offers_in(phase)
+
+
+## The first zone marked that waits for an offer of track; empty when none waits.
+func get_death_offer_zone(track: StringName = SHORTCUT_TRACK) -> StringName:
+	var pacer: DeathOfferPacer = _pacer_of(track)
+	return pacer.get_pending_zone() if pacer != null else &""
 
 
 ## The offer is being made at zone: from now on the lines ask about that zone.
@@ -95,9 +122,10 @@ func begin_death_offer(zone: StringName) -> void:
 	_offer_zone = zone
 
 
-## He answered the offer at zone (empty: the one begun): it no longer waits.
-func take_death_offer(zone: StringName = &"") -> StringName:
-	return _pacer.take_pending(zone if not zone.is_empty() else _offer_zone)
+## He answered the offer of track at zone (empty: the one begun): it no longer waits.
+func take_death_offer(zone: StringName = &"", track: StringName = SHORTCUT_TRACK) -> StringName:
+	var pacer: DeathOfferPacer = _pacer_of(track)
+	return pacer.take_pending(zone if not zone.is_empty() else _offer_zone) if pacer != null else &""
 
 
 ## Deaths in the zone of the offer being made, as "you died here 3 times".
@@ -110,19 +138,22 @@ func offer_zone_minutes() -> int:
 	return floori(_record.zone_seconds(_level, _offer_zone) / 60.0)
 
 
-## How many times his deaths brought him an offer in this level, this one included.
-func death_offers_made() -> int:
-	return _pacer.get_offers_made()
+## How many times his deaths brought him an offer of track in this level, this one included.
+func death_offers_made(track: StringName = SHORTCUT_TRACK) -> int:
+	var pacer: DeathOfferPacer = _pacer_of(track)
+	return pacer.get_offers_made() if pacer != null else 0
 
 
-## He took the shortcut: no offer comes again in this level.
-func close_death_offers() -> void:
-	_pacer.close()
+## He took what track offered: no offer of it comes again in this level.
+func close_death_offers(track: StringName = SHORTCUT_TRACK) -> void:
+	var pacer: DeathOfferPacer = _pacer_of(track)
+	if pacer != null:
+		pacer.close()
 
 
-## The pacer itself, for the debug overlay.
-func get_death_offer_pacer() -> DeathOfferPacer:
-	return _pacer
+## The pacer of track itself, for the debug overlay; null for a track never used.
+func get_death_offer_pacer(track: StringName = SHORTCUT_TRACK) -> DeathOfferPacer:
+	return _pacer_of(track)
 
 
 ## He spent seconds more in the phase he is in, and in zone when one is given.
@@ -206,6 +237,7 @@ func get_skipped_lines() -> int:
 func reset() -> void:
 	_record.reset()
 	_pacer.reset()
+	_tracks.clear()
 	_level = &""
 	_phase = 1
 	_offer_zone = &""
@@ -215,6 +247,10 @@ func reset() -> void:
 func to_save() -> Dictionary:
 	var data: Dictionary = _record.to_save()
 	data["death_offers"] = _pacer.to_save()
+	var tracks: Dictionary = {}
+	for track: StringName in _tracks:
+		tracks[String(track)] = _tracks[track].to_save()
+	data["death_offer_tracks"] = tracks
 	data["level"] = String(_level)
 	return data
 
@@ -224,5 +260,24 @@ func from_save(data: Dictionary) -> void:
 	_record.from_save(data)
 	var death_offers: Variant = data.get("death_offers")
 	_pacer.from_save(death_offers if death_offers is Dictionary else {})
+	_tracks.clear()
+	var tracks: Variant = data.get("death_offer_tracks")
+	if tracks is Dictionary:
+		for track: Variant in tracks:
+			if track is String and tracks[track] is Dictionary:
+				# The default stats until the track's demon says its own, on its level's start.
+				var pacer: DeathOfferPacer = DeathOfferPacer.new(DEATH_OFFER_STATS, _rng)
+				pacer.from_save(tracks[track])
+				_tracks[StringName(track)] = pacer
 	var level: Variant = data.get("level")
 	_level = StringName(level) if level is String else &""
+
+
+func _pacer_of(track: StringName) -> DeathOfferPacer:
+	return _pacer if track == SHORTCUT_TRACK else _tracks.get(track) as DeathOfferPacer
+
+
+func _all_pacers() -> Array[DeathOfferPacer]:
+	var pacers: Array[DeathOfferPacer] = [_pacer]
+	pacers.append_array(_tracks.values())
+	return pacers

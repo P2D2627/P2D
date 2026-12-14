@@ -40,7 +40,7 @@ const FALL_CHECK_TIME: float = 0.5
 ## How many frames off its sums the stream may get to the man.
 const POUR_FRAME_TOLERANCE: int = 3
 ## The pour cases' ledge: its end just past a glutton's front at x = 0, where its patrol stops it.
-const LEDGE_RIGHT: float = 54.0
+const LEDGE_RIGHT: float = 40.5
 const LOWER_Y: float = 200.0
 ## The step-out case: how far the man steps aside, out from under the stream.
 const STEP_OUT: float = 200.0

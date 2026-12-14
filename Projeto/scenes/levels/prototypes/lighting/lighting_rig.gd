@@ -18,14 +18,11 @@ const TRAIL_SOUL: int = 3
 const TRAIL_NAMES: Array[String] = ["off", "ash", "light", "soul"]
 ## The canvas layer of the rocks in front: above the level's, which is 0.
 const FOREGROUND_LAYER: int = 1
-## The background's one colour: the darkest of level 1's colour ramp, pink and bright red.
-const BACKGROUND_COLOR := Color8(30, 18, 24)
 ## Glow: only what reaches Threshold in its brightest channel glows.
 const GLOW_THRESHOLD: float = 0.9
 const GLOW_HDR_SCALE: float = 0.1
 const GLOW_INTENSITY: float = 0.8
-## The grade: a Lut Size³ table of the whole frame, applied after glow.
-const GRADE_RAMP_PATH: String = "res://assets/sprites/ramps/lust_ramp.jpg"
+## The grade: a Lut Size³ table of the whole frame from the level's ramp, applied after glow.
 const LUT_SIZE: int = 32
 const GRADE_STRENGTH: float = 0.3
 const LUMA := Vector3(0.299, 0.587, 0.114)
@@ -39,7 +36,6 @@ const RIM_WIDTH_PX: float = 4.0
 const RIM_STRENGTH: float = 2.0
 ## The man's outline, in the viewport's px like the rim, in the dark ink of the scenery's lines.
 const OUTLINE_PX: float = 3.0
-const OUTLINE_COLOR := Color(0.1, 0.05, 0.09)
 const MOTE_SHADER: Shader = preload("res://scenes/levels/prototypes/lighting/proto_mote.gdshader")
 const LightPropagation := preload("res://scenes/levels/prototypes/lighting/light_propagation.gd")
 const COMPOSITE_SHADER: Shader = preload("res://scenes/levels/prototypes/lighting/light_composite.gdshader")
@@ -67,7 +63,6 @@ const FIRE_KINDS: Array[Dictionary] = [
 	"scale": 0.45, "curve": [0.595, 0.667, 0.660, 0.774, 1.090, 1.254, 1.087, 1.285, 1.172, 1.250,
 	1.606, 1.295, 1.213, 0.770, 0.658, 0.624]},
 ]
-const FIRE_COLOR := Color(1.0, 0.36, 0.78)
 const FIRE_ENERGY: float = 0.6
 const FIRE_RADIUS: float = 950.0
 const FIRE_LIGHT_HEIGHT: float = 50.0
@@ -115,11 +110,9 @@ const BACKGROUND_FIRE_SPACING: float = 900.0
 const MAX_BACKGROUND_FIRES: int = 3
 const BACKGROUND_FIRE_SCALE: float = 0.6
 const BACKGROUND_FIRE_BLUR: float = 5.0
-const BACKGROUND_FIRE_TINT := Color(0.85, 0.75, 0.85)
 const BACKGROUND_HALO_STRENGTH: float = 0.3
 const HALO_SIZE: float = 4.5
 const MAN_COLOR := Color(1.0, 0.93, 0.86)
-const FILL_COLOR := Color(0.85, 0.6, 0.9)
 const MAN_LIGHT_HEIGHT: float = 60.0
 ## The man's three lights in mode A: with shadows, on the rock, and the fill; radius share, energy.
 const MAN_LIGHT_SHARES: Array[float] = [1.0, 0.6, 1.7]
@@ -159,7 +152,6 @@ const MOST_LOOKED_PAST: int = 4
 ## The dust in the air round the man: two layers of soft motes, fine ones and a few big.
 const DUST_EXTENTS := Vector2(1100.0, 650.0)
 const DUST_LIFETIME: float = 8.0
-const DUST_COLOR := Color(1.0, 0.85, 0.92)
 const DUST_TEXTURE_SIZE: int = 32
 const DUST_FINE_AMOUNT: int = 70
 const DUST_FINE_SIZE := Vector2(2.0, 5.0)
@@ -216,10 +208,19 @@ static var crucifix_fx_on: bool = true
 ## Off by default: the ash on the dogs does not read right yet (17/11); the code stays.
 static var dog_smoke_on: bool = false
 static var squash_on: bool = true
-## The grade's table, built once: a restart after a death keeps it.
-static var _grade_table: ImageTexture3D
+## The grade's tables, one for each ramp, built once: a restart after a death keeps them.
+static var _grade_tables: Dictionary[Texture2D, ImageTexture3D] = {}
 
 var _level: Node2D
+## The level's colours (LevelPalette): the background, the fire, the ink and the dust.
+var _palette: LevelPalette
+var _background_color: Color
+var _fire_color: Color
+var _outline_color: Color
+var _background_fire_tint: Color
+var _dust_color: Color
+var _fill_color: Color
+var _grade_table: ImageTexture3D
 var _tiles: TileMapLayer
 var _player: Node2D
 var _shade: CanvasItem
@@ -425,6 +426,11 @@ func get_darkness_color() -> Color:
 	return _darkness.color if _darkness != null else Color.WHITE
 
 
+## The fires' colour, from the level's palette; the statues and the fires' light take it.
+func get_fire_color() -> Color:
+	return _fire_color
+
+
 ## For the measure: the average cost of recomputing the man's aura, in microseconds.
 func measure_aura_update(times: int) -> float:
 	var start: int = Time.get_ticks_usec()
@@ -475,6 +481,7 @@ func measure_vision_update(times: int) -> float:
 
 func _setup() -> void:
 	_level = get_parent() as Node2D
+	_set_palette(LevelPalette.of(_level))
 	# In level1_lit.tscn the rig is part of the scene, so the level's _ready adds its own nodes.
 	_level.move_child(self, -1)
 	_tiles = _level.get_node("Tiles") as TileMapLayer
@@ -634,7 +641,7 @@ func _add_fires() -> void:
 	var started_usec: int = Time.get_ticks_usec()
 	var spots: Array[Vector2] = _find_fire_spots()
 	var placed_ms: float = float(Time.get_ticks_usec() - started_usec) / 1000.0
-	_fire_ramp = ProtoFire.make_ramp_material()
+	_fire_ramp = ProtoFire.make_ramp_material(_palette)
 	for n: int in spots.size():
 		var kind: Dictionary = FIRE_KINDS[n % FIRE_KINDS.size()]
 		var sheet: Texture2D = _load_texture(String(kind["path"]))
@@ -642,9 +649,9 @@ func _add_fires() -> void:
 		fire.position = spots[n]
 		holder.add_child(fire)
 		fire.setup(sheet, int(kind["frames"]), float(kind["frame_time"]),
-				PackedFloat32Array(kind["curve"]), float(kind["scale"]), FIRE_COLOR, _unshaded,
+				PackedFloat32Array(kind["curve"]), float(kind["scale"]), _fire_color, _unshaded,
 				_additive, _halo, particles)
-		fire.add_lights(_falloff, FIRE_COLOR, FIRE_ENERGY, FIRE_RADIUS, FIRE_LIGHT_HEIGHT,
+		fire.add_lights(_falloff, _fire_color, FIRE_ENERGY, FIRE_RADIUS, FIRE_LIGHT_HEIGHT,
 				MASK_WORLD | MASK_PARALLAX | MASK_MAN, MASK_ROCK)
 		fire.hide_when_unseen()
 		_add_fire_sound(fire, particles)
@@ -671,7 +678,7 @@ func _add_statue_lights() -> void:
 			light.name = "StatueRockLight" if rock else "StatueLight"
 			light.texture = _falloff
 			light.texture_scale = FIRE_RADIUS * share / (float(_falloff.width) * 0.5)
-			light.color = FIRE_COLOR
+			light.color = _fire_color
 			light.energy = FIRE_ENERGY * share
 			light.range_item_cull_mask = MASK_ROCK if rock else world_mask
 			light.position = Vector2(0.0, -STATUE_LIGHT_HEIGHT)
@@ -945,7 +952,7 @@ func _add_background_fire(rock: Sprite2D, sheet: Texture2D, frames: int, blur: M
 	sprite.texture = sheet
 	sprite.hframes = frames
 	sprite.material = blur
-	sprite.modulate = BACKGROUND_FIRE_TINT
+	sprite.modulate = _background_fire_tint
 	sprite.offset = Vector2(0.0, -float(sheet.get_height()) * 0.5)
 	sprite.scale = Vector2.ONE * BACKGROUND_FIRE_SCALE / rock.scale
 	var width: float = float(rock.texture.get_width())
@@ -953,7 +960,7 @@ func _add_background_fire(rock: Sprite2D, sheet: Texture2D, frames: int, blur: M
 	var halo := Sprite2D.new()
 	halo.texture = _halo
 	halo.material = _additive
-	halo.modulate = Color(FIRE_COLOR, BACKGROUND_HALO_STRENGTH)
+	halo.modulate = Color(_fire_color, BACKGROUND_HALO_STRENGTH)
 	halo.scale = Vector2.ONE * (float(sheet.get_height()) * HALO_SIZE / float(_halo.get_height()))
 	halo.position = Vector2(0.0, -float(sheet.get_height()) * 0.45)
 	sprite.add_child(halo)
@@ -964,7 +971,7 @@ func _add_background_fire(rock: Sprite2D, sheet: Texture2D, frames: int, blur: M
 func _add_hybrid() -> void:
 	_darkness = CanvasModulate.new()
 	add_child(_darkness)
-	var colors: Array[Color] = [MAN_COLOR, MAN_COLOR, FILL_COLOR]
+	var colors: Array[Color] = [MAN_COLOR, MAN_COLOR, _fill_color]
 	# His main light leaves his own drawing out while the scene lights it (MASK_MAN).
 	var masks: Array[int] = [MASK_WORLD | MASK_PARALLAX, MASK_ROCK, MASK_WORLD | MASK_PARALLAX | MASK_MAN]
 	for k: int in MAN_LIGHT_SHARES.size():
@@ -1018,7 +1025,7 @@ func _add_propagation() -> void:
 func _add_patch(bytes: PackedByteArray, cells: Vector2i, center: Vector2i, radius: int,
 		light: PackedFloat32Array) -> void:
 	var size: int = radius * 2 + 1
-	var tint: Array[float] = [FIRE_COLOR.r * FIRE_ENERGY, FIRE_COLOR.g * FIRE_ENERGY, FIRE_COLOR.b * FIRE_ENERGY]
+	var tint: Array[float] = [_fire_color.r * FIRE_ENERGY, _fire_color.g * FIRE_ENERGY, _fire_color.b * FIRE_ENERGY]
 	for py: int in size:
 		var cy: int = center.y - radius + py
 		if cy < 0 or cy >= cells.y:
@@ -1177,8 +1184,19 @@ func _set_background() -> void:
 		cave_map.visible = false
 	var backing := _level.get_node_or_null(^"Background") as Polygon2D
 	if backing != null:
-		backing.color = BACKGROUND_COLOR
+		backing.color = _background_color
 
+
+
+## The colours the rig draws in, from palette.
+func _set_palette(palette: LevelPalette) -> void:
+	_palette = palette
+	_background_color = palette.pick(&"background")
+	_fire_color = palette.pick(&"fire")
+	_outline_color = palette.pick(&"outline")
+	_background_fire_tint = palette.pick(&"background_fire")
+	_dust_color = palette.pick(&"dust")
+	_fill_color = palette.pick(&"fill")
 
 ## Each mote is born at the wind's speed of the moment.
 func _update_wind(delta: float) -> void:
@@ -1231,8 +1249,8 @@ func _make_dust_layer(texture: Texture2D, amount: int, size_px: Vector2, alpha: 
 	layer.scale_amount_max = size_px.y / float(texture.get_width())
 	var ramp := Gradient.new()
 	ramp.offsets = PackedFloat32Array([0.0, 0.2, 0.8, 1.0])
-	ramp.colors = PackedColorArray([Color(DUST_COLOR, 0.0), Color(DUST_COLOR, alpha),
-			Color(DUST_COLOR, alpha), Color(DUST_COLOR, 0.0)])
+	ramp.colors = PackedColorArray([Color(_dust_color, 0.0), Color(_dust_color, alpha),
+			Color(_dust_color, alpha), Color(_dust_color, 0.0)])
 	layer.color_ramp = ramp
 	return layer
 
@@ -1445,8 +1463,9 @@ func _add_glow() -> void:
 	_environment.glow_hdr_threshold = GLOW_THRESHOLD
 	_environment.glow_hdr_scale = GLOW_HDR_SCALE
 	_environment.glow_intensity = GLOW_INTENSITY
-	if _grade_table == null:
-		_grade_table = _make_grade()
+	if not _grade_tables.has(_palette.ramp):
+		_grade_tables[_palette.ramp] = _make_grade()
+	_grade_table = _grade_tables[_palette.ramp]
 	_environment.adjustment_color_correction = _grade_table
 	var world_environment := WorldEnvironment.new()
 	world_environment.environment = _environment
@@ -1455,7 +1474,7 @@ func _add_glow() -> void:
 
 ## The grade's table: the environment reads it at the frame's sRGB colour.
 func _make_grade() -> ImageTexture3D:
-	var ramp: Image = _load_texture(GRADE_RAMP_PATH).get_image()
+	var ramp: Image = _palette.ramp.get_image()
 	if ramp.is_compressed():
 		ramp.decompress()
 	var last: int = ramp.get_width() - 1
@@ -1554,7 +1573,7 @@ func _apply() -> void:
 		(fire as ProtoFire).set_look(_fire_ramp, fire_ramp_on and styled)
 	var fog: bool = fog_on and styled
 	for k: int in _fog_materials.size():
-		_fog_materials[k].set_shader_parameter(&"haze_color", BACKGROUND_COLOR if fog else _haze_colors[k])
+		_fog_materials[k].set_shader_parameter(&"haze_color", _background_color if fog else _haze_colors[k])
 		_fog_materials[k].set_shader_parameter(&"haze_amount", FOG_AMOUNTS[k] if fog else _haze_amounts[k])
 	# proto_rim.gdshader draws the rim (mode A) and the man's outline; without either.
 	var rim: bool = rim_on and hybrid
@@ -1569,7 +1588,7 @@ func _apply() -> void:
 			drawing_material.set_shader_parameter(&"rim_width_px", RIM_WIDTH_PX * stretch)
 			drawing_material.set_shader_parameter(&"rim_strength", RIM_STRENGTH if rim else 0.0)
 			drawing_material.set_shader_parameter(&"outline_px", OUTLINE_PX * stretch if outlined else 0.0)
-			drawing_material.set_shader_parameter(&"outline_color", OUTLINE_COLOR)
+			drawing_material.set_shader_parameter(&"outline_color", _outline_color)
 	_man_look.set_scene_light(scene_light_on and hybrid, MASK_MAN, MASK_WORLD)
 	_man_look.set_shadow(shadow_on and styled)
 	_man_look.set_squash(squash_on and styled)
