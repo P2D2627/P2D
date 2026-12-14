@@ -9,8 +9,8 @@
 [ext_resource type="PackedScene" path="res://scenes/characters/charm/charmed_look.tscn" id="7_charmed_look"]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_g4v7s"]
-radius = 47.0
-height = 118.0
+radius = 35.0
+height = 88.0
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_walk0"]
 atlas = ExtResource("6_walk")
@@ -84,8 +84,8 @@ animations = [{
 }]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_yf5fn"]
-radius = 52.0
-height = 148.0
+radius = 39.0
+height = 111.0
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_sight"]
 resource_local_to_scene = true
@@ -98,12 +98,12 @@ script = ExtResource("1_script")
 stats = ExtResource("2_stats")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=78601143]
-position = Vector2(0, -59)
+position = Vector2(0, -44)
 shape = SubResource("CapsuleShape2D_g4v7s")
 
 [node name="Sprite" type="AnimatedSprite2D" parent="." unique_id=742709363 node_paths=PackedStringArray("glutton")]
-editor_description = "glutton_walk_sheet.png: 213 x 276 cells, cut from the artist's sheet around each frame, the feet on the cell's bottom; drawn facing left, at twice the size for the zoom, so Scale 0.5. Offset puts the feet on the glutton's y = 0. glutton_animation.gd plays the walk, stands on its third frame otherwise, and mirrors it facing right."
-scale = Vector2(0.5, 0.5)
+editor_description = "glutton_walk_sheet.png: 213 x 276 cells, cut from the artist's sheet around each frame, the feet on the cell's bottom; drawn facing left, at twice the size for the zoom; Scale 0.375 is three quarters of that. Offset puts the feet on the glutton's y = 0. glutton_animation.gd plays the walk, stands on its third frame otherwise, and mirrors it facing right."
+scale = Vector2(0.375, 0.375)
 sprite_frames = SubResource("SpriteFrames_glutton")
 animation = &"walk"
 frame_progress = 0.12066989
@@ -116,7 +116,7 @@ demon = NodePath("../..")
 
 [node name="LedgeCheck" type="RayCast2D" parent="." unique_id=1561242141]
 unique_name_in_owner = true
-position = Vector2(56, -1)
+position = Vector2(42, -1)
 enabled = false
 target_position = Vector2(0, 25)
 collision_mask = 257
@@ -130,7 +130,7 @@ weight = 250.0
 keeps_to_floor = true
 
 [node name="RepellableShape" type="CollisionShape2D" parent="Repellable" unique_id=656282548]
-position = Vector2(0, -59)
+position = Vector2(0, -44)
 shape = SubResource("CapsuleShape2D_g4v7s")
 
 [node name="BouncePad" type="Area2D" parent="." unique_id=1903089111]
@@ -143,17 +143,17 @@ script = ExtResource("5_bounce")
 
 [node name="BounceShape" type="CollisionShape2D" parent="BouncePad" unique_id=100194856]
 editor_description = "The body's capsule, 8 px wider each side and 24 px taller, its bottom on the glutton's feet."
-position = Vector2(0, -74)
+position = Vector2(0, -56)
 shape = SubResource("CapsuleShape2D_yf5fn")
 
 [node name="Mouth" type="Marker2D" parent="." unique_id=1149654915]
 unique_name_in_owner = true
 editor_description = "Its mouth, where the art has it: where the spit leaves and the stream starts from, for the glutton facing right; the code turns it with the glutton."
-position = Vector2(42, -62)
+position = Vector2(32, -47)
 
 [node name="SightArea" type="Area2D" parent="." unique_id=692948542]
 unique_name_in_owner = true
-position = Vector2(0, -50)
+position = Vector2(0, -38)
 collision_layer = 0
 collision_mask = 2
 monitorable = false

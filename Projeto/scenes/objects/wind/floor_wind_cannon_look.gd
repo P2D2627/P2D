@@ -2,8 +2,8 @@
 class_name FloorWindCannonLook
 extends WindVentLook
 
-## The floor cannon's look: only the wind's streaks, since a cone as wide as the floor would cover the room.
+## The floor cannon's look: only the wind, since a pile of rocks as wide as the floor would cover the room.
 
 
-func _draw_body(_warning: float) -> void:
+func _make_base() -> void:
 	pass

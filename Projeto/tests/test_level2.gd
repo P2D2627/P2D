@@ -13,7 +13,7 @@ const TILE: float = 48.0
 const SEEN_ACROSS: int = 8
 const SEEN_BELOW: int = 10
 ## How tall a glutton is, in px.
-const GLUTTON_HEIGHT: float = 118.0
+const GLUTTON_HEIGHT: float = 88.0
 
 
 func _initialize() -> void:
