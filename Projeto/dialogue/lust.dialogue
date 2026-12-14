@@ -204,7 +204,7 @@ Asmodeus: Well, each one of us gives a little gift on the way out... so you will
 	{{GameState.player_name}}: I don't want to, but, but maybe I must.
 	Asmodeus: [i](softly)[/i] I know, darling. Take your time...
 $> Offers.present(&"charm")
-Asmodeus: Charm. Look at a demon, and it stops to stare at you.
+Asmodeus: Charm. The demons near you stop to stare at you.
 Asmodeus: It costs almost nothing... only, you won't know anymore if they want you or the gift.
 if GameState.has_crucifix
 	Asmodeus: But then again, everything has a price, darling...

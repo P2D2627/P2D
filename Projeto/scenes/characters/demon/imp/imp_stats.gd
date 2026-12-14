@@ -73,6 +73,18 @@ extends Resource
 ## Seconds it stops to pocket the coin.
 @export_range(0.0, 3.0, 0.05, "suffix:s") var snatch_time: float = 0.5
 
+@export_group("Fury")
+## Seconds a robbed imp stays furious: it hounds the man, money or not, harder and further; 0 never.
+@export_range(0.0, 30.0, 0.5, "suffix:s") var fury_time: float = 8.0
+## Its Snatch Damage, Chase Speed, Leash, Give Up Time and Snatch Time while furious.
+@export_range(0.0, 100.0, 0.5, "suffix:SP") var fury_snatch_damage: float = 20.0
+@export_range(0.0, 2000.0, 10.0, "suffix:px/s") var fury_chase_speed: float = 560.0
+@export_range(0.0, 5000.0, 10.0, "suffix:px") var fury_leash: float = 1200.0
+@export_range(0.0, 10.0, 0.1, "suffix:s") var fury_give_up_time: float = 4.0
+@export_range(0.0, 3.0, 0.05, "suffix:s") var fury_snatch_time: float = 0.2
+## How far, in px, it sees its thief while furious: all around, not only ahead.
+@export_range(0.0, 2000.0, 10.0, "suffix:px") var fury_sight_radius: float = 420.0
+
 @export_group("Rivals")
 ## Share of its looks in which it goes after a neighbour's bag it sees, the neighbour's back to it, 0 to 1.
 @export_range(0.0, 1.0, 0.05) var rob_chance: float = 0.5
@@ -118,6 +130,18 @@ func get_give_up_frames() -> int:
 
 func get_snatch_frames() -> int:
 	return _to_frames(snatch_time)
+
+
+func get_fury_frames() -> int:
+	return _to_frames(fury_time)
+
+
+func get_fury_give_up_frames() -> int:
+	return _to_frames(fury_give_up_time)
+
+
+func get_fury_snatch_frames() -> int:
+	return _to_frames(fury_snatch_time)
 
 
 func get_stunned_frames() -> int:

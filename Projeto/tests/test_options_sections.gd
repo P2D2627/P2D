@@ -93,6 +93,9 @@ func _sections_in(page: Control) -> Array:
 			sections.append([label.text, []])
 			continue
 		var grid: GridContainer = child as GridContainer
+		# The key table scrolls, inside its own container.
+		if child is ScrollContainer and child.get_child_count() > 0:
+			grid = child.get_child(0) as GridContainer
 		if grid == null:
 			continue
 		if grid.name == &"Bindings":

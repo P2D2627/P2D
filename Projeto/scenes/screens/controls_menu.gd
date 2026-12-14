@@ -47,6 +47,7 @@ const AXIS_PRESS: float = 0.5
 ## The width of a cell, in px, so the rows do not jump as the texts change.
 const CELL_WIDTH: float = 160.0
 ## The theme's looks for an action's name and its cells: the size of the other tabs' rows.
+const ROW_TITLE: StringName = &"OptionsRowTitle"
 const ROW_TEXT: StringName = &"OptionsLabel"
 const BINDING: StringName = &"OptionsBinding"
 const CHOICE: StringName = &"OptionsChoice"
@@ -74,6 +75,8 @@ var _asked_wait: Callable = Callable()
 @onready var _last_device: GameLastDevice = get_node_or_null(LAST_DEVICE_PATH) as GameLastDevice
 @onready var _profile_option: OptionButton = %ProfileOption
 @onready var _bindings: GridContainer = %Bindings
+## The key table's scroll: the rows past its height show as the focus or the wheel reaches them.
+@onready var _bindings_scroll: ScrollContainer = %BindingsScroll
 @onready var _options: GridContainer = %ControlOptions
 
 
@@ -242,7 +245,7 @@ func _add_column_titles() -> void:
 
 func _add_binding_row(action: StringName) -> void:
 	var title: Label = Label.new()
-	title.theme_type_variation = ROW_TEXT
+	title.theme_type_variation = ROW_TITLE
 	title.text = InputProfiles.ACTIONS[action]
 	_bindings.add_child(title)
 	_titles.append(title)
@@ -272,7 +275,7 @@ func _add_pad_buttons_row() -> void:
 	var row: HBoxContainer = HBoxContainer.new()
 	row.name = "PadButtonsRow"
 	var title: Label = Label.new()
-	title.theme_type_variation = ROW_TEXT
+	title.theme_type_variation = ROW_TITLE
 	title.text = PAD_BUTTONS_TITLE
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_pad_buttons_option = OptionButton.new()
@@ -284,7 +287,7 @@ func _add_pad_buttons_row() -> void:
 	row.add_child(title)
 	row.add_child(_pad_buttons_option)
 	add_child(row)
-	move_child(row, _bindings.get_index() + 1)
+	move_child(row, _bindings_scroll.get_index() + 1)
 
 
 ## Sets every control to what Settings holds.

@@ -35,6 +35,7 @@ const SCREEN_HEADING: String = "SCREEN"
 const HELP_HEADING: String = "HELP"
 ## The theme's look for the rows' text: smaller than the menu's, so every row fits a 1080 px screen.
 const ROW_TEXT: StringName = &"OptionsLabel"
+const ROW_TITLE: StringName = &"OptionsRowTitle"
 ## What the frame rate list shows for no cap, for the display's rate with its frames a second.
 const NO_CAP_TEXT: String = "No limit"
 const DISPLAY_RATE_TEXT: String = "Display rate (%d FPS)"
@@ -814,7 +815,7 @@ func _row_under(at: Vector2) -> Control:
 		var row: Rect2 = _row_rect(control)
 		var across: float = highlight_margin.x if _pages_box.is_ancestor_of(control) else 0.0
 		var reach: Rect2 = row.grow_individual(across, pointer_reach, across, pointer_reach)
-		if not reach.has_point(at):
+		if not reach.has_point(at) or _is_scrolled_away_at(control, at):
 			continue
 		var distance: float = at.distance_to(at.clamp(row.position, row.end))
 		var own: Rect2 = control.get_global_rect()
@@ -824,6 +825,16 @@ func _row_under(at: Vector2) -> Control:
 			nearest_distance = distance
 			nearest_own = own_distance
 	return nearest
+
+
+## True when control sits in a scroll whose view does not show at: its row is hidden there.
+func _is_scrolled_away_at(control: Control, at: Vector2) -> bool:
+	var parent: Node = control.get_parent()
+	while parent != null and parent != _pages_box:
+		if parent is ScrollContainer:
+			return not (parent as Control).get_global_rect().has_point(at)
+		parent = parent.get_parent()
+	return false
 
 
 ## The rows the pointer picks from on page: its controls that can take the focus, then the tabs.
@@ -918,6 +929,7 @@ func _row_rect(control: Control) -> Rect2:
 ## A row of the volumes grid: the bus's name, its slider and its volume in %.
 func _add_volume_row(bus: StringName) -> void:
 	var title: Label = _new_row_text()
+	title.theme_type_variation = ROW_TITLE
 	title.text = BUS_TITLES.get(bus, String(bus))
 	var slider: HSlider = _new_slider(VOLUME_STEP)
 	slider.value_changed.connect(_on_volume_changed.bind(bus))
@@ -1047,6 +1059,7 @@ func _on_switch_input(event: InputEvent, switch: CheckButton) -> void:
 func _add_row(grid: GridContainer, title_text: String, description: String, control: Control,
 		value_text: Label) -> void:
 	var title: Label = _new_row_text()
+	title.theme_type_variation = ROW_TITLE
 	title.text = title_text
 	grid.add_child(title)
 	grid.add_child(control)

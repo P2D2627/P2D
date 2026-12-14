@@ -3,6 +3,7 @@ extends "res://tests/support/player_test.gd"
 const Warmup = preload("res://scenes/others/shader_warmup/shader_warmup.gd")
 const LEVEL_PATH: String = "res://scenes/levels/lust/level1_lit.tscn"
 const ROUTE_PATH: String = "res://tests/support/level1_route.json"
+const HUD_PATH: String = "res://scenes/screens/soul_hud/soul_hud.tscn"
 
 
 func _initialize() -> void:
@@ -21,7 +22,7 @@ func _the_effects_load_from_their_exact_paths() -> Array[bool]:
 	warmup.queue_free()
 	var lists: Array[Array] = [effects.lit_rects, effects.lit_polygons, effects.unlit_rects,
 			effects.unlit_polygons, effects.unlit_ninepatches, effects.lit_particles,
-			effects.unlit_clipped]
+			effects.unlit_particles, effects.unlit_clipped]
 	var shaders: Array[Shader] = []
 	var wrong: PackedStringArray = []
 	for list: Array in lists:
@@ -83,7 +84,8 @@ func _the_views_draw_the_level_and_each_effect_once() -> Array[bool]:
 	var lit: int = (effects.lit_rects.size() + effects.lit_polygons.size()
 			+ effects.lit_particles.size())
 	var unlit: int = (effects.unlit_rects.size() + effects.unlit_polygons.size()
-			+ effects.unlit_ninepatches.size() + effects.unlit_clipped.size())
+			+ effects.unlit_ninepatches.size() + effects.unlit_clipped.size()
+			+ effects.unlit_particles.size())
 	var results: Array[bool] = [
 		report(views.size() == 3 and once == 3, "three views, each drawn once at %s (%d of %d)"
 				% [Warmup.VIEW_SIZE, once, views.size()]),
@@ -93,6 +95,7 @@ func _the_views_draw_the_level_and_each_effect_once() -> Array[bool]:
 				"the lit view draws the %d lit effects under a light" % lit),
 		report(views.size() == 3 and views[2].get_child_count() == unlit and not _has_light(views[2]),
 				"the unlit view draws the %d unlit effects without one" % unlit),
+		views.size() == 3 and _the_unlit_view_draws_every_hud_particle(views[2]),
 	]
 	for view: SubViewport in views:
 		view.queue_free()
@@ -100,6 +103,22 @@ func _the_views_draw_the_level_and_each_effect_once() -> Array[bool]:
 	level.queue_free()
 	await process_frame
 	return results
+
+
+func _the_unlit_view_draws_every_hud_particle(view: SubViewport) -> bool:
+	var drawn: Array[Material] = []
+	for node: Node in view.find_children("*", "CPUParticles2D", false, false):
+		drawn.append((node as CPUParticles2D).material)
+	var hud: Node = (load(HUD_PATH) as PackedScene).instantiate()
+	var particles: Array[Node] = hud.find_children("*", "CPUParticles2D", true, false)
+	var cold: PackedStringArray = []
+	for node: Node in particles:
+		if not drawn.has((node as CPUParticles2D).material):
+			cold.append(node.name)
+	hud.queue_free()
+	return report(not particles.is_empty() and cold.is_empty(), ("the unlit view draws the material of each of"
+			+ " the soul bar's %d particles, without light as the bar draws them (#375): %s")
+			% [particles.size(), "yes" if cold.is_empty() else "not " + ", ".join(cold)])
 
 
 func _has_light(view: SubViewport) -> bool:

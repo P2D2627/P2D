@@ -50,6 +50,8 @@ const MASK_ROCK: int = 2
 const MASK_PARALLAX: int = 4
 ## The man's drawing while the scene lights it: the fires.
 const MASK_MAN: int = 8
+const MASK_EVERYTHING: int = MASK_WORLD | MASK_ROCK | MASK_PARALLAX | MASK_MAN
+const LIGHTS_ON_EVERYTHING: Array[NodePath] = [^"Crucifix/Light", ^"Charm/Wave/Light"]
 const TILE: int = 48
 ## The fires, taken in turn along the level: sheet, frames.
 const FIRE_KINDS: Array[Dictionary] = [
@@ -603,10 +605,13 @@ func _set_light_masks() -> void:
 	var backdrop: Node = _level.get_node_or_null("Backdrop")
 	if backdrop != null:
 		_set_mask_deep(backdrop, MASK_PARALLAX)
-	# The crucifix's light lit everything when everything sat on mask 1.
-	var crucifix_light := _player.get_node_or_null("Crucifix/Light") as PointLight2D
-	if crucifix_light != null:
-		crucifix_light.range_item_cull_mask = MASK_WORLD | MASK_ROCK | MASK_PARALLAX | MASK_MAN
+	# The crucifix's and the charm wave's lights lit everything when everything sat on mask 1.
+	for light_path: NodePath in LIGHTS_ON_EVERYTHING:
+		var light := _player.get_node_or_null(light_path) as PointLight2D
+		if light == null:
+			push_error("LightingRig: no PointLight2D at %s under the man, so it lights only mask 1." % light_path)
+			continue
+		light.range_item_cull_mask = MASK_EVERYTHING
 
 
 func _set_mask_deep(node: Node, mask: int) -> void:

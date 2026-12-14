@@ -22,7 +22,7 @@ const SETTLE_FRAMES: int = 10
 const CHASE_FRAMES: int = 60
 ## The demon's states by how they show.
 const STANDING: Array[Demon.State] = [Demon.State.IDLE, Demon.State.ALERT, Demon.State.WARNING,
-		Demon.State.REPELLED, Demon.State.STUNNED, Demon.State.GRAB]
+		Demon.State.REPELLED, Demon.State.STUNNED, Demon.State.GRAB, Demon.State.CHARMED]
 const WALKING: Array[Demon.State] = [Demon.State.CHASE, Demon.State.PATROL, Demon.State.RETURN,
 		Demon.State.SEARCH, Demon.State.RETREAT, Demon.State.OUT_OF_REACH]
 const LEAPING: Array[Demon.State] = [Demon.State.LUNGE, Demon.State.THROWN, Demon.State.JUMP,

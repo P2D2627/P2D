@@ -26,6 +26,8 @@ const ACTIONS: Dictionary[StringName, String] = {
 	&"jump": "Jump",
 	&"crucifix": "Crucifix",
 	&"interact": "Interact",
+	&"power_previous": "Previous power",
+	&"power_next": "Next power",
 }
 ## Keys that can never be remapped to an action: Esc pauses and goes back in the menus.
 const RESERVED_KEYS: Array[Key] = [KEY_ESCAPE, KEY_F1, KEY_F2, KEY_F3, KEY_F4, KEY_F7, KEY_F8,
@@ -65,7 +67,7 @@ static func preset(profile: StringName) -> Dictionary[StringName, PackedStringAr
 	var project: Dictionary[StringName, PackedStringArray] = _project_bindings()
 	if profile != ARROWS_AND_QWEASD:
 		return project
-	# W, E, A, S and D are left free for the upgrades.
+	# A and D swap the upgrades' powers; W, E and S are left free for them.
 	var arrows: Dictionary[StringName, PackedStringArray] = {
 		&"move_left": PackedStringArray([key(KEY_LEFT)]),
 		&"move_right": PackedStringArray([key(KEY_RIGHT)]),
@@ -74,6 +76,8 @@ static func preset(profile: StringName) -> Dictionary[StringName, PackedStringAr
 		&"jump": PackedStringArray([key(KEY_SPACE)]),
 		&"crucifix": PackedStringArray([key(KEY_Q)]),
 		&"interact": PackedStringArray([key(KEY_CTRL)]),
+		&"power_previous": PackedStringArray([key(KEY_A)]),
+		&"power_next": PackedStringArray([key(KEY_D)]),
 	}
 	for action: StringName in arrows:
 		arrows[action].append_array(in_column(project[action], Column.PAD))

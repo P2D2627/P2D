@@ -72,15 +72,18 @@ func _arrows_and_qweasd_moves_with_the_arrows_and_raises_with_q() -> bool:
 		&"move_left": [KEY_LEFT], &"move_right": [KEY_RIGHT],
 		&"move_up": [KEY_UP], &"move_down": [KEY_DOWN],
 		&"jump": [KEY_SPACE], &"crucifix": [KEY_Q], &"interact": [KEY_CTRL],
+		&"power_previous": [KEY_A], &"power_next": [KEY_D],
 	})
+	# W, E, A, S and D are the upgrades': A and D swap their powers, and none is on any other action.
+	var power_keys: Dictionary[Key, StringName] = {KEY_A: &"power_previous", KEY_D: &"power_next"}
 	var taken: PackedStringArray = []
 	for key: Key in [KEY_W, KEY_E, KEY_A, KEY_S, KEY_D]:
 		for action: StringName in InputProfiles.ACTIONS:
-			if InputProfiles.key(key) in _map_bindings(action):
+			if InputProfiles.key(key) in _map_bindings(action) and power_keys.get(key, &"") != action:
 				taken.append("%s on %s" % [OS.get_keycode_string(key), action])
 	settings.queue_free()
 	return report(wrong.is_empty() and taken.is_empty(),
-			"Arrows and QWEASD: Input Map differs in %s; W, E, A, S and D taken: %s"
+			"Arrows and QWEASD: Input Map differs in %s; W, E, A, S and D taken by other than the powers: %s"
 			% [wrong, taken])
 
 

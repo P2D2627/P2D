@@ -10,6 +10,7 @@ enum State {
 	## A file that can't be used: damaged, of a later version or of a scene that is gone.
 	DAMAGED,
 	FINISHED,
+	FALLEN,
 }
 
 const COUNT: int = 3
@@ -28,6 +29,7 @@ class Summary:
 	var deaths: int = 0
 	## In Unix seconds, as SaveFile.last_played() gives it.
 	var last_played: float = 0.0
+	var difficulty: GameProgress.Difficulty = GameProgress.Difficulty.NORMAL
 
 
 ## Slot's file path, slot from 1 to Count; empty when the saves keep nothing, and, with an error.
@@ -60,14 +62,18 @@ static func summary_of(slot: int) -> Summary:
 	summary.state = State.READY
 	summary.scene = saved["scene"]
 	summary.phase = saved["phase"]
-	var events: Variant = (saved["state"] as Dictionary).get("events")
+	var state: Dictionary = saved["state"]
+	var events: Variant = state.get("events")
 	if events is PackedStringArray:
 		summary.events = events
+	summary.difficulty = GameProgress.difficulty_from_key(state.get("difficulty"))
 	var record: RunRecord = RunRecord.new()
 	record.from_save(file.read_run())
 	summary.seconds = record.total_seconds()
 	summary.deaths = record.total_deaths()
 	summary.last_played = file.last_played()
+	if file.is_fallen():
+		summary.state = State.FALLEN
 	return summary
 
 

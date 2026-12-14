@@ -55,7 +55,7 @@ func _physics_process(delta: float) -> void:
 	if not is_held():
 		return
 	if player.noclip:
-		_let_go_for_a_cheat()
+		force_break_free()
 		return
 	var pressed: bool = player.input.is_jump_just_pressed()
 	_pressed_in_grab = _pressed_in_grab or pressed
@@ -70,7 +70,7 @@ func _physics_process(delta: float) -> void:
 		GrabRules.State.FREE:
 			_break_free()
 		GrabRules.State.DEAD when player.is_invincible():
-			_let_go_for_a_cheat()
+			force_break_free()
 		GrabRules.State.DEAD:
 			_sink(_rules.get_sink())
 			hurtbox.set_closed(true)
@@ -80,6 +80,10 @@ func _physics_process(delta: float) -> void:
 ## True while a demon holds the man and he is alive: a dead man's grab is over.
 func is_held() -> bool:
 	return _rules != null and _rules.get_state() == GrabRules.State.HELD and not player.is_dead()
+
+
+func get_holders() -> Array[Hitbox]:
+	return _holders.duplicate()
 
 
 ## True if holding Jump breaks the man free, as the player chose in the options; false.
@@ -156,8 +160,8 @@ func _break_free() -> void:
 	broke_free.emit()
 
 
-## The man goes free although the grab's rules did not free him, for a debug cheat (#273).
-func _let_go_for_a_cheat() -> void:
+## The man goes free although the grab's rules did not free him: a debug cheat (#273), the charm.
+func force_break_free() -> void:
 	_break_free()
 	_rules = null
 
