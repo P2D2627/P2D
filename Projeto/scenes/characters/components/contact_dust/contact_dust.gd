@@ -338,7 +338,7 @@ func _make_puff(parent: Node, puff_name: String, amount: int, size_px: Vector2, 
 	puff.scale_amount_min = size_px.x / float(QUAD_SIZE)
 	puff.scale_amount_max = size_px.y / float(QUAD_SIZE)
 	puff.scale_amount_curve = _grow_curve()
-	puff.color_ramp = _fade_ramp(stats.puff_color, alpha)
+	puff.color_ramp = _fade_ramp(LevelPalette.of(self).pick(stats.puff_color), alpha)
 	parent.add_child(puff)
 	return puff
 
@@ -361,8 +361,9 @@ func _make_debris() -> CPUParticles2D:
 	debris.scale_amount_max = stats.debris_size.y / float(SPECK_SIZE)
 	var ramp := Gradient.new()
 	ramp.offsets = PackedFloat32Array([0.0, DEBRIS_FADE_FROM, 1.0])
-	ramp.colors = PackedColorArray([Color(stats.debris_color, DEBRIS_ALPHA),
-			Color(stats.debris_color, DEBRIS_ALPHA), Color(stats.debris_color, 0.0)])
+	var debris_color: Color = LevelPalette.of(self).pick(stats.debris_color)
+	ramp.colors = PackedColorArray([Color(debris_color, DEBRIS_ALPHA), Color(debris_color, DEBRIS_ALPHA),
+			Color(debris_color, 0.0)])
 	debris.color_ramp = ramp
 	add_child(debris)
 	return debris
@@ -393,7 +394,7 @@ func _make_smoke(parent: Node, shape: CollisionShape2D) -> CPUParticles2D:
 	smoke.scale_amount_min = stats.smoke_size.x / float(QUAD_SIZE)
 	smoke.scale_amount_max = stats.smoke_size.y / float(QUAD_SIZE)
 	smoke.scale_amount_curve = _grow_curve()
-	smoke.color_ramp = _fade_ramp(stats.smoke_color, stats.smoke_alpha)
+	smoke.color_ramp = _fade_ramp(LevelPalette.of(self).pick(stats.smoke_color), stats.smoke_alpha)
 	parent.add_child(smoke)
 	return smoke
 

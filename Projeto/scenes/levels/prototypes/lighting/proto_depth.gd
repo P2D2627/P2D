@@ -3,8 +3,8 @@ extends Node2D
 
 ## Px the copy is nudged out of each face: a quarter of a 48 px tile.
 const OFFSET: float = 12.0
-## The copy's tint: about 60 % of the rock's value, pulled towards the level's dark red.
-const TINT := Color(0.6, 0.48, 0.54)
+## The copy's tint, by name in the level's palette: about 60 % of the rock's value, pulled towards its dark.
+const TINT: StringName = &"depth"
 ## Along each straight run of the rim, the copy's stones slide this share of the strip's drawing.
 const PATTERN_SHIFT: float = 0.5
 ## A face opens onto the air on one of these sides.
@@ -23,7 +23,7 @@ func setup(tiles: TileMapLayer, rim: Node2D, rock_mask: int) -> void:
 	var start: int = Time.get_ticks_msec()
 	_tiles = tiles
 	_rock_mask = rock_mask
-	modulate = TINT
+	modulate = LevelPalette.of(tiles).pick(TINT)
 	var faces: int = 0
 	for cell: Vector2i in tiles.get_used_cells():
 		if not _is_rock(cell):

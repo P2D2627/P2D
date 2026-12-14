@@ -31,6 +31,8 @@ static var _restart_frame: int = -RESTART_FRAMES - 1
 @export_range(0.0, 2.0, 0.05, "suffix:s") var skip_after: float = 0.15
 ## How the iris closes and opens.
 @export var iris_stats: DeathIrisStats
+## The level's colours, from its ramp, for the light, the air and the dust; none takes level 1's.
+@export var palette: LevelPalette
 @export_group("Run stats")
 ## What RunStats files this level's deaths and times under; empty takes the scene's file name.
 @export var id: StringName = &""

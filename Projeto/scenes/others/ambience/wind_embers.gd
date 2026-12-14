@@ -85,6 +85,10 @@ const EDDY_CARRY: float = 0.6
 @export_group("Glow")
 ## Colour (rgb) and brightness (alpha) by heat, from out (0) to the hottest (1); the main menu's.
 @export var heat_ramp: Gradient
+## When set, Heat Ramp is made from the level's palette: a colour name, an offset and an alpha for each point.
+@export var heat_colours: Array[StringName] = []
+@export var heat_offsets: PackedFloat32Array = PackedFloat32Array()
+@export var heat_alphas: PackedFloat32Array = PackedFloat32Array()
 ## How long each lives, from the shortest (x) to the longest (y), in s: long enough to cross.
 @export var life: Vector2 = Vector2(4.5, 6.0)
 ## How big each core is, from the smallest (x) to the biggest (y), in px; many are small.
@@ -146,6 +150,7 @@ func _ready() -> void:
 		backdrop = _level_backdrop()
 	# Deferred: the backdrop's level may be still setting up its children.
 	_place_canvas.call_deferred()
+	_take_the_palette()
 	if heat_ramp == null:
 		heat_ramp = EmberLook.blackbody_ramp()
 	_rng.randomize()
@@ -383,3 +388,9 @@ func _free_place() -> int:
 		if _lives[index] <= 0.0:
 			return index
 	return -1
+
+
+## Heat Ramp from the level's palette, where Heat Colours names its colours.
+func _take_the_palette() -> void:
+	if not heat_colours.is_empty():
+		heat_ramp = LevelPalette.of(self).gradient(heat_colours, heat_offsets, heat_alphas)

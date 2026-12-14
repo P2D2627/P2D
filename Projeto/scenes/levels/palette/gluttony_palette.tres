@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="LevelPalette" format=3]
+
+[ext_resource type="Script" path="res://scenes/levels/palette/level_palette.gd" id="1_palette"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ramps/ramp_orange_dark.png" id="2_ramp"]
+
+[resource]
+script = ExtResource("1_palette")
+ramp = ExtResource("2_ramp")

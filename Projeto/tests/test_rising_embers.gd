@@ -219,7 +219,9 @@ func _the_fire_sound_s_crackles_throw_them_from_their_side() -> bool:
 func _the_fire_s_embers_take_the_fire_s_colours() -> bool:
 	var sound: SoundEmitter = (load(FIRE_SOUND_PATH) as PackedScene).instantiate() as SoundEmitter
 	var embers: RisingEmbers = sound.get_node(^"%RisingEmbers") as RisingEmbers
-	var fire_colours: PackedColorArray = ProtoFire.RAMP_COLORS
+	var fire_colours: PackedColorArray = ProtoFire.ramp_colors(LevelPalette.lust())
+	# Out of a level, as F6 plays the fire alone: level 1's palette.
+	embers._take_the_palette()
 	var strangers: Array[String] = []
 	if embers.heat_ramp == null:
 		strangers.append("no ramp")
