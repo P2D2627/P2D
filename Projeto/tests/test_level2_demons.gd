@@ -3,6 +3,8 @@
 extends "res://tests/support/player_test.gd"
 
 const SCENE_PATH: String = "res://scenes/levels/gluttony/level2.tscn"
+## What the menu and the shortcut open: level 2 with its light.
+const LIT_PATH: String = "res://scenes/levels/gluttony/level2_lit.tscn"
 const RETURN_DIRECTOR: PackedScene = preload("res://scenes/characters/demon/asmodeus_return_director.tscn")
 const SHORTCUT: OfferData = preload("res://scenes/autoload/offers/gluttony_shortcut.tres")
 const MAIN_SCENE: PackedScene = preload("res://main.tscn")
@@ -69,12 +71,12 @@ func _the_shortcut_leads_to_his_table() -> bool:
 	var main: Node = MAIN_SCENE.instantiate()
 	var done_event: StringName = &""
 	for entry: LevelEntry in main.get("levels"):
-		if entry != null and entry.scene != null and entry.scene.resource_path == SCENE_PATH:
+		if entry != null and entry.scene != null and entry.scene.resource_path == LIT_PATH:
 			done_event = entry.done_event
 	main.free()
-	var leads: bool = effect != null and effect.scene_path == SCENE_PATH and effect.arrival == TABLE
+	var leads: bool = effect != null and effect.scene_path == LIT_PATH and effect.arrival == TABLE
 	return report(leads and table and done_event == &"gluttony_done",
-			"Shortcut: to level 2 at %s %s, the table in the level %s; the menu's level 2 done with %s"
+			"Shortcut: to level 2 lit at %s %s, the table in the level %s; the menu's level 2 done with %s"
 			% [TABLE, leads, table, done_event])
 
 

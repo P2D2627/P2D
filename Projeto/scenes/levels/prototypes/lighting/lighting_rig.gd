@@ -113,7 +113,6 @@ const BACKGROUND_FIRE_BLUR: float = 5.0
 const BACKGROUND_HALO_STRENGTH: float = 0.3
 const HALO_SIZE: float = 4.5
 const MAN_COLOR := Color(1.0, 0.93, 0.86)
-const FILL_COLOR := Color(0.85, 0.6, 0.9)
 const MAN_LIGHT_HEIGHT: float = 60.0
 ## The man's three lights in mode A: with shadows, on the rock, and the fill; radius share, energy.
 const MAN_LIGHT_SHARES: Array[float] = [1.0, 0.6, 1.7]
@@ -220,6 +219,7 @@ var _fire_color: Color
 var _outline_color: Color
 var _background_fire_tint: Color
 var _dust_color: Color
+var _fill_color: Color
 var _grade_table: ImageTexture3D
 var _tiles: TileMapLayer
 var _player: Node2D
@@ -971,7 +971,7 @@ func _add_background_fire(rock: Sprite2D, sheet: Texture2D, frames: int, blur: M
 func _add_hybrid() -> void:
 	_darkness = CanvasModulate.new()
 	add_child(_darkness)
-	var colors: Array[Color] = [MAN_COLOR, MAN_COLOR, FILL_COLOR]
+	var colors: Array[Color] = [MAN_COLOR, MAN_COLOR, _fill_color]
 	# His main light leaves his own drawing out while the scene lights it (MASK_MAN).
 	var masks: Array[int] = [MASK_WORLD | MASK_PARALLAX, MASK_ROCK, MASK_WORLD | MASK_PARALLAX | MASK_MAN]
 	for k: int in MAN_LIGHT_SHARES.size():
@@ -1196,6 +1196,7 @@ func _set_palette(palette: LevelPalette) -> void:
 	_outline_color = palette.pick(&"outline")
 	_background_fire_tint = palette.pick(&"background_fire")
 	_dust_color = palette.pick(&"dust")
+	_fill_color = palette.pick(&"fill")
 
 ## Each mote is born at the wind's speed of the moment.
 func _update_wind(delta: float) -> void:

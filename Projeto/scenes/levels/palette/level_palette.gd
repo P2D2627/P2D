@@ -34,6 +34,8 @@ const DEFAULT_PATH: String = "res://scenes/levels/palette/lust_palette.tres"
 ## The fires in the backdrop, drawn under this tint.
 @export var background_fire_at: Vector3 = Vector3(0.814, 1.0, 0.75)
 @export var lightning_at: Vector3 = Vector3(0.306, 1.0, 0.44)
+## The fill light round the man, on the scenery near him.
+@export var fill_at: Vector3 = Vector3(0.522, 1.0, 0.65)
 @export_group("Air and dust")
 ## The motes in the air round the man.
 @export var dust_at: Vector3 = Vector3(0.206, 1.0, 0.85)

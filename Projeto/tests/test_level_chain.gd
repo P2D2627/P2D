@@ -24,7 +24,7 @@ const LEVEL_NAMES: Array[StringName] = [&"ChainLevelA", &"ChainLevelB", &"ChainL
 ## The game's own run, as the main scene's Levels has it, and the titles the save's list shows.
 const RUN_PATHS: PackedStringArray = [
 	"res://scenes/levels/lust/level1_lit.tscn",
-	"res://scenes/levels/gluttony/level2.tscn",
+	"res://scenes/levels/gluttony/level2_lit.tscn",
 	"res://scenes/levels/greed/level3.tscn",
 ]
 const RUN_TITLES: PackedStringArray = ["Level 1: Lust", "Level 2: Gluttony", "Level 3: Greed"]

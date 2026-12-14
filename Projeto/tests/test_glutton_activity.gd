@@ -78,14 +78,19 @@ func _most_of_level_2_sleeps_at_the_start() -> bool:
 	await _steps(LEVEL_FRAMES)
 	var tracker: ActivityTracker = get_first_node_in_group(ActivityTracker.TRACKER_GROUP) as ActivityTracker
 	# Their vomit joins them in the group's node, so only the gluttons count.
-	var gluttons: int = level.get_node(^"Gluttons").get_children().filter(
-			func(node: Node) -> bool: return node is Glutton).size()
-	var members: int = tracker.get_member_count()
-	var awake: int = tracker.get_awake_count()
+	var glutton_nodes: Array[Node] = level.get_node(^"Gluttons").get_children().filter(
+			func(node: Node) -> bool: return node is Glutton)
+	var gluttons: int = glutton_nodes.size()
+	# The backdrop's rocks (ParallaxSprite) are members too, as in level 1.
+	var rocks: int = level.find_children("*", "Sprite2D", true, false).filter(
+			func(node: Node) -> bool: return node is ParallaxSprite).size()
+	var members: int = tracker.get_member_count() - rocks
+	var awake: int = glutton_nodes.filter(func(node: Node) -> bool: return not tracker.is_asleep(node)).size()
 	level.queue_free()
 	await _steps(2)
 	return report(members == gluttons and awake < gluttons / 2,
-			"Level 2: %d of its %d gluttons joined, %d awake at the start" % [members, gluttons, awake])
+			"Level 2: %d of its %d gluttons joined (%d rocks apart), %d awake at the start"
+			% [members, gluttons, rocks, awake])
 
 
 ## Moves the man, and the screen with him, by dx px, and lets a frame run whole.
