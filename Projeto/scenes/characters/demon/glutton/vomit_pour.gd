@@ -8,6 +8,8 @@ const CONTACT_DEPTH: float = 6.0
 ## How long, in px, the second, close look for what the stream lands on is.
 const CLOSE_LOOK: float = 128.0
 const SPRAY_SCENE: PackedScene = preload("res://scenes/characters/demon/glutton/vomit_spit.tscn")
+## The puddle it leaves where it lands on a floor; loaded as it lands, not with the pour.
+const PUDDLE_SCENE_PATH: String = "res://scenes/characters/demon/glutton/vomit_puddle.tscn"
 
 ## On, it draws over its art the pieces that take SP, to see where the stream hurts.
 @export var show_hitbox: bool = true
@@ -32,6 +34,10 @@ var _rested_since: float = 0.0
 var _held_off: bool = false
 ## How far it would fall with no crucifix, in px.
 var _open_fall: float = 0.0
+## True while what it falls on is a floor, not the man.
+var _lands_on_floor: bool = false
+## The puddle under it, held while it pours; null until it lands on a floor.
+var _puddle: VomitPuddle = null
 
 ## The stream's two pieces: the foot of the L, ahead of the mouth, and its fall.
 @onready var _foot: CollisionShape2D = $Foot
@@ -41,7 +47,6 @@ var _open_fall: float = 0.0
 ## What the crucifix pushes: the whole of its fall, down to what it would land on with no crucifix.
 @onready var _repellable: ReachRepellable = $Repellable
 @onready var _repellable_shape: CollisionShape2D = $Repellable/RepellableShape
-
 
 ## How the stream's front and tail stand along its L, in px from the mouth.
 static func distance_at(t: float, speed: float, gravity: float, reach: float) -> float:
@@ -53,7 +58,6 @@ static func distance_at(t: float, speed: float, gravity: float, reach: float) ->
 	var falling: float = t - along_time
 	return reach + gravity * falling * falling / 2.0
 
-
 func _ready() -> void:
 	super()
 	_foot.shape = RectangleShape2D.new()
@@ -64,6 +68,8 @@ func _ready() -> void:
 	draining = false
 	_show(0.0, 0.0)
 
+func _exit_tree() -> void:
+	_let_go_of_the_puddle()
 
 ## Starts the stream at its mouth, where it is in the world, going way, 1 right or -1 left.
 func start(stats: GluttonStats, way: float) -> void:
@@ -80,43 +86,35 @@ func start(stats: GluttonStats, way: float) -> void:
 	_find_what_it_falls_on()
 	draining = true
 
-
 ## Its mouth stops pouring: the tail leaves it now, and the stream is gone once that is down.
 func stop() -> void:
 	if _stats != null and _stopped_at < 0.0:
 		_stopped_at = _time
 
-
 ## How long the whole L is now, in px: its foot and its fall to what is under it.
 func get_length() -> float:
 	return _reach + _fall
-
 
 ## How long the foot of its L is, in px, and which way it goes: 1 right, -1 left.
 func get_reach() -> float:
 	return _reach
 
-
 func get_way() -> float:
 	return _way
-
 
 ## True once its mouth has stopped and its tail runs down.
 func is_stopped() -> bool:
 	return _stopped_at >= 0.0
 
-
 ## Where its front and its tail stand along its L now, in px from the mouth.
 func get_front() -> float:
 	return _front
-
 
 ## The tail runs as liquid does, never past the front, which may have stopped on the man.
 func get_tail() -> float:
 	if _stopped_at < 0.0:
 		return 0.0
 	return minf(minf(_along(_time - _stopped_at), get_length()), _front)
-
 
 ## Where its two pieces lie in the world now, the foot of the L and its fall.
 func get_world_pieces() -> Array[Rect2]:
@@ -128,7 +126,6 @@ func get_world_pieces() -> Array[Rect2]:
 			var size: Vector2 = (shape.shape as RectangleShape2D).size
 			pieces.append(Rect2(shape.global_position - size / 2.0, size))
 	return pieces
-
 
 ## The stream runs on: it finds what it falls on now, its front and tail move.
 func _physics_process(delta: float) -> void:
@@ -143,14 +140,15 @@ func _physics_process(delta: float) -> void:
 	_move_the_front()
 	var tail: float = get_tail()
 	if tail >= get_length():
+		_let_go_of_the_puddle()
 		set_physics_process(false)
 		queue_free()
 		return
+	_leave_a_puddle()
 	_show(tail, _front)
 	if show_hitbox:
 		queue_redraw()
 	super(delta)
-
 
 ## With Show Hitbox, its pieces that take SP, over its art, which draws behind it.
 func _draw() -> void:
@@ -163,7 +161,6 @@ func _draw() -> void:
 		var rect: Rect2 = Rect2(shape.position - size / 2.0, size)
 		draw_rect(rect, hitbox_color)
 		draw_rect(rect, hitbox_outline, false, 1.0)
-
 
 ## How far the fall goes now: down to what it would land on (_find_the_landing).
 func _find_what_it_falls_on() -> void:
@@ -184,11 +181,11 @@ func _find_what_it_falls_on() -> void:
 		_fall = cut
 		_held_off = true
 
-
 ## Down to the first thing Landing finds under the end of the foot, and CONTACT_DEPTH into it.
 func _find_the_landing() -> void:
 	var limit: float = _stats.get_pour_fall_limit()
 	_fall = limit
+	_lands_on_floor = false
 	if not _cast(0.0, limit):
 		return
 	var near: float = maxf(_landing.get_closest_collision_safe_fraction() * limit - CLOSE_LOOK / 2.0,
@@ -196,10 +193,14 @@ func _find_the_landing() -> void:
 	if not _cast(near, CLOSE_LOOK):
 		_cast(0.0, limit)
 	var top: float = INF
+	var on: Object = null
 	for index: int in _landing.get_collision_count():
-		top = minf(top, _landing.get_collision_point(index).y)
+		var y: float = _landing.get_collision_point(index).y
+		if y < top:
+			top = y
+			on = _landing.get_collider(index)
 	_fall = maxf(top - global_position.y + CONTACT_DEPTH, 1.0)
-
+	_lands_on_floor = on != null and not on is Player
 
 ## Lays what the crucifix pushes along the whole fall it would make with no crucifix.
 func _lay_the_open_fall() -> void:
@@ -207,7 +208,6 @@ func _lay_the_open_fall() -> void:
 	_repellable_shape.disabled = _fall <= 0.0
 	(_repellable_shape.shape as RectangleShape2D).size = Vector2(2.0 * half, _fall)
 	_repellable_shape.position = Vector2(_way * _reach, _fall / 2.0)
-
 
 ## As the crucifix first stops its fall, what of the stream was already inside its reach.
 func _splash(cut: float, front_before: float, tail: float) -> void:
@@ -224,11 +224,9 @@ func _splash(cut: float, front_before: float, tail: float) -> void:
 		drop.spray(_stats, Vector2(0.0, sqrt(2.0 * _stats.pour_gravity * depth)))
 		along += _stats.pour_width
 
-
 ## True while the crucifix stops its fall short of what it would land on.
 func is_held_off() -> bool:
 	return _held_off
-
 
 ## Casts Landing down from from px under the end of the foot, length px long; true if it hits.
 func _cast(from: float, length: float) -> bool:
@@ -236,7 +234,6 @@ func _cast(from: float, length: float) -> bool:
 	_landing.target_position = Vector2(0.0, length)
 	_landing.force_shapecast_update()
 	return _landing.is_colliding()
-
 
 ## The front runs as liquid does (distance_at); come down to what it falls on, it rests there.
 func _move_the_front() -> void:
@@ -250,7 +247,6 @@ func _move_the_front() -> void:
 		_rested_since = _time
 	else:
 		_front = free
-
 
 ## Lays its pieces along what lies between tail and front.
 func _show(tail: float, front: float) -> void:
@@ -270,7 +266,6 @@ func _show(tail: float, front: float) -> void:
 	_lay(_foot, foot)
 	_lay(_drop, drop)
 
-
 ## Puts shape on rect, or turns it off for an empty one.
 func _lay(shape: CollisionShape2D, rect: Rect2) -> void:
 	var empty: bool = rect.size.x <= 0.0 or rect.size.y <= 0.0
@@ -280,6 +275,23 @@ func _lay(shape: CollisionShape2D, rect: Rect2) -> void:
 	(shape.shape as RectangleShape2D).size = rect.size
 	shape.position = rect.get_center()
 
-
 func _along(t: float) -> float:
 	return distance_at(t, _stats.pour_speed, _stats.pour_gravity, _reach)
+
+## Come down on a floor, the first time, and not held off by the crucifix: a puddle there, held.
+func _leave_a_puddle() -> void:
+	if _puddle != null or not _lands_on_floor or _held_off or _front < get_length():
+		return
+	_puddle = (load(PUDDLE_SCENE_PATH) as PackedScene).instantiate() as VomitPuddle
+	_puddle.stats = _stats
+	_puddle.held = true
+	var at: Vector2 = global_position + Vector2(_way * _reach, _fall - CONTACT_DEPTH)
+	var parent: Node2D = get_parent() as Node2D
+	_puddle.position = parent.to_local(at) if parent != null else at
+	add_sibling(_puddle)
+
+## The stream is gone: its puddle's Puddle Time runs from now.
+func _let_go_of_the_puddle() -> void:
+	if is_instance_valid(_puddle):
+		_puddle.held = false
+	_puddle = null
