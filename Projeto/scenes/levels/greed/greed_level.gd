@@ -47,6 +47,7 @@ func _enter_tree() -> void:
 	var prices: Array[int] = [toll_1_price, toll_2_price, toll_3_price]
 	for index: int in mini(tolls.size(), prices.size()):
 		tolls[index].price = prices[index]
+	(get_node(^"/root/GameState") as GameProgress).ledger.toll_prices = prices
 	for node: Node in find_children("*", "Area2D"):
 		var coin: Coin = node as Coin
 		if coin != null:

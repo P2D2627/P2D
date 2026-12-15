@@ -305,15 +305,15 @@ save: Checkpoint2 greed_checkpoint_2 589 154 603 168 597 168 3
 save: Phase3Maze greed_phase_3_maze 657 135 662 143 665 150 0
 save: Checkpoint3 greed_checkpoint_3 835 82 842 96 840 96 0
 zone: Base1 60 145 150 186 zoom=1.3 auto_zoom=false
-zone: Phase1 3 12 195 144 zoom=1.3 auto_zoom=false
+zone: Phase1 3 12 195 144 zoom=1.3 auto_zoom=false dark=true
 zone: Passage1 151 145 225 170 zoom=1.3 auto_zoom=false
 zone: Shaft1 196 111 228 144 zoom=1.3 auto_zoom=false
 zone: Climb1 196 12 305 120 zoom=1.3 auto_zoom=false
 zone: Base2 306 79 411 120 zoom=1.3 auto_zoom=false
-zone: Phase2 246 121 494 261 zoom=1.3 auto_zoom=false
+zone: Phase2 246 121 494 261 zoom=1.3 auto_zoom=false dark=true
 zone: Passage2 412 73 614 221 zoom=1.3 auto_zoom=false
 zone: Base3 615 145 708 180 zoom=1.3 auto_zoom=false
-zone: Phase3 546 0 783 144 zoom=1.3 auto_zoom=false
+zone: Phase3 546 0 783 144 zoom=1.3 auto_zoom=false dark=true
 zone: Passage3 709 139 812 164 zoom=1.3 auto_zoom=false
 zone: Climb3 784 57 861 138 zoom=1.3 auto_zoom=false
 ---

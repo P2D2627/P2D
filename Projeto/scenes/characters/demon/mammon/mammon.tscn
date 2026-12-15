@@ -1,0 +1,31 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/characters/demon/asmodeus.tscn" id="1_asmodeus"]
+[ext_resource type="Resource" path="res://dialogue/greed.dialogue" id="2_greed"]
+
+[sub_resource type="Gradient" id="Gradient_gold"]
+colors = PackedColorArray(0.95, 0.78, 0.3, 1, 0.55, 0.38, 0.1, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_stand_in"]
+gradient = SubResource("Gradient_gold")
+width = 360
+height = 680
+fill_to = Vector2(0, 1)
+
+[node name="Mammon" instance=ExtResource("1_asmodeus")]
+editor_description = "Mammon, who talks as Asmodeus does, from greed.dialogue. Level 3 has him with mammon_director.tscn. A gold stand-in until his art arrives."
+dialogue_resource = ExtResource("2_greed")
+appear_distance = 220.0
+min_appear_distance = 150.0
+body_size = Vector2(90, 170)
+close_cues = Array[String](["gate_1"])
+
+[node name="Aura" parent="." index="0"]
+modulate = Color(1, 0.85, 0.35, 1)
+position = Vector2(0, -90)
+scale = Vector2(1.6, 2.2)
+
+[node name="Sprite" parent="." index="1"]
+editor_description = "A gold stand-in, 360 x 680 at scale 0.25: 90 x 170 px, the feet on y = 0. Mammon's art replaces the texture and the offset."
+texture = SubResource("GradientTexture2D_stand_in")
+offset = Vector2(0, -340)

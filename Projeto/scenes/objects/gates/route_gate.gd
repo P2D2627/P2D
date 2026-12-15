@@ -17,12 +17,6 @@ const COLORS: Dictionary[RouteColor, Color] = {
 }
 ## How far inside the gate's box the man must be to keep it from closing, in px.
 const SENSOR_INSET: float = 2.0
-## The drawing, in px: the rails, the gap between bars and their width, and the sign's radius.
-const RAIL: float = 8.0
-const BAR_GAP: float = 24.0
-const BAR_WIDTH: float = 10.0
-const SIGN_RADIUS: float = 14.0
-const SIGN_BACK: Color = Color(0.08, 0.06, 0.08)
 
 @export var route_color: RouteColor = RouteColor.GREEN:
 	set(value):
@@ -73,22 +67,10 @@ func _physics_process(_delta: float) -> void:
 		_bar()
 
 
+## A plain rectangle in its colour: for now it only has to tell the gates apart.
 func _draw() -> void:
 	var size: Vector2 = _size()
-	var along: Vector2 = Vector2.RIGHT if lies_flat else Vector2.DOWN
-	var across: Vector2 = Vector2.DOWN if lies_flat else Vector2.RIGHT
-	var half: float = length_tiles * TILE / 2.0
-	var color: Color = COLORS[route_color]
-	draw_rect(Rect2(-size / 2.0, size), Color(color, 0.35))
-	for side: float in [-1.0, 1.0]:
-		var rail: Vector2 = across * side * (TILE - RAIL) / 2.0
-		draw_line(rail - along * half, rail + along * half, color, RAIL)
-	var bars: int = floori(half * 2.0 / BAR_GAP)
-	for index: int in bars:
-		var at: Vector2 = along * ((index + 0.5) * half * 2.0 / bars - half)
-		draw_line(at - across * TILE / 2.0, at + across * TILE / 2.0, color.darkened(0.25), BAR_WIDTH)
-	draw_circle(Vector2.ZERO, TILE / 2.0, SIGN_BACK)
-	draw_sign(self, route_color, Vector2.ZERO, SIGN_RADIUS, color)
+	draw_rect(Rect2(-size / 2.0, size), COLORS[route_color])
 
 
 ## The colour's own sign, so the colours can be told apart without seeing them: a circle, a square, a triangle.

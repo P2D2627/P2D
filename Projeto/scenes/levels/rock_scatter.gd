@@ -108,12 +108,15 @@ func lay(level: Node, floors: Array[Vector3i], ceilings: Array[Vector3i], prefix
 				var size: Vector2 = layer["scale"]
 				var count: int = maxi(1, roundi(float(length) / limits.y))
 				var share: float = length * TILE / count
+				# The rock before, on this run and layer: never the same drawing, even when none is free.
+				var beside: int = -1
 				for index: int in count:
 					var x: float = run.y * TILE + share * (index + 0.5 + _random.randf_range(-ROCK_JITTER, ROCK_JITTER))
 					var air: int = air_from(tiles, Vector2i(floori(x / TILE), run.x), away)
 					if air < int(layer["air"]):
 						continue
-					var drawing: int = _drawing_near(Vector2(x, surface), int(layer["drawings"]))
+					var drawing: int = _drawing_near(Vector2(x, surface), int(layer["drawings"]), beside)
+					beside = drawing
 					var rock_scale: float = minf(_random.randf_range(size.x, size.y),
 							float(layer["fits"]) * air * TILE / _heights[drawing])
 					var foot: float = _feet[drawing] * rock_scale
@@ -143,18 +146,19 @@ func lay(level: Node, floors: Array[Vector3i], ceilings: Array[Vector3i], prefix
 
 
 ## A drawing, of the first count, that no rock within Neighbour Reach of at has; else the one fewest of them have.
-func _drawing_near(at: Vector2, count: int) -> int:
+## Never beside, the drawing of the rock right before it.
+func _drawing_near(at: Vector2, count: int, beside: int = -1) -> int:
 	var near: Dictionary[int, int] = {}
 	for other: Vector3 in _placed:
 		if Vector2(other.x, other.y).distance_to(at) <= NEIGHBOUR_REACH:
 			near[int(other.z)] = near.get(int(other.z), 0) + 1
 	for attempt: int in DRAWING_TRIES:
 		var drawing: int = _random.randi_range(0, count - 1)
-		if not near.has(drawing):
+		if not near.has(drawing) and drawing != beside:
 			return drawing
-	var fewest: int = 0
+	var fewest: int = 0 if beside != 0 else 1
 	for drawing: int in count:
-		if near.get(drawing, 0) < near.get(fewest, 0):
+		if drawing != beside and near.get(drawing, 0) < near.get(fewest, 0):
 			fewest = drawing
 	return fewest
 

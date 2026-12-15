@@ -9,6 +9,8 @@ const IMP_ID: StringName = &"Level3/Imps/Phase3Imp34"
 const MAZE: NodePath = ^"SavePoints/Phase3Maze"
 const CLEAR_EVENTS: Array[StringName] = [&"greed_phase_1_maze", &"greed_checkpoint_1", &"greed_phase_2_maze",
 		&"greed_checkpoint_2"]
+## Mammon's talks at the gates: had on the way, so none holds the gates' clock.
+const MAMMON_HEARD: Array[StringName] = [&"answered_gate_1", &"answered_gate_2", &"answered_gate_3"]
 const TILE: float = 48.0
 const NEAR: float = 12.0
 const SHORT_TURN: float = 0.5
@@ -194,6 +196,8 @@ func _f11_sets_the_checkpoint() -> bool:
 ## Level 3 on its own, quick, with the man out of reach of everything.
 func _alone() -> GreedLevel:
 	_progress().reset()
+	for event: StringName in MAMMON_HEARD:
+		_progress().mark_event(event)
 	var level: GreedLevel = (load(LEVEL_3_PATH) as PackedScene).instantiate() as GreedLevel
 	level.rotation_time = SHORT_TURN
 	root.add_child(level)
@@ -232,9 +236,14 @@ func _main_in_the_maze() -> Node:
 	await tap(KEY_ENTER)
 	await tap(KEY_ENTER)
 	await wait_for_the_change(main)
-	for event: StringName in CLEAR_EVENTS:
+	for event: StringName in CLEAR_EVENTS + MAMMON_HEARD:
 		_progress().mark_event(event)
 	var level: GreedLevel = level_in(main) as GreedLevel
+	# Mammon's welcome, begun as the level came in: ended, as heard on the way.
+	for child: Node in level.get_node(^"Mammon").get_children():
+		if child is DialogueBalloon:
+			child.queue_free()
+	await wait_until(func() -> bool: return not (level.get_node(^"Mammon") as Asmodeus).is_talking())
 	var maze: SavePoint = level.get_node(MAZE) as SavePoint
 	level.player.global_position = maze.global_position
 	await wait_until(func() -> bool: return maze.is_reached())

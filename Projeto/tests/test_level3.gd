@@ -14,6 +14,8 @@ const FLOOR_Y: float = 500.0
 const SPARE_FRAMES: int = 5
 ## A quick clock for the checks that wait for it.
 const SHORT_TURN: float = 0.5
+## Mammon's talks at the gates: had, as on the way here, so none holds the gates' clock.
+const MAMMON_CUES: Array[String] = ["gate_1", "gate_2", "gate_3"]
 
 var _state: GameProgress
 
@@ -185,6 +187,7 @@ func _into_a_maze_the_checkpoint_is_set() -> bool:
 ## Run as F6 does: the level reloads itself, and GameState keeps where he got to.
 func _a_death_starts_him_where_the_maze_says() -> bool:
 	_state.reset()
+	_heard_mammon()
 	var level: GreedLevel = LEVEL_SCENE.instantiate() as GreedLevel
 	root.add_child(level)
 	current_scene = level
@@ -263,6 +266,7 @@ func _start_of_the_level() -> Vector2:
 ## The level running, with events already marked in a new game.
 func _run_level(events: Array[StringName], turn: float = 15.0, rotations: int = 28) -> GreedLevel:
 	_state.reset()
+	_heard_mammon()
 	for event: StringName in events:
 		_state.mark_event(event)
 	var level: GreedLevel = LEVEL_SCENE.instantiate() as GreedLevel
@@ -276,3 +280,8 @@ func _run_level(events: Array[StringName], turn: float = 15.0, rotations: int = 
 func _free_level(level: GreedLevel) -> void:
 	level.queue_free()
 	await wait_frames(SPARE_FRAMES)
+
+
+func _heard_mammon() -> void:
+	for cue: String in MAMMON_CUES:
+		_state.mark_event(StringName(AsmodeusDirector.ANSWERED_PREFIX + cue))
