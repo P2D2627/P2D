@@ -1512,7 +1512,7 @@ Remote; os restantes valores são lidos sempre que são usados.
     │   ├── levels/      uma pasta por nível: a sala de teste (test_room/), a sala de treino (gym/) e o nível 1 (lust/, com os construtores e os mapas em texto em builders/); na raiz, as peças e os scripts comuns, o fundo de que os níveis partem (background/), a abertura de um nível (opening/), a lição do crucifixo (crucifix_lesson/) e o homem a falar sozinho, que as duas usam (solo_talk/)
     │   ├── objects/     peças com comportamento: portões (gates/), plataformas (platforms/) e armadilhas (traps/)
     │   ├── others/      câmara (camera/), atividade fora do ecrã (activity/, o ActivityTracker, que adormece o que está parado longe do ecrã), som ambiente (ambience/, as camadas de sons soltos, os fundos e as brasas que o vento leva), depuração (debug/), resposta aos impactos (feedback/), o pré-aquecimento dos shaders (shader_warmup/), todos os shaders (shaders/) e conjuntos de tiles (tilesets/)
-    │   └── screens/     menus, ecrã das opções, o balão de diálogo, o ecrã do nome (name_entry/), indicador de gravação, a barra de alma (soul_hud/) e os créditos (credits/)
+    │   └── screens/     menus, ecrã das opções, o balão de diálogo, o ecrã do nome (name_entry/), indicador de gravação, a barra de alma (soul_hud/), o mapa do nível e o minimapa (level_map/) e os créditos (credits/)
     ├── tests/         testes automáticos (test_*.gd), que correm sem janela
     │   ├── launchers/ abrem o jogo num ponto escolhido, para ver à mão (por agora, o fim da fase 2)
     │   ├── measures/  medições, que imprimem números em vez de verificar resultados
@@ -1699,8 +1699,8 @@ Sem janela, como nos testes, nada se desenha, e o nível
 entra logo que o ecrã fica preto. O pré-aquecimento desliga-se no Inspector do Main (Warm Shaders). Testes: `test_shader_warmup.gd` e
 `test_level_entry.gd`.
 
-Cada shader novo tem de ficar classificado, ou o `test_shader_coverage.gd` falha. Dos 40 ficheiros
-`.gdshader` (contados pelo teste a 12/12), 29 contam como aquecidos: estão na lista de efeitos ou são
+Cada shader novo tem de ficar classificado, ou o `test_shader_coverage.gd` falha. Dos 41 ficheiros
+`.gdshader` (contados pelo teste a 15/12), 30 contam como aquecidos: estão na lista de efeitos ou são
 desenhados pelo menu ou pelo nível 1. Dez ficam frios de propósito, cada um com o motivo escrito no
 teste. O `stomach_vortex.gdshader`, do estômago, ainda não está em nenhum dos dois grupos, e por isso
 o teste falha desde que o estômago entrou no `dev` (issue #391).
@@ -1864,6 +1864,10 @@ godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_soul_hu
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_soul_hud_reactions.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_soul_bar_ink.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_lesson_hides_hud.gd
+godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_map_discovery.gd
+godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_level_maps.gd
+godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_level_map.gd
+godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_minimap.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_player_animation.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_player_cross_animations.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_footsteps.gd
@@ -2194,6 +2198,24 @@ mostra e como reage".
 
 ```
 SHOOT_DIR=<pasta> godot --path Projeto --script res://tests/measures/shoot_soul_bar.gd
+```
+
+O `measure_minimap.gd` também corre com janela e não verifica resultados. No nível 1, mede quanto
+demoram a leitura das pedras, a textura do mapa, cada célula nova que o homem pisa e a gravação do
+mapa; depois, numa janela de 1920 × 1080 e sem sincronização vertical, compara o frame sem minimapa,
+com ele e com ele sem desfoque, em 25 rondas intercaladas de 100 frames cada. Os números estão em "Minimapa: o
+que mostra e como se descobre".
+
+```
+godot --path Projeto --script res://tests/measures/measure_minimap.gd
+```
+
+O `shoot_minimap.gd` também corre com janela. Percorre o nível 1 pelo espaço aberto, para o mapa se
+descobrir como no jogo, e guarda seis fotografias do ecrã, cada uma também só com o canto do
+minimapa, na pasta da variável de ambiente `SHOOT_DIR` (sem ela, no `user://`).
+
+```
+SHOOT_DIR=<pasta> godot --path Projeto --script res://tests/measures/shoot_minimap.gd
 ```
 
 O `shoot_hud_motion.gd` também corre com janela e não verifica resultados. Mostra a barra num fundo
@@ -4212,8 +4234,9 @@ itch.io deve cobri-la, porque inclui estes shaders.
 
 #### Menus, pausa e opções
 
-A cena principal fica carregada durante todo o jogo e contém o menu principal, o menu de pausa e um
-nó `LevelSlot`, onde entra o nível escolhido. Os menus apenas emitem sinais; é o `main.gd` que decide
+A cena principal fica carregada durante todo o jogo e contém o menu principal, o menu de pausa, um
+nó `LevelSlot`, onde entra o nível escolhido, e o mapa desse nível com o minimapa (`LevelMap` e
+`Minimap`). Os menus apenas emitem sinais; é o `main.gd` que decide
 o que fazer. Por isso, um nível não precisa de incluir menus nem pausa.
 
 Cada fase de um nível é uma cena própria, com a sua personagem e a sua câmara, e só a fase em curso
@@ -4280,8 +4303,8 @@ acabado, os níveis seguintes desligados, a versão só com o primeiro nível, u
 dois fins no mesmo frame, a perda de foco durante a passagem e a lista do próprio jogo (luxúria,
 gula, avareza).
 
-A pausa usa `get_tree().paused`. O Main corre sempre (Process Mode Always) e só o `LevelSlot` é
-Pausable: o nível para e o Main continua a receber o Esc. O overlay de depuração continua ativo, e o
+A pausa usa `get_tree().paused`. O Main corre sempre (Process Mode Always) e só o `LevelSlot`, o
+`LevelMap` e o `Minimap` são Pausable: o nível e o mapa dele param, e o Main continua a receber o Esc. O overlay de depuração continua ativo, e o
 mesmo acontece a qualquer nó de um nível com Process Mode Always. Perder o foco da janela também pausa,
 se a opção Pause when unfocused do jogador (separador Display) e o Main › Pause On Focus Loss
 estiverem ligados. O segundo convém desligar quando se afinam valores pelo separador Remote do editor
@@ -5985,6 +6008,83 @@ linhas do Reduce motion, em que a barra clara não arde, e do Fewer particles. O
 verifica que a opacidade da barra fica a 0 do início ao fim dela e que, depois, a barra volta com a
 cruz no seu tamanho.
 
+#### Minimapa: o que mostra e como se descobre
+
+No canto superior direito, o minimapa mostra o contorno dos caminhos que o homem já descobriu, com
+ele sempre ao centro (#431). Não tem moldura nem fundo: atrás fica o próprio nível, desfocado e
+escurecido, que se desfaz até nada antes da borda. As plataformas não se desenham, porque o mapa
+serve para saber por onde se vai e não onde se salta. O contador de moedas desceu de 32 para 244 px
+do topo, para ficar por baixo dele.
+
+O desenho vem das pedras de cada nível: o `RockMap` lê o `TileMapLayer` e diz que células são rocha,
+e nenhum mapa é feito à mão. Um nível sem `TileMapLayer` não tem minimapa, e passa a tê-lo quando as
+pedras passarem a tiles, sem alterar o código.
+
+**Descoberta.** O `MapDiscovery` guarda, por célula, a distância mais curta a que o homem já esteve
+dela, medida pelo espaço aberto e não em linha reta: do outro lado de uma parede, nada aparece. Um
+passo direito custa 5 e um diagonal 7, que aproxima a distância real com números inteiros (a razão é
+1,4, e a raiz de 2 é 1,414), e um diagonal não passa entre duas pedras que se tocam no canto. O
+alcance é de 16 células (Reach), e as últimas 7 vão apagando (Fade). Como a distância guardada só
+diminui, o que foi visto nunca se perde. Ao entrar numa célula nova, só se percorrem as células cuja
+distância melhora, em vez das 142 113 da grelha do nível 1 (373 × 381). Um portão fechado não trava a
+descoberta, porque não é feito de tiles.
+
+**Memória.** O `LevelMaps` guarda um mapa por nível, fora do `GameState`, porque uma morte repõe o
+`GameState` e o mapa tem de lhe sobreviver. Vai no ficheiro das estatísticas da partida (ver
+"Gravação do jogo"), comprimido com FastLZ. Cada mapa leva a origem e o tamanho da sua grelha: se o
+nível mudar de tamanho numa versão nova, o mapa antigo é ignorado e o nível começa por descobrir, sem
+erro. Uma célula que entretanto passou a rocha deixa de contar como vista. Se o nível mudar sem mudar
+de tamanho, como uma passagem que se abre, uma marca das pedras guardada com o mapa dá pela diferença,
+e as distâncias voltam a espalhar-se a partir do que ele já viu.
+
+**Desenho.** O mapa é uma textura com um texel por célula: um canal diz se está aberta, o outro
+quanto já se vê. O que o homem descobre entra aos poucos (Reveal Speed, 5 por segundo), e ao abrir o
+nível o que ele já sabia aparece logo inteiro. O `cave_map.gdshader` tira dela o contorno: pesa as 16
+células à volta de cada píxel com uma B-spline cúbica, que arredonda os degraus dos tiles, e divide o
+valor pela sua inclinação, para a linha ter a mesma grossura em todo o lado. No mesmo retângulo, o
+shader desfoca o ecrã com 40 amostras em espiral, escurece-o e junta-lhe o fumo. O contorno
+desenha-se no shader, e não como linhas, porque assim o custo não cresce com o que já foi descoberto.
+
+**Custo.** Medido a 15/12 com o `measure_minimap.gd`, no nível 1, no Godot 4.8 e com a RTX 5090
+Laptop, em cinco execuções (medianas de 25 rondas de 100 frames, cada ronda comparada com a mesma sem
+minimapa):
+
+| Medida | Resultado |
+|---|---|
+| Frame com o minimapa, a mais do que sem ele | 0,04 a 0,37 ms, num frame de 6 a 8 ms |
+| Desse custo, render no GPU | 0,04 a 0,17 ms |
+| Célula nova que o homem pisa | 27 a 40 µs em média, 0,34 ms no pior caso |
+| Frame em que o mapa está a aparecer | 64 a 81 µs em média, 1,1 ms no pior caso |
+| Ler as pedras, ao entrar no nível | 82 a 126 ms |
+| Abrir o mapa outra vez depois de uma morte | 11 a 17 ms |
+| Escrever o ficheiro da partida com o nível 1 todo andado (35 361 células) | 2,0 e 2,7 ms, em vez de 0,7 e 1,6 ms sem o mapa; 58 KB |
+
+O frame fica muito abaixo dos 16,6 ms, por isso o desfoque manteve-se. Falta medir na 4.7.2, a versão
+do projeto, e numa placa gráfica fraca. A leitura das pedras acontece com o ecrã a preto. Como uma
+morte monta o mesmo nível outra vez, o `LevelMap` guarda a última leitura e só a repete se os tiles
+forem outros; antes disso, cada morte pagava os 126 ms.
+
+O minimapa usa a opacidade da barra de alma: esconde-se com ela na abertura do nível, na lição do
+crucifixo e nas conversas. Pára na pausa. Com Reduce motion ligado, ou Background Motion desligado, o
+fumo fica parado; o mapa continua a seguir o homem, porque é informação.
+
+| Valor | Onde | Agora |
+|---|---|---|
+| Alcance da descoberta, fim a apagar, rapidez com que aparece | `LevelMap`, no `main.tscn` (Reach, Fade, Reveal Speed) | 16 células, 7 células, 5 por segundo |
+| Raio do mapa, zona em que as linhas se apagam, tamanho de uma célula | material do `Cave`, no `minimap.tscn` (Radius, Radius Fade, Cell Size) | 96 px, 58 px, 4,4 px |
+| Grossura da linha, força do interior dos caminhos | o mesmo (Line Width, Fill Alpha) | 1,8 px, 0,15 |
+| Desfoque, escurecimento, fumo | o mesmo (Blur, Veil, Smoke) | 12 px, 0,66, 0,2 |
+| Ícone do homem | `Man`, no `minimap.tscn` (Icon Size) | 21 px |
+
+O `test_map_discovery.gd` verifica as regras em grelhas pequenas escritas em texto: uma parede trava a
+descoberta, o visto nunca volta atrás, guardar e repor dá o mesmo mapa, e uma gravação de antes de
+uma passagem se abrir mostra o que se vê por ela. O `test_level_maps.gd`
+verifica a memória por nível, com gravações estragadas e grelhas de outro tamanho. O
+`test_level_map.gd` verifica, com a cena principal, que uma morte e um Continue mantêm o mapa, que uma
+gravação antiga abre e que um jogo novo o apaga. O `test_minimap.gd` verifica a textura, a entrada
+contínua, que o mapa segue o homem, se esconde com a barra e pára na pausa, o fumo parado e, em três
+formatos de ecrã, o lugar do minimapa e do contador de moedas.
+
 #### Estatísticas da partida: mortes, zonas e tempo
 
 O autoload `RunStats` conta as mortes do homem por fase e por zona de cada nível. Estes números
@@ -6163,6 +6263,11 @@ lado da gravação do slot (`save_run.cfg` ao lado do `save.cfg`), com a hora da
 gravação, em cada morte e ao sair para o menu ou fechar o jogo. O Continue repõe-nas e um jogo novo
 apaga-as. Ficam fora da gravação para que a morte continue a não a alterar: o que lá está volta a
 ser exatamente o que estava no último checkpoint.
+
+Os mapas descobertos (#431) seguem a mesma regra e vão no mesmo ficheiro, na chave `maps`: o homem
+morre, mas o que já viu do nível continua no mapa. Uma gravação anterior a esta versão não tem essa
+chave e abre com os mapas vazios. O que se guarda de cada mapa está em "Minimapa: o que mostra e
+como se descobre".
 
 Não se guardam os SP, os demónios, a câmara nem as tolerâncias do movimento: cada fase é uma cena
 nova e reconstrói-os. As opções do jogador ficam em ficheiro próprio, porque não pertencem a uma

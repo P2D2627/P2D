@@ -6,6 +6,7 @@ const Opening = preload("res://scenes/levels/opening/level_opening.gd")
 const Lesson = preload("res://scenes/levels/crucifix_lesson/crucifix_lesson.gd")
 const Warmup = preload("res://scenes/others/shader_warmup/shader_warmup.gd")
 const GateCheckpoint = preload("res://scenes/objects/gates/gate_checkpoint.gd")
+const LevelMap = preload("res://scenes/screens/level_map/level_map.gd")
 ## The feature tag of a build that plays the run's first level alone, as the itch.io one of level
 ## 1: in its export preset (Features, Custom), so the scene is the same in every build.
 const FIRST_LEVEL_ONLY_FEATURE: String = "first_level_only"
@@ -65,6 +66,7 @@ var _new_game_difficulty: GameProgress.Difficulty = GameProgress.Difficulty.NORM
 @onready var _loading: Label = %Loading
 @onready var _run_over: Label = %RunOver
 @onready var _save_indicator: SaveIndicator = %SaveIndicator
+@onready var _level_map: LevelMap = %LevelMap
 @onready var _progress: GameProgress = get_node(^"/root/GameState") as GameProgress
 @onready var _offers: GameOffers = get_node_or_null(^"/root/Offers") as GameOffers
 @onready var _run_stats: GameRunStats = get_node_or_null(^"/root/RunStats") as GameRunStats
@@ -196,6 +198,7 @@ func _play_level(index: int, slot: int) -> void:
 		_progress.opening_due = true
 		if _run_stats != null:
 			_run_stats.reset()
+	_level_map.reset()
 	_progress.arrival_point = &""
 	await _enter_level(entry.scene)
 	_in_the_run = entry.starts_game
@@ -227,6 +230,7 @@ func _continue_slot(slot: int) -> void:
 	_progress.from_save(saved["state"])
 	if _run_stats != null:
 		_run_stats.from_save(_save_file.read_run())
+	_level_map.from_save(_save_file.read_maps())
 	var scene_path: String = saved["scene"]
 	var next: LevelEntry = _next_level_past_done(scene_path)
 	if next != null:
@@ -263,10 +267,10 @@ func _save(scene_path: String, phase: int) -> bool:
 	return true
 
 
-## The run's numbers on disk, beside the save; outside the run, nothing.
+## The run's numbers and maps on disk, beside the save; outside the run, nothing.
 func _save_the_run() -> void:
 	if _in_the_run and _run_stats != null:
-		_save_file.write_run(_run_stats.to_save())
+		_save_file.write_run(_run_stats.to_save(), _level_map.to_save())
 
 
 ## A save point of the level in the slot was reached.
@@ -701,10 +705,12 @@ func _add_level(level: Node) -> void:
 	for node: Node in get_tree().get_nodes_in_group(TutorialDemon.GROUP):
 		if level.is_ancestor_of(node):
 			(node as TutorialDemon).met.connect(_on_cutscene_seen)
+	_level_map.follow(level as Level)
 
 
 ## The level leaves the tree at once and is freed at the end of the frame.
 func _clear_level() -> void:
+	_level_map.let_go()
 	for level: Node in _level_slot.get_children():
 		_level_slot.remove_child(level)
 		level.queue_free()
