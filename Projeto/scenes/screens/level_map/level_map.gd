@@ -20,6 +20,7 @@ var _painted: MapTexture = null
 var _man: Node2D = null
 var _man_before: Vector2 = Vector2.ZERO
 var _man_now: Vector2 = Vector2.ZERO
+var _fraction: float = 1.0
 var _last_cell: Vector2i = Vector2i.MAX
 var _last_rocks: RockMap = null
 var _last_tile_set: TileSet = null
@@ -83,10 +84,26 @@ func get_painted() -> MapTexture:
 	return _painted
 
 
+func get_fraction() -> float:
+	if not get_tree().paused:
+		_fraction = Engine.get_physics_interpolation_fraction()
+	return _fraction
+
+
 func man_place() -> Vector2:
+	return place_of(_man_before.lerp(_man_now, get_fraction()))
+
+
+func place_of(point: Vector2) -> Vector2:
 	var tiles: TileMapLayer = _rocks.tiles
-	var point: Vector2 = tiles.to_local(_man_before.lerp(_man_now, Engine.get_physics_interpolation_fraction()))
-	return point / Vector2(tiles.tile_set.tile_size) - Vector2(_rocks.origin)
+	return tiles.to_local(point) / Vector2(tiles.tile_set.tile_size) - Vector2(_rocks.origin)
+
+
+func shown_at(place: Vector2) -> float:
+	var cell: Vector2i = Vector2i(place.floor())
+	if not Rect2i(Vector2i.ZERO, _discovery.size).has_point(cell):
+		return 0.0
+	return _painted.shown_at(cell.y * _discovery.size.x + cell.x)
 
 
 func to_save() -> Dictionary:
