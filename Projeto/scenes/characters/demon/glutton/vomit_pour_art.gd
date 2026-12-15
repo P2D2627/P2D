@@ -1,6 +1,7 @@
 extends Node2D
 
 ## The glutton's pour drawn (S3.50), from the artist's 15 frames (glutton_pour_sheet.png).
+## The head plays the start and end frames at the mouth; the body and splash follow the hitbox.
 
 ## The sheet's frames: the start, in which the stream comes out and falls; the loop.
 const START_FIRST: int = 0
@@ -36,38 +37,47 @@ func _ready() -> void:
 	for piece: Sprite2D in [head, body, splash]:
 		piece.centered = false
 		piece.region_enabled = true
-	_draw_frame(START_FIRST, 0.0, false)
+	_draw_head(START_FIRST)
+	body.visible = false
+	splash.visible = false
 
 
 func _process(delta: float) -> void:
 	scale = Vector2(-pour.get_way(), 1.0) * 0.5
-	var length: float = maxf(pour.get_length(), 1.0)
-	var landed: bool = pour.get_front() >= pour.get_length()
-	var landing: float = pour.get_length() - VomitPour.CONTACT_DEPTH - pour.get_reach()
+	_loop_time += delta
+	var loop_frame: int = LOOP_FIRST + int(_loop_time * loop_fps) % LOOP_COUNT
+	var reach: float = pour.get_reach()
+	var head_end: float = reach + _head_depth()
+	var head_frame: int = loop_frame
 	if pour.is_stopped():
-		_draw_frame(END_FIRST + _share_of(pour.get_tail() / length, END_COUNT), landing, true)
-	elif not landed:
-		var falling: float = maxf(pour.get_front() - pour.get_reach(), 0.0)
-		_draw_frame(START_FIRST + _share_of(pour.get_front() / length, START_COUNT), falling,
-				false)
-	else:
-		_loop_time += delta
-		_draw_frame(LOOP_FIRST + int(_loop_time * loop_fps) % LOOP_COUNT, landing, true)
+		head_frame = END_FIRST + _share_of(pour.get_tail() / head_end, END_COUNT)
+	elif pour.get_front() < head_end:
+		head_frame = START_FIRST + _share_of(pour.get_front() / head_end, START_COUNT)
+	_draw_head(head_frame)
+	_draw_fall(loop_frame, pour.get_tail() - reach, pour.get_front() - reach)
 
 
-## Draws frame down to bottom px under the mouth, in the game's px; with its splash there if landed.
-func _draw_frame(frame: int, bottom: float, landed: bool) -> void:
+## How far under the mouth, in px of the game, the Head's band reaches.
+func _head_depth() -> float:
+	return (head_bottom - mouth_in_frame.y) / 2.0
+
+
+func _draw_head(frame: int) -> void:
+	head.region_rect = Rect2(frame * frame_size.x, 0.0, frame_size.x, head_bottom)
+	head.position = Vector2(-mouth_in_frame.x, -mouth_in_frame.y)
+
+
+## Body and splash, with a full loop frame, from tail to front of the fall, in px of the game.
+func _draw_fall(frame: int, tail: float, front: float) -> void:
 	var left: float = frame * frame_size.x
-	var top: float = -mouth_in_frame.y
-	var floor_y: float = bottom * 2.0
-	head.region_rect = Rect2(left, 0.0, frame_size.x, head_bottom)
-	head.position = Vector2(-mouth_in_frame.x, top)
+	var landed: bool = pour.get_front() >= pour.get_length()
+	var floor_y: float = (pour.get_length() - VomitPour.CONTACT_DEPTH - pour.get_reach()) * 2.0
 	var splash_height: float = frame_size.y - body_bottom
 	splash.visible = landed
 	splash.region_rect = Rect2(left, body_bottom, frame_size.x, splash_height)
 	splash.position = Vector2(-mouth_in_frame.x, floor_y - splash_height)
-	var body_top: float = top + head_bottom
-	var body_end: float = floor_y - splash_height if landed else floor_y
+	var body_top: float = maxf(tail, _head_depth()) * 2.0
+	var body_end: float = floor_y - splash_height if landed else front * 2.0
 	var body_height: float = body_end - body_top
 	body.visible = body_height > 0.0
 	body.region_rect = Rect2(left, head_bottom, frame_size.x, body_bottom - head_bottom)
