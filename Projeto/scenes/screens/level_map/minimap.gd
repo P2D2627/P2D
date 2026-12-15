@@ -7,13 +7,34 @@ const MapMarks := preload("res://scenes/screens/level_map/map_marks.gd")
 const MapView := preload("res://scenes/screens/level_map/map_view.gd")
 const SETTINGS_PATH: NodePath = ^"/root/Settings"
 const HUD_GROUP: StringName = &"hidden_during_dialogue"
+const LOOK: Array[StringName] = [&"cell_size", &"line_width", &"fill_alpha", &"radius", &"radius_fade", &"blur",
+		&"blur_level", &"brightness", &"veil", &"clear_until", &"clear_from", &"smoke", &"hollow", &"ragged",
+		&"curl_size"]
+const BLUR_UNTIL: StringName = &"blur_until"
+const BLUR_FROM: StringName = &"blur_from"
+const RAGGED_REACH: float = 1.05
 
 @export var level_map: LevelMap
+@export_range(0.0, 60.0, 0.5, "suffix:px/s") var smoke_drift: float = 5.0
+@export_group("Big map")
+@export var big_look: ShaderMaterial
+@export_range(6.0, 80.0, 0.5, "suffix:px") var big_icon_size: float = 34.0
+@export_range(1.0, 2000.0, 1.0, "suffix:px") var big_blur_fade: float = 500.0
+@export_range(0, 9) var big_layer: int = 8
 
 var _hud: SoulHud = null
 var _phase: float = 0.0
 var _material: ShaderMaterial = null
 var _view: MapView = MapView.new()
+var _small: Dictionary[StringName, float] = {}
+var _small_icon_size: float = 0.0
+var _small_layer: int = 0
+var _small_mode: ProcessMode = Node.PROCESS_MODE_PAUSABLE
+var _middle: Vector2 = Vector2.ZERO
+var _pan: Vector2 = Vector2.ZERO
+var _growth: float = 0.0
+var _drawn_growth: float = 0.0
+var _clarity: float = 1.0
 
 @onready var _disc: Control = %Disc
 @onready var _cave: ColorRect = %Cave
@@ -25,7 +46,6 @@ var _view: MapView = MapView.new()
 
 func _ready() -> void:
 	_material = _cave.material as ShaderMaterial
-	_material.set_shader_parameter(&"rect_size", _cave.size)
 	if level_map == null:
 		push_warning("Minimap: no Level Map, so it draws no caves; Main's scene gives it one.")
 		set_process(false)
@@ -35,8 +55,10 @@ func _ready() -> void:
 	_view.radius = _material.get_shader_parameter(&"radius")
 	_view.fade = _material.get_shader_parameter(&"radius_fade")
 	_view.icon_size = _man.icon_size
-	_marks.position = _disc.size / 2.0
-	_enemies.position = _disc.size / 2.0
+	_small_icon_size = _man.icon_size
+	_small_layer = layer
+	_small_mode = process_mode
+	_put_the_middle_at(_disc.size / 2.0)
 	level_map.opened.connect(_on_map_opened)
 	level_map.closed.connect(_on_map_closed)
 	if level_map.is_open():
@@ -46,13 +68,16 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if not _disc.visible or not level_map.is_open():
 		return
-	_view.centre = level_map.man_place()
-	_show_at(get_opacity())
+	if _growth > 0.0 or _drawn_growth > 0.0:
+		_grow_the_look()
+	var man: Vector2 = level_map.man_place()
+	_view.centre = man + _pan
+	_show_at(lerpf(get_opacity(), 1.0, _growth) * _clarity, _view.spot_of(man))
 	_material.set_shader_parameter(&"place", _view.centre)
 	_marks.show_in(_view, delta)
 	_enemies.show_in(_view, delta)
 	if not _holds_still():
-		_phase += delta
+		_phase += delta * smoke_drift / float(_material.get_shader_parameter(&"curl_size"))
 		_material.set_shader_parameter(&"phase", _phase)
 
 
@@ -64,11 +89,83 @@ func get_opacity() -> float:
 	return _hud.get_opacity() if is_instance_valid(_hud) else 1.0
 
 
-func _show_at(opacity: float) -> void:
+func hold_over_the_game() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	layer = big_layer
+
+
+func give_back() -> void:
+	process_mode = _small_mode
+	layer = _small_layer
+	grow_to(0.0, Vector2.ZERO)
+	_process(0.0)
+
+
+func grow_to(growth: float, pan: Vector2, clarity: float = 1.0) -> void:
+	_growth = growth
+	_pan = pan
+	_clarity = clarity
+
+
+func get_view() -> MapView:
+	return _view
+
+
+func get_marks() -> MapMarks:
+	return _marks
+
+
+func get_enemies() -> MapEnemies:
+	return _enemies
+
+
+func _show_at(opacity: float, man_spot: Vector2) -> void:
 	_cave.visible = opacity > 0.0
 	_material.set_shader_parameter(&"opacity", opacity)
-	for drawn: CanvasItem in [_marks, _enemies, _man]:
-		drawn.modulate.a = opacity
+	_marks.modulate.a = opacity
+	_enemies.modulate.a = opacity
+	_man.modulate.a = opacity * _view.nearness(man_spot, _view.fade)
+	_man.moved_by = _middle - _disc.size / 2.0 + man_spot
+
+
+func _grow_the_look() -> void:
+	if _drawn_growth == 0.0:
+		_remember_the_small_look()
+	_drawn_growth = _growth
+	var screen: Vector2 = _disc.get_viewport_rect().size
+	var big_ragged: float = float(big_look.get_shader_parameter(&"ragged")) * RAGGED_REACH
+	var big_blur_until: float = screen.length() / 2.0 + big_ragged
+	for part: StringName in LOOK:
+		_tell(part, lerpf(_small[part], big_look.get_shader_parameter(part), _growth))
+	_tell(BLUR_UNTIL, lerpf(_small[BLUR_UNTIL], big_blur_until, _growth))
+	_tell(BLUR_FROM, lerpf(_small[BLUR_FROM], big_blur_until + big_blur_fade, _growth))
+	_view.growth = _growth
+	_view.cell_size = _material.get_shader_parameter(&"cell_size")
+	_view.radius = _material.get_shader_parameter(&"radius")
+	_view.fade = _material.get_shader_parameter(&"radius_fade")
+	_view.icon_size = lerpf(_small_icon_size, big_icon_size, _growth)
+	_man.icon_size = _view.icon_size
+	var big_side: float = 2.0 * (big_blur_until + big_blur_fade + big_ragged)
+	_cave.size = Vector2.ONE * ceilf(lerpf(_disc.size.x, big_side, _growth))
+	_put_the_middle_at((_disc.size / 2.0).lerp(screen / 2.0 - _disc.position, _growth))
+
+
+func _put_the_middle_at(middle: Vector2) -> void:
+	_middle = middle
+	_marks.position = middle
+	_enemies.position = middle
+	_cave.position = (middle - _cave.size / 2.0).floor()
+	_material.set_shader_parameter(&"rect_size", _cave.size)
+	_material.set_shader_parameter(&"shift", middle - _cave.position - _cave.size / 2.0)
+
+
+func _remember_the_small_look() -> void:
+	for part: StringName in LOOK + [BLUR_UNTIL, BLUR_FROM]:
+		_small[part] = _material.get_shader_parameter(part)
+
+
+func _tell(part: StringName, value: float) -> void:
+	_material.set_shader_parameter(part, value)
 
 
 func _on_map_opened() -> void:

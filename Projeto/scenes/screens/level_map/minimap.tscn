@@ -26,16 +26,38 @@ shader_parameter/fill_alpha = 0.15
 shader_parameter/radius = 96.0
 shader_parameter/radius_fade = 58.0
 shader_parameter/blur = 12.0
+shader_parameter/blur_level = 0.0
+shader_parameter/brightness = 1.0
+shader_parameter/blur_until = 10.0
+shader_parameter/blur_from = 188.0
 shader_parameter/veil_color = Color(0.012, 0.012, 0.016, 1)
 shader_parameter/veil = 0.66
-shader_parameter/smoke_color = Color(0.298, 0.286, 0.302, 1)
-shader_parameter/smoke = 0.2
-shader_parameter/smoke_drift = 5.0
 shader_parameter/clear_until = 10.0
 shader_parameter/clear_from = 188.0
+shader_parameter/smoke_color = Color(0.298, 0.286, 0.302, 1)
+shader_parameter/smoke = 0.2
+shader_parameter/hollow = 0.0
 shader_parameter/ragged = 18.0
 shader_parameter/curl_size = 130.0
 shader_parameter/air_seed = Vector2(11.3, 0)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_big"]
+shader = ExtResource("2_cave")
+shader_parameter/cell_size = 7.0
+shader_parameter/line_width = 2.3
+shader_parameter/fill_alpha = 0.15
+shader_parameter/radius = 620.0
+shader_parameter/radius_fade = 260.0
+shader_parameter/blur = 26.0
+shader_parameter/blur_level = 3.5
+shader_parameter/brightness = 0.75
+shader_parameter/veil = 0.6
+shader_parameter/clear_until = 120.0
+shader_parameter/clear_from = 980.0
+shader_parameter/smoke = 0.5
+shader_parameter/hollow = 1.0
+shader_parameter/ragged = 110.0
+shader_parameter/curl_size = 430.0
 
 [sub_resource type="Gradient" id="Gradient_glow"]
 offsets = PackedFloat32Array(0, 1)
@@ -51,6 +73,7 @@ fill_to = Vector2(1, 0.5)
 process_mode = 1
 layer = 4
 script = ExtResource("1_script")
+big_look = SubResource("ShaderMaterial_big")
 
 [node name="Disc" type="Control" parent="."]
 unique_name_in_owner = true
@@ -92,6 +115,7 @@ tent = ExtResource("12_tent")
 
 [node name="Enemies" type="Node2D" parent="Disc"]
 unique_name_in_owner = true
+process_mode = 1
 physics_interpolation_mode = 2
 position = Vector2(200, 200)
 script = ExtResource("5_enemies")

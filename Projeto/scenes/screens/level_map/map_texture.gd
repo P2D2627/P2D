@@ -12,6 +12,8 @@ var _bytes: PackedByteArray = PackedByteArray()
 var _shown: PackedFloat32Array = PackedFloat32Array()
 var _moving: PackedInt32Array = PackedInt32Array()
 var _is_moving: PackedByteArray = PackedByteArray()
+var _first_known: Vector2i = Vector2i.MAX
+var _last_known: Vector2i = Vector2i.MIN
 
 
 func _init(discovery: MapDiscovery) -> void:
@@ -61,6 +63,15 @@ func advance(share: float) -> void:
 	texture.update(_image)
 
 
+func get_known() -> Rect2:
+	return Rect2(_first_known, _last_known - _first_known + Vector2i.ONE) if _first_known <= _last_known else Rect2()
+
+
 func _show(index: int, shown: float) -> void:
+	if shown > 0.0 and _shown[index] == 0.0:
+		@warning_ignore("integer_division")
+		var cell: Vector2i = Vector2i(index % _discovery.size.x, index / _discovery.size.x)
+		_first_known = _first_known.min(cell)
+		_last_known = _last_known.max(cell)
 	_shown[index] = shown
 	_bytes[index * CHANNELS + 1] = roundi(shown * FULL)

@@ -2,9 +2,10 @@ shader_type canvas_item;
 render_mode unshaded;
 
 uniform sampler2D cells : filter_nearest, repeat_disable;
-uniform sampler2D screen : hint_screen_texture, filter_linear, repeat_disable;
+uniform sampler2D screen : hint_screen_texture, filter_linear_mipmap, repeat_disable;
 uniform vec2 place = vec2(0.0);
 uniform vec2 rect_size = vec2(400.0);
+uniform vec2 shift = vec2(0.0);
 uniform float opacity : hint_range(0.0, 1.0) = 1.0;
 uniform float phase = 0.0;
 
@@ -19,27 +20,36 @@ uniform float radius_fade : hint_range(1.0, 600.0) = 58.0;
 
 group_uniforms air;
 uniform float blur : hint_range(0.0, 40.0) = 12.0;
+uniform float blur_level : hint_range(0.0, 6.0) = 0.0;
+uniform float brightness : hint_range(0.0, 1.0) = 1.0;
+uniform float blur_until : hint_range(0.0, 4000.0) = 10.0;
+uniform float blur_from : hint_range(1.0, 4000.0) = 188.0;
 uniform vec3 veil_color : source_color = vec3(0.012, 0.012, 0.016);
 uniform float veil : hint_range(0.0, 1.0) = 0.66;
-uniform vec3 smoke_color : source_color = vec3(0.298, 0.286, 0.302);
-uniform float smoke : hint_range(0.0, 1.0) = 0.2;
-uniform float smoke_drift = 5.0;
 uniform float clear_until : hint_range(0.0, 1000.0) = 10.0;
 uniform float clear_from : hint_range(1.0, 1000.0) = 188.0;
-uniform float ragged : hint_range(0.0, 100.0) = 18.0;
+uniform vec3 smoke_color : source_color = vec3(0.298, 0.286, 0.302);
+uniform float smoke : hint_range(0.0, 1.0) = 0.2;
+uniform float hollow : hint_range(0.0, 1.0) = 0.0;
+uniform float ragged : hint_range(0.0, 200.0) = 18.0;
 uniform float curl_size : hint_range(10.0, 1000.0) = 130.0;
 uniform vec2 air_seed = vec2(11.3, 0.0);
 
 const int BLUR_SAMPLES = 40;
 const float BLUR_REACH = 2.2;
 const float GOLDEN_ANGLE = 2.39996323;
+const float SMOKE_FROM = 0.1;
+const float SMOKE_REACH = 0.96;
+const float RING_FROM = 0.95;
+const float HOLLOW_FROM = 0.3;
+const float HOLLOW_TO = 1.05;
 
 varying vec2 local;
 
 #include "res://scenes/others/shaders/value_noise.gdshaderinc"
 
 void vertex() {
-	local = (UV - 0.5) * rect_size;
+	local = (UV - 0.5) * rect_size - shift;
 }
 
 float eased(float from, float to, float value) {
@@ -66,7 +76,7 @@ vec3 behind(vec2 uv, vec2 uv_per_px) {
 		float angle = float(i) * GOLDEN_ANGLE;
 		float from_middle = exp(-0.5 * BLUR_REACH * BLUR_REACH * share);
 		vec2 offset = vec2(cos(angle), sin(angle)) * sqrt(share) * BLUR_REACH * blur;
-		sum += textureLod(screen, uv + offset * uv_per_px, 0.0).rgb * from_middle;
+		sum += textureLod(screen, uv + offset * uv_per_px, blur_level).rgb * from_middle;
 		weight += from_middle;
 	}
 	return sum / weight;
@@ -124,14 +134,17 @@ void fragment() {
 	vec2 torn = vec2(cloud(local / curl_size * 1.6 + air_seed + vec2(0.0, 3.1)),
 			cloud(local / curl_size * 3.7 + air_seed + vec2(8.0, 1.4))) - 0.5;
 	float way = away + (torn.x * 1.5 + torn.y * 0.6) * ragged * smoothstep(0.0, radius * 0.5, away);
+	float soft = 1.0 - eased(blur_until, blur_from, way);
 	float air = 1.0 - eased(clear_until, clear_from, way);
 	vec4 stack = vec4(0.0);
+	if (soft > 0.0 && blur > 0.0) {
+		stack = vec4(behind(SCREEN_UV, SCREEN_PIXEL_SIZE / pixel) * brightness, 1.0) * soft;
+	}
 	if (air > 0.0) {
-		stack = blur > 0.0 ? vec4(behind(SCREEN_UV, SCREEN_PIXEL_SIZE / pixel), 1.0) * air : stack;
 		lay(stack, veil_color, veil * air);
-		float thick = 1.0 - eased(radius * 0.1, clear_from * 0.96, way);
-		vec2 drifted = local / curl_size + air_seed + vec2(phase * smoke_drift / curl_size, 1.7);
-		lay(stack, smoke_color, smoke * thick * smoke_at(drifted));
+		float thick = 1.0 - eased(radius * mix(SMOKE_FROM, RING_FROM, hollow), clear_from * SMOKE_REACH, way);
+		thick *= mix(1.0, eased(radius * HOLLOW_FROM, radius * HOLLOW_TO, way), hollow);
+		lay(stack, smoke_color, smoke * thick * smoke_at(local / curl_size + air_seed + vec2(phase, 1.7)));
 	}
 	float near = 1.0 - eased(radius - radius_fade, radius, way);
 	if (near > 0.0) {

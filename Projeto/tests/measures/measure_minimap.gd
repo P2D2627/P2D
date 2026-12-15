@@ -1,5 +1,6 @@
 extends "res://tests/support/menu_test.gd"
 
+const BigMap := preload("res://scenes/screens/level_map/big_map.gd")
 const LevelMap := preload("res://scenes/screens/level_map/level_map.gd")
 const LevelMaps := preload("res://scenes/screens/level_map/level_maps.gd")
 const MapDiscovery := preload("res://scenes/screens/level_map/map_discovery.gd")
@@ -8,7 +9,8 @@ const Minimap := preload("res://scenes/screens/level_map/minimap.gd")
 const LEVEL_PATH: String = "res://scenes/levels/lust/level1_lit.tscn"
 const SAVE_PATH: String = "user://measure_minimap.cfg"
 const WINDOW_SIZE: Vector2i = Vector2i(1920, 1080)
-const SCREEN_LINE: String = "uniform sampler2D screen : hint_screen_texture, filter_linear, repeat_disable;"
+const SCREEN_LINE: String = "uniform sampler2D screen : hint_screen_texture, filter_linear_mipmap, repeat_disable;"
+const BLUR_READ: String = "textureLod(screen, uv + offset * uv_per_px, blur_level).rgb"
 const WALKED_CELLS: int = 400
 const MEASURED_FRAMES: int = 100
 const ROUNDS: int = 25
@@ -35,6 +37,7 @@ func _initialize() -> void:
 	_time_the_parts(level)
 	_time_the_restart(main, level)
 	await _time_the_frames(main)
+	await _time_the_big_map(main)
 	await remove_main(main)
 	finish([] as Array[bool])
 
@@ -110,12 +113,11 @@ func _rebuild(rocks: RockMap, saved: Dictionary) -> void:
 
 func _time_the_frames(main: Node) -> void:
 	var minimap: Minimap = main.get_node(^"%Minimap") as Minimap
-	var map: LevelMap = main.get_node(^"%LevelMap") as LevelMap
 	var cave: ColorRect = minimap.get_node(^"%Cave") as ColorRect
 	var material: ShaderMaterial = cave.material as ShaderMaterial
 	var blurred: Shader = material.shader
 	var plain: Shader = Shader.new()
-	plain.code = blurred.code.replace(SCREEN_LINE, "").replace("textureLod(screen, uv + offset * uv_per_px, 0.0).rgb", "vec3(0.0)")
+	plain.code = blurred.code.replace(SCREEN_LINE, "").replace(BLUR_READ, "vec3(0.0)")
 	material.set_shader_parameter(&"blur", 12.0)
 	var viewport: RID = root.get_viewport_rid()
 	RenderingServer.viewport_set_measure_render_time(viewport, true)
@@ -125,13 +127,9 @@ func _time_the_frames(main: Node) -> void:
 	var with_blur: Array[Vector3] = []
 	var without_blur: Array[Vector3] = []
 	for _round: int in ROUNDS:
-		minimap.visible = false
-		minimap.process_mode = Node.PROCESS_MODE_DISABLED
-		map.process_mode = Node.PROCESS_MODE_DISABLED
+		_let_the_map_run(main, false)
 		none.append(await _measure(viewport))
-		minimap.visible = true
-		minimap.process_mode = Node.PROCESS_MODE_PAUSABLE
-		map.process_mode = Node.PROCESS_MODE_PAUSABLE
+		_let_the_map_run(main, true)
 		with_blur.append(await _measure(viewport))
 		material.shader = plain
 		material.set_shader_parameter(&"blur", 0.0)
@@ -142,6 +140,57 @@ func _time_the_frames(main: Node) -> void:
 	_print_medians("none", none, [])
 	_print_medians("with blur", with_blur, none)
 	_print_medians("without blur", without_blur, none)
+
+
+func _time_the_big_map(main: Node) -> void:
+	main.set(&"pause_on_focus_loss", false)
+	await play_through_the_opening(main)
+	var big_map: BigMap = main.get_node(^"%BigMap") as BigMap
+	var viewport: RID = root.get_viewport_rid()
+	var bare: Array[Vector3] = []
+	var game: Array[Vector3] = []
+	var still: Array[Vector3] = []
+	var open: Array[Vector3] = []
+	var opening: Array[Vector3] = []
+	for _round: int in ROUNDS:
+		_let_the_map_run(main, false)
+		bare.append(await _measure(viewport))
+		_let_the_map_run(main, true)
+		game.append(await _measure(viewport))
+		paused = true
+		still.append(await _measure(viewport))
+		big_map.open()
+		opening.append(await _measure_while(viewport, func() -> bool: return big_map.get_growth() < 1.0))
+		open.append(await _measure(viewport))
+		big_map.close()
+		while big_map.visible or paused:
+			await process_frame
+	print("big map | frame ms | render CPU ms | render GPU ms")
+	_print_medians("the game, without the minimap", bare, [])
+	_print_medians("the game, with the minimap", game, bare)
+	_print_medians("stopped, with the minimap", still, [])
+	_print_medians("the big map opening", opening, still)
+	_print_medians("the big map open", open, still)
+
+
+func _let_the_map_run(main: Node, on: bool) -> void:
+	var minimap: Minimap = main.get_node(^"%Minimap") as Minimap
+	minimap.visible = on
+	for part: Node in [minimap, main.get_node(^"%LevelMap")]:
+		part.process_mode = Node.PROCESS_MODE_PAUSABLE if on else Node.PROCESS_MODE_DISABLED
+
+
+func _measure_while(viewport: RID, goes_on: Callable) -> Vector3:
+	var cpu: float = 0.0
+	var gpu: float = 0.0
+	var frames: int = 0
+	var start: int = Time.get_ticks_usec()
+	while goes_on.call():
+		await process_frame
+		cpu += RenderingServer.viewport_get_measured_render_time_cpu(viewport)
+		gpu += RenderingServer.viewport_get_measured_render_time_gpu(viewport)
+		frames += 1
+	return Vector3(float(Time.get_ticks_usec() - start) / MS_PER_SECOND, cpu, gpu) / maxi(frames, 1)
 
 
 func _measure(viewport: RID) -> Vector3:

@@ -131,6 +131,11 @@ func man_zone() -> StringName:
 	return zone_at(player.global_position)
 
 
+func is_camera_directed() -> bool:
+	var camera: GameCamera = _get_camera()
+	return camera != null and camera.is_directed()
+
+
 func get_man_body() -> Node2D:
 	return _man_body
 

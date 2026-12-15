@@ -5,6 +5,7 @@ var cell_size: float = 1.0
 var radius: float = 1.0
 var fade: float = 1.0
 var icon_size: float = 1.0
+var growth: float = 0.0
 
 
 func spot_of(place: Vector2) -> Vector2:

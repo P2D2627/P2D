@@ -2,8 +2,9 @@ extends Control
 
 @export_range(6.0, 80.0, 0.5, "suffix:px") var icon_size: float = 21.0:
 	set(value):
-		icon_size = value
-		queue_redraw()
+		if value != icon_size:
+			icon_size = value
+			queue_redraw()
 @export_range(0.0, 1.0, 0.05) var lift: float = 0.3:
 	set(value):
 		lift = value
@@ -59,9 +60,15 @@ extends Control
 		foot_width = value
 		queue_redraw()
 
+var moved_by: Vector2 = Vector2.ZERO:
+	set(value):
+		if value != moved_by:
+			moved_by = value
+			queue_redraw()
+
 
 func _draw() -> void:
-	var middle: Vector2 = size / 2.0 + Vector2.UP * lift * icon_size
+	var middle: Vector2 = size / 2.0 + moved_by + Vector2.UP * lift * icon_size
 	if glow != null:
 		var reach: Vector2 = Vector2.ONE * glow_reach * icon_size
 		draw_texture_rect(glow, Rect2(middle - reach, reach * 2.0), false, Color(color, glow_alpha))

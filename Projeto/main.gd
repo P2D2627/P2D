@@ -7,6 +7,8 @@ const Lesson = preload("res://scenes/levels/crucifix_lesson/crucifix_lesson.gd")
 const Warmup = preload("res://scenes/others/shader_warmup/shader_warmup.gd")
 const GateCheckpoint = preload("res://scenes/objects/gates/gate_checkpoint.gd")
 const LevelMap = preload("res://scenes/screens/level_map/level_map.gd")
+const Minimap = preload("res://scenes/screens/level_map/minimap.gd")
+const BigMap = preload("res://scenes/screens/level_map/big_map.gd")
 ## The feature tag of a build that plays the run's first level alone, as the itch.io one of level
 ## 1: in its export preset (Features, Custom), so the scene is the same in every build.
 const FIRST_LEVEL_ONLY_FEATURE: String = "first_level_only"
@@ -67,6 +69,8 @@ var _new_game_difficulty: GameProgress.Difficulty = GameProgress.Difficulty.NORM
 @onready var _run_over: Label = %RunOver
 @onready var _save_indicator: SaveIndicator = %SaveIndicator
 @onready var _level_map: LevelMap = %LevelMap
+@onready var _minimap: Minimap = %Minimap
+@onready var _big_map: BigMap = %BigMap
 @onready var _progress: GameProgress = get_node(^"/root/GameState") as GameProgress
 @onready var _offers: GameOffers = get_node_or_null(^"/root/Offers") as GameOffers
 @onready var _run_stats: GameRunStats = get_node_or_null(^"/root/RunStats") as GameRunStats
@@ -101,6 +105,7 @@ func _ready() -> void:
 	_main_menu.quit_requested.connect(_on_quit_requested)
 	_pause_menu.resume_requested.connect(_resume)
 	_pause_menu.main_menu_requested.connect(_on_main_menu_requested)
+	_big_map.released.connect(_on_big_map_released)
 	_progress.upgrade_granted.connect(_on_upgrade_granted)
 	if _offers != null:
 		_offers.scene_requested.connect(_on_offer_scene_requested)
@@ -125,6 +130,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		else:
 			_pause()
 		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed(&"map") and _can_open_the_map():
+		get_tree().paused = true
+		_big_map.open()
+		get_viewport().set_input_as_handled()
 
 
 ## Closing the window keeps the run's numbers, as Quit does. Losing the focus during a phase change
@@ -136,8 +145,8 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_IN:
 		_unfocused_on_the_way = false
 	if (what == NOTIFICATION_APPLICATION_FOCUS_OUT and _pauses_when_unfocused()
-			and not get_tree().paused):
-		if _changing_phase:
+			and (not get_tree().paused or _big_map.holds_the_game())):
+		if _changing_phase or _big_map.holds_the_game():
 			_unfocused_on_the_way = true
 		elif _has_level():
 			_pause()
@@ -734,6 +743,21 @@ func _pause() -> void:
 func _resume() -> void:
 	_pause_menu.hide()
 	get_tree().set_deferred(&"paused", false)
+
+
+func _can_open_the_map() -> bool:
+	if not _has_level() or _changing_phase or get_tree().paused or not _level_map.is_open() or not _minimap.is_shown():
+		return false
+	var level: Level = _level_map.get_level()
+	return not level.player.is_dead() and not level.is_camera_directed()
+
+
+func _on_big_map_released() -> void:
+	if _unfocused_on_the_way and _has_level() and not _changing_phase:
+		_unfocused_on_the_way = false
+		_pause()
+	else:
+		get_tree().set_deferred(&"paused", false)
 
 
 func _has_level() -> bool:

@@ -60,8 +60,8 @@ func _the_level_gives_the_icons(main: Node) -> bool:
 	var counts: Dictionary[String, int] = {}
 	for mark: MapMark in _marks_of(main).get_children():
 		counts[mark.icon.label] = counts.get(mark.icon.label, 0) + 1
-	var expected: Dictionary[String, int] = {"Closed gate": 6, "Open gate": 6, "Gate statue": 10, "Saved here": 3,
-			"Asmodeus": 1, "Velvet": 1}
+	var expected: Dictionary[String, int] = {"Closed gate": 6, "Open gate": 6, "Gate statue": 5, "Lit statue": 5,
+			"Saved here": 3, "Asmodeus": 1, "Velvet": 1}
 	return report(counts == expected, "level 1 gives %s (expected %s)" % [counts, expected])
 
 

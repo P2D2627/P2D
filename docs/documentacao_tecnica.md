@@ -1512,7 +1512,7 @@ Remote; os restantes valores são lidos sempre que são usados.
     │   ├── levels/      uma pasta por nível: a sala de teste (test_room/), a sala de treino (gym/) e o nível 1 (lust/, com os construtores e os mapas em texto em builders/); na raiz, as peças e os scripts comuns, o fundo de que os níveis partem (background/), a abertura de um nível (opening/), a lição do crucifixo (crucifix_lesson/) e o homem a falar sozinho, que as duas usam (solo_talk/)
     │   ├── objects/     peças com comportamento: portões (gates/), plataformas (platforms/) e armadilhas (traps/)
     │   ├── others/      câmara (camera/), atividade fora do ecrã (activity/, o ActivityTracker, que adormece o que está parado longe do ecrã), som ambiente (ambience/, as camadas de sons soltos, os fundos e as brasas que o vento leva), depuração (debug/), resposta aos impactos (feedback/), o pré-aquecimento dos shaders (shader_warmup/), todos os shaders (shaders/) e conjuntos de tiles (tilesets/)
-    │   └── screens/     menus, ecrã das opções, o balão de diálogo, o ecrã do nome (name_entry/), indicador de gravação, a barra de alma (soul_hud/), o mapa do nível e o minimapa (level_map/) e os créditos (credits/)
+    │   └── screens/     menus, ecrã das opções, o balão de diálogo, o ecrã do nome (name_entry/), indicador de gravação, a barra de alma (soul_hud/), o mapa do nível, o minimapa e o mapa grande (level_map/) e os créditos (credits/)
     ├── tests/         testes automáticos (test_*.gd), que correm sem janela
     │   ├── launchers/ abrem o jogo num ponto escolhido, para ver à mão (por agora, o fim da fase 2)
     │   ├── measures/  medições, que imprimem números em vez de verificar resultados
@@ -1868,6 +1868,8 @@ godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_map_dis
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_level_maps.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_level_map.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_minimap.gd
+godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_map_icons.gd
+godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_big_map.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_player_animation.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_player_cross_animations.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_footsteps.gd
@@ -2203,8 +2205,9 @@ SHOOT_DIR=<pasta> godot --path Projeto --script res://tests/measures/shoot_soul_
 O `measure_minimap.gd` também corre com janela e não verifica resultados. No nível 1, mede quanto
 demoram a leitura das pedras, a textura do mapa, cada célula nova que o homem pisa e a gravação do
 mapa; depois, numa janela de 1920 × 1080 e sem sincronização vertical, compara o frame sem minimapa,
-com ele e com ele sem desfoque, em 25 rondas intercaladas de 100 frames cada. Os números estão em "Minimapa: o
-que mostra e como se descobre".
+com ele e com ele sem desfoque, em 25 rondas intercaladas de 100 frames cada. No fim, compara da mesma
+forma o jogo parado, o mapa grande a abrir e o mapa grande aberto. Os números estão em "Minimapa e
+mapa grande: o que mostram e como se descobrem".
 
 ```
 godot --path Projeto --script res://tests/measures/measure_minimap.gd
@@ -2517,6 +2520,7 @@ teclado, e não pela letra impressa, pelo que o WASD se mantém num teclado AZER
 | `interact` | E | X / Square |
 | `crucifix` | Shift | RT / R2 (eixo 5) |
 | `power_previous` / `power_next` | Q / R (A / D no perfil das setas) | LB / L1, RB / R1 |
+| `map` | M | Back / View, touchpad (abre e fecha o mapa do nível) |
 | `pause` | Escape | Start |
 | `debug_god_mode` / `debug_noclip` | F1 / F2 | — |
 | `toggle_debug_overlay` | F3 | — |
@@ -4235,8 +4239,8 @@ itch.io deve cobri-la, porque inclui estes shaders.
 #### Menus, pausa e opções
 
 A cena principal fica carregada durante todo o jogo e contém o menu principal, o menu de pausa, um
-nó `LevelSlot`, onde entra o nível escolhido, e o mapa desse nível com o minimapa (`LevelMap` e
-`Minimap`). Os menus apenas emitem sinais; é o `main.gd` que decide
+nó `LevelSlot`, onde entra o nível escolhido, e o mapa desse nível com o minimapa e o mapa grande
+(`LevelMap`, `Minimap` e `BigMap`). Os menus apenas emitem sinais; é o `main.gd` que decide
 o que fazer. Por isso, um nível não precisa de incluir menus nem pausa.
 
 Cada fase de um nível é uma cena própria, com a sua personagem e a sua câmara, e só a fase em curso
@@ -5107,7 +5111,7 @@ Os controlos seguem o modelo habitual nos jogos de PC: perfis predefinidos, um p
 e remapeamento por captura da tecla ou do botão seguinte.
 
 - Nenhum perfil predefinido usa o rato; no Custom, qualquer ação pode receber um botão do rato.
-- Os perfis mudam o teclado e o rato das ações de jogo (andar, saltar, crucifixo, interagir); o
+- Os perfis mudam o teclado e o rato das ações de jogo (andar, saltar, crucifixo, interagir, mapa); o
   comando é o mesmo nos perfis predefinidos e, desde a #355 (com a #249), muda-se no Custom. A
   pausa, o overlay de depuração e as ações dos menus ficam como o `project.godot` os define.
 - Cada tecla está definida num único sítio. O perfil predefinido é o Input Map do `project.godot`,
@@ -6008,7 +6012,7 @@ linhas do Reduce motion, em que a barra clara não arde, e do Fewer particles. O
 verifica que a opacidade da barra fica a 0 do início ao fim dela e que, depois, a barra volta com a
 cruz no seu tamanho.
 
-#### Minimapa: o que mostra e como se descobre
+#### Minimapa e mapa grande: o que mostram e como se descobrem
 
 No canto superior direito, o minimapa mostra o contorno dos caminhos que o homem já descobriu, com
 ele sempre ao centro (#431). Não tem moldura nem fundo: atrás fica o próprio nível, desfocado e
@@ -6045,22 +6049,60 @@ valor pela sua inclinação, para a linha ter a mesma grossura em todo o lado. N
 shader desfoca o ecrã com 40 amostras em espiral, escurece-o e junta-lhe o fumo. O contorno
 desenha-se no shader, e não como linhas, porque assim o custo não cresce com o que já foi descoberto.
 
+**Ícones.** Sobre o contorno ficam os portões (fechado ou aberto), as estátuas que os abrem (apagada
+ou acesa), os sítios onde o jogo já gravou, a Velvet e a tenda da Asmodeu. Cada um só
+aparece quando o homem já viu o sítio onde está, e vem dos nós do próprio nível (`MapMarks`): pôr um
+portão num nível basta para ele entrar no mapa. Quando um portão abre ou uma estátua se acende, o
+ícone velho apaga-se e o novo aparece no mesmo lugar, em 0,5 s. Os desenhos são polígonos em ficheiros
+`.tres` (pasta `icons/`), com contorno preto, e por isso mantêm-se nítidos em qualquer tamanho.
+
+**Inimigos.** Cada cão que o homem vê é um ponto vermelho; quando deixa de o ver, o ponto some. O
+`MapEnemies` usa a opacidade que o `SightReveal` já dá ao cão, pelo que o ponto aparece e some com ele,
+e só conta cães dentro do ecrã, também com a opção Show hidden dangers ligada. Os espinhos também têm
+`SightReveal`, mas ficam de fora, porque não são inimigos. O ponto é o único círculo liso do mapa:
+distingue-se pela forma, e não só pelo vermelho, para quem não distingue bem as cores. Os imps e o
+Glutton não têm `SightReveal` e ainda não aparecem.
+
+**Mapa grande.** O M (Back / View ou o touchpad, no comando) pára o jogo e abre o mapa. Não é um
+segundo mapa: é o minimapa, que cresce e desliza do canto até ao centro, com o raio, a célula, a
+linha, o desfoque e o fumo a passarem dos valores pequenos para os grandes (Big Look, no
+`minimap.tscn`), sem trocar de imagem. Ao fechar, faz o caminho inverso. O movimento é o de uma mola
+amortecida com solução exata (`map_spring.gd`), igual a 30, 60 e 144 fps; fechar a meio da abertura
+aproveita a posição e a velocidade que o mapa leva, sem salto. Fecha-se com a mesma tecla, com o Esc,
+o B ou o Start, e o jogo retoma um pouco antes de o mapa chegar ao canto (Resume At). As teclas de
+andar deslocam o mapa, até ao limite do que já foi descoberto; uma direção que já vinha premida ao
+abrir só conta depois de largada. A legenda só mostra os ícones que o homem já viu, para não anunciar
+o que falta, e os botões desenhados são os do perfil e do comando em uso.
+
+Para o mapa grande, o shader lê o ecrã numa versão reduzida (mipmap, Blur Level 3,5), porque as 40
+amostras espalhadas por um raio maior deixavam grão à volta das zonas claras. O minimapa usa o nível 0
+e ficou igual, píxel a píxel (0 diferenças em 420 × 420 px).
+
+O mapa não abre na pausa, numa cena de câmara, numa conversa, na passagem de fase, com o homem morto
+nem enquanto o minimapa está escondido. Se a janela perder o foco com o mapa a fechar-se, e a opção
+Pause when unfocused estiver ligada, o jogo não retoma sozinho: fica no menu de pausa. Com Reduce
+motion, o mapa não viaja: o pequeno apaga-se no canto e o grande aparece no centro, em 0,35 s.
+
 **Custo.** Medido a 15/12 com o `measure_minimap.gd`, no nível 1, no Godot 4.8 e com a RTX 5090
-Laptop, em cinco execuções (medianas de 25 rondas de 100 frames, cada ronda comparada com a mesma sem
-minimapa):
+Laptop, em três execuções, já com os ícones, os pontos e o mapa grande (medianas de 25 rondas de 100
+frames, cada ronda comparada com a mesma sem minimapa ou, no mapa grande, com o jogo parado):
 
 | Medida | Resultado |
 |---|---|
-| Frame com o minimapa, a mais do que sem ele | 0,04 a 0,37 ms, num frame de 6 a 8 ms |
-| Desse custo, render no GPU | 0,04 a 0,17 ms |
-| Célula nova que o homem pisa | 27 a 40 µs em média, 0,34 ms no pior caso |
-| Frame em que o mapa está a aparecer | 64 a 81 µs em média, 1,1 ms no pior caso |
-| Ler as pedras, ao entrar no nível | 82 a 126 ms |
-| Abrir o mapa outra vez depois de uma morte | 11 a 17 ms |
-| Escrever o ficheiro da partida com o nível 1 todo andado (35 361 células) | 2,0 e 2,7 ms, em vez de 0,7 e 1,6 ms sem o mapa; 58 KB |
+| Frame com o minimapa, a mais do que sem ele | 0,24 a 0,56 ms, num frame de 7 a 10 ms |
+| Desse custo, render no GPU | 0,18 a 0,26 ms |
+| Frame com o mapa grande a abrir, a mais do que o jogo parado | 0,47 a 0,62 ms, num frame de 6 a 8 ms |
+| Frame com o mapa grande aberto, a mais do que o jogo parado | 0,11 a 0,38 ms |
+| Célula nova que o homem pisa | 27 a 50 µs em média, 0,32 ms no pior caso |
+| Frame em que o mapa está a aparecer | 67 a 104 µs em média, 2,7 ms no pior caso |
+| Ler as pedras, ao entrar no nível | 76 a 95 ms |
+| Abrir o mapa outra vez depois de uma morte | 26 a 38 ms |
+| Escrever o ficheiro da partida com o nível 1 todo andado (35 361 células) | 2,8 a 4,0 ms, em vez de 1,2 a 1,7 ms sem o mapa; 58 KB |
 
-O frame fica muito abaixo dos 16,6 ms, por isso o desfoque manteve-se. Falta medir na 4.7.2, a versão
-do projeto, e numa placa gráfica fraca. A leitura das pedras acontece com o ecrã a preto. Como uma
+Antes dos ícones e do mapa grande, o minimapa somava 0,04 a 0,37 ms por frame, e abri-lo depois de uma
+morte levava 11 a 17 ms. O frame continua muito abaixo dos 16,6 ms, por isso o desfoque manteve-se.
+Falta medir na 4.7.2, a versão do projeto, e numa placa gráfica fraca. A leitura das pedras e a
+reabertura depois de uma morte acontecem com o ecrã a preto. Como uma
 morte monta o mesmo nível outra vez, o `LevelMap` guarda a última leitura e só a repete se os tiles
 forem outros; antes disso, cada morte pagava os 126 ms.
 
@@ -6075,6 +6117,11 @@ fumo fica parado; o mapa continua a seguir o homem, porque é informação.
 | Grossura da linha, força do interior dos caminhos | o mesmo (Line Width, Fill Alpha) | 1,8 px, 0,15 |
 | Desfoque, escurecimento, fumo | o mesmo (Blur, Veil, Smoke) | 12 px, 0,66, 0,2 |
 | Ícone do homem | `Man`, no `minimap.tscn` (Icon Size) | 21 px |
+| Ponto de um inimigo: raio, contorno, cor | `Enemies`, no `minimap.tscn` (Dot Radius, Edge, Color) | 0,2 e 0,09 do ícone, (1; 0,31; 0,25) |
+| Os mesmos valores do mapa, em grande | `Minimap`, no `minimap.tscn` (Big Look) | raio 620 px, célula 7 px, linha 2,3 px |
+| Abrir, fechar, aparecer sem viajar | `BigMap`, no `big_map.tscn` (Open Time, Close Time, Still Time) | 0,5 s, 0,4 s, 0,35 s |
+| Quando o jogo retoma, ao fechar | o mesmo (Resume At) | a 10 % do caminho do canto |
+| Deslocar o mapa: velocidade, suavidade | o mesmo (Pan Speed, Pan Sharpness) | 900 px/s, 10 |
 
 O `test_map_discovery.gd` verifica as regras em grelhas pequenas escritas em texto: uma parede trava a
 descoberta, o visto nunca volta atrás, guardar e repor dá o mesmo mapa, e uma gravação de antes de
@@ -6084,6 +6131,14 @@ verifica a memória por nível, com gravações estragadas e grelhas de outro ta
 gravação antiga abre e que um jogo novo o apaga. O `test_minimap.gd` verifica a textura, a entrada
 contínua, que o mapa segue o homem, se esconde com a barra e pára na pausa, o fumo parado e, em três
 formatos de ecrã, o lugar do minimapa e do contador de moedas.
+
+O `test_map_icons.gd` verifica que cada ícone só aparece depois de visto o seu sítio, que o portão e a
+estátua mudam quando abrem e se acendem, que os pontos vermelhos são exatamente os cães que o homem
+vê, sem saltos de opacidade, e que uma parede e a opção Show hidden dangers não os deixam a mais. O
+`test_big_map.gd` verifica a mola a 30, 60 e 144 fps, o crescimento contínuo (no máximo 8 % do
+caminho por frame), o fecho a meio, as teclas que abrem e fecham em cada perfil, o jogo parado, os
+limites ao deslocar o mapa, a legenda, o Reduce motion sem viagem e todos os casos em que o mapa não
+pode abrir.
 
 #### Estatísticas da partida: mortes, zonas e tempo
 
@@ -6266,8 +6321,8 @@ ser exatamente o que estava no último checkpoint.
 
 Os mapas descobertos (#431) seguem a mesma regra e vão no mesmo ficheiro, na chave `maps`: o homem
 morre, mas o que já viu do nível continua no mapa. Uma gravação anterior a esta versão não tem essa
-chave e abre com os mapas vazios. O que se guarda de cada mapa está em "Minimapa: o que mostra e
-como se descobre".
+chave e abre com os mapas vazios. O que se guarda de cada mapa está em "Minimapa e mapa grande: o que
+mostram e como se descobrem".
 
 Não se guardam os SP, os demónios, a câmara nem as tolerâncias do movimento: cada fase é uma cena
 nova e reconstrói-os. As opções do jogador ficam em ficheiro próprio, porque não pertencem a uma
