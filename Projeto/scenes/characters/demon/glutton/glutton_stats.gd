@@ -57,6 +57,9 @@ const ENDLESS_FALL: float = 20000.0
 @export_range(100.0, 10000.0, 10.0, "suffix:px/s²") var pour_gravity: float = 2400.0
 ## Longest the stream falls, in px down from its mouth's height, when it finds no floor sooner.
 @export_range(0.0, 3000.0, 10.0, "or_greater", "suffix:px") var pour_max_length: float = 0.0
+## The stream's weight on the man in it, in px/s, as wind: down in its fall, the way it runs in its foot.
+@export_range(0.0, 3000.0, 10.0, "suffix:px/s") var pour_push_down: float = 600.0
+@export_range(0.0, 3000.0, 10.0, "suffix:px/s") var pour_push_along: float = 600.0
 
 @export_group("Puddle")
 ## SP the puddle a spit leaves on a floor takes each second from the man standing in it.
