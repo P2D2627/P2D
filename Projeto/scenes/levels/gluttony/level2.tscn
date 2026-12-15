@@ -4,7 +4,7 @@
 [ext_resource type="PackedScene" path="res://scenes/objects/gates/gate.tscn" id="2_arja7"]
 [ext_resource type="PackedScene" uid="uid://b1g88pca2y1w4" path="res://scenes/characters/player/player.tscn" id="3_0xih5"]
 [ext_resource type="PackedScene" uid="uid://b1ggpsi5x5a2h" path="res://scenes/characters/demon/glutton/glutton.tscn" id="4_n1qtx"]
-[ext_resource type="PackedScene" path="res://scenes/objects/traps/lethal_spikes.tscn" id="5_hq7jy"]
+[ext_resource type="PackedScene" path="res://scenes/objects/traps/lethal_spikes_gluttony.tscn" id="5_hq7jy"]
 [ext_resource type="PackedScene" path="res://scenes/objects/wind/wind_vent.tscn" id="6_x2bfa"]
 [ext_resource type="TileSet" uid="uid://drm8v88csh0jd" path="res://scenes/others/tilesets/cave_placeholder_tiles.tres" id="7_lwbbj"]
 [ext_resource type="PackedScene" path="res://scenes/objects/platforms/collapsing_platform.tscn" id="8_0gash"]
