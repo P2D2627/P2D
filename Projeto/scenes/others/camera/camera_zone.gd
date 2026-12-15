@@ -46,6 +46,8 @@ const PREVIEW_FONT_SIZE: int = 64
 	set(value):
 		auto_zoom = value
 		queue_redraw()
+## Here the man sees only round him and the rock casts shadows (the lighting rig's sight).
+@export var dark: bool = false
 
 ## The zone's rectangles in global coordinates, the box around them and their area.
 var _rects: Array[Rect2] = []

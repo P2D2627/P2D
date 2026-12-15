@@ -164,16 +164,22 @@ func man_zone() -> StringName:
 
 ## The camera zone at point when no camera says it: the smallest of this level around it, or a cell.
 func zone_at(point: Vector2) -> StringName:
+	var best: CameraZone = camera_zone_at(point)
+	if best != null:
+		return StringName(best.name)
+	var cell: Vector2i = Vector2i((point / death_cell_size).floor())
+	return StringName(CELL_FORMAT % [cell.x, cell.y])
+
+
+## The smallest of this level's camera zones around point, or null.
+func camera_zone_at(point: Vector2) -> CameraZone:
 	var best: CameraZone = null
 	for zone: CameraZone in _get_camera_zones():
 		if not zone.has_point(point):
 			continue
 		if best == null or zone.get_area() < best.get_area():
 			best = zone
-	if best != null:
-		return StringName(best.name)
-	var cell: Vector2i = Vector2i((point / death_cell_size).floor())
-	return StringName(CELL_FORMAT % [cell.x, cell.y])
+	return best
 
 
 ## This level's GameCamera, looked up once among its children; null if it has none.

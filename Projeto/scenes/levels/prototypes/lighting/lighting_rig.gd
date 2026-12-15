@@ -179,6 +179,28 @@ const DUST_RISE: float = 1.5
 const HOP_GAP: int = 60
 const HOP_HOLD: int = 9
 
+@export_group("Dark zones")
+## In a camera zone marked Dark (the mazes), how far he sees, in world px.
+@export_range(50.0, 2000.0, 10.0, "suffix:px") var dark_sight_radius: float = 450.0:
+	set(value):
+		dark_sight_radius = value
+		if _ready_done:
+			_set_dark_look()
+## The share of that radius over which his sight fades out.
+@export_range(0.05, 1.0, 0.05) var dark_sight_fade: float = 0.55:
+	set(value):
+		dark_sight_fade = value
+		if _ready_done:
+			_set_dark_look()
+## How bright what he does not see stays there: 0 black.
+@export_range(0.0, 1.0, 0.05) var dark_outside: float = 0.0:
+	set(value):
+		dark_outside = value
+		if _ready_done:
+			_set_dark_look()
+## Seconds his sight takes to close in on entering, and to open on leaving.
+@export_range(0.0, 3.0, 0.05, "suffix:s") var dark_fade_time: float = 0.5
+
 ## The settings outlive the level's restart after a death.
 static var mode: Mode = Mode.HYBRID
 static var glow_on: bool = true
@@ -289,6 +311,10 @@ var _ray := PhysicsRayQueryParameters2D.new()
 var _corner_chunks: Dictionary[Vector2i, PackedVector2Array] = {}
 var _occluder_count: int = 0
 var _last_vision_usec: int = 0
+## The level, when it is a Level with a camera zone marked Dark; else null and no dark zones.
+var _dark_level: Level
+## From 0, his full sight, to 1, his sight closed in as a dark zone has it.
+var _dark_weight: float = 0.0
 
 
 func _ready() -> void:
@@ -310,7 +336,8 @@ func _process(delta: float) -> void:
 	_fit_the_dust()
 	if mode == Mode.PROPAGATION:
 		_update_propagation(delta)
-	if vision != VISION_OFF and mode != Mode.CURRENT:
+	_update_darkness(delta)
+	if _sight() != VISION_OFF and mode != Mode.CURRENT:
 		_update_vision()
 
 
@@ -415,6 +442,16 @@ func set_mode(new_mode: Mode) -> void:
 
 func is_ready() -> bool:
 	return _ready_done
+
+
+## How closed in his sight is: 0 all of it, 1 as a dark zone has it.
+func get_darkness() -> float:
+	return _dark_weight
+
+
+## The full-screen cover his sight is drawn on, above the level.
+func get_sight_cover() -> ColorRect:
+	return _vision_cover
 
 
 func get_ambient() -> float:
@@ -1274,8 +1311,6 @@ func _add_vision() -> void:
 	_polygon_material = ShaderMaterial.new()
 	_polygon_material.shader = POLYGON_SHADER
 	_polygon_material.set_shader_parameter("mask", _vision_viewport.get_texture())
-	for shader_material: ShaderMaterial in [_sdf_material, _polygon_material]:
-		shader_material.set_shader_parameter("outside", VISION_OUTSIDE)
 	_vision_layer = CanvasLayer.new()
 	_vision_layer.layer = 2
 	_vision_cover = ColorRect.new()
@@ -1283,6 +1318,56 @@ func _add_vision() -> void:
 	_vision_cover.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_vision_layer.add_child(_vision_cover)
 	add_child(_vision_layer)
+	_find_dark_zones()
+
+
+## The level's camera zones marked Dark; he starts in one with his sight already closed in.
+func _find_dark_zones() -> void:
+	var level := _level as Level
+	if level == null:
+		return
+	for node: Node in get_tree().get_nodes_in_group(CameraZone.GROUP):
+		if node is CameraZone and (node as CameraZone).dark and level.is_ancestor_of(node):
+			_dark_level = level
+			_dark_weight = 1.0 if _is_in_dark_zone() else 0.0
+			return
+
+
+func _is_in_dark_zone() -> bool:
+	var zone: CameraZone = _dark_level.camera_zone_at(_eye())
+	return zone != null and zone.dark
+
+
+## Over Dark Fade Time, his sight closes in inside a dark zone and opens again out of it.
+func _update_darkness(delta: float) -> void:
+	if _dark_level == null:
+		return
+	var target: float = 1.0 if _is_in_dark_zone() else 0.0
+	if _dark_weight == target:
+		return
+	var was_dark: bool = _dark_weight > 0.0
+	_dark_weight = move_toward(_dark_weight, target, delta / maxf(dark_fade_time, 0.001))
+	if was_dark != (_dark_weight > 0.0):
+		_apply()
+	else:
+		_set_dark_look()
+
+
+## The sight drawn: the debug keys' one, or else the polygon while a dark zone closes it in.
+func _sight() -> int:
+	if vision != VISION_OFF:
+		return vision
+	return VISION_POLYGON if _dark_weight > 0.0 else VISION_OFF
+
+
+## How dark the unseen is and how far he sees, as far as a dark zone's look has come.
+func _set_dark_look() -> void:
+	var outside: float = lerpf(VISION_OUTSIDE if vision != VISION_OFF else 1.0, dark_outside, _dark_weight)
+	var radius: float = dark_sight_radius if _dark_weight > 0.0 else 0.0
+	for shader_material: ShaderMaterial in [_sdf_material, _polygon_material]:
+		shader_material.set_shader_parameter("outside", outside)
+		shader_material.set_shader_parameter("sight_radius", radius)
+		shader_material.set_shader_parameter("sight_fade", dark_sight_fade)
 
 
 ## The rock as few occluder rectangles as it takes, made once: each run of solid tiles along a row.
@@ -1359,10 +1444,10 @@ func _update_vision() -> void:
 	var viewport: Viewport = get_viewport()
 	var canvas: Transform2D = viewport.get_canvas_transform()
 	var view_size: Vector2 = viewport.get_visible_rect().size
-	if vision == VISION_SDF:
-		_sdf_material.set_shader_parameter("eye_uv", (canvas * eye) / view_size)
-		_sdf_material.set_shader_parameter("uv_per_world", canvas.x.x / view_size.x)
-	elif vision == VISION_POLYGON:
+	var cover := _vision_cover.material as ShaderMaterial
+	cover.set_shader_parameter("eye_uv", (canvas * eye) / view_size)
+	cover.set_shader_parameter("uv_per_world", canvas.x.x / view_size.x)
+	if _sight() == VISION_POLYGON:
 		_cast_polygon(eye, canvas.affine_inverse() * viewport.get_visible_rect())
 		_vision_viewport.canvas_transform = Transform2D(canvas.x * POLYGON_MASK_SCALE,
 				canvas.y * POLYGON_MASK_SCALE, canvas.origin * POLYGON_MASK_SCALE)
@@ -1380,6 +1465,11 @@ func _eye() -> Vector2:
 ## His field of view, exact: rays sorted by angle to each side of every rock corner near the.
 func _cast_polygon(eye: Vector2, screen: Rect2) -> void:
 	var near: Rect2 = screen.grow(POLYGON_CORNER_MARGIN)
+	var reach: float = POLYGON_REACH
+	# In a dark zone nothing past his sight shows: no ray or corner further is needed.
+	if _dark_weight > 0.0:
+		reach = dark_sight_radius + POLYGON_CORNER_MARGIN
+		near = near.intersection(Rect2(eye - Vector2(reach, reach), Vector2(reach, reach) * 2.0))
 	_angles.resize(0)
 	for i: int in POLYGON_BASE_RAYS:
 		_angles.append(TAU * float(i) / float(POLYGON_BASE_RAYS) - PI)
@@ -1404,7 +1494,7 @@ func _cast_polygon(eye: Vector2, screen: Rect2) -> void:
 	_vision_points.resize(_angles.size())
 	for i: int in _angles.size():
 		var direction := Vector2.from_angle(_angles[i])
-		_ray.to = eye + direction * POLYGON_REACH
+		_ray.to = eye + direction * reach
 		var hit: Dictionary = _cast_past_bodies(space)
 		_vision_points[i] = _ray.to if hit.is_empty() \
 				else (hit["position"] as Vector2) + direction * POLYGON_WALL_DEPTH
@@ -1602,11 +1692,13 @@ func _apply() -> void:
 	if _crucifix_fx != null:
 		_crucifix_fx.set_on(crucifix_fx_on and styled)
 		_crucifix_fx.set_ink(ink)
-	var seeing: bool = vision != VISION_OFF and mode != Mode.CURRENT
+	var sight: int = _sight()
+	var seeing: bool = sight != VISION_OFF and mode != Mode.CURRENT
 	_vision_layer.visible = seeing
 	_vision_viewport.render_target_update_mode = (SubViewport.UPDATE_ALWAYS
-			if seeing and vision == VISION_POLYGON else SubViewport.UPDATE_DISABLED)
-	_vision_cover.material = _sdf_material if vision == VISION_SDF else _polygon_material
+			if seeing and sight == VISION_POLYGON else SubViewport.UPDATE_DISABLED)
+	_vision_cover.material = _sdf_material if sight == VISION_SDF else _polygon_material
+	_set_dark_look()
 	var softness: float = SOFTNESS_STEPS[softness_step]
 	_sdf_material.set_shader_parameter("eye_radius", SDF_EYE_RADIUS * softness)
 	_polygon_material.set_shader_parameter("mask_blur_px", POLYGON_MASK_BLUR * softness)
