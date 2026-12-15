@@ -5,12 +5,15 @@ extends Control
 ## What is left, and what is spent, in the glutton's orange ramp.
 @export var lit_color: Color = Color("ff8949")
 @export var spent_color: Color = Color("311104")
+## Px of gap between the soul bar's end and this bar, so their frames do not touch.
+@export_range(0.0, 200.0, 1.0, "suffix:px") var gap: float = 90.0
 
 @onready var _back: ColorRect = $Back
 @onready var _fill: ColorRect = $Fill
 
 
 func _ready() -> void:
+	position.x += gap
 	_back.color = spent_color
 	_fill.color = lit_color
 	hide()
@@ -34,3 +37,8 @@ func get_fill_ratio() -> float:
 func _on_extra_changed(current: float, maximum: float) -> void:
 	visible = current > 0.0
 	_fill.size.x = size.x * clampf(current / maximum, 0.0, 1.0) if maximum > 0.0 else 0.0
+	# The soul bar's ink, at this bar's width: it boils as far as the fill goes.
+	var ink := _fill.material as ShaderMaterial
+	if ink != null:
+		ink.set_shader_parameter(&"fill_width", _fill.size.x)
+		ink.set_shader_parameter(&"gain_from", _fill.size.x)
