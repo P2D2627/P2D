@@ -1,10 +1,10 @@
-# Checks the stomach's look: quiet with no meal, shards and a full vortex at a bite, the vortex fading with the extra SP and with a hit, still with Reduce motion, and on beside the Charm's wave.
+# Checks the stomach's look: quiet with no meal, a still copy of the eaten imp until his mouth shuts on eat's frame 4,
+# its coins and shards then, the shards stopping once they are out, none with Reduce motion, and no vortex on his belly
+# (taken out on 15/12).
 extends "res://tests/test_stomach.gd"
 
-## A short hold and a fast fade, so the cases do not wait the file's 14.5 s.
-const SHORT_HOLD: float = 0.5
-const FAST_DECAY: float = 25.0
-const HIT: float = 10.0
+## The eat frame where his mouth shuts on the meal.
+const MOUTH_SHUT_FRAME: int = 4
 
 var _settings: GameSettings
 
@@ -18,11 +18,10 @@ func _initialize() -> void:
 	_settings.set_reduce_motion(false)
 	var results: Array[bool] = []
 	results.append(await _with_no_meal_it_stays_quiet())
-	results.append(await _a_bite_bursts_shards_and_fills_the_vortex())
-	results.append(await _the_vortex_fades_with_the_extra_sp())
-	results.append(await _a_hit_shrinks_the_vortex())
-	results.append(await _with_reduce_motion_no_shards_and_a_still_vortex())
-	results.append(await _the_charm_wave_and_the_vortex_show_together())
+	results.append(await _the_meal_stays_until_his_mouth_shuts())
+	results.append(await _its_coins_show_once_it_goes())
+	results.append(await _a_bite_bursts_shards_and_no_vortex())
+	results.append(await _with_reduce_motion_no_shards())
 	_settings.set_reduce_motion(was_reduced)
 	finish(results)
 
@@ -32,74 +31,62 @@ func _with_no_meal_it_stays_quiet() -> bool:
 	var man: Array = await _add_man(true)
 	var player: Player = man[0]
 	var look: StomachLook = _look(player)
-	var quiet: bool = not look.is_processing() and not look.is_vortex_shown() and look.count_shards_out() == 0
+	var quiet: bool = (not look.is_processing() and look.count_shards_out() == 0
+			and look.get_meal_copy() == null)
 	await _clean(player, [])
-	return report(quiet, "No meal: not processing, no vortex, no shards %s" % quiet)
+	return report(quiet, "No meal: not processing, no shards, no copy %s" % quiet)
 
 
-func _a_bite_bursts_shards_and_fills_the_vortex() -> bool:
+func _the_meal_stays_until_his_mouth_shuts() -> bool:
+	_progress.reset()
+	var man: Array = await _add_man(true)
+	var player: Player = man[0]
+	var look: StomachLook = _look(player)
+	var sprite: AnimatedSprite2D = player.get_node(^"Sprite") as AnimatedSprite2D
+	var imp: Imp = await _add_imp(MAN_X + NEAR)
+	var art_at: Vector2 = (imp.get_node(^"%Art") as Node2D).global_position
+	await _press(man[1])
+	var copy: Node2D = look.get_meal_copy()
+	var stays_put: bool = copy != null and copy.visible and copy.global_position.is_equal_approx(art_at)
+	var open_frames_kept: bool = true
+	var shut_frame: int = -1
+	for frame: int in ceili(_stomach(player).stats.bite_time * Engine.physics_ticks_per_second) + SPARE_FRAMES:
+		await process_frame
+		var there: bool = look.get_meal_copy() != null
+		if sprite.frame < MOUTH_SHUT_FRAME and not there:
+			open_frames_kept = false
+		if not there:
+			shut_frame = sprite.frame
+			break
+	await _clean(player, [])
+	return report(stays_put and open_frames_kept and shut_frame == MOUTH_SHUT_FRAME,
+			"Meal: a still copy where the imp was %s; kept while the mouth is open %s; gone on eat frame %d (wants %d)"
+			% [stays_put, open_frames_kept, shut_frame, MOUTH_SHUT_FRAME])
+
+
+func _a_bite_bursts_shards_and_no_vortex() -> bool:
 	_progress.reset()
 	var man: Array = await _add_man(true)
 	var player: Player = man[0]
 	var look: StomachLook = _look(player)
 	await _add_imp(MAN_X + NEAR)
 	await _press(man[1])
+	var shards_at_bite: int = look.count_shards_out()
+	while look.get_meal_copy() != null:
+		await process_frame
 	var shards: int = look.count_shards_out()
-	var amount: float = look.get_vortex_amount()
-	var spin: float = look.get_vortex_spin()
+	var no_vortex: bool = look.get_node_or_null(^"Vortex") == null
 	await wait_frames(ceili(look.shard_lifetime * Engine.physics_ticks_per_second) + SPARE_FRAMES)
 	var shards_after: int = look.count_shards_out()
 	var stopped: bool = not look.is_processing()
-	var still_shown: bool = look.is_vortex_shown()
 	var expected: int = look.shard_amount
-	var expected_spin: float = look.spin_speed
 	await _clean(player, [])
-	return report(shards == expected and amount == 1.0 and spin == expected_spin and shards_after == 0
-			and stopped and still_shown,
-			"Bite: %d of %d shards out, vortex %.2f spinning %.2f turns/s; later %d shards, processing stopped %s, vortex on %s"
-			% [shards, expected, amount, spin, shards_after, stopped, still_shown])
+	return report(shards_at_bite == 0 and shards == expected and shards_after == 0 and stopped and no_vortex,
+			"Bite: %d shards while the mouth is open, %d of %d once it shuts; later %d, processing stopped %s; no vortex %s"
+			% [shards_at_bite, shards, expected, shards_after, stopped, no_vortex])
 
 
-func _the_vortex_fades_with_the_extra_sp() -> bool:
-	_progress.reset()
-	var man: Array = await _add_man(true)
-	var player: Player = man[0]
-	var soul_points: SoulPoints = player.soul_points
-	soul_points.stats = soul_points.stats.duplicate() as SoulPointsStats
-	soul_points.stats.extra_hold = SHORT_HOLD
-	soul_points.stats.extra_decay = FAST_DECAY
-	var look: StomachLook = _look(player)
-	await _add_imp(MAN_X + NEAR)
-	await _press(man[1])
-	var fade_frames: int = ceili(soul_points.stats.extra_max / FAST_DECAY * Engine.physics_ticks_per_second)
-	await wait_frames(soul_points.stats.get_extra_hold_frames() + fade_frames / 2)
-	var half: float = look.get_vortex_amount()
-	var matches: bool = is_equal_approx(half, soul_points.get_extra() / soul_points.stats.extra_max)
-	await wait_frames(fade_frames / 2 + SPARE_FRAMES)
-	var gone: bool = not look.is_vortex_shown() and soul_points.get_extra() == 0.0
-	await _clean(player, [])
-	return report(half > 0.0 and half < 1.0 and matches and gone,
-			"Half way through the fade the vortex is at %.2f, the extra SP's share %s; gone with them %s"
-			% [half, matches, gone])
-
-
-func _a_hit_shrinks_the_vortex() -> bool:
-	_progress.reset()
-	var man: Array = await _add_man(true)
-	var player: Player = man[0]
-	var look: StomachLook = _look(player)
-	await _add_imp(MAN_X + NEAR)
-	await _press(man[1])
-	var maximum: float = player.soul_points.stats.extra_max
-	player.soul_points.take_damage(HIT)
-	var amount: float = look.get_vortex_amount()
-	var expected: float = (maximum - HIT) / maximum
-	await _clean(player, [])
-	return report(is_equal_approx(amount, expected),
-			"A %.0f SP hit takes the extra first: vortex at %.2f, %.2f expected" % [HIT, amount, expected])
-
-
-func _with_reduce_motion_no_shards_and_a_still_vortex() -> bool:
+func _with_reduce_motion_no_shards() -> bool:
 	_progress.reset()
 	_settings.set_reduce_motion(true)
 	var man: Array = await _add_man(true)
@@ -107,41 +94,49 @@ func _with_reduce_motion_no_shards_and_a_still_vortex() -> bool:
 	var look: StomachLook = _look(player)
 	await _add_imp(MAN_X + NEAR)
 	await _press(man[1])
-	var shards: int = look.count_shards_out()
-	var shown: bool = look.is_vortex_shown()
-	var spin: float = look.get_vortex_spin()
+	var shards: int = 0
+	while look.get_meal_copy() != null:
+		await process_frame
+		shards = maxi(shards, look.count_shards_out())
 	_settings.set_reduce_motion(false)
 	await _clean(player, [])
-	return report(shards == 0 and shown and spin == 0.0,
-			"Reduce motion: %d shards out, vortex on %s, spinning %.2f turns/s" % [shards, shown, spin])
+	return report(shards == 0, "Reduce motion: %d shards out" % shards)
 
 
-## Eat, swap to the Charm and use it: its wave goes out and the vortex stays on, as it was.
-func _the_charm_wave_and_the_vortex_show_together() -> bool:
+func _look(player: Player) -> StomachLook:
+	return player.get_node(^"Stomach/StomachLook") as StomachLook
+
+
+func _its_coins_show_once_it_goes() -> bool:
 	_progress.reset()
 	var man: Array = await _add_man(true)
 	var player: Player = man[0]
 	var look: StomachLook = _look(player)
 	await _add_imp(MAN_X + NEAR)
 	await _press(man[1])
-	_progress.grant_upgrade(Charm.UPGRADE)
-	var charm: Charm = player.get_node(^"Charm") as Charm
-	var used: Array[int] = [0]
-	charm.used.connect(func() -> void: used[0] += 1)
-	var before: float = look.get_vortex_amount()
-	await _press(man[1])
-	var ring_on: bool = (player.get_node(^"Charm/Wave/Ring") as CanvasItem).visible
-	var after: float = look.get_vortex_amount()
+	var hidden_while_open: bool = true
+	var dropped: int = 0
+	while look.get_meal_copy() != null:
+		var coins: Array[Coin] = _coins()
+		dropped = maxi(dropped, coins.size())
+		for coin: Coin in coins:
+			hidden_while_open = (hidden_while_open and not coin.is_visible_in_tree()
+					and not coin.can_process())
+		await process_frame
+	await physics_frame
+	var coins_after: Array[Coin] = _coins()
+	var shown_after: bool = not coins_after.is_empty()
+	for coin: Coin in coins_after:
+		shown_after = shown_after and coin.is_visible_in_tree() and coin.can_process()
 	await _clean(player, [])
-	return report(used[0] == 1 and ring_on and _look_kept(before, after),
-			"Stomach then Charm: charm used %d time(s), its ring on %s, vortex %.2f before and %.2f after"
-			% [used[0], ring_on, before, after])
+	return report(dropped > 0 and hidden_while_open and shown_after,
+			"Its coins: %d dropped, hidden and not to be picked while the mouth is open %s; shown once it shuts %s"
+			% [dropped, hidden_while_open, shown_after])
 
 
-## Only the extra SP move it: still held whole a moment after the meal.
-func _look_kept(before: float, after: float) -> bool:
-	return before == 1.0 and after == before
-
-
-func _look(player: Player) -> StomachLook:
-	return player.get_node(^"Stomach/StomachLook") as StomachLook
+func _coins() -> Array[Coin]:
+	var coins: Array[Coin] = []
+	for child: Node in root.get_children():
+		if child is Coin and not child.is_queued_for_deletion():
+			coins.append(child as Coin)
+	return coins
