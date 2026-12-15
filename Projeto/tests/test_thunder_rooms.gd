@@ -2,6 +2,10 @@ extends "res://tests/support/base_test.gd"
 
 const LitLevel = preload("res://tests/support/lit_level.gd")
 const BackdropFiresScript := preload("res://scenes/others/backdrop_fires/backdrop_fires.gd")
+const BackdropStats := preload("res://scenes/others/backdrop_fires/backdrop_fires_stats.gd")
+const SHIPPED: BackdropStats = preload("res://scenes/others/backdrop_fires/lust_backdrop_fires_stats.tres")
+const DARKENED: PackedStringArray = ["ZoneP2SEGapE", "ZoneP1RoomTL", "ZoneP2EastShaftMid", "ZoneP1TopRight2",
+		"ZoneP3BigColumnTop", "ZoneP2HallHigh", "ZoneP2SERoom", "ZoneP2ChamberHigh"]
 const FIRES_PATH: NodePath = ^"LivingBackdrop"
 const BACKDROP_PATH: NodePath = ^"Backdrop"
 const LAYER_NAMES: Array[StringName] = [&"Far", &"Mid"]
@@ -20,30 +24,61 @@ func _run() -> void:
 	root.size = Vector2i(int(ProjectSettings.get_setting("display/window/size/viewport_width")),
 			int(ProjectSettings.get_setting("display/window/size/viewport_height")))
 	await process_frame
-	var level: Node2D = await LitLevel.open(self)
-	var fires := level.get_node(FIRES_PATH) as BackdropFiresScript
-	var rooms: PackedStringArray = fires.stats.thunder_rooms
+	var everywhere: int = await _flames_with(SHIPPED.thunder_rooms)
+	_check(everywhere > 0, "the backdrop burns with the level's own %d thunder rooms: %d flames"
+			% [SHIPPED.thunder_rooms.size(), everywhere])
+	var level: Node2D = await _open_with(DARKENED)
 	var zones: Dictionary[String, CameraZone] = _zones(level)
+	var rooms: PackedStringArray = DARKENED.duplicate()
+	for room: String in SHIPPED.thunder_rooms:
+		if not rooms.has(room):
+			rooms.append(room)
 	var missing := PackedStringArray()
 	for room: String in rooms:
 		if not zones.has(room):
 			missing.append(room)
-	_check(not rooms.is_empty() and missing.is_empty(), "the %d thunder rooms are camera zones of the level%s"
+	_check(missing.is_empty(), "the %d thunder rooms, the level's own and the test's, are camera zones of the level%s"
 			% [rooms.size(), _listed(missing)])
 	var rocks: Array[ParallaxSprite] = _burning_rocks(level.get_node(BACKDROP_PATH))
-	var flames: int = 0
-	for rock: ParallaxSprite in rocks:
-		flames += _quads(rock).size()
-	_check(flames > 0, "the backdrop still burns outside the thunder rooms: %d flames on %d rocks in %s"
-			% [flames, rocks.size(), ", ".join(LAYER_NAMES)])
+	var flames: int = _count_flames(rocks)
+	_check(flames > 0 and (flames < everywhere or not SHIPPED.thunder_rooms.is_empty()),
+			"with %d thunder rooms the backdrop still burns outside them: %d flames on %d rocks in %s"
+			% [DARKENED.size(), flames, rocks.size(), ", ".join(LAYER_NAMES)])
 	var camera := root.get_viewport().get_camera_2d() as GameCamera
 	_check(camera != null, "the level's camera is a GameCamera")
 	if camera != null:
-		for room: String in rooms:
+		for room: String in DARKENED:
 			if zones.has(room):
 				_no_flame_in_sight(room, camera.get_zone_view(zones[room]), rocks)
 	await LitLevel.close(self, level)
 	quit(1 if _failed else 0)
+
+
+func _flames_with(rooms: PackedStringArray) -> int:
+	var level: Node2D = await _open_with(rooms)
+	var flames: int = _count_flames(_burning_rocks(level.get_node(BACKDROP_PATH)))
+	await LitLevel.close(self, level)
+	return flames
+
+
+func _open_with(rooms: PackedStringArray) -> Node2D:
+	var stats := SHIPPED.duplicate() as BackdropStats
+	stats.thunder_rooms = rooms
+	var dress := func(node: Node) -> void:
+		var fires := node as BackdropFiresScript
+		if fires != null:
+			fires.stats = stats
+	node_added.connect(dress)
+	var level: Node2D = await LitLevel.open(self)
+	node_added.disconnect(dress)
+	return level
+
+
+func _count_flames(rocks: Array[ParallaxSprite]) -> int:
+	var flames: int = 0
+	for rock: ParallaxSprite in rocks:
+		flames += _quads(rock).size()
+	return flames
 
 
 func _no_flame_in_sight(room: String, view: Dictionary, rocks: Array[ParallaxSprite]) -> void:

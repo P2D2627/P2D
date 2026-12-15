@@ -103,6 +103,7 @@ max_gap = 19.0
 [node name="WindEmbers" parent="." node_paths=PackedStringArray("wind_layer") instance=ExtResource("5_embers")]
 wind_layer = NodePath("../PassingWind")
 in_backdrop = true
+backdrop_size = 1.4
 heat_ramp = SubResource("Gradient_wind_embers")
 brightness = 2.2
 

@@ -10,7 +10,6 @@ const LIGHTING_LEVEL_PATH: String = "res://scenes/levels/prototypes/lighting/lig
 const AMBIENCE_BUS: StringName = &"Ambience"
 const FIRE_BUS: StringName = &"Fire"
 const BusRoute = preload("res://tests/support/bus_route.gd")
-const LightingRig = preload("res://scenes/levels/prototypes/lighting/lighting_rig.gd")
 ## The fire's times, as asked: a crackle about every 4 s, with some deviation.
 const FIRE_INTERVAL: float = 4.0
 const FIRE_DEVIATION: Vector2 = Vector2(0.5, 2.0)
@@ -511,7 +510,6 @@ func _every_prototype_fire_has_its_sound() -> bool:
 	await _wait_frames(LEVEL_FRAMES)
 	var holder: Node = level.find_child("ProtoFires", true, false)
 	var fires: int = 0
-	var lit: int = 0
 	var problems: Array[String] = []
 	if holder != null:
 		for fire: Node in holder.get_children():
@@ -520,11 +518,6 @@ func _every_prototype_fire_has_its_sound() -> bool:
 			for child: Node in fire.get_children():
 				if child is SoundEmitter:
 					sound = child as SoundEmitter
-			if not _has_big_light(fire):
-				if sound != null:
-					problems.append("%s has a sound without the big light" % fire.name)
-				continue
-			lit += 1
 			var embers: RisingEmbers = (sound.get_node_or_null(^"%RisingEmbers") as RisingEmbers
 					if sound != null else null)
 			if sound == null or embers == null or embers.fade_with != fire:
@@ -539,19 +532,9 @@ func _every_prototype_fire_has_its_sound() -> bool:
 					problems.append("%s's %s pans by %.2f" % [fire.name, player.name, player.panning_strength])
 	level.queue_free()
 	await process_frame
-	return _report(lit > 0 and problems.is_empty(),
-			"each of the prototype's %d fires with the big light, of %d, has its sound, centred and not " % [lit, fires]
-			+ "panned, whose embers leave from its flame and hide with it, and the others have none (problems: %s)"
-			% ", ".join(problems))
-
-
-func _has_big_light(fire: Node) -> bool:
-	for child: Node in fire.get_children():
-		var light := child as PointLight2D
-		if light != null and light.texture != null and is_equal_approx(
-				light.texture_scale * float(light.texture.get_width()) * 0.5, LightingRig.FIRE_RADIUS):
-			return true
-	return false
+	return _report(fires > 0 and problems.is_empty(),
+			"each of the prototype's %d fires has its sound, centred and not panned, whose embers leave " % fires
+			+ "from its flame and hide with it (problems: %s)" % ", ".join(problems))
 
 
 ## In the lighting prototype, with the camera held still: the man beside a fire.

@@ -22,8 +22,8 @@ const TRAIL_SOUL: int = 3
 const TRAIL_NAMES: Array[String] = ["off", "ash", "light", "soul"]
 ## The canvas layer of the rocks in front: above the level's, which is 0.
 const FOREGROUND_LAYER: int = 1
-## The background's one colour: the darkest of level 1's colour ramp, pink and bright red.
-const BACKGROUND_COLOR := Color8(30, 18, 24)
+## The background's one colour: the darkest of level 1's colour ramp, with a third less red.
+const BACKGROUND_COLOR := Color8(20, 18, 24)
 ## Glow: only what reaches Threshold in its brightest channel glows.
 const GLOW_THRESHOLD: float = 0.9
 const GLOW_HDR_SCALE: float = 0.1
@@ -83,7 +83,7 @@ const FIRE_SOUND: PackedScene = preload("res://scenes/others/ambience/fire_sound
 ## Where those embers leave from: the middle Width share of the flame.
 const FIRE_EMBER_WIDTH: float = 0.5
 const FIRE_EMBER_HEIGHT := Vector2(0.5, 0.85)
-const FIRE_EMBER_SMALLEST := Vector2(2.0, 4.0)
+const FIRE_EMBER_SMALLEST := Vector2(4.0, 8.0)
 const FIRE_SOUND_PANNING: float = 0.0
 const FIRE_SINK: float = 4.0
 const OPEN_ABOVE: int = 3
@@ -687,10 +687,10 @@ func _add_fires() -> void:
 			fire.mirror_flame()
 		var flame_middle: Vector2 = fire.to_global(Vector2(0.0,
 				-fire.get_flame_rect().size.y * FIRE_SMALL_LIGHT_HEIGHT_SHARE))
+		_add_fire_sound(fire, particles, spot.share)
 		if spot.lit:
 			fire.add_lights(_falloff, FIRE_COLOR, FIRE_ENERGY, FIRE_RADIUS, FIRE_LIGHT_HEIGHT,
 					MASK_WORLD | MASK_PARALLAX | MASK_MAN, MASK_ROCK)
-			_add_fire_sound(fire, particles, spot.share)
 			lit_spots.append(at)
 			_lit_centers.append(flame_middle)
 		else:
@@ -766,8 +766,9 @@ func _add_fire_sound(fire: ProtoFire, particles: Node2D, share: float) -> void:
 		player.panning_strength = FIRE_SOUND_PANNING
 	var flame: Vector2 = fire.get_flame_rect().size
 	var embers: RisingEmbers = sound.get_node(^"%RisingEmbers") as RisingEmbers
+	var full_size: float = embers.size.y
 	embers.size = (embers.size * share).max(FIRE_EMBER_SMALLEST)
-	embers.outline_width *= share
+	embers.outline_width *= embers.size.y / full_size
 	embers.fade_with = fire
 	embers.draw_in = particles
 	embers.emit_area = Rect2(-flame.x * FIRE_EMBER_WIDTH * 0.5, -flame.y * FIRE_EMBER_HEIGHT.y,

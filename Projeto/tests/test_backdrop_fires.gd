@@ -16,7 +16,6 @@ const NEAR_TIPS: float = 0.35
 const EMBER_LIFE := Vector2(5.0, 8.0)
 const SLACK: float = 0.001
 const SWEEP_STEP: float = 8.0
-const HOME_STEPS: int = 60
 const SCREEN_READ: String = "hint_screen_texture"
 const FIRE_ART: String = "/fire/"
 const MOVING: Array[StringName] = [&"layer_offset", &"lean", &"phase"]
@@ -39,14 +38,14 @@ func _run() -> void:
 	var tiles := level.get_node(TILES_PATH) as TileMapLayer
 	var lines := PackedStringArray()
 	var flames := PackedStringArray()
-	var widest: float = _widest_view(level)
+	var views: Array[Dictionary] = _room_views(level)
 	var play_zoom: float = root.get_viewport().get_camera_2d().zoom.x
 	_no_fire_sprite_light_or_shadow(backdrop)
 	for layer_name: StringName in LAYERS:
 		var layer := backdrop.get_node(NodePath(layer_name)) as Node2D
 		var spec: Dictionary = LAYERS[layer_name]
 		_rocks_keep_their_depth(layer, layer_name, float(spec["depth"]))
-		_flames_stand_on_solid_tiles(layer, layer_name, tiles, widest)
+		_flames_stand_on_solid_tiles(layer, layer_name, tiles, views)
 		_glow_and_smoke_wrap_the_rocks(layer, layer_name)
 		_embers_drift_like_dust(layer, layer_name, int(spec["embers"]), spec["ember_px"] as Vector2)
 		_rocks_light_up_from_their_base(layer, layer_name, spec["light"] as Vector2)
@@ -89,9 +88,10 @@ func _rocks_keep_their_depth(layer: Node2D, layer_name: StringName, depth: float
 
 
 func _flames_stand_on_solid_tiles(layer: Node2D, layer_name: StringName, tiles: TileMapLayer,
-		view_width: float) -> void:
+		views: Array[Dictionary]) -> void:
 	var flames: int = 0
 	var standing: int = 0
+	var shown: int = 0
 	var wrong := PackedStringArray()
 	for rock: ParallaxSprite in _rocks(layer):
 		var quads: Array[ColorRect] = _quads(rock)
@@ -100,25 +100,17 @@ func _flames_stand_on_solid_tiles(layer: Node2D, layer_name: StringName, tiles: 
 				wrong.append("%s hangs and burns" % rock.name)
 			continue
 		standing += 1 if not quads.is_empty() else 0
-		var home: float = _home(rock)
 		for quad: ColorRect in quads:
 			flames += 1
-			var reach: Vector2 = _swept_reach(rock, quad, home, view_width)
-			if reach.x > reach.y:
-				wrong.append("%s's flame never comes on screen" % rock.name)
-				continue
-			var look := quad.material as ShaderMaterial
-			var base_y: float = quad.get_global_rect().end.y - float(look.get_shader_parameter(&"base_from_bottom"))
-			var row: int = tiles.local_to_map(tiles.to_local(Vector2(reach.x, base_y))).y
-			var first: int = tiles.local_to_map(tiles.to_local(Vector2(reach.x, base_y))).x
-			var last: int = tiles.local_to_map(tiles.to_local(Vector2(reach.y, base_y))).x
-			for column: int in range(first, last + 1):
-				if not _is_rock(tiles, Vector2i(column, row)):
-					wrong.append("%s's flame over the gap at tile %s" % [rock.name, Vector2i(column, row)])
+			var columns: Dictionary[Vector2i, bool] = _tiles_under(rock, quad, tiles, views)
+			shown += 1 if not columns.is_empty() else 0
+			for cell: Vector2i in columns:
+				if not _is_rock(tiles, cell):
+					wrong.append("%s's flame over the gap at tile %s" % [rock.name, cell])
 					break
-	_check(flames > 0 and wrong.is_empty(), ("the %d %s flames burn at the foot of %d standing rocks, none on"
-			+ " hanging ones, each on rock tiles all along its rock's slide while it is on screen, in the widest"
-			+ " of the level's views (%.0f px)%s") % [flames, layer_name, standing, view_width, _listed(wrong)])
+	_check(shown > 0 and wrong.is_empty(), ("the %d %s flames burn at the foot of %d standing rocks, none on"
+			+ " hanging ones, and the %d that come on screen are on rock tiles wherever the camera of any of the"
+			+ " %d rooms shows them%s") % [flames, layer_name, standing, shown, views.size(), _listed(wrong)])
 
 
 func _the_same_fires_burn_in_a_new_game(flames: PackedStringArray, play_zoom: float) -> void:
@@ -151,12 +143,12 @@ func _the_same_fires_burn_in_a_new_game(flames: PackedStringArray, play_zoom: fl
 	await LitLevel.close(self, level)
 
 
-func _widest_view(level: Node) -> float:
+func _room_views(level: Node) -> Array[Dictionary]:
 	var camera := root.get_viewport().get_camera_2d() as GameCamera
-	var widest: float = 0.0
+	var views: Array[Dictionary] = []
 	for zone: CameraZone in _camera_zones(level):
-		widest = maxf(widest, (camera.get_zone_view(zone)["screen"] as Vector2).x)
-	return widest
+		views.append(camera.get_zone_view(zone))
+	return views
 
 
 func _camera_zones(level: Node) -> Array[CameraZone]:
@@ -285,26 +277,33 @@ func _fingerprint(lines: PackedStringArray) -> void:
 				% [fingerprint, expected])
 
 
-func _home(rock: ParallaxSprite) -> float:
-	var home: float = rock.global_position.x
-	for _step: int in HOME_STEPS:
-		home = rock.slide_x(home)
-	return home
-
-
-func _swept_reach(rock: ParallaxSprite, quad: ColorRect, home: float, view_width: float) -> Vector2:
+func _tiles_under(rock: ParallaxSprite, quad: ColorRect, tiles: TileMapLayer,
+		views: Array[Dictionary]) -> Dictionary[Vector2i, bool]:
+	var cells: Dictionary[Vector2i, bool] = {}
 	var rect: Rect2 = quad.get_global_rect()
 	var left: float = rect.position.x - rock.global_position.x
 	var right: float = rect.end.x - rock.global_position.x
-	var sweep: float = (absf(left) + absf(right) + view_width) / maxf(rock.depth, SLACK)
-	var reach := Vector2(INF, -INF)
-	var camera_x: float = home - sweep
-	while camera_x <= home + sweep:
-		var rock_x: float = rock.slide_x(camera_x)
-		if rock_x + right >= camera_x - view_width * 0.5 and rock_x + left <= camera_x + view_width * 0.5:
-			reach = Vector2(minf(reach.x, rock_x + left), maxf(reach.y, rock_x + right))
-		camera_x += SWEEP_STEP
-	return reach
+	var look := quad.material as ShaderMaterial
+	var base_y: float = rect.end.y - float(look.get_shader_parameter(&"base_from_bottom"))
+	for view: Dictionary in views:
+		var box: Rect2 = view["view"]
+		if base_y <= box.position.y or rect.position.y >= box.end.y:
+			continue
+		var half: float = (view["screen"] as Vector2).x * 0.5
+		var low: float = box.position.x + half
+		var high: float = maxf(box.end.x - half, low)
+		for step: int in ceili((high - low) / SWEEP_STEP) + 1:
+			var camera_x: float = minf(low + step * SWEEP_STEP, high)
+			var rock_x: float = rock.slide_x(camera_x)
+			var from: float = maxf(rock_x + left, camera_x - half)
+			var to: float = minf(rock_x + right, camera_x + half)
+			if from >= to:
+				continue
+			var first: Vector2i = tiles.local_to_map(tiles.to_local(Vector2(from, base_y)))
+			var last: Vector2i = tiles.local_to_map(tiles.to_local(Vector2(to, base_y)))
+			for column: int in range(first.x, last.x + 1):
+				cells[Vector2i(column, first.y)] = true
+	return cells
 
 
 func _fades_in_and_out_once(ramp: Gradient) -> bool:

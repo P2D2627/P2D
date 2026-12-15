@@ -2386,8 +2386,8 @@ O `measure_thunder_rooms.gd` corre com janela e não verifica resultados. Para c
 do nível, põe a personagem em pontos da zona, até 12 ecrãs, com os fogos do fundo desligados e os
 relâmpagos suspensos, e mede que parte do ecrã mostra fundo escuro (luminância abaixo de `--dark=`,
 16 por omissão). Escreve a tabela de todas as zonas e uma folha das `--top=` mais escuras (24 por
-omissão), sem fogos, com fogos e com a máscara, na pasta de `--out=`, que cria. Serviu para escolher
-as salas onde se veem os trovões.
+omissão), sem fogos, com fogos e com a máscara, na pasta de `--out=`, que cria. Serve para escolher
+salas para a opção `thunder_rooms`, hoje vazia.
 
 ```
 godot --path Projeto --script res://tests/measures/measure_thunder_rooms.gd -- --out=<pasta>
@@ -4265,9 +4265,9 @@ da rocha e que os picos ficam por baixo dela.
 Os fogos do nível 1 ficam enterrados na rocha pela base fina do seu desenho (#284, #394). As chamas
 afinam na base; pousada no topo da rocha, essa ponta fina via-se por cima das pedras e o fogo parecia
 flutuar. Cada fogo desce, por isso, o que a sua chama leva a chegar a 75 % da largura máxima, à
-escala a que é desenhado, mais 1 px. O `test_fires_seated.gd` verifica que cada um dos 496 fogos
-está sobre rocha, com a chama a subir, enterrado pelo menos essa distância (0,4 a 14,0 px nestes
-tamanhos) e no máximo os 20,4 px das pedras da orla (medido: 1,4 a 15,0 px). Onde ficam e como
+escala a que é desenhado, mais 1 px. O `test_fires_seated.gd` verifica que cada um dos 167 fogos
+está sobre rocha, com a chama a subir, enterrado pelo menos essa distância (0,7 a 14,2 px nestes
+tamanhos) e no máximo os 20,4 px das pedras da orla (medido: 1,7 a 15,2 px). Onde ficam e como
 iluminam está em "Fogos do nível 1 e fundo vivo".
 
 #### Fogos do nível 1 e fundo vivo
@@ -4292,27 +4292,39 @@ fronteira a meio do sistema dos fogos) e separar só o fundo, que deixava o rig 
 linhas e o campo sem testes.
 
 **Colocação.** As regras são dados: uma fogueira fica num chão com 3 tiles de ar por cima, a partir
-de 6 tiles depois do início e a 2 tiles dos picos; as fogueiras vêm em grupos de 1, 2 ou 3 (55, 30
-e 15 % das vezes), um grupo a cada 4 a 10 tiles; a primeira de cada grupo tem 0,16 a 0,40 do tamanho
-da folha e as outras 0,60 a 0,85 dessa. A primeira fogueira de um grupo, uma a cada 20 tiles, leva
-a luz grande (uma `PointLight2D` de 950 px de raio) e o som. As regras também põem fogueiras nas paredes dos
-túneis, rodadas 90°, mas no nível 1 essa opção (`on_walls`) está desligada desde 15/12: eram 1185
-fogueiras, 544 delas nas paredes; agora são 496, todas no chão, 98 com a luz grande, a 20 tiles umas
-das outras. A mesma semente dá sempre os mesmos sítios quando a personagem entra no mesmo ponto: a
+de 6 tiles depois do início e a 2 tiles dos picos; no nível 1 as fogueiras vêm uma a uma, a 8 a 18
+tiles umas das outras ao longo do chão (`group_gap`), com 0,16 a 0,40 do tamanho da folha. Uma a cada
+20 tiles leva a luz grande (uma `PointLight2D` de 950 px de raio), e todas têm o som e as brasas que
+saem com os estalos. São 167, todas no chão, 86 com a luz grande. As regras também fazem grupos de 2
+ou 3 fogueiras (`group_weights`) e põem fogueiras nas paredes dos túneis, rodadas 90° (`on_walls`);
+no nível 1 as duas opções estão desligadas desde 15/12. Com as paredes eram 1185 fogueiras; só com o
+chão, em grupos a cada 4 a 10 tiles, eram 496, das quais 187 coladas à primeira do seu grupo, e liam-se
+como manchas repetidas. A distância mediana de uma fogueira à mais próxima passou de 1,2 para 12
+tiles. O chão continua iluminado: a parte dele a menos de 950 px de uma luz grande desce de 96,6 %
+para 93,8 %. A mesma semente dá sempre os mesmos sítios quando a personagem entra no mesmo ponto: a
 folga do início conta-se a partir dela.
 
 **Luz das fogueiras pequenas.** Cada fogueira pequena tinha a sua `PointLight2D`. O renderer
 Compatibility dá a cada desenho no máximo 15 luzes: ficam as 15 primeiras pela ordem da árvore, e
 as que estão fora do ecrã não contam (medido com o `measure_lights_per_item.gd`). Com as 1185
 fogueiras, o bloco de tiles mais cheio chegava a 17 luzes. O `FireField` junta essas luzes numa textura, um
-campo de células de 12 px (1484 × 1516 células, construído em 152 ms ao abrir o nível), que os
+campo de células de 12 px (1484 × 1516 células, construído em 70 a 90 ms ao abrir o nível), que os
 materiais do terreno e das rochas Near leem; as fogueiras grandes contam como fogo até 238 px, para
 o chão não escurecer debaixo delas. Longe do fogo, as paredes e os tetos descem a 0,45 e os chãos,
 portões, plataformas e lajes a 0,6; o topo de cada chão guarda uma faixa mais clara (0,25). Os picos
-e as silvas não escurecem, só recebem luz, para não perderem contraste. Agora chegam no máximo 4
+e as silvas não escurecem, só recebem luz, para não perderem contraste. Agora chegam no máximo 3
 luzes, as das fogueiras grandes, a um bloco de 768 px. O contraste dos perigos com o que os rodeia
-(`measure_hazard_contrast.gd`) tem mediana 1,63:1 e mínimo 1,30:1; nenhum chega a 3:1, como já
-acontecia antes deste trabalho.
+(`measure_hazard_contrast.gd`, 66 perigos) tem mediana 1,64:1 e mínimo 1,23:1. Com as 496 fogueiras
+eram 1,63:1 e 1,30:1: a mediana mantém-se, e o perigo menos visível perdeu um pouco. Nenhum chega a
+3:1, como já acontecia antes deste trabalho.
+
+**Cor do vazio.** Atrás das rochas o nível tem uma só cor, `#141218` (`BACKGROUND_COLOR`, no rig). Era
+`#1E1218`, a mais escura da rampa de cor do nível, e lia-se como cor-de-rosa: a luz das fogueiras é
+magenta e multiplica o que ilumina, pelo que puxava sobretudo pelo vermelho dessa cor. Com um terço do
+vermelho a menos, o vermelho médio do vazio no ecrã desce de 9,27 para 4,31 (em 255, −54 %, medido nos
+mesmos píxeis em 6 pontos do percurso). Desce mais do que o terço da cor porque a imagem final não é
+proporcional à cor de partida. As silhuetas das rochas continuam a ler-se, e a cor das fogueiras não
+muda.
 
 O modo de iluminação por propagação (`Mode.PROPAGATION` do rig, #257, escolhido com o F1 de
 depuração ou com `--lighting-mode=2`) espalha a luz pelo nível a partir de cada fogueira. Com as 1185 fogueiras, esse
@@ -4323,10 +4335,16 @@ passou a montar-se só quando o modo por propagação é escolhido, e é o mesmo
 **Fundo vivo.** O fogo do fundo nunca se desenha como imagem: é feito por shaders, escondido atrás
 das rochas e mostrado pelo clarão, pelo fumo e pelas brasas, nas cores das fogueiras do nível. As
 chamas são baixas e ficam ao pé de cada rocha de pé, só onde a rocha assenta em tiles sólidos em todo
-o deslize da paralaxe enquanto está no ecrã (27 chamas nas 183 rochas da Far, 124 nas 533 da Mid). O
-ecrã que conta é o mais largo que as zonas de câmara do nível mostram (1920 px do mundo), e não o do
-momento em que o fundo se constrói: numa partida nova, a abertura aproxima a câmara até ao zoom 3,0, e
-o fundo ficava com 33 e 145 chamas, algumas sobre vazios. O
+o deslize da paralaxe enquanto está no ecrã (34 chamas nas 183 rochas da Far, 196 nas 533 da Mid). Com
+a paralaxe, a mesma rocha aparece em sítios diferentes conforme a sala de onde se vê; por isso, o
+assento verifica-se em cada uma das 147 salas (zonas de câmara), só nas posições que a câmara dessa
+sala alcança e só nas colunas que ela mostra. A primeira regra usava para todas a vista mais larga do
+nível (1920 px do mundo) e exigia chão em posições que nenhuma sala mostra: dava 211 chamas, contra
+as 230 de agora. A conta não depende do zoom do momento em que o fundo se constrói, que numa partida
+nova chega a 3,0 na abertura. Depende da forma da janela, porque num ecrã mais largo cada sala mostra
+mais para os lados: as 230 chamas são as de 16:9 e 16:10, e em 21:9 ficam 215. Quando a janela muda
+de forma, o assento volta a verificar-se (8 a 12 ms, só nesse momento) e apaga-se a chama que ficaria
+sobre um vazio; sem isto, passar de 16:9 para 21:9 com o nível aberto deixava 15 nessa situação. O
 clarão e o fumo desenham-se em folhas atrás e à frente das rochas, e uma delas faz tremer o ar por
 cima, a partir de uma cópia do ecrã. As brasas comportam-se como o pó do nível: no máximo 5 na Far e
 8 na Mid, uma por cada 100 px de chama à vista, levadas pelo vento à velocidade da camada, com 5 a
@@ -4338,12 +4356,13 @@ Não há sombras nem luzes no fundo: num playtest, as sombras sobrepostas das ro
 desconforto, e saíram. Ficaram de fora, pelo caminho, plantas animadas por código (parecidas com as
 silvas, que são perigos), névoa rasteira e focos de fogo soltos, que chamavam o olho.
 
-Nas salas onde se veem os trovões não há fogo no fundo, para o relâmpago se ler. A lista está no
-`.tres` do fundo, pelo nome da zona de câmara (8 zonas); uma rocha perde a chama, o clarão e as
-brasas se, com a paralaxe, aparecer na vista da câmara de uma dessas zonas, com meio ecrã de margem.
-O fumo e as fogueiras do terreno ficam. Saem 60 das 211 chamas. As zonas escolheram-se com o
-`measure_thunder_rooms.gd`, que mede em cada zona a parte do ecrã com fundo escuro: ficaram as de
-vazios escuros com poucas rochas.
+O fogo do fundo está no nível inteiro, também nas salas onde se veem os trovões. O componente permite
+apagá-lo em salas escolhidas, pelo nome da zona de câmara (`thunder_rooms`, no `.tres` do fundo): uma
+rocha perde a chama, o clarão e as brasas se, com a paralaxe, aparecer na vista da câmara de uma
+dessas zonas, com meio ecrã de margem, e o fumo e as fogueiras do terreno ficam. Esteve ligado em 8
+salas, para o relâmpago se ler, e a lista ficou vazia a 15/12: apagava 71 das 230 chamas, e o fundo
+parecia incompleto nessas salas e nas vizinhas. O `measure_thunder_rooms.gd`, que mede em cada zona a
+parte do ecrã com fundo escuro, continua a servir para escolher salas, se a opção voltar.
 
 Com o Reduce motion, ou com o Background motion desligado, o fumo e o ar quente ficam parados na
 imagem do momento, as brasas param onde estão e a luz deixa de tremer, no valor médio; as chamas
@@ -4360,27 +4379,38 @@ menos, o limite de três clarões por segundo das WCAG (critério 2.3.1), e os l
 Inspector não deixam passá-lo.
 
 Custo, medido a 15/12 num portátil ligado à corrente (RTX 5090 Laptop, 2560 × 1600, sem
-sincronização vertical), alternando corridas da base deste trabalho (commit `4c361a2`) e do ramo.
-Com o fundo vivo, o frame do nível 1 passa de 6,35 e 6,47 ms para 6,57 e 6,83 ms (média de cada
-volta; +0,22 a +0,36 ms, dos quais 0,17 a 0,19 ms no GPU) e de 74 a 80 para 86 a 89 draw calls
+sincronização vertical), no Godot 4.8. Na versão final, o frame do nível 1 leva 3,66 e 3,59 ms sem o fundo vivo e
+3,67 e 3,73 ms com ele (média de cada volta), com cerca de 69 e 79 draw calls
 (`measure_living_backdrop_cost.gd`; com o fundo desligado, a sonda mantém o escurecimento das
-camadas Far e Mid, dois desenhos). As fogueiras e o campo, sem o fundo vivo (`measure_lighting.gd`,
-média das 20 configurações da sonda), dão 6,94 e 6,66 ms contra 6,53 e 6,91 ms na base, dentro da
-diferença entre duas corridas da mesma versão; o render no CPU sobe de 3,57 e 3,72 ms para 4,07 e
-3,92 ms. A entrada pelo menu (`measure_shader_warmup.gd`) não muda: o nível fica à vista 3,96 e
-4,03 s depois do clique (base: 4,03 e 4,00 s), sem shaders compilados em frames lentos. O nível sem
-iluminação (`measure_level1.gd`) também não muda.
+camadas Far e Mid, dois desenhos).
+
+Antes da última correção, o mesmo nível levava 5,6 a 6,2 ms com o som só nas 86 fogueiras grandes, e
+7,6 a 7,9 ms com o som em todas. A causa não era o som: o nó das brasas de cada fogueira era um `CanvasLayer`
+que ficava vazio, porque o nível manda desenhar as brasas noutro nó, e o renderer percorre cada
+`CanvasLayer` com todas as luzes em cada frame, mesmo sem nada para desenhar. Eram 167. O nó passou a
+criar a camada só quando ninguém lhe diz onde desenhar (ver "Sons no mundo: o fogo e as suas
+brasas"), e o frame desceu cerca de 4 ms, com a mesma imagem. Esconder as camadas não chegava
+(7,99 ms), e tirá-las do ecrã pelo `RenderingServer` baixava o custo mas dava um erro do motor por
+fogueira.
+
+Numa versão anterior do mesmo dia, com 496 fogueiras, alternaram-se corridas da base deste trabalho
+(commit `4c361a2`) e do ramo. As fogueiras e o campo, sem o fundo vivo (`measure_lighting.gd`, média
+das 20 configurações da sonda), davam 6,94 e 6,66 ms contra 6,53 e 6,91 ms na base, dentro da
+diferença entre duas corridas da mesma versão. A entrada pelo menu (`measure_shader_warmup.gd`) não
+mudava: o nível ficava à vista 3,96 e 4,03 s depois do clique (base: 4,03 e 4,00 s), sem shaders
+compilados em frames lentos. O nível sem iluminação (`measure_level1.gd`) também não mudava.
 
 Os testes: `test_fire_scatter_rules.gd` (as regras em mapas feitos à mão, 9 casos),
-`test_fire_scatter.gd` (as 496 fogueiras do nível), `test_fires_seated.gd`, `test_fire_field.gd`,
+`test_fire_scatter.gd` (as 167 fogueiras do nível), `test_fires_seated.gd`, `test_fire_field.gd`,
 `test_propagation_on_demand.gd`, `test_backdrop_fires.gd`, `test_backdrop_motion.gd`,
-`test_fire_flicker.gd` e `test_thunder_rooms.gd` (nenhuma chama à vista em nenhum ponto de câmara das
-8 zonas, e falha se o nome de uma zona deixar de existir). O `test_backdrop_fires.gd` constrói também
-o fundo com a câmara presa na abertura e exige as mesmas chamas, cada uma sobre tiles sólidos na vista
-mais larga. O da colocação, o do campo, o do fundo e o do modo por propagação escrevem uma impressão
-digital do que construíram. Sozinhos não a comparam com nada: quem reorganiza o código corre-os antes,
-guarda a impressão e volta a corrê-los com `-- --expect=<impressão>`, que falha se ela mudou. As
-impressões não ficam escritas nos testes, porque mudariam a cada afinação de um valor. Dois shaders
+`test_fire_flicker.gd` e `test_thunder_rooms.gd`. Este último verifica que o fundo arde com a lista de
+salas do nível, e liga a opção só no teste, em 8 salas: nenhuma chama à vista em nenhum ponto de câmara
+delas, e falha se o nome de uma zona deixar de existir. O
+`test_backdrop_fires.gd` percorre as posições de câmara de cada sala e exige cada chama sobre tiles
+sólidos em todas; constrói também o fundo com a câmara presa na abertura e exige as mesmas chamas. O
+da colocação, o do campo, o do fundo e o do modo por propagação escrevem uma impressão digital do que
+construíram. Sozinhos não a comparam com nada: quem reorganiza o código corre-os antes, guarda a
+impressão e volta a corrê-los com `-- --expect=<impressão>`, que falha se ela mudou. As impressões não ficam escritas nos testes, porque mudariam a cada afinação de um valor. Dois shaders
 ficam de propósito fora do pré-aquecimento (`test_shader_coverage.gd`): o `rim_fade`, que o campo
 substitui, e o `distance_haze`, que o fundo vivo troca nas camadas Far, Mid e Near pelos materiais das
 rochas.
@@ -6812,7 +6842,10 @@ Com In Backdrop ligado, como no nível 1, as brasas voam no fundo do nível em v
 tudo: desenham-se como o último filho do nó Backdrop do nível (o mesmo que o protótipo de
 iluminação procura), por isso à frente das rochas do fundo e atrás da rocha onde se joga, da
 personagem e de tudo o que vem depois. Aí, a escuridão do nível escurece-as, e Backdrop Brightness
-(2,5 vezes) compensa-o; Backdrop Size (0,75) torna-as mais pequenas, como mais longe. Numa imagem do
+(2,5 vezes) compensa-o; Backdrop Size (0,75 por omissão) torna-as mais pequenas, como mais longe. No
+nível 1 está a 1,4 desde 15/12 (#394): com as cores do fogo, mais escuras do que o amarelo de antes,
+e com o fogo que entretanto se acendeu no fundo, as brasas pequenas deixaram de se notar. Subiu o
+tamanho e não o brilho, porque com mais brilho ficavam brancas e perdiam a cor. Numa imagem do
 protótipo, no fundo, as brasas veem-se sobre a parede da gruta com um brilho próximo do das da
 frente, e nenhuma passa à frente da rocha do chão; desligado, voltam à sua camada e passam por cima
 dela. Pode ligar-se e desligar-se com o jogo a correr, no separador Remote.
@@ -6995,16 +7028,16 @@ a uma fogueira a só −4,5 dB a meio caminho da seguinte, uma diferença de 3,8
 o centro do ecrã nem sempre segue a personagem: a câmara para nos limites das zonas e não se mexe
 dentro da sua janela, e aí aproximar-se do fogo não mudava nada. Medido pelo `test_sound_emitter.gd`
 com a câmara parada, de junto a uma fogueira até meio caminho da seguinte (1 296 px), a soma das
-fogueiras descia 0,0 dB; agora, com a colocação atual (1 252 px entre as duas), desce 13,4 dB. Ficaram de lado ouvir a partir do centro do ecrã,
-mantendo o problema da câmara parada, e pôr um `AudioListener2D` na personagem, que mudaria também
-o lado e o volume de todos os outros sons 2D do jogo.
+fogueiras descia 0,0 dB; agora, com a colocação atual (1 038 px entre as duas), desce 10,2 dB.
+Ficaram de lado ouvir a partir do centro do ecrã, mantendo o problema da câmara parada, e pôr um
+`AudioListener2D` na personagem, que mudaria também o lado e o volume de todos os outros sons 2D do jogo.
 
 O emissor só toca o ciclo enquanto o ouvido está mais perto do que Hearing Distance, e só o desliga
 100 px mais longe (Hearing Margin), para que andar nessa fronteira não o ligue e desligue a cada
-frame. Assim, das 98 fogueiras com som do nível 1, só as próximas tocam, e as outras não
-gastam processamento a descodificar o ficheiro. O ciclo começa num ponto ao acaso, para que duas
-fogueiras nunca toquem em passo. O ficheiro importa-se sem ciclo, como o Godot faz por omissão; o
-emissor toca uma cópia que repete, sem alterar o ficheiro nem a sua importação.
+frame. Assim, das 167 fogueiras do nível 1, só as próximas tocam (no máximo 4 ao mesmo tempo, em 41
+pontos do percurso), e as outras não gastam processamento a descodificar o ficheiro. O ciclo começa
+num ponto ao acaso, para que duas fogueiras nunca toquem em passo. O ficheiro importa-se sem ciclo,
+como o Godot faz por omissão; o emissor toca uma cópia que repete, sem alterar o ficheiro nem a sua importação.
 
 Um ficheiro pode acabar numa cauda, como a reverberação do último momento. O `fire_base_layer.ogg`
 (15,5 s) é estável até aos 10,735 s, onde o som direto para de repente, e os 4,8 s seguintes são só
@@ -7037,7 +7070,7 @@ Ficaram de lado deslocar o som solto só dentro da largura da chama (10 % da lar
 de 190 px, mudaria o equilíbrio apenas 0,025, o que não se ouve); um efeito de panorâmica num bus
 por som solto, porque os buses são de todo o projeto e dois estalos de fogueiras diferentes ao
 mesmo tempo partilhariam o mesmo; e tocar todas as fogueiras sempre, deixando o Godot silenciar as
-distantes, porque as 98 continuariam a descodificar o ficheiro.
+distantes, porque as 167 continuariam a descodificar o ficheiro.
 
 A cada som solto, o nó `RisingEmbers` (`scenes/others/ambience/rising_embers.tscn`), que ouve o
 emissor, lança 4 ou 5 brasas (Count, no nó `RisingEmbers` da cena do fogo) da metade da chama de
@@ -7050,10 +7083,10 @@ O aspeto segue o da chama, e não o das brasas do vento. A chama é uma animaç�
 com um contorno escuro, pintada pela rampa de cor do fogo (de um vinho escuro, pelo magenta e o
 rosa, até um pêssego); as faíscas desenhadas na própria animação são pequenas lascas cor-de-rosa
 com esse contorno. As brasas do fogo são também lascas planas: pequenos triângulos irregulares (7 a
-14 px de comprido), cada um com a sua forma, contornados no vinho mais escuro da rampa, que rodam
-ao subir. A cor vem do calor, pelas cores da rampa do fogo: saem entre o rosa e o pêssego, passam
-ao magenta ao arrefecer e desvanecem-se antes de chegar ao vinho, como as faíscas da chama, que se
-apagam ainda rosadas; e encolhem para 40 % à medida que ardem. A primeira versão usava o aspeto das
+14 px de comprido; nas fogueiras do nível 1 ficam com 4 a 8 px, o mínimo que o rig permite, com o
+contorno na mesma proporção), cada um com a sua forma, contornados no vinho mais escuro da rampa, que rodam ao subir. A
+cor vem do calor, pelas cores da rampa do fogo: saem entre o rosa e o pêssego, passam ao magenta ao
+arrefecer e desvanecem-se antes de chegar ao vinho, como as faíscas da chama, que se apagam ainda rosadas; e encolhem para 40 % à medida que ardem. A primeira versão usava o aspeto das
 brasas do vento, pontos luminosos laranja com halo e rasto: numa imagem do jogo, ao lado da chama
 rosa e desenhada, liam-se como de outro jogo. Numa segunda imagem, as brasas já frias ficavam
 triângulos escuros, que pareciam cinza; por isso desvanecem-se ao arrefecer. Ficou de lado manter
@@ -7065,9 +7098,10 @@ atribui): no protótipo de iluminação, o nó `ProtoFireParticles`, o mesmo das
 fica antes dos tiles, pelo que a rocha, o rebordo de pedra e o primeiro plano as tapam. O brilho não
 muda: as brasas desenham-se sem luz (`LIGHT_MODE_UNSHADED`), e o renderer não aplica a escuridão do
 protótipo (`CanvasModulate`) ao que se desenha sem luz. O `test_fire_embers_behind_rock.gd`
-verifica a ordem de desenho e que as brasas continuam sem luz. Sem Draw In, continuam na camada
-própria. No protótipo, uma fogueira
-que o homem não vê não lança brasas, mas ouve-se, tal como a sua luz se vê à volta das esquinas.
+verifica a ordem de desenho e que as brasas continuam sem luz. Sem Draw In, o `RisingEmbers` cria a
+camada própria quando precisa dela. Até 15/12 era ele próprio um `CanvasLayer`, que no nível ficava
+vazio e custava tempo em cada frame, um por fogueira (ver "Fogos do nível 1 e fundo vivo"). No
+protótipo, uma fogueira que o homem não vê não lança brasas, mas ouve-se, tal como a sua luz se vê à volta das esquinas.
 
 Para não parecerem paradas, cada brasa arde: tem um pequeno brilho (bloom), um halo suave somado por
 cima dela, com 2,6 vezes o seu comprimento, que cintila ao seu próprio ritmo (5 a 11 Hz) e enfraquece
@@ -7078,9 +7112,12 @@ protótipo, as lascas quentes têm um halo rosado ténue, e as frias apagam-se s
 
 O fogo é a cena `scenes/others/ambience/fire_sound.tscn`, que junta o emissor e as brasas com os
 ficheiros em `assets/audio/textures/fire/`: o ciclo `fire_base_layer.ogg` (15,5 s) e quatro estalos
-em `crackles/`, de 0,9 a 2,9 s. O rig de iluminação põe um em cada fogueira com a luz grande (98 das 496), com as brasas a
-sair da metade central da chama, entre 50 e 85 % da sua altura. Os sons tocam no bus Fire, que envia para o Ambience:
-seguem o volume do ambiente nas opções e baixam com os alertas.
+em `crackles/`, de 0,9 a 2,9 s. O rig de iluminação põe um em cada fogueira do nível (167), com as
+brasas a sair da metade central da chama, entre 50 e 85 % da sua altura. Dá-lo só às 86 fogueiras com
+a luz grande deixava as outras caladas e sem brasas. Com o som em todas, em 41 pontos do percurso, o
+mais alto sobe 0,5 dB, a mediana 0,1 dB, e os pontos sem nenhum fogo a ouvir-se passam de 5 para 2.
+Os sons tocam no bus Fire, que envia para o Ambience: seguem o volume do ambiente nas opções e baixam
+com os alertas.
 
 O `test_sound_emitter.gd` verifica que, fora de um nível, o emissor ouve a partir do centro do ecrã;
 que o ciclo só toca dentro de Hearing Distance, continua na margem e para além dela, com a atenuação
@@ -7092,11 +7129,11 @@ estéreo pelo seu lado de Pan Spread e soa tão alto como da coisa, também com 
 que, medido na mistura do Godot, um som solto à direita desloca o estéreo 0,100 e soa 1,000 vezes
 tão alto como o ciclo; e que, com um ouvido próprio, o volume segue a curva de omissão em cada um dos
 seus pontos, ou uma curva própria. Verifica ainda que desligado se cala, que a pausa suspende os sons
-soltos, que o fogo tem os seus ficheiros e tempos, que cada uma das 98 fogueiras com a luz grande tem o
-seu som, sem desvio para os lados e com as brasas a sair da chama, e as outras nenhum, e que as fogueiras ouvem a partir da personagem. O `test_rising_embers.gd` verifica, em 18 estalos, que
-cada um lança 1 ou 2 brasas, o Count de omissão do nó (8 lançaram 1 e 10 lançaram 2), da sua
-metade da chama; que cada estalo do som do fogo lança 4 ou 5 (os dois estalos medidos lançaram 5); que todas
-sobem (de 71 a 262 px), 89 % acabam pelo menos 15 px para um lado (17 para a esquerda e 8 para a
+soltos, que o fogo tem os seus ficheiros e tempos, que cada uma das 167 fogueiras tem o seu som, sem
+desvio para os lados e com as brasas a sair da chama, e que as fogueiras ouvem a partir da
+personagem. O `test_rising_embers.gd` verifica, em 18 estalos, que cada um lança 1 ou 2 brasas, o
+Count de omissão do nó (8 lançaram 1 e 10 lançaram 2), da sua metade da chama; que cada estalo do som
+do fogo lança 4 ou 5 (os dois estalos medidos lançaram 5); que todas sobem (de 71 a 262 px), 89 % acabam pelo menos 15 px para um lado (17 para a esquerda e 8 para a
 direita), afastam-se da linha reta 14 px (mediana) e a mais rápida sobe 2,8 vezes mais depressa do
 que a mais lenta; que se apagam dentro da sua vida e não fica nenhuma; que uma fogueira escondida
 não lança nenhuma; que a pausa as suspende; que as cores das brasas do fogo são todas da rampa

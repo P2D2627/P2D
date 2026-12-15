@@ -35,6 +35,7 @@ const PROFILE_STEP: int = 4
 const SOLID_ALPHA: int = 128
 const EMBER_REFRESH: float = 0.25
 const VIEW_MARGIN: float = 32.0
+const ANYWHERE := Rect2(-100000.0, -100000.0, 200000.0, 200000.0)
 const DARK_REACH: float = 100000.0
 const MIN_GAIN_SHARE: float = 0.05
 const MIN_DEPTH: float = 0.01
@@ -56,6 +57,7 @@ var _profiles: Dictionary[Texture2D, PackedInt32Array] = {}
 var _tones: Dictionary[Texture2D, Color] = {}
 var _layers: Array[Dictionary] = []
 var _flame_holders: Array[Node2D] = []
+var _flames: Array[Dictionary] = []
 var _clock_looks: Array[ShaderMaterial] = []
 var _tremble_looks: Array[ShaderMaterial] = []
 var _hidden: PackedStringArray = []
@@ -66,9 +68,10 @@ var _last_wind_speed: float = 0.0
 var _near: Node2D
 var _near_haze: Material
 var _near_look: ShaderMaterial
+var _room_centres: Array[Rect2] = []
+var _room_reach := PackedVector2Array()
 var _dark_centres: Array[Rect2] = []
 var _dark_reach := PackedVector2Array()
-var _view_width: float = 0.0
 
 
 func _process(delta: float) -> void:
@@ -142,11 +145,12 @@ func _try_build() -> void:
 	_decor_rng.seed = DECOR_SEED
 	_make_looks()
 	_read_zones(level)
-	var report := PackedStringArray(["%.0f px of widest view, %d thunder rooms" % [_view_width, _dark_centres.size()]])
+	var report := PackedStringArray(["%d rooms, %d thunder rooms" % [_room_centres.size(), _dark_centres.size()]])
 	for layer_name: StringName in LAYER_NAMES:
 		var layer := backdrop.get_node(NodePath(layer_name)) as Node2D
 		report.append(_build_layer(layer, layer_name))
 	report.append(_build_near(level, backdrop))
+	get_viewport().size_changed.connect(_reseat_flames)
 	_still = _is_still()
 	_set_on(on)
 	print("BackdropFires: %s; built in %.0f ms" % ["; ".join(report), (Time.get_ticks_usec() - started) / 1000.0])
@@ -193,7 +197,8 @@ func _build_layer(layer: Node2D, layer_name: StringName) -> String:
 			var reach := Vector2(run.x, run.y) * rock.scale.x
 			var left: float = packed + minf(reach.x, reach.y)
 			var right: float = packed + maxf(reach.x, reach.y)
-			var seated: bool = _is_seated(rock, Vector2(minf(reach.x, reach.y), maxf(reach.x, reach.y)), ground)
+			var span := Vector2(minf(reach.x, reach.y), maxf(reach.x, reach.y))
+			var seated: bool = _is_seated(rock, span, ground)
 			if dark:
 				put_out += 1 if seated else 0
 				continue
@@ -201,7 +206,8 @@ func _build_layer(layer: Node2D, layer_name: StringName) -> String:
 			if not seated:
 				unseated += 1
 				continue
-			_add_flame(rock, run, ground_local, left, right - left, far)
+			var quad: ColorRect = _add_flame(rock, run, ground_local, left, right - left, far)
+			_flames.append({&"quad": quad, &"rock": rock, &"span": span, &"ground": ground})
 			_scatter_embers(points, left, right, ground, stats.ember_base_jitter * size,
 					roundi((right - left) / (stats.ember_spacing * size)))
 			runs += 1
@@ -288,23 +294,19 @@ func _build_near(level: Node, backdrop: Node) -> String:
 
 
 func _read_zones(level: Node) -> void:
+	_room_centres.clear()
+	_room_reach.clear()
 	_dark_centres.clear()
 	_dark_reach.clear()
-	_view_width = get_viewport_rect().size.x + VIEW_MARGIN * 2.0
-	var camera := get_viewport().get_camera_2d() as GameCamera
-	if camera == null:
-		push_error("BackdropFires: no GameCamera to read the level's zones with")
-		return
-	var views: Dictionary[String, Dictionary] = {}
-	var widest: float = 0.0
-	for node: Node in get_tree().get_nodes_in_group(CameraZone.GROUP):
-		if not level.is_ancestor_of(node):
-			continue
-		var zone_view: Dictionary = camera.get_zone_view(node as CameraZone)
-		views[String(node.name)] = zone_view
-		widest = maxf(widest, (zone_view["screen"] as Vector2).x)
-	if widest > 0.0:
-		_view_width = widest + VIEW_MARGIN * 2.0
+	var views: Dictionary[String, Dictionary] = _zone_views(level)
+	for view: Dictionary in views.values():
+		var screen: Vector2 = view["screen"]
+		var box: Rect2 = view["view"]
+		_room_centres.append(Rect2(box.position + screen * 0.5, box.size - screen))
+		_room_reach.append(screen * 0.5)
+	if views.is_empty():
+		_room_centres.append(ANYWHERE)
+		_room_reach.append(get_viewport_rect().size * 0.5)
 	for room: String in stats.thunder_rooms:
 		if not views.has(room):
 			push_error("BackdropFires: the thunder room %s is not a camera zone of the level" % room)
@@ -314,6 +316,25 @@ func _read_zones(level: Node) -> void:
 		var box: Rect2 = view["view"]
 		_dark_centres.append(Rect2(box.position + screen * 0.5, box.size - screen))
 		_dark_reach.append(screen * (0.5 + stats.thunder_margin))
+
+
+func _zone_views(level: Node) -> Dictionary[String, Dictionary]:
+	var views: Dictionary[String, Dictionary] = {}
+	var camera := get_viewport().get_camera_2d() as GameCamera
+	if camera == null:
+		push_error("BackdropFires: no GameCamera to read the level's zones with")
+		return views
+	for node: Node in get_tree().get_nodes_in_group(CameraZone.GROUP):
+		if level.is_ancestor_of(node):
+			views[String(node.name)] = camera.get_zone_view(node as CameraZone)
+	return views
+
+
+func _reseat_flames() -> void:
+	_read_zones(get_parent())
+	for flame: Dictionary in _flames:
+		var quad: ColorRect = flame[&"quad"]
+		quad.visible = _is_seated(flame[&"rock"], flame[&"span"], flame[&"ground"])
 
 
 func _in_thunder_room(rock: ParallaxSprite, ground: float) -> bool:
@@ -337,16 +358,25 @@ func _is_seated(rock: ParallaxSprite, span: Vector2, ground: float) -> bool:
 	var depth: float = maxf(rock.depth, MIN_DEPTH)
 	var home: float = rock.get_home_x()
 	var offset: float = (span.x + span.y) * 0.5
-	var reach: float = _view_width * 0.5 + (span.y - span.x) * 0.5
-	var slide: float = 1.0 - depth
-	var low: float = clampf((offset - reach) / depth * slide, rock.min_x - home, rock.max_x - home)
-	var high: float = clampf((offset + reach) / depth * slide, rock.min_x - home, rock.max_x - home)
+	var half_span: float = (span.y - span.x) * 0.5
 	var row: int = _tiles.local_to_map(_tiles.to_local(Vector2(home, ground + stats.seat_gap))).y
-	var first: int = _tiles.local_to_map(_tiles.to_local(Vector2(home + span.x + low, ground))).x
-	var last: int = _tiles.local_to_map(_tiles.to_local(Vector2(home + span.y + high, ground))).x
-	for column: int in range(first, last + 1):
-		if not _rig.is_solid(Vector2i(column, row)):
-			return false
+	for k: int in _room_centres.size():
+		var centres: Rect2 = _room_centres[k]
+		var reach: Vector2 = _room_reach[k]
+		if ground <= centres.position.y - reach.y \
+				or ground - stats.flame_height * FLAME_ABOVE >= centres.end.y + reach.y:
+			continue
+		var low: float = maxf(centres.position.x, home + (offset - reach.x - half_span) / depth)
+		var high: float = minf(centres.end.x, home + (offset + reach.x + half_span) / depth)
+		if low > high:
+			continue
+		var left: float = maxf(rock.slide_x(low) + span.x, low - reach.x)
+		var right: float = minf(rock.slide_x(high) + span.y, high + reach.x)
+		var first: int = _tiles.local_to_map(_tiles.to_local(Vector2(left, ground))).x
+		var last: int = _tiles.local_to_map(_tiles.to_local(Vector2(right, ground))).x
+		for column: int in range(first, last + 1):
+			if not _rig.is_solid(Vector2i(column, row)):
+				return false
 	return true
 
 
@@ -383,7 +413,8 @@ func _bottom_rows(texture: Texture2D) -> PackedInt32Array:
 
 
 static func _read_profile(texture: Texture2D) -> PackedInt32Array:
-	var image: Image = texture.get_image()
+	var image := Image.new()
+	image.copy_from(texture.get_image())
 	if image.is_compressed():
 		image.decompress()
 	image.convert(Image.FORMAT_RGBA8)
@@ -403,7 +434,7 @@ static func _read_profile(texture: Texture2D) -> PackedInt32Array:
 
 
 func _add_flame(rock: ParallaxSprite, run: Vector2, ground_local: float, origin_x: float, span: float,
-		far: bool) -> void:
+		far: bool) -> ColorRect:
 	var size: float = stats.far_size if far else 1.0
 	var height: float = stats.flame_height * size
 	var sink: float = stats.flame_sink * size
@@ -429,6 +460,7 @@ func _add_flame(rock: ParallaxSprite, run: Vector2, ground_local: float, origin_
 	rect.material = look
 	holder.add_child(rect)
 	_flame_holders.append(holder)
+	return rect
 
 
 func _tune_flame(look: ShaderMaterial, far: bool) -> void:
@@ -624,7 +656,8 @@ func _rock_tone(rocks: Array[ParallaxSprite], haze: ShaderMaterial) -> Color:
 
 
 static func _texture_tone(texture: Texture2D) -> Color:
-	var image: Image = texture.get_image()
+	var image := Image.new()
+	image.copy_from(texture.get_image())
 	if image.is_compressed():
 		image.decompress()
 	image.resize(TONE_SAMPLES, TONE_SAMPLES, Image.INTERPOLATE_NEAREST)

@@ -4,4 +4,3 @@
 
 [resource]
 script = ExtResource("1_script")
-thunder_rooms = PackedStringArray("ZoneP2SEGapE", "ZoneP1RoomTL", "ZoneP2EastShaftMid", "ZoneP1TopRight2", "ZoneP3BigColumnTop", "ZoneP2HallHigh", "ZoneP2SERoom", "ZoneP2ChamberHigh")
