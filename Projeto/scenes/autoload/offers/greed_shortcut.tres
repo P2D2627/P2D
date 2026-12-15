@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="OfferData" format=3]
+
+[ext_resource type="Script" path="res://scenes/autoload/offers/offer_data.gd" id="1_data"]
+[ext_resource type="Script" path="res://scenes/autoload/offers/go_to_scene_effect.gd" id="2_effect"]
+
+[sub_resource type="Resource" id="Resource_effect"]
+script = ExtResource("2_effect")
+scene_path = "res://scenes/levels/greed/level3_lit.tscn"
+arrival = &"mammon_stairs"
+
+[resource]
+script = ExtResource("1_data")
+id = &"greed_shortcut"
+offerer = "Mammon"
+what = "He walks him past every gate and toll to the stairs: the rest of the level skipped, to its end."
+cost = "A piece of his soul."
+effect = SubResource("Resource_effect")
+moral_weight = 1.0

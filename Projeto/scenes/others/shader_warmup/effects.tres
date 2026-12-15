@@ -13,10 +13,10 @@
 [ext_resource type="Shader" uid="uid://chftqfd20hshl" path="res://scenes/others/shaders/screen_blur.gdshader" id="11_screen_blur"]
 [ext_resource type="Shader" uid="uid://dpt1ashfc83ub" path="res://scenes/others/shaders/menu_row_shadow.gdshader" id="12_row_shadow"]
 [ext_resource type="Shader" uid="uid://dxko1gdbpbof0" path="res://scenes/others/shaders/desaturate.gdshader" id="13_desaturate"]
-[ext_resource type="Shader" path="res://scenes/others/shaders/soul_bar_ink.gdshader" id="14_soul_bar_ink"]
-[ext_resource type="Shader" path="res://scenes/others/shaders/soul_bar_burn.gdshader" id="15_soul_bar_burn"]
-[ext_resource type="Shader" path="res://scenes/others/shaders/cross_light.gdshader" id="16_cross_light"]
-[ext_resource type="Shader" path="res://scenes/objects/wind/wind_column.gdshader" id="18_wind_column"]
+[ext_resource type="Shader" uid="uid://c8ktlbl3uk4k5" path="res://scenes/others/shaders/soul_bar_ink.gdshader" id="14_soul_bar_ink"]
+[ext_resource type="Shader" uid="uid://bxm650e4t0nn2" path="res://scenes/others/shaders/soul_bar_burn.gdshader" id="15_soul_bar_burn"]
+[ext_resource type="Shader" uid="uid://qlgk4yyb1r0u" path="res://scenes/others/shaders/cross_light.gdshader" id="16_cross_light"]
+[ext_resource type="Shader" uid="uid://kf3mjt4wkti4" path="res://scenes/objects/wind/wind_column.gdshader" id="18_wind_column"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_puff"]
 shader = ExtResource("5_puff")
@@ -91,20 +91,23 @@ shader_parameter/haze = 0.12
 shader = ExtResource("9_invert")
 shader_parameter/lit = false
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_soul_bar_ink"]
-shader = ExtResource("14_soul_bar_ink")
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_soul_bar_burn"]
-shader = ExtResource("15_soul_bar_burn")
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_cross_light"]
-shader = ExtResource("16_cross_light")
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_unshaded"]
+light_mode = 1
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_wind_column"]
 shader = ExtResource("18_wind_column")
-
-[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_unshaded"]
-light_mode = 1
+shader_parameter/light_colour = Color(1, 1, 1, 1)
+shader_parameter/body_colour = Color(0.8, 0.6, 0.4, 1)
+shader_parameter/glow_colour = Color(1, 0.6, 0.3, 1)
+shader_parameter/body_alpha = 0.05
+shader_parameter/light_alpha = 0.2
+shader_parameter/heat_px = 7.0
+shader_parameter/strand_spacing = 32.0
+shader_parameter/strand_margin = 0.2
+shader_parameter/column_width = 128.0
+shader_parameter/flow_offset = 0.0
+shader_parameter/glow = 0.0
+shader_parameter/glow_reach = 160.0
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_iris"]
 shader = ExtResource("7_iris")
@@ -161,6 +164,50 @@ shader_parameter/margin = Vector2(44, 8)
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_desaturate"]
 shader = ExtResource("13_desaturate")
 shader_parameter/saturation = 1.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_soul_bar_ink"]
+shader = ExtResource("14_soul_bar_ink")
+shader_parameter/motion = 1.0
+shader_parameter/fill_width = 517.0
+shader_parameter/gain_from = 517.0
+shader_parameter/tip_glow = 0.0
+shader_parameter/boil_speed = 1.5
+shader_parameter/drift_speed = 14.0
+shader_parameter/cell_width = 46.0
+shader_parameter/band_depth = 0.4
+shader_parameter/band_wobble = 0.16
+shader_parameter/band_lift = 0.07
+shader_parameter/tip_width = 48.0
+shader_parameter/gain_lift = 0.35
+shader_parameter/sweep_period = 4.0
+shader_parameter/sweep_travel = 1.3
+shader_parameter/sweep_width = 90.0
+shader_parameter/sweep_lift = 0.1
+shader_parameter/sweep_slant = 0.6
+shader_parameter/sweep_gate = 1.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_soul_bar_burn"]
+shader = ExtResource("15_soul_bar_burn")
+shader_parameter/boil_speed = 6.0
+shader_parameter/cell_height = 4.0
+shader_parameter/bite = 10.0
+shader_parameter/core_width = 3.0
+shader_parameter/rim_width = 5.0
+shader_parameter/core_color = Color(0.909804, 0.984314, 1, 1)
+shader_parameter/rim_color = Color(0.00392157, 0.0588235, 0.0941176, 1)
+shader_parameter/fill_edge = 0.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_cross_light"]
+shader = ExtResource("16_cross_light")
+shader_parameter/light_color = Color(1, 0.84, 0.45, 1)
+shader_parameter/strength = 0.0
+shader_parameter/motion = 1.0
+shader_parameter/beams = 9.0
+shader_parameter/sway_speed = 0.6
+shader_parameter/reach = 0.4
+shader_parameter/glow = 0.9
+shader_parameter/glow_size = 0.2
+shader_parameter/fade_from = 0.6
 
 [resource]
 script = ExtResource("1_list")

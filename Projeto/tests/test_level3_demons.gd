@@ -1,5 +1,6 @@
 # Checks level 3's demons: Mammon at the start once, the tolls' prices in his lines, his words at a paid toll and the
-# gift at the exit; Beelzebub back in phase 1 for his deaths, with only the stomach, while he has not taken it.
+# gift at the exit; Beelzebub back in phase 1 for his deaths, with only the stomach, while he has not taken it; Mammon
+# for his deaths from phase 2, with the shortcut to the stairs.
 extends "res://tests/support/player_test.gd"
 
 const SCENE_PATH: String = "res://scenes/levels/greed/level3.tscn"
@@ -8,6 +9,10 @@ const LIT_PATH: String = "res://scenes/levels/greed/level3_lit.tscn"
 const RETURN_DIRECTOR: PackedScene = preload("res://scenes/characters/demon/beelzebub/beelzebub_return_director.tscn")
 const MAIN_SCENE: PackedScene = preload("res://main.tscn")
 const STOMACH: StringName = &"stomach"
+const SHORTCUT_PATH: String = "res://scenes/autoload/offers/greed_shortcut.tres"
+const MAMMON_DIRECTOR: PackedScene = preload("res://scenes/characters/demon/mammon/mammon_director.tscn")
+## Where the shortcut leaves him: past the last toll, short of the exit.
+const STAIRS: StringName = &"mammon_stairs"
 ## Frames to wait for a talk or a line, and that he stands with no talk made.
 const TALK_FRAMES: int = 180
 const QUIET_FRAMES: int = 60
@@ -33,6 +38,8 @@ func _initialize() -> void:
 	results.append(await _beelzebub_comes_back_in_phase_1_for_the_stomach())
 	results.append(await _with_the_stomach_he_never_comes())
 	results.append(await _the_exit_gives_the_claim_and_ends_the_level())
+	results.append(_the_shortcut_leads_to_the_stairs())
+	results.append(await _mammon_comes_for_his_deaths_from_phase_2())
 	finish(results)
 
 
@@ -175,6 +182,55 @@ func _the_exit_gives_the_claim_and_ends_the_level() -> bool:
 	return report(gift and at_home and refused and stairs and said and away and gone and done,
 			"Exit: the gift %s from his home %s, refused %s; the stairs %s, said %s; climbing away %s, said %s; "
 			% [gift, at_home, refused, stairs, said, away, gone] + "the level done %s" % done)
+
+
+## The shortcut takes him to the lit level 3, at a point past the last toll and short of the exit; it is Mammon's.
+func _the_shortcut_leads_to_the_stairs() -> bool:
+	var shortcut: OfferData = load(SHORTCUT_PATH) as OfferData if ResourceLoader.exists(SHORTCUT_PATH) else null
+	var effect: GoToSceneEffect = shortcut.effect as GoToSceneEffect if shortcut != null else null
+	var level: Node = (load(SCENE_PATH) as PackedScene).instantiate()
+	var stairs: ArrivalPoint = ArrivalPoint.find_in(level, STAIRS)
+	var toll: float = (level.get_node(^"Tolls/Toll3") as Node2D).position.x
+	var exit: float = (level.get_node(^"PhaseExit") as Node2D).position.x
+	var between: bool = stairs != null and stairs.position.x > toll and stairs.position.x < exit - 96.0
+	level.free()
+	var leads: bool = effect != null and effect.scene_path == LIT_PATH and effect.arrival == STAIRS
+	var mammon: AsmodeusDirector = MAMMON_DIRECTOR.instantiate() as AsmodeusDirector
+	var his: bool = shortcut != null and mammon.shortcut == shortcut.id and mammon.death_cue == "mammon_deaths"
+	mammon.free()
+	return report(leads and between and his,
+			"Shortcut: to level 3 lit at %s %s, past the last toll and short of the exit %s; Mammon's %s"
+			% [STAIRS, leads, between, his])
+
+
+## Deaths in phase 2 bring Mammon with the shortcut; refused, the offer is taken. Phase 1 has none of his.
+func _mammon_comes_for_his_deaths_from_phase_2() -> bool:
+	_progress().reset()
+	_progress().mark_event(&"answered_gate_1")
+	_progress().mark_event(&"answered_gate_2")
+	var level: Level = await _new_level(false)
+	var mammon: Asmodeus = level.get_node(^"Mammon") as Asmodeus
+	var not_in_1: bool = not _stats().offers_in_phase(1)
+	await _put(level, (level.get_node(^"SavePoints/Checkpoint1") as Node2D).global_position)
+	var in_2: bool = _stats().get_phase() == 2 and _stats().offers_in_phase(2)
+	var zone: StringName = level.man_zone()
+	var deaths: int = 0
+	while not _stats().has_death_offer() and deaths < MAX_DEATHS:
+		_stats().record_death(zone)
+		deaths += 1
+	var offered: Array[StringName] = []
+	var on_presented: Callable = func(offer: OfferData) -> void: offered.append(offer.id)
+	_offers().presented.connect(on_presented)
+	var talked: bool = await _talk(mammon, "mammon_deaths")
+	var refused: bool = talked and await _answer(mammon, MAMMON_REFUSES)
+	_offers().presented.disconnect(on_presented)
+	var taken: bool = not _stats().has_death_offer()
+	await _remove(level)
+	return report(not_in_1 and in_2 and deaths < MAX_DEATHS and talked and refused and offered == [&"greed_shortcut"]
+			and taken,
+			"Mammon's count: none in phase 1 %s, in phase 2 %s; his offer waits after %d deaths in %s; "
+			% [not_in_1, in_2, deaths, zone] + "he talks %s, offers %s, refused %s, the offer taken %s"
+			% [talked, offered, refused, taken])
 
 
 ## Whether demon starts talking from cue.

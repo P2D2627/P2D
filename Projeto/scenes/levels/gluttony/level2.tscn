@@ -41,6 +41,7 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/environment/rocha6.png" id="art_rocha6"]
 [ext_resource type="Texture2D" path="res://assets/sprites/environment/rocha7.png" id="art_rocha7"]
 [ext_resource type="Texture2D" path="res://assets/sprites/environment/rocha8.png" id="art_rocha8"]
+[ext_resource type="Script" path="res://scenes/levels/cave_backdrop.gd" id="cave_backdrop"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_70k73"]
 size = Vector2(768, 1296)
@@ -365,6 +366,7 @@ color = Color(0.144, 0.075, 0.039, 1)
 polygon = PackedVector2Array(0, 0, 13008, 0, 13008, 14496, 0, 14496)
 
 [node name="Backdrop" type="Node2D" parent="."]
+script = ExtResource("cave_backdrop")
 
 [node name="Shade" type="Sprite2D" parent="Backdrop"]
 material = SubResource("CanvasItemMaterial_art_shade")

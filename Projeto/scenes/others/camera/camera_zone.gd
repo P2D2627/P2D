@@ -8,6 +8,8 @@ const GROUP: StringName = &"camera_zones"
 const PREVIEW_FILL: Color = Color(0.3, 0.6, 1.0, 0.12)
 const PREVIEW_EDGE: Color = Color(0.3, 0.6, 1.0, 0.9)
 const PREVIEW_SCREEN: Color = Color(1.0, 1.0, 1.0, 0.9)
+## A room's outline, selected: it has no view to preview.
+const ROOM_EDGE: Color = Color(1.0, 0.75, 0.2, 0.9)
 const PREVIEW_LINE: float = 6.0
 const PREVIEW_FONT_SIZE: int = 64
 
@@ -48,6 +50,8 @@ const PREVIEW_FONT_SIZE: int = 64
 		queue_redraw()
 ## Here the man sees only round him and the rock casts shadows (the lighting rig's sight).
 @export var dark: bool = false
+## Off: the camera and the light ignore it; it only names the room he dies in, for the demons' offers.
+@export var camera: bool = true
 
 ## The zone's rectangles in global coordinates, the box around them and their area.
 var _rects: Array[Rect2] = []
@@ -78,6 +82,10 @@ func _process(_delta: float) -> void:
 
 func _draw() -> void:
 	if not Engine.is_editor_hint() or not _previewing:
+		return
+	if not self.camera:
+		draw_set_transform_matrix(global_transform.affine_inverse())
+		draw_rect(get_limits(), ROOM_EDGE, false, PREVIEW_LINE)
 		return
 	var camera: GameCamera = find_editor_camera(self)
 	if camera == null or camera.stats == null or get_limits().size == Vector2.ZERO:

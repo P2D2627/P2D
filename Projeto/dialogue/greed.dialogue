@@ -220,6 +220,27 @@ else
 Mammon: {{GameState.ledger.price_words(3, true)}}. Paid in full. The gate is yours.
 => END
 
+~ mammon_deaths
+if RunStats.offer_zone_minutes() >= 5
+	Mammon: {{RunStats.opening_words(RunStats.offer_zone_minutes())}} minutes on the same stretch of my floor. I charge rent, you know.
+elif RunStats.offer_zone_deaths() >= 3
+	Mammon: {{RunStats.opening_words(RunStats.offer_zone_deaths())}} times in the same place. I have it all in the books. In red ink.
+else
+	Mammon: [i](making a note)[/i] That fall cost you. Everything costs you, down here.
+if RunStats.death_offers_made() <= 1
+	Mammon: Why climb at all? Gates, tolls, vaults... a man of means simply buys his way past them.
+else
+	Mammon: My offer still stands. Prices go up, of course. Not this one. Not yet.
+$> Offers.present(&"greed_shortcut")
+Mammon: A piece of your soul, and I walk you past every gate to the stairs. No tolls. No more falling.
+- Done. Take it, and get me out of here. [#confirm]
+	Mammon: [i](already writing the receipt)[/i] A pleasure doing business. The stairs are this way.
+	$> Offers.accept(&"greed_shortcut")
+- No. I will pay my own way.
+	$> Offers.refuse(&"greed_shortcut")
+	Mammon: Your own way. With what, exactly? Never mind. The offer stays open. So do the books.
+=> END
+
 ~ mammon_gift
 Mammon: One more thing before you go. Every one of us gives a gift on the way out. Gifts are how I collect.
 $> Offers.present(&"claim")

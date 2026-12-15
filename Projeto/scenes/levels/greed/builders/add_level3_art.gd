@@ -39,12 +39,12 @@ func _initialize() -> void:
 		layer.name = layer_name
 		backdrop.add_child(layer)
 	var box: Rect2i = tiles.get_used_rect()
-	var inside: Dictionary[Vector2i, bool] = _reachable_air(tiles, box, level.get_node(^"Player") as Node2D)
+	var inside: Dictionary[Vector2i, bool] = CaveBackdrop.reachable_air(tiles, box, (level.get_node(^"Player") as Node2D).position)
 	var laid: int = RockScatter.new(ROCK_SEED).lay(level,
-			_facing_inside(RockScatter.surface_runs(tiles, box, false), Vector2i.UP, inside),
-			_facing_inside(RockScatter.surface_runs(tiles, box, true), Vector2i.DOWN, inside))
+			CaveBackdrop.facing_inside(RockScatter.surface_runs(tiles, box, false), Vector2i.UP, inside),
+			CaveBackdrop.facing_inside(RockScatter.surface_runs(tiles, box, true), Vector2i.DOWN, inside))
 	var shade_at: Vector2 = Vector2(box.position) * TILE
-	var shade: Image = _shade(inside, box)
+	var shade: Image = CaveBackdrop.draw_shade(inside, box, SHADE_ROCK, SHADE_AIR)
 	var error: Error = shade.save_png(ProjectSettings.globalize_path(SHADE_PATH))
 	if error != OK:
 		printerr("add_level3_art.gd: the shade was not saved (%s)" % error_string(error))
@@ -83,35 +83,13 @@ func _initialize() -> void:
 	quit(0)
 
 
-## The shade, one grey a pixel at Shade Scale: the rock dark, the air light, soft where they meet.
-func _shade(inside: Dictionary[Vector2i, bool], box: Rect2i) -> Image:
-	var air := Image.create_empty(box.size.x, box.size.y, false, Image.FORMAT_L8)
-	for row: int in box.size.y:
-		for column: int in box.size.x:
-			var cell: Vector2i = box.position + Vector2i(column, row)
-			var open: float = 1.0 if inside.has(cell) else 0.0
-			air.set_pixel(column, row, Color(open, open, open))
-	# Softened over a tile round each, then drawn up to the shade's size, as level 1's blur does.
-	var soft := Image.create_empty(box.size.x, box.size.y, false, Image.FORMAT_L8)
-	for row: int in box.size.y:
-		for column: int in box.size.x:
-			var sum: float = 0.0
-			for dy: int in range(-1, 2):
-				for dx: int in range(-1, 2):
-					sum += air.get_pixel(clampi(column + dx, 0, box.size.x - 1), clampi(row + dy, 0, box.size.y - 1)).r
-			var grey: float = lerpf(SHADE_ROCK, SHADE_AIR, sum / 9.0)
-			soft.set_pixel(column, row, Color(grey, grey, grey))
-	var per_tile: int = roundi(TILE / SHADE_SCALE)
-	soft.resize(box.size.x * per_tile, box.size.y * per_tile, Image.INTERPOLATE_CUBIC)
-	return soft
-
-
 func _ext_resources() -> String:
 	var lines: PackedStringArray = PackedStringArray([
 		"[ext_resource type=\"Shader\" path=\"res://scenes/others/shaders/distance_haze.gdshader\" id=\"art_haze\"]",
 		"[ext_resource type=\"Script\" path=\"res://scenes/levels/parallax_sprite.gd\" id=\"art_parallax\"]",
 		"[ext_resource type=\"Texture2D\" path=\"%s\" id=\"art_shade\"]" % SHADE_PATH,
 		"[ext_resource type=\"Script\" path=\"res://scenes/levels/stone_rim.gd\" id=\"art_rim\"]",
+		"[ext_resource type=\"Script\" path=\"res://scenes/levels/cave_backdrop.gd\" id=\"art_backdrop\"]",
 		"[ext_resource type=\"Material\" path=\"res://scenes/levels/greed/greed_ramp_material.tres\" id=\"art_ramp\"]",
 		"[ext_resource type=\"Resource\" path=\"%s\" id=\"art_palette\"]" % PALETTE_PATH,
 		"[ext_resource type=\"PackedScene\" path=\"res://scenes/levels/greed/greed_ambience.tscn\" id=\"art_ambience\"]",
@@ -134,7 +112,7 @@ func _sub_resources(haze: Color) -> String:
 
 
 func _backdrop_nodes(backdrop: Node2D, shade_at: Vector2) -> String:
-	var text: String = "\n[node name=\"Backdrop\" type=\"Node2D\" parent=\".\"]\n"
+	var text: String = "\n[node name=\"Backdrop\" type=\"Node2D\" parent=\".\"]\nscript = ExtResource(\"art_backdrop\")\n"
 	text += ("\n[node name=\"Shade\" type=\"Sprite2D\" parent=\"Backdrop\"]\nmaterial = SubResource(\"CanvasItemMaterial_art_shade\")\n"
 			+ "position = %s\nscale = Vector2(%s, %s)\ntexture = ExtResource(\"art_shade\")\ncentered = false\n") \
 			% [_vector(shade_at), SHADE_SCALE, SHADE_SCALE]
@@ -180,32 +158,3 @@ func _color(value: Color) -> String:
 	return "Color(%s, %s, %s, 1)" % [snappedf(value.r, 0.001), snappedf(value.g, 0.001), snappedf(value.b, 0.001)]
 
 
-## The air he can reach, from his start through every cell with no rock: the empty space outside the level's box
-## is not air, so it gets no rocks and is shaded as rock.
-func _reachable_air(tiles: TileMapLayer, box: Rect2i, player: Node2D) -> Dictionary[Vector2i, bool]:
-	var start: Vector2i = Vector2i((player.position / TILE).floor()) + Vector2i.UP
-	var inside: Dictionary[Vector2i, bool] = {start: true}
-	var open: Array[Vector2i] = [start]
-	while not open.is_empty():
-		var cell: Vector2i = open.pop_back()
-		for step: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
-			var next: Vector2i = cell + step
-			if box.has_point(next) and not inside.has(next) and not RockScatter.is_rock(tiles, next):
-				inside[next] = true
-				open.append(next)
-	return inside
-
-
-## The parts of runs, (row, first column, last column), whose air toward_air is air he can reach.
-func _facing_inside(runs: Array[Vector3i], toward_air: Vector2i, inside: Dictionary[Vector2i, bool]) -> Array[Vector3i]:
-	var kept: Array[Vector3i] = []
-	for run: Vector3i in runs:
-		var first: int = -1
-		for column: int in range(run.y, run.z + 2):
-			var facing: bool = column <= run.z and inside.has(Vector2i(column, run.x) + toward_air)
-			if facing and first < 0:
-				first = column
-			elif not facing and first >= 0:
-				kept.append(Vector3i(run.x, first, column - 1))
-				first = -1
-	return kept

@@ -47,6 +47,7 @@
 [ext_resource type="PackedScene" path="res://scenes/levels/crucifix_lesson/crucifix_lesson.tscn" id="lesson_scene"]
 [ext_resource type="Script" path="res://scenes/characters/components/contact_dust/contact_dust.gd" id="contact_dust_script"]
 [ext_resource type="Resource" path="res://scenes/characters/components/contact_dust/lust_contact_dust_stats.tres" id="contact_dust_stats"]
+[ext_resource type="Script" path="res://scenes/levels/cave_backdrop.gd" id="cave_backdrop"]
 
 [sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_shade"]
 blend_mode = 3
@@ -549,6 +550,7 @@ color = Color(0.34, 0.29, 0.33, 1)
 polygon = PackedVector2Array(0, 0, 17808, 0, 17808, 18192, 0, 18192)
 
 [node name="Backdrop" type="Node2D" parent="." unique_id=900200001]
+script = ExtResource("cave_backdrop")
 
 [node name="CaveMap" type="Sprite2D" parent="Backdrop" unique_id=900400001]
 scale = Vector2(8, 8)

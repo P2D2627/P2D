@@ -23,7 +23,7 @@ const FADE_SHADER: Shader = preload("res://scenes/others/shaders/rim_fade.gdshad
 		auto_build = value
 		if auto_build and is_node_ready():
 			rebuild()
-## Lays the stones again from the tiles, to see a change to the values below.
+## Lays the stones again from the tiles, to see a change to the values below, and the Backdrop's rocks and shade.
 @export_tool_button("Build", "Reload") var build_button: Callable = _build_pressed
 ## Keeps the stones in the scene as ordinary nodes, to edit by hand, and turns Auto Build off.
 @export_tool_button("Bake", "Save") var bake_button: Callable = bake
@@ -74,6 +74,9 @@ func bake() -> void:
 	if scene_root == null:
 		push_warning("StoneRim: no scene to bake the stones into.")
 		return
+	if CaveBackdrop.in_inherited_scene(self):
+		push_warning(CaveBackdrop.INHERITED_WARNING % "StoneRim")
+		return
 	auto_build = false
 	for child: Node in get_children():
 		child.owner = scene_root
@@ -81,10 +84,17 @@ func bake() -> void:
 
 
 func _build_pressed() -> void:
-	if not auto_build:
-		push_warning("StoneRim: the stones are baked. Turn Auto Build on to lay them again (hand edits are lost).")
+	if CaveBackdrop.in_inherited_scene(self):
+		push_warning(CaveBackdrop.INHERITED_WARNING % "StoneRim")
 		return
-	rebuild()
+	if auto_build:
+		rebuild()
+	else:
+		push_warning("StoneRim: the stones are baked and stay; turn Auto Build on to lay them again (hand edits are lost).")
+	# One Build for the level's whole outline: the cave behind it is laid from the same tiles.
+	var backdrop: CaveBackdrop = owner.get_node_or_null(^"Backdrop") as CaveBackdrop if owner != null else null
+	if backdrop != null:
+		backdrop.build()
 
 
 ## Throws away the stones, hand edits included, and lays them again from the tiles.
@@ -102,6 +112,7 @@ func rebuild() -> void:
 		if tiles.get_cell_source_id(coords) == ROCK_SOURCE and tiles.get_cell_atlas_coords(coords) == ROCK_ATLAS \
 				and tiles.get_cell_alternative_tile(coords) == ROCK_ALTERNATIVE:
 			rock[coords] = true
+	_seal_the_void(rock, bounds)
 	for side: Side in Side.values():
 		var side_name: String = String(Side.find_key(side)).to_pascal_case()
 		for run: Vector3i in _runs(rock, bounds, side):
@@ -111,12 +122,36 @@ func rebuild() -> void:
 	_add_corners(rock, bounds, cell)
 
 
+## The air joined to the edge of the tiles' rectangle counts as rock, as false so the loops skip it: no stones face
+## the void round the level's box.
+func _seal_the_void(rock: Dictionary[Vector2i, bool], bounds: Rect2i) -> void:
+	var open: Array[Vector2i] = []
+	for x: int in range(bounds.position.x, bounds.end.x):
+		open.append(Vector2i(x, bounds.position.y))
+		open.append(Vector2i(x, bounds.end.y - 1))
+	for y: int in range(bounds.position.y, bounds.end.y):
+		open.append(Vector2i(bounds.position.x, y))
+		open.append(Vector2i(bounds.end.x - 1, y))
+	open = open.filter(func(coords: Vector2i) -> bool: return not rock.has(coords))
+	for coords: Vector2i in open:
+		rock[coords] = false
+	while not open.is_empty():
+		var coords: Vector2i = open.pop_back()
+		for step: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var next: Vector2i = coords + step
+			if bounds.has_point(next) and not rock.has(next):
+				rock[next] = false
+				open.append(next)
+
+
 ## Straight runs of open edges on one side: (line, first, last) in cells.
 func _runs(rock: Dictionary[Vector2i, bool], bounds: Rect2i, side: Side) -> Array[Vector3i]:
 	var open: Vector2i = [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.UP][side]
 	var horizontal: bool = side == Side.FLOOR or side == Side.CEILING
 	var by_line: Dictionary[int, Array] = {}
 	for coords: Vector2i in rock:
+		if not rock[coords]:
+			continue
 		var next: Vector2i = coords + open
 		if rock.has(next) or not bounds.has_point(next):
 			continue
@@ -179,6 +214,8 @@ func _add_corners(rock: Dictionary[Vector2i, bool], bounds: Rect2i, cell: float)
 	var outer: Dictionary[Vector2i, bool] = {}
 	var checked: Dictionary[Vector2i, bool] = {}
 	for coords: Vector2i in rock:
+		if not rock[coords]:
+			continue
 		for corner: Vector2i in [coords, coords + Vector2i.RIGHT, coords + Vector2i.DOWN, coords + Vector2i.ONE]:
 			if checked.has(corner):
 				continue

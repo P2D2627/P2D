@@ -48,6 +48,8 @@ static var _has_debug_checkpoint: bool = false
 
 var _restart_timer: Timer
 var _camera_zones: Array[CameraZone] = []
+## The zones the camera ignores, the rooms that only name where he dies.
+var _room_zones: Array[CameraZone] = []
 var _camera_zones_found: bool = false
 var _camera: GameCamera
 var _camera_found: bool = false
@@ -154,6 +156,9 @@ func get_run_id() -> StringName:
 
 ## The zone the man is in, for his deaths, his time and the offers that wait for him.
 func man_zone() -> StringName:
+	var room: CameraZone = _smallest_at(_get_room_zones(), player.global_position)
+	if room != null:
+		return StringName(room.name)
 	var camera: GameCamera = _get_camera()
 	if camera != null and not camera.is_directed():
 		var zone: CameraZone = camera.get_zone()
@@ -162,19 +167,25 @@ func man_zone() -> StringName:
 	return zone_at(player.global_position)
 
 
-## The camera zone at point when no camera says it: the smallest of this level around it, or a cell.
+## The zone at point when no camera says it: the smallest room, else camera zone, of this level around it, or a cell.
 func zone_at(point: Vector2) -> StringName:
-	var best: CameraZone = camera_zone_at(point)
+	var best: CameraZone = _smallest_at(_get_room_zones(), point)
+	if best == null:
+		best = camera_zone_at(point)
 	if best != null:
 		return StringName(best.name)
 	var cell: Vector2i = Vector2i((point / death_cell_size).floor())
 	return StringName(CELL_FORMAT % [cell.x, cell.y])
 
 
-## The smallest of this level's camera zones around point, or null.
+## The smallest of this level's camera zones around point, rooms left out, or null.
 func camera_zone_at(point: Vector2) -> CameraZone:
+	return _smallest_at(_get_camera_zones(), point)
+
+
+func _smallest_at(zones: Array[CameraZone], point: Vector2) -> CameraZone:
 	var best: CameraZone = null
-	for zone: CameraZone in _get_camera_zones():
+	for zone: CameraZone in zones:
 		if not zone.has_point(point):
 			continue
 		if best == null or zone.get_area() < best.get_area():
@@ -198,10 +209,19 @@ func _get_camera_zones() -> Array[CameraZone]:
 	if _camera_zones_found:
 		return _camera_zones
 	for node: Node in get_tree().get_nodes_in_group(CameraZone.GROUP):
-		if node is CameraZone and is_ancestor_of(node):
-			_camera_zones.append(node as CameraZone)
+		var zone: CameraZone = node as CameraZone
+		if zone != null and is_ancestor_of(zone):
+			if zone.camera:
+				_camera_zones.append(zone)
+			else:
+				_room_zones.append(zone)
 	_camera_zones_found = true
 	return _camera_zones
+
+
+func _get_room_zones() -> Array[CameraZone]:
+	_get_camera_zones()
+	return _room_zones
 
 
 ## Puts the jump asked for in GameState, at the restart.

@@ -1,5 +1,5 @@
 # Checks level 3's look: its gold palette, the tiles through the gold ramp, the backdrop with no two neighbouring
-# rocks alike, the rim and the air, and the lit scene the menu opens.
+# rocks alike, the rim and the air, no rim stones facing the void round the level's box, and the lit scene the menu opens.
 extends "res://tests/support/base_test.gd"
 
 const SCENE_PATH: String = "res://scenes/levels/greed/level3.tscn"
@@ -17,6 +17,7 @@ func _initialize() -> void:
 	results.append(_the_tiles_take_the_gold_ramp(level))
 	results.append(_no_two_neighbouring_rocks_alike(level))
 	results.append(_it_has_its_rim_shade_and_air(level))
+	results.append(_no_rim_stones_face_the_void(level))
 	level.free()
 	results.append(_the_lit_scene_is_level_3_with_light())
 	var passed: bool = results.all(func(one: bool) -> bool: return one)
@@ -81,6 +82,69 @@ func _it_has_its_rim_shade_and_air(level: Level) -> bool:
 	var seen: bool = background != null and background.visible
 	return _report(rim and shade != null and shade.texture != null and air and seen,
 			"Rim %s, shade %s, air %s, background shown %s" % [rim, shade != null and shade.texture != null, air, seen])
+
+
+## The air round the level's box, joined to the edge of the tiles' rectangle, gets no rim stones: none on a run
+## that faces it, and no corner with only it for open.
+func _no_rim_stones_face_the_void(level: Level) -> bool:
+	var rim: StoneRim = level.get_node(^"Art/StoneRim") as StoneRim
+	var tiles: TileMapLayer = level.get_node(^"Tiles") as TileMapLayer
+	rim.rebuild()
+	var bounds: Rect2i = tiles.get_used_rect()
+	var cell: float = float(tiles.tile_set.tile_size.x)
+	var void_cells: Dictionary[Vector2i, bool] = {}
+	var open: Array[Vector2i] = []
+	for x: int in range(bounds.position.x, bounds.end.x):
+		for y: int in range(bounds.position.y, bounds.end.y):
+			var at: Vector2i = Vector2i(x, y)
+			var on_edge: bool = x == bounds.position.x or y == bounds.position.y or x == bounds.end.x - 1 \
+					or y == bounds.end.y - 1
+			if on_edge and not RockScatter.is_rock(tiles, at):
+				void_cells[at] = true
+				open.append(at)
+	while not open.is_empty():
+		var at: Vector2i = open.pop_back()
+		for step: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var next: Vector2i = at + step
+			if bounds.has_point(next) and not void_cells.has(next) and not RockScatter.is_rock(tiles, next):
+				void_cells[next] = true
+				open.append(next)
+	var facing_void: int = 0
+	# Each piece's open cell worked out from where it sits; open, never rock, or the sums are wrong.
+	var facing_rock: int = 0
+	for piece: Node in rim.get_children():
+		var sprite: Sprite2D = piece as Sprite2D
+		var name: String = String(piece.name)
+		var faced: Array[Vector2i] = []
+		if name.begins_with("Floor"):
+			faced.append(Vector2i(floori(sprite.position.x / cell), roundi((sprite.position.y + rim.surface_row
+					* rim.strip_scale) / cell) - 1))
+		elif name.begins_with("Ceiling"):
+			faced.append(Vector2i(floori(sprite.position.x / cell), roundi((sprite.position.y + (sprite.texture
+					.get_height() - rim.surface_row) * rim.strip_scale) / cell)))
+		elif name.begins_with("LeftWall"):
+			faced.append(Vector2i(roundi((sprite.position.x + rim.surface_row * rim.strip_scale) / cell) - 1,
+					roundi(sprite.position.y / cell) - 1))
+		elif name.begins_with("RightWall"):
+			faced.append(Vector2i(roundi((sprite.position.x - rim.surface_row * rim.strip_scale) / cell),
+					floori(sprite.position.y / cell)))
+		else:
+			var corner: Vector2i = Vector2i((sprite.position / cell).round())
+			var open_round: Array[Vector2i] = []
+			for around: Vector2i in [corner + Vector2i(-1, -1), corner + Vector2i(0, -1), corner + Vector2i(-1, 0),
+					corner]:
+				if bounds.has_point(around) and not RockScatter.is_rock(tiles, around):
+					open_round.append(around)
+			if not open_round.is_empty() and open_round.all(func(at: Vector2i) -> bool: return void_cells.has(at)):
+				faced.append(open_round[0])
+		for at: Vector2i in faced:
+			if void_cells.has(at):
+				facing_void += 1
+			if RockScatter.is_rock(tiles, at):
+				facing_rock += 1
+	return _report(not void_cells.is_empty() and facing_void == 0 and facing_rock == 0,
+			"Rim: %d pieces, %d facing the %d void cells round the box, %d facing rock" % [rim.get_child_count(), facing_void,
+			void_cells.size(), facing_rock])
 
 
 func _the_lit_scene_is_level_3_with_light() -> bool:
