@@ -27,6 +27,10 @@ const COLD_ON_PURPOSE: Dictionary[String, String] = {
 			"the brambles pull him in and never cut him apart (cut_apart)",
 	"res://scenes/others/shaders/depth_fade.gdshader":
 			"no scene or script uses it",
+	"res://scenes/others/shaders/rim_fade.gdshader":
+			"the fire field draws the stone rim, its fade turned on in the field's look (rim_fade)",
+	"res://scenes/others/shaders/distance_haze.gdshader":
+			"the living backdrop draws the Far, Mid and Near rocks with looks of its own that carry the haze",
 }
 
 

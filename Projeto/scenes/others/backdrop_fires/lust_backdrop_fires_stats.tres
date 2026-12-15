@@ -1,0 +1,7 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scenes/others/backdrop_fires/backdrop_fires_stats.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+thunder_rooms = PackedStringArray("ZoneP2SEGapE", "ZoneP1RoomTL", "ZoneP2EastShaftMid", "ZoneP1TopRight2", "ZoneP3BigColumnTop", "ZoneP2HallHigh", "ZoneP2SERoom", "ZoneP2ChamberHigh")

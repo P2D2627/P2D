@@ -10,6 +10,7 @@ const LIGHTING_LEVEL_PATH: String = "res://scenes/levels/prototypes/lighting/lig
 const AMBIENCE_BUS: StringName = &"Ambience"
 const FIRE_BUS: StringName = &"Fire"
 const BusRoute = preload("res://tests/support/bus_route.gd")
+const LightingRig = preload("res://scenes/levels/prototypes/lighting/lighting_rig.gd")
 ## The fire's times, as asked: a crackle about every 4 s, with some deviation.
 const FIRE_INTERVAL: float = 4.0
 const FIRE_DEVIATION: Vector2 = Vector2(0.5, 2.0)
@@ -82,6 +83,9 @@ const BESIDE_FIRE: Vector2 = Vector2(60.0, -40.0)
 const WALKING_AWAY_DB: float = 9.0
 ## Physics frames for the man to be placed and the fires to hear it.
 const PLACE_FRAMES: int = 4
+const WAKE_FRAMES: int = 4
+const HEADLESS_DISPLAY: String = "headless"
+const SAME_FLOOR_REACH: float = 24.0
 
 var _emitter_scene: PackedScene
 var _camera: Camera2D
@@ -507,6 +511,7 @@ func _every_prototype_fire_has_its_sound() -> bool:
 	await _wait_frames(LEVEL_FRAMES)
 	var holder: Node = level.find_child("ProtoFires", true, false)
 	var fires: int = 0
+	var lit: int = 0
 	var problems: Array[String] = []
 	if holder != null:
 		for fire: Node in holder.get_children():
@@ -515,6 +520,11 @@ func _every_prototype_fire_has_its_sound() -> bool:
 			for child: Node in fire.get_children():
 				if child is SoundEmitter:
 					sound = child as SoundEmitter
+			if not _has_big_light(fire):
+				if sound != null:
+					problems.append("%s has a sound without the big light" % fire.name)
+				continue
+			lit += 1
 			var embers: RisingEmbers = (sound.get_node_or_null(^"%RisingEmbers") as RisingEmbers
 					if sound != null else null)
 			if sound == null or embers == null or embers.fade_with != fire:
@@ -524,11 +534,24 @@ func _every_prototype_fire_has_its_sound() -> bool:
 			var area := Rect2(embers.emit_area.position + sound.global_position, embers.emit_area.size)
 			if not flame.encloses(area):
 				problems.append("%s's embers leave from outside its flame" % fire.name)
+			for player: AudioStreamPlayer2D in [sound.loop_player, sound.one_shot_player]:
+				if not is_zero_approx(player.panning_strength):
+					problems.append("%s's %s pans by %.2f" % [fire.name, player.name, player.panning_strength])
 	level.queue_free()
 	await process_frame
-	return _report(fires > 0 and problems.is_empty(),
-			"each of the prototype's %d fires has its sound, whose embers leave from its flame and " % fires
-			+ "hide with it (problems: %s)" % ", ".join(problems))
+	return _report(lit > 0 and problems.is_empty(),
+			"each of the prototype's %d fires with the big light, of %d, has its sound, centred and not " % [lit, fires]
+			+ "panned, whose embers leave from its flame and hide with it, and the others have none (problems: %s)"
+			% ", ".join(problems))
+
+
+func _has_big_light(fire: Node) -> bool:
+	for child: Node in fire.get_children():
+		var light := child as PointLight2D
+		if light != null and light.texture != null and is_equal_approx(
+				light.texture_scale * float(light.texture.get_width()) * 0.5, LightingRig.FIRE_RADIUS):
+			return true
+	return false
 
 
 ## In the lighting prototype, with the camera held still: the man beside a fire.
@@ -542,7 +565,8 @@ func _walking_away_from_a_fire_makes_it_quieter() -> bool:
 	var level: Level = holder.find_child("Level1", true, false) as Level
 	var man: Player = level.player if level != null else null
 	var emitters: Array[SoundEmitter] = []
-	for node: Node in holder.find_children("*", "", true, false):
+	var fires: Node = holder.find_child("ProtoFires", true, false)
+	for node: Node in fires.find_children("*", "", true, false) if fires != null else []:
 		if node is SoundEmitter:
 			emitters.append(node as SoundEmitter)
 	var pair: Array[SoundEmitter] = _fire_pair(emitters, man)
@@ -557,14 +581,27 @@ func _walking_away_from_a_fire_makes_it_quieter() -> bool:
 	level_camera.set_process(false)
 	var beside: Vector2 = pair[0].global_position + BESIDE_FIRE
 	var halfway: Vector2 = (pair[0].global_position + pair[1].global_position) * 0.5 + Vector2(0.0, BESIDE_FIRE.y)
+	level_camera.global_position = halfway
+	level_camera.reset_smoothing()
+	await _wait_frames(WAKE_FRAMES)
+	var woken_by_test: bool = false
+	if DisplayServer.get_name() == HEADLESS_DISPLAY:
+		for emitter: SoundEmitter in pair:
+			var fire: Node = emitter.get_parent()
+			if not fire.can_process():
+				fire.process_mode = Node.PROCESS_MODE_INHERIT
+				woken_by_test = true
+		await _wait_frames(WAKE_FRAMES)
 	var hears_the_man: bool = pair[0].get_ear_position().is_equal_approx(man.global_position)
 	var heard: Array[float] = []
+	var awake: Array[String] = []
 	for spot: Vector2 in [beside, halfway]:
 		man.global_position = spot
 		man.velocity = Vector2.ZERO
 		for _k: int in PLACE_FRAMES:
 			await physics_frame
 		heard.append(_fires_heard_db(emitters))
+		awake.append("%s and %s" % [pair[0].can_process(), pair[1].can_process()])
 	var gap: float = pair[0].global_position.distance_to(pair[1].global_position)
 	holder.queue_free()
 	_camera.enabled = true
@@ -574,7 +611,8 @@ func _walking_away_from_a_fire_makes_it_quieter() -> bool:
 	return _report(hears_the_man and quieter >= WALKING_AWAY_DB,
 			"the fires hear from the man (%s), and with the camera still they are together " % hears_the_man
 			+ "%.1f dB quieter halfway between two (%.0f px apart) than beside one " % [quieter, gap]
-			+ "(%.1f dB, then %.1f dB)" % [heard[0], heard[1]])
+			+ "(%.1f dB, then %.1f dB; the two awake: %s, then %s; " % [heard[0], heard[1], awake[0], awake[1]]
+			+ "woken by the test, as without a window nothing wakes on the screen: %s)" % woken_by_test)
 
 
 ## Two fires on one floor, next to each other and Fire Pair Gap apart, the first nearest the man.
@@ -586,7 +624,7 @@ func _fire_pair(emitters: Array[SoundEmitter], man: Node2D) -> Array[SoundEmitte
 	for a: SoundEmitter in emitters:
 		var next: SoundEmitter = null
 		for b: SoundEmitter in emitters:
-			if (b != a and is_equal_approx(b.global_position.y, a.global_position.y)
+			if (b != a and absf(b.global_position.y - a.global_position.y) < SAME_FLOOR_REACH
 					and b.global_position.x > a.global_position.x
 					and (next == null or b.global_position.x < next.global_position.x)):
 				next = b

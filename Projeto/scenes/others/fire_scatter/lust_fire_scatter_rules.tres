@@ -1,0 +1,9 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scenes/others/fire_scatter/fire_scatter_rules.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+on_walls = false
+group_gap = Vector2(4, 10)
+size_range = Vector2(0.16, 0.4)
