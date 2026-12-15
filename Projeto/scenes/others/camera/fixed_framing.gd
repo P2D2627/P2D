@@ -19,6 +19,11 @@ var _focus: Vector2 = Vector2.ZERO
 var _lead: float = 0.0
 var _below: float = 0.0
 var _fall_time: float = 0.0
+## How far down the screen peeks over an edge, in px, and the top of the floor it shows there; NAN for none.
+var _peek: float = 0.0
+var _peek_floor: float = NAN
+## Where he stood and the way he faced when the peek was last found, so it is found again only once they change.
+var _peek_key: Vector3i = Vector3i.MAX
 ## Where his middle was at the last step, to tell a move from a placing.
 var _last_man: Vector2 = Vector2.ZERO
 ## Whether his body has been inside the Edge Margin since the brain began.
@@ -68,7 +73,7 @@ func advance(delta: float) -> void:
 		return
 	if _limits_pending:
 		_find_limits()
-	_zoom = exp(lerpf(log(_zoom), log(stats.zoom_level), 1.0 - exp(-stats.zoom_sharpness * delta)))
+	_zoom = exp(lerpf(log(_zoom), log(_wanted_zoom()), 1.0 - exp(-stats.zoom_sharpness * delta)))
 	var view: Vector2 = _view()
 	var man: Vector2 = _man()
 	var placed: bool = man.distance_to(_last_man) > PLACED_DISTANCE
@@ -80,10 +85,14 @@ func advance(delta: float) -> void:
 		_focus = man
 		_lead = 0.0
 		_below = stats.below_centre
+		_peek = 0.0
+		_peek_floor = NAN
+		_peek_key = Vector3i.MAX
 	else:
 		drag = _move_focus(man, delta)
 		_ease_lead(axis, delta)
 		_ease_below(falling, delta)
+		_ease_peek(view, falling, delta)
 	var aim: Vector2 = _aim(view, axis, drag * 2.0 / stats.follow_sharpness)
 	if placed:
 		_centre = aim
@@ -109,6 +118,9 @@ func cut_to_framing() -> void:
 	_last_man = _focus
 	_lead = 0.0
 	_below = stats.below_centre
+	_peek = 0.0
+	_peek_floor = NAN
+	_peek_key = Vector3i.MAX
 	_speed = Vector2.ZERO
 	_centre = _aim(_view(), _chimney_axis(_focus), Vector2.ZERO)
 	_holding_body = true
@@ -122,7 +134,7 @@ func has_cut() -> bool:
 ## Where the screen goes, kept inside the limits: on the chimney's axis across, or the focus.
 func _aim(view: Vector2, axis: float, lag: Vector2) -> Vector2:
 	var aim: Vector2 = Vector2(axis if not is_nan(axis) else _focus.x + _lead * view.x + lag.x,
-			_focus.y - _below * view.y + lag.y)
+			_focus.y - _below * view.y + _peek + lag.y)
 	return _inside_limits(aim, view)
 
 
@@ -152,6 +164,69 @@ func _ease_lead(axis: float, delta: float) -> void:
 func _ease_below(falling: bool, delta: float) -> void:
 	var target: float = stats.fall_below_centre if falling else stats.below_centre
 	_below = lerpf(_below, target, 1.0 - exp(-stats.look_down_sharpness * delta))
+
+
+## On the floor, finds the floor past the edge ahead; in a jump keeps it, so the landing stays in sight.
+func _ease_peek(view: Vector2, falling: bool, delta: float) -> void:
+	if falling:
+		_peek_floor = NAN
+		_peek_key = Vector3i.MAX
+	elif _player.is_on_floor():
+		var feet: Vector2i = _feet_cell()
+		var key: Vector3i = Vector3i(feet.x, feet.y, int(_player.get_facing()))
+		if key != _peek_key:
+			_peek_key = key
+			_peek_floor = _floor_past_edge()
+	var target: float = 0.0
+	if not is_nan(_peek_floor):
+		target = maxf(_peek_floor + stats.peek_margin - (_focus.y - _below * view.y + view.y / 2.0), 0.0)
+	_peek = lerpf(_peek, target, 1.0 - exp(-stats.peek_sharpness * delta))
+
+
+## Zoom Level, or while peeking as far out as needed, down to Peek Zoom, to show his jump up and the floor below.
+func _wanted_zoom() -> float:
+	if is_nan(_peek_floor):
+		return stats.zoom_level
+	var top: float = _focus.y - _body.size.y / 2.0 - _player.stats.jump_height - stats.peek_margin
+	var span: float = _peek_floor + stats.peek_margin - top
+	var screen: float = get_viewport().get_visible_rect().size.y
+	return clampf(screen / span, minf(stats.peek_zoom, stats.zoom_level), stats.zoom_level)
+
+
+## The top of the deepest floor past the edge ahead, within Peek Edge, Peek Across and Peek Depth; NAN with none.
+func _floor_past_edge() -> float:
+	if stats.peek_depth <= 0 or _rocks == null or not is_instance_valid(_rocks.tiles):
+		return NAN
+	var side: int = int(_player.get_facing())
+	var feet: Vector2i = _feet_cell()
+	var edge: int = feet.x
+	while _stands_on(Vector2i(edge, feet.y + 1)):
+		edge += side
+		if absi(edge - feet.x) > stats.peek_edge or _rocks.is_rock(Vector2i(edge, feet.y)):
+			return NAN
+	var deepest: int = 0
+	for step: int in stats.peek_across:
+		var column: int = edge + side * step
+		if _rocks.is_rock(Vector2i(column, feet.y)):
+			break
+		for depth: int in range(1, stats.peek_depth + 1):
+			if _stands_on(Vector2i(column, feet.y + depth)):
+				deepest = maxi(deepest, depth)
+				break
+	if deepest == 0:
+		deepest = stats.peek_depth
+	var tiles: TileMapLayer = _rocks.tiles
+	return tiles.to_global(tiles.map_to_local(Vector2i(edge, feet.y + deepest))).y - tiles.tile_set.tile_size.y / 2.0
+
+
+## The cell his feet stand in.
+func _feet_cell() -> Vector2i:
+	return _rocks.cell_at(_player.global_position + Vector2(0.0, _body.end.y - 1.0)) if _rocks != null else Vector2i.ZERO
+
+
+## Rock, or a one-way platform: any tile he can land on.
+func _stands_on(cell: Vector2i) -> bool:
+	return _rocks.is_rock(cell) or _rocks.tiles.get_cell_source_id(cell) != -1
 
 
 ## True once he has been falling for Fall Delay.

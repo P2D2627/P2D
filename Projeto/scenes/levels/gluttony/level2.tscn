@@ -41,6 +41,7 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/environment/rocha6.png" id="art_rocha6"]
 [ext_resource type="Texture2D" path="res://assets/sprites/environment/rocha7.png" id="art_rocha7"]
 [ext_resource type="Texture2D" path="res://assets/sprites/environment/rocha8.png" id="art_rocha8"]
+[ext_resource type="Resource" path="res://scenes/levels/gluttony/gluttony_fixed_framing.tres" id="cam_fixed_stats"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_70k73"]
 size = Vector2(768, 1296)
@@ -12477,6 +12478,10 @@ limit_right = 13008
 limit_bottom = 14496
 player = NodePath("../Player")
 level_tiles = NodePath("../Tiles")
+start_framing = "Fixed"
+
+[node name="Fixed" parent="GameCamera"]
+stats = ExtResource("cam_fixed_stats")
 
 [connection signal="talk_ended" from="Beelzebub" to="Cutscenes/Phase2Intro" method="play_after_talk"]
 [connection signal="started" from="Cutscenes/Phase2Intro" to="Gates/GateA" method="open_now"]
