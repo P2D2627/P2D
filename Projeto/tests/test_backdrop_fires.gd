@@ -8,6 +8,7 @@ const TILES_PATH: NodePath = ^"Tiles"
 const FIRES_PATH: NodePath = ^"LivingBackdrop"
 const PROGRESS_PATH: NodePath = ^"/root/GameState"
 const OPENING_FRAMES: int = 60
+const WINDOW_SHAPES: Array[Vector2i] = [Vector2i(1440, 1080), Vector2i(2560, 1080), Vector2i(3840, 1080)]
 const LAYERS: Dictionary[StringName, Dictionary] = {
 	&"Far": {"depth": 0.55, "light": Vector2(0.0, 0.35), "embers": 5, "ember_px": Vector2(1.4, 2.8)},
 	&"Mid": {"depth": 0.8, "light": Vector2(0.08, 1.0), "embers": 8, "ember_px": Vector2(2.0, 4.0)},
@@ -59,6 +60,7 @@ func _run() -> void:
 			"the Near rocks fade to %.2f at their tips (%s)" % [NEAR_TIPS, tips])
 	lines.append("Near " + SceneSignature.describe_material(near_look, MOVING))
 	_fingerprint(lines)
+	await _flames_stay_on_rock_in_other_windows(level, backdrop, tiles)
 	await LitLevel.close(self, level)
 	await _the_same_fires_burn_in_a_new_game(flames, play_zoom)
 	quit(1 if _failed else 0)
@@ -101,6 +103,8 @@ func _flames_stand_on_solid_tiles(layer: Node2D, layer_name: StringName, tiles: 
 			continue
 		standing += 1 if not quads.is_empty() else 0
 		for quad: ColorRect in quads:
+			if not quad.visible:
+				continue
 			flames += 1
 			var columns: Dictionary[Vector2i, bool] = _tiles_under(rock, quad, tiles, views)
 			shown += 1 if not columns.is_empty() else 0
@@ -111,6 +115,31 @@ func _flames_stand_on_solid_tiles(layer: Node2D, layer_name: StringName, tiles: 
 	_check(shown > 0 and wrong.is_empty(), ("the %d %s flames burn at the foot of %d standing rocks, none on"
 			+ " hanging ones, and the %d that come on screen are on rock tiles wherever the camera of any of the"
 			+ " %d rooms shows them%s") % [flames, layer_name, standing, shown, views.size(), _listed(wrong)])
+
+
+func _flames_stay_on_rock_in_other_windows(level: Node, backdrop: Node, tiles: TileMapLayer) -> void:
+	var usual: Vector2i = root.size
+	var before: Array[ColorRect] = _visible_quads(backdrop)
+	for shape: Vector2i in WINDOW_SHAPES:
+		root.size = shape
+		await process_frame
+		print("with the window at %d x %d:" % [shape.x, shape.y])
+		var views: Array[Dictionary] = _room_views(level)
+		for layer_name: StringName in LAYERS:
+			_flames_stand_on_solid_tiles(backdrop.get_node(NodePath(layer_name)) as Node2D, layer_name, tiles, views)
+	root.size = usual
+	await process_frame
+	var after: Array[ColorRect] = _visible_quads(backdrop)
+	_check(not before.is_empty() and before == after,
+			"back at %d x %d the same %d flames burn (%d before)" % [usual.x, usual.y, after.size(), before.size()])
+
+
+func _visible_quads(backdrop: Node) -> Array[ColorRect]:
+	var quads: Array[ColorRect] = []
+	for layer_name: StringName in LAYERS:
+		for rock: ParallaxSprite in _rocks(backdrop.get_node(NodePath(layer_name))):
+			quads.append_array(_quads(rock).filter(func(quad: ColorRect) -> bool: return quad.visible))
+	return quads
 
 
 func _the_same_fires_burn_in_a_new_game(flames: PackedStringArray, play_zoom: float) -> void:

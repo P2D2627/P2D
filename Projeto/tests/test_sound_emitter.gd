@@ -523,6 +523,8 @@ func _every_prototype_fire_has_its_sound() -> bool:
 			if sound == null or embers == null or embers.fade_with != fire:
 				problems.append(fire.name)
 				continue
+			if not fire.find_children("*", "CanvasLayer", true, false).is_empty():
+				problems.append("%s brings a canvas layer of its own" % fire.name)
 			var flame: Rect2 = fire.call("get_flame_rect")
 			var area := Rect2(embers.emit_area.position + sound.global_position, embers.emit_area.size)
 			if not flame.encloses(area):
@@ -534,7 +536,8 @@ func _every_prototype_fire_has_its_sound() -> bool:
 	await process_frame
 	return _report(fires > 0 and problems.is_empty(),
 			"each of the prototype's %d fires has its sound, centred and not panned, whose embers leave " % fires
-			+ "from its flame and hide with it (problems: %s)" % ", ".join(problems))
+			+ "from its flame and hide with it, and none brings a canvas layer of its own (problems: %s)"
+			% ", ".join(problems))
 
 
 ## In the lighting prototype, with the camera held still: the man beside a fire.

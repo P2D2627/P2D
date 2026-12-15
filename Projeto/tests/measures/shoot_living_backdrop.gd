@@ -165,7 +165,7 @@ func _fire_count(fires: Node) -> String:
 		var fire := node as Node2D
 		if fire == null or not view.has_point(fire.global_position):
 			continue
-		var side: int = 0 if int(fire.get(&"wall_side")) == 0 else 1
+		var side: int = 0 if is_zero_approx(fire.rotation) else 1
 		var at: int = side * FIRE_SLOTS
 		var opacity: float = fire.modulate.a
 		tally[at] += 1

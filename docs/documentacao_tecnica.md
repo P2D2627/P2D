@@ -4356,7 +4356,10 @@ Não há sombras nem luzes no fundo: num playtest, as sombras sobrepostas das ro
 desconforto, e saíram. Ficaram de fora, pelo caminho, plantas animadas por código (parecidas com as
 silvas, que são perigos), névoa rasteira e focos de fogo soltos, que chamavam o olho.
 
-O fogo do fundo está no nível inteiro, também nas salas onde se veem os trovões. O componente permite
+O fogo do fundo está nas três fases do nível, também em salas onde se veem os trovões. Em 25 das 147
+salas não há nenhuma chama à vista: em 9 não se vê nenhuma rocha de pé, e nas outras 16 nenhuma passa
+na verificação do assento. A que mais mostra o vazio é a `ZoneP2SEGapE`, com 75 % do ecrã em fundo
+escuro (`measure_thunder_rooms.gd`). O componente permite
 apagá-lo em salas escolhidas, pelo nome da zona de câmara (`thunder_rooms`, no `.tres` do fundo): uma
 rocha perde a chama, o clarão e as brasas se, com a paralaxe, aparecer na vista da câmara de uma
 dessas zonas, com meio ecrã de margem, e o fumo e as fogueiras do terreno ficam. Esteve ligado em 8
@@ -4403,11 +4406,15 @@ compilados em frames lentos. O nível sem iluminação (`measure_level1.gd`) tam
 Os testes: `test_fire_scatter_rules.gd` (as regras em mapas feitos à mão, 9 casos),
 `test_fire_scatter.gd` (as 167 fogueiras do nível), `test_fires_seated.gd`, `test_fire_field.gd`,
 `test_propagation_on_demand.gd`, `test_backdrop_fires.gd`, `test_backdrop_motion.gd`,
-`test_fire_flicker.gd` e `test_thunder_rooms.gd`. Este último verifica que o fundo arde com a lista de
-salas do nível, e liga a opção só no teste, em 8 salas: nenhuma chama à vista em nenhum ponto de câmara
-delas, e falha se o nome de uma zona deixar de existir. O
+`test_fire_flicker.gd` e `test_thunder_rooms.gd`. Este último exige vazia a lista de salas sem chamas
+do nível e chamas à vista em 5 das 8 salas que já estiveram apagadas (nas outras 3, nenhuma rocha
+passa na verificação do assento). Depois liga a opção só no teste, nas 8: nenhuma chama à vista em
+nenhum ponto de câmara delas, e falha se o nome de uma zona deixar de existir. O
 `test_backdrop_fires.gd` percorre as posições de câmara de cada sala e exige cada chama sobre tiles
-sólidos em todas; constrói também o fundo com a câmara presa na abertura e exige as mesmas chamas. O
+sólidos em todas; repete-o com a janela em 4:3, 21:9 e 32:9, com o nível já aberto, e exige as mesmas
+chamas ao voltar a 16:9; constrói também o fundo com a câmara presa na abertura e exige as mesmas
+chamas. O `test_sound_emitter.gd` exige que nenhuma fogueira traga uma camada de desenho (`CanvasLayer`)
+sua. O
 da colocação, o do campo, o do fundo e o do modo por propagação escrevem uma impressão digital do que
 construíram. Sozinhos não a comparam com nada: quem reorganiza o código corre-os antes, guarda a
 impressão e volta a corrê-los com `-- --expect=<impressão>`, que falha se ela mudou. As impressões não ficam escritas nos testes, porque mudariam a cada afinação de um valor. Dois shaders

@@ -6,6 +6,8 @@ const BackdropStats := preload("res://scenes/others/backdrop_fires/backdrop_fire
 const SHIPPED: BackdropStats = preload("res://scenes/others/backdrop_fires/lust_backdrop_fires_stats.tres")
 const DARKENED: PackedStringArray = ["ZoneP2SEGapE", "ZoneP1RoomTL", "ZoneP2EastShaftMid", "ZoneP1TopRight2",
 		"ZoneP3BigColumnTop", "ZoneP2HallHigh", "ZoneP2SERoom", "ZoneP2ChamberHigh"]
+const BURNING: PackedStringArray = ["ZoneP1RoomTL", "ZoneP1TopRight2", "ZoneP3BigColumnTop", "ZoneP2SERoom",
+		"ZoneP2ChamberHigh"]
 const FIRES_PATH: NodePath = ^"LivingBackdrop"
 const BACKDROP_PATH: NodePath = ^"Backdrop"
 const LAYER_NAMES: Array[StringName] = [&"Far", &"Mid"]
@@ -24,7 +26,9 @@ func _run() -> void:
 	root.size = Vector2i(int(ProjectSettings.get_setting("display/window/size/viewport_width")),
 			int(ProjectSettings.get_setting("display/window/size/viewport_height")))
 	await process_frame
-	var everywhere: int = await _flames_with(SHIPPED.thunder_rooms)
+	_check(SHIPPED.thunder_rooms.is_empty(), "the level lists no room to keep without backdrop flames%s"
+			% _listed(SHIPPED.thunder_rooms))
+	var everywhere: int = await _flames_as_shipped()
 	_check(everywhere > 0, "the backdrop burns with the level's own %d thunder rooms: %d flames"
 			% [SHIPPED.thunder_rooms.size(), everywhere])
 	var level: Node2D = await _open_with(DARKENED)
@@ -54,9 +58,18 @@ func _run() -> void:
 	quit(1 if _failed else 0)
 
 
-func _flames_with(rooms: PackedStringArray) -> int:
-	var level: Node2D = await _open_with(rooms)
-	var flames: int = _count_flames(_burning_rocks(level.get_node(BACKDROP_PATH)))
+func _flames_as_shipped() -> int:
+	var level: Node2D = await _open_with(SHIPPED.thunder_rooms)
+	var zones: Dictionary[String, CameraZone] = _zones(level)
+	var rocks: Array[ParallaxSprite] = _burning_rocks(level.get_node(BACKDROP_PATH))
+	var camera := root.get_viewport().get_camera_2d() as GameCamera
+	var without := PackedStringArray()
+	for room: String in BURNING:
+		if camera == null or not zones.has(room) or _rocks_in_sight(camera.get_zone_view(zones[room]), rocks).is_empty():
+			without.append(room)
+	_check(without.is_empty(), ("%d of the rooms the test darkens, those with seated rocks in sight, show backdrop"
+			+ " flames in the level%s") % [BURNING.size(), _listed(without)])
+	var flames: int = _count_flames(rocks)
 	await LitLevel.close(self, level)
 	return flames
 
@@ -82,17 +95,30 @@ func _count_flames(rocks: Array[ParallaxSprite]) -> int:
 
 
 func _no_flame_in_sight(room: String, view: Dictionary, rocks: Array[ParallaxSprite]) -> void:
+	var spots: Vector2i = _camera_spots(view)
+	var seen: Dictionary[String, bool] = _rocks_in_sight(view, rocks)
+	_check(seen.is_empty(), "%s shows no backdrop flame from any of its %d camera spots (zoom %.2f)%s"
+			% [room, (spots.y + 1) * (spots.x + 1), float(view["zoom"]), _listed(PackedStringArray(seen.keys()))])
+
+
+func _camera_spots(view: Dictionary) -> Vector2i:
+	var screen: Vector2 = view["screen"]
+	var range_of_centres: Vector2 = (view["view"] as Rect2).size - screen
+	var step: Vector2 = screen / SAMPLES_PER_SCREEN
+	return Vector2i(maxi(1, ceili(range_of_centres.x / step.x)), maxi(1, ceili(range_of_centres.y / step.y)))
+
+
+func _rocks_in_sight(view: Dictionary, rocks: Array[ParallaxSprite]) -> Dictionary[String, bool]:
 	var screen: Vector2 = view["screen"]
 	var box: Rect2 = view["view"]
 	var low: Vector2 = box.position + screen * 0.5
 	var high: Vector2 = box.end - screen * 0.5
-	var step: Vector2 = screen / SAMPLES_PER_SCREEN
-	var columns: int = maxi(1, ceili((high.x - low.x) / step.x))
-	var rows: int = maxi(1, ceili((high.y - low.y) / step.y))
+	var spots: Vector2i = _camera_spots(view)
 	var seen: Dictionary[String, bool] = {}
-	for row: int in rows + 1:
-		for column: int in columns + 1:
-			var centre := Vector2(lerpf(low.x, high.x, float(column) / columns), lerpf(low.y, high.y, float(row) / rows))
+	for row: int in spots.y + 1:
+		for column: int in spots.x + 1:
+			var centre := Vector2(lerpf(low.x, high.x, float(column) / spots.x),
+					lerpf(low.y, high.y, float(row) / spots.y))
 			var sight := Rect2(centre - screen * 0.5, screen)
 			for rock: ParallaxSprite in rocks:
 				var shift: float = rock.slide_x(centre.x) - rock.global_position.x
@@ -101,8 +127,7 @@ func _no_flame_in_sight(room: String, view: Dictionary, rocks: Array[ParallaxSpr
 					rect.position.x += shift
 					if sight.intersects(rect):
 						seen["%s/%s" % [rock.get_parent().name, rock.name]] = true
-	_check(seen.is_empty(), "%s shows no backdrop flame from any of its %d camera spots (zoom %.2f)%s"
-			% [room, (rows + 1) * (columns + 1), float(view["zoom"]), _listed(PackedStringArray(seen.keys()))])
+	return seen
 
 
 func _zones(level: Node) -> Dictionary[String, CameraZone]:
