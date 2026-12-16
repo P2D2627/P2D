@@ -9,6 +9,8 @@ const GateCheckpoint = preload("res://scenes/objects/gates/gate_checkpoint.gd")
 const LevelMap = preload("res://scenes/screens/level_map/level_map.gd")
 const Minimap = preload("res://scenes/screens/level_map/minimap.gd")
 const BigMap = preload("res://scenes/screens/level_map/big_map.gd")
+const MapLesson = preload("res://scenes/levels/map_lesson/map_lesson.gd")
+const MAP_LESSON_SCENE: PackedScene = preload("res://scenes/levels/map_lesson/map_lesson.tscn")
 ## The feature tag of a build that plays the run's first level alone, as the itch.io one of level
 ## 1: in its export preset (Features, Custom), so the scene is the same in every build.
 const FIRST_LEVEL_ONLY_FEATURE: String = "first_level_only"
@@ -711,10 +713,18 @@ func _add_level(level: Node) -> void:
 	for node: Node in get_tree().get_nodes_in_group(Lesson.GROUP):
 		if level.is_ancestor_of(node):
 			(node as Lesson).finished.connect(_on_cutscene_seen)
+			_teach_the_map(level as Level, node as Lesson)
 	for node: Node in get_tree().get_nodes_in_group(TutorialDemon.GROUP):
 		if level.is_ancestor_of(node):
 			(node as TutorialDemon).met.connect(_on_cutscene_seen)
 	_level_map.follow(level as Level)
+
+
+func _teach_the_map(level: Level, lesson: Lesson) -> void:
+	var map_lesson: MapLesson = MAP_LESSON_SCENE.instantiate() as MapLesson
+	level.add_child(map_lesson)
+	map_lesson.finished.connect(_on_cutscene_seen)
+	map_lesson.teach(level, lesson, _level_map, _big_map)
 
 
 ## The level leaves the tree at once and is freed at the end of the frame.

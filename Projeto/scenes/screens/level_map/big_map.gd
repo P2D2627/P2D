@@ -1,5 +1,6 @@
 extends CanvasLayer
 
+signal opened
 signal released
 
 const LevelMap := preload("res://scenes/screens/level_map/level_map.gd")
@@ -100,6 +101,7 @@ func open() -> void:
 	show()
 	set_process(true)
 	_feedback.play_confirm()
+	opened.emit()
 
 
 func close() -> void:

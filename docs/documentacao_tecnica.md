@@ -1509,7 +1509,7 @@ Remote; os restantes valores são lidos sempre que são usados.
     ├── scenes/        cenas, scripts e ficheiros de dados, por tipo e, dentro de cada tipo, por sistema
     │   ├── autoload/    serviços globais: as opções do jogador (Settings), o registo moral (Moral), o progresso do jogo (GameState), as estatísticas da partida (RunStats), as tentações (Offers, em offers/, com o ritmo das ofertas por mortes), o último aparelho usado, teclado ou comando (LastDevice), a gravação e os perfis de controlos
     │   ├── characters/  a personagem (player/), o crucifixo (crucifix/), os demónios (demon/, com os estados em states/, e os que falam, Velvet e Asmodeu) e os componentes que mais de um sistema usa (components/)
-    │   ├── levels/      uma pasta por nível: a sala de teste (test_room/), a sala de treino (gym/) e o nível 1 (lust/, com os construtores e os mapas em texto em builders/); na raiz, as peças e os scripts comuns, o fundo de que os níveis partem (background/), a abertura de um nível (opening/), a lição do crucifixo (crucifix_lesson/) e o homem a falar sozinho, que as duas usam (solo_talk/)
+    │   ├── levels/      uma pasta por nível: a sala de teste (test_room/), a sala de treino (gym/) e o nível 1 (lust/, com os construtores e os mapas em texto em builders/); na raiz, as peças e os scripts comuns, o fundo de que os níveis partem (background/), a abertura de um nível (opening/), a lição do crucifixo (crucifix_lesson/), a do mapa (map_lesson/) e o homem a falar sozinho, que as três usam (solo_talk/)
     │   ├── objects/     peças com comportamento: portões (gates/), plataformas (platforms/) e armadilhas (traps/)
     │   ├── others/      câmara (camera/), atividade fora do ecrã (activity/, o ActivityTracker, que adormece o que está parado longe do ecrã), som ambiente (ambience/, as camadas de sons soltos, os fundos e as brasas que o vento leva), depuração (debug/), resposta aos impactos (feedback/), o pré-aquecimento dos shaders (shader_warmup/), todos os shaders (shaders/) e conjuntos de tiles (tilesets/)
     │   └── screens/     menus, ecrã das opções, o balão de diálogo, o ecrã do nome (name_entry/), indicador de gravação, a barra de alma (soul_hud/), o mapa do nível, o minimapa e o mapa grande (level_map/) e os créditos (credits/)
@@ -1870,6 +1870,7 @@ godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_level_m
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_minimap.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_map_icons.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_big_map.gd
+godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_map_lesson.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_player_animation.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_player_cross_animations.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_footsteps.gd
@@ -4487,7 +4488,7 @@ onde o fundo dos menus também corre, ou num teste sem ele, tudo funciona como a
 | Flashes (Accessibility) | 100 % | multiplica a luz dos relâmpagos (`lightning_flash.gd`) e o branco da morte (`bramble_death.gd`); a 0 % nenhum acende, e a paragem do golpe mantém-se; no encanto, multiplica a luz da onda e baixa o brilho do anel e das faixas dos paralisados até 85 % (`charm_wave.gd`, `charmed_look.gd`); na barra de alma, multiplica a força da luz atrás da cruz e, a 0 %, não a acende (`soul_hud.gd`); mudar a opção com a luz acesa só vale na luz seguinte, no máximo 1,05 s depois |
 | Motion blur (Display) | ligado | o rasto das deslocações rápidas da câmara nas cenas de câmara (`GameCamera.set_motion_blur`) |
 | Reduce motion (Accessibility) | desligado | as cenas de câmara cortam para cada plano e de volta à personagem, sem viagem nem rasto, e cada plano fica o mesmo tempo (`camera_cutscene.gd`); no encanto, o anel deixa de deformar o cenário e de separar a cor, não há estilhaços, e as faixas dos paralisados param, sem fiapos (`charm_wave.gd`, `charmed_look.gd`); na conversa, a câmara não se desloca (a partir da conversa seguinte, se mudar a meio de uma) e as barras entram por fade; a abertura do nível 1 e a lição do crucifixo não mudam a câmara (a partir do momento seguinte, se mudar a meio de um); a névoa da resposta apontada na roda fica parada; as cruzes dos menus deixam de se afastar e voltar (`menu_crosses.gd`); o aviso do tutorial não pulsa quando chama a atenção (`prompt_band.gd`); na barra de alma nada se mexe: a aura fica no primeiro desenho e saem o solavanco, os pulsos, os estalos, o brilho e as partículas, ficando as cores, a barra que fica para trás, o clarão e, a regenerar, um brilho fixo na ponta; a faixa do enchimento fica parada e a barra clara desce sem arder; a luz atrás da cruz acende-se na mesma, com os raios parados, e ligar a opção com a luz acesa só a para na luz seguinte, no máximo 1,05 s depois (`soul_hud.gd`, `soul_bar_feedback.gd`, `soul_bar_ink.gd`) |
-| Cinematic bars (Accessibility) | ligado | as barras pretas das conversas e as que um momento segura sem conversa, como a abertura do nível 1 e a espera da lição do crucifixo |
+| Cinematic bars (Accessibility) | ligado | as barras pretas das conversas e as que um momento segura sem conversa, como a abertura do nível 1, a espera da lição do crucifixo e as falas da lição do mapa |
 | Background motion (Accessibility) | ligado | desligado, imobiliza o fumo, o brilho, os raios e a respiração da personagem no fundo dos menus e esconde as brasas; no nível, o vento e o fogo deixam de lançar brasas, as que estão no ar apagam-se e a poeira do ar esconde-se. A poeira de contacto mantém-se, porque responde à personagem e aos cães. Na roda das respostas, a névoa da apontada fica parada |
 | Fewer particles (Display) | desligado | metade das partículas, arredondada e com pelo menos uma (`GameSettings.particle_amount`): poeira do ar e de contacto, brasas do vento e do fogo, partículas da barra de alma (as brasas do dano, as faíscas da regeneração e as da ponta quando a barra enche; a luz da cruz não tem partículas); as brasas do fundo dos menus não mudam |
 | Mono (Audio) | desligado | junta os dois canais no bus Master, para quem ouve de um só lado: um `AudioEffectStereoEnhance` chamado Mono, com Pan Pullout a 0, o valor que a [documentação do Godot](https://docs.godotengine.org/en/stable/classes/class_audioeffectstereoenhance.html) indica para passar o estéreo a mono |
@@ -5737,8 +5738,9 @@ dela não a repetem, e o crucifixo fica livre desde o início do nível. Não to
 o cão, e aí o crucifixo também fica livre. Se o cão desaparecer, ou o crucifixo se perder, enquanto a
 lição espera, ela acaba ali, sem registar nada: o crucifixo fica livre, o homem segue quando a câmara
 volta a ele e só então o cão, se ainda existir, volta a reparar nele. Solto antes, o cão empurrava o
-homem ainda parado durante a volta da câmara (255 px para trás no teste). Em qualquer fim, o cão
-deixa de estar impedido.
+homem ainda parado durante a volta da câmara (255 px para trás no teste). Em qualquer fim, esta lição
+deixa de impedir o cão. No jogo completo, a lição do mapa passa logo a impedir todos os cães até ela
+própria acabar (ver "Lição do mapa").
 
 A lição é o nó `Tutorial/CrucifixLesson` do `level1.tscn` (`scenes/levels/crucifix_lesson/`), uma
 área de 160 × 400 px. O intervalo entre o arremesso e a última fala é o Cleared Delay, de 1 s, uma
@@ -5784,6 +5786,45 @@ fala; que o cão desaparecido ou o crucifixo perdido durante a espera soltam o h
 frente quando a câmara volta; e, num jogo
 novo, que o crucifixo continua em baixo depois da abertura, que o fim da lição grava e que, depois de
 uma morte, ela não volta a tocar.
+
+#### Lição do mapa
+
+Depois da lição do crucifixo, o homem volta a andar, sai da cova que vem a seguir ao cão e, 600 px
+depois da zona dessa lição, pára e diz duas falas (cue `a_maze` do `lust.dialogue`): aquilo parece um
+labirinto, e ele tem de se orientar ou de decorar o caminho (#431). Com a última fala, saem as barras,
+a barra de alma e o minimapa voltam ao ecrã, e a faixa dos avisos mostra só a tecla do mapa. O homem
+fica parado, sem limite de tempo, até o jogador abrir o mapa grande; quando o fecha, o homem segue. Como
+na lição do crucifixo, a tecla aprende-se ao usá-la. Os 600 px deixam um troço de jogo entre as duas
+lições e ficam antes do ponto de gravação do tutorial.
+
+Desde o fim da lição do crucifixo até ao fim desta, nenhum cão repara no homem
+(`Demon.keep_from_noticing`): durante a lição ele está parado e sem defesa, e no troço entre as duas um
+cão em perseguição chegava com ele à conversa. Por isso, o cão atirado na lição do crucifixo não volta
+a atacar nesse troço. O crucifixo fica em baixo enquanto o homem está preso. Abrir o mapa antes, por
+iniciativa própria, não conta: a lição toca na mesma. No fim, o `GameState` regista o acontecimento
+`map_lesson` e o jogo grava, por isso não se repete.
+
+A lição não toca em gravações que já passaram o tutorial (`tutorial_done`), num nível sem mapa nem
+quando o mapa não tem tecla no teclado, o que acontece com umas opções antigas em que todas as teclas
+dele já estavam ocupadas. Se o mapa perder a tecla durante a espera, por uma troca de perfil na pausa, a
+lição acaba ali sem registar nada e o homem segue. Sem estas regras, o jogador ficava preso.
+
+A lição é uma cena (`scenes/levels/map_lesson/`) que o `main.gd` junta ao nível que tiver uma lição do
+crucifixo, e não um nó do `level1.tscn`. Precisa do mapa grande, que é da cena principal, e assim o
+nível não tem de o conhecer; em troca, o nível aberto sozinho no editor não a mostra. Usa a mesma peça
+do homem a falar sozinho (`SoloTalk`) e tem uma faixa de avisos sua, para não disputar a do tutorial.
+
+| Valor | Onde | Agora |
+|---|---|---|
+| Distância entre as duas lições | `MapLesson`, no `map_lesson.tscn` (Walk First) | 600 px |
+| Texto da faixa, falas | o mesmo (Caption, Cue) | «Press to open the map.», `a_maze` |
+
+O `test_map_lesson.gd` verifica, com a cena principal, que nada toca antes da lição do crucifixo; que,
+feita essa, ele fala no sítio certo sem nenhum cão atrás; que o mapa não abre durante as falas; que,
+10 s depois, ele continua à espera, só com a tecla do mapa na faixa; que fechar o mapa o solta, grava
+e deixa os cães reparar outra vez; que uma morte não a repete; que a pausa e a saída para o menu
+funcionam a meio; que, sem tecla para o mapa ou depois do tutorial, ela não toca; e que a tecla perdida
+durante a espera, ou a gravação do tutorial alcançada antes dela, a acabam e libertam os cães.
 
 #### Barra de alma: o que mostra e como reage
 
@@ -6121,8 +6162,9 @@ morte monta o mesmo nível outra vez, o `LevelMap` guarda a última leitura e s�
 forem outros; antes disso, cada morte pagava os 126 ms.
 
 O minimapa usa a opacidade da barra de alma: esconde-se com ela na abertura do nível, na lição do
-crucifixo e nas conversas. Pára na pausa. Com Reduce motion ligado, ou Background Motion desligado, o
-fumo fica parado; o mapa continua a seguir o homem, porque é informação.
+crucifixo e nas conversas, e volta durante a espera da lição do mapa. Pára na pausa. Com Reduce motion
+ligado, ou Background Motion desligado, o fumo fica parado; o mapa continua a seguir o homem, porque é
+informação.
 
 | Valor | Onde | Agora |
 |---|---|---|
