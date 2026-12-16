@@ -1,6 +1,6 @@
 # Checks the sight in level 3's mazes: only their three camera zones are dark; in one his sight closes in to the
 # rig's radius over its fade, with what he does not see black, and opens again out of it; starting in one, it is
-# closed from the first frame.
+# closed from the first frame; and no fire burns in a maze.
 extends "res://tests/support/player_test.gd"
 
 const LightingRig := preload("res://scenes/levels/prototypes/lighting/lighting_rig.gd")
@@ -26,6 +26,7 @@ func _initialize() -> void:
 	results.append(_only_the_mazes_are_dark())
 	results.append(await _his_sight_closes_in_the_maze_and_opens_out_of_it())
 	results.append(await _starting_in_the_maze_it_is_dark_at_once())
+	results.append(await _no_fire_burns_in_a_maze())
 	finish(results)
 
 
@@ -82,6 +83,22 @@ func _starting_in_the_maze_it_is_dark_at_once() -> bool:
 	var dark: bool = rig.get_darkness() == 1.0 and (rig.get_sight_cover().get_parent() as CanvasLayer).visible
 	await _remove(level)
 	return report(dark, "Starting in maze 1, his sight closed from the first frame: %s" % dark)
+
+
+func _no_fire_burns_in_a_maze() -> bool:
+	var level: Level = _new_level()
+	var rig: LightingRig = level.get_node(^"LightingRig") as LightingRig
+	await wait_until(rig.is_ready, READY_FRAMES)
+	var fires: Array[Node] = level.get_node(^"ProtoFires").get_children()
+	var in_mazes: PackedStringArray = []
+	for fire: Node in fires:
+		var at: Vector2 = (fire as Node2D).global_position
+		var zone: CameraZone = level.camera_zone_at(at)
+		if zone != null and zone.dark:
+			in_mazes.append("%s at %s" % [zone.name, at])
+	await _remove(level)
+	return report(not fires.is_empty() and in_mazes.is_empty(),
+			"%d fires; in a maze: %s" % [fires.size(), ", ".join(in_mazes)])
 
 
 func _new_level() -> Level:

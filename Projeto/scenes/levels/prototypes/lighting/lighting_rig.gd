@@ -766,12 +766,26 @@ func _find_fire_spots() -> Array[Vector2]:
 		if chosen.size() >= MAX_FIRES:
 			break
 		if Vector2(cell - start).length() >= FIRE_START_GAP \
-				and not _has_cell_within(chosen, cell, FIRE_SPACING):
+				and not _has_cell_within(chosen, cell, FIRE_SPACING) and not _is_in_dark(_floor_spot(cell)):
 			chosen.append(cell)
 	var spots: Array[Vector2] = []
 	for cell: Vector2i in chosen:
-		spots.append(_tiles.to_global(_tiles.map_to_local(cell) - Vector2(0.0, TILE * 0.5 - FIRE_SINK)))
+		spots.append(_floor_spot(cell))
 	return spots
+
+
+## Where a fire stands on the floor cell, in world px.
+func _floor_spot(cell: Vector2i) -> Vector2:
+	return _tiles.to_global(_tiles.map_to_local(cell) - Vector2(0.0, TILE * 0.5 - FIRE_SINK))
+
+
+## True inside a camera zone marked Dark (the mazes), where no fire burns.
+func _is_in_dark(point: Vector2) -> bool:
+	var level := _level as Level
+	if level == null:
+		return false
+	var zone: CameraZone = level.camera_zone_at(point)
+	return zone != null and zone.dark
 
 
 func _by_row_then_column(a: Vector2i, b: Vector2i) -> bool:
