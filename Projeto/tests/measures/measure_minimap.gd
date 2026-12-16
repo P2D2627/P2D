@@ -30,6 +30,7 @@ func _initialize() -> void:
 	entry.scene = load(LEVEL_PATH) as PackedScene
 	var entries: Array[LevelEntry] = [entry]
 	var main: Node = await new_main(entries)
+	(root.get_node(^"GameState") as GameProgress).mark_event(&"map_lesson")
 	main.call(&"_play_level", 0, 1)
 	while main.call(&"is_changing"):
 		await process_frame

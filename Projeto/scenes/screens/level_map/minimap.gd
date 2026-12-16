@@ -15,6 +15,7 @@ const BLUR_FROM: StringName = &"blur_from"
 const RAGGED_REACH: float = 1.05
 
 @export var level_map: LevelMap
+@export_range(0.1, 5.0, 0.1, "suffix:s") var arrive_time: float = 1.2
 @export_group("Smoke")
 @export_range(0.0, 2.0, 0.01, "suffix:curls/s") var smoke_speed: float = 0.6
 @export_range(0.0, 5.0, 0.05, "suffix:curls") var opening_swirl: float = 0.8
@@ -39,6 +40,8 @@ var _pan: Vector2 = Vector2.ZERO
 var _growth: float = 0.0
 var _drawn_growth: float = 0.0
 var _clarity: float = 1.0
+var _withheld: bool = false
+var _arrival: float = 1.0
 
 @onready var _disc: Control = %Disc
 @onready var _cave: ColorRect = %Cave
@@ -72,6 +75,8 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if not _disc.visible or not level_map.is_open():
 		return
+	if not _withheld and _arrival < 1.0:
+		_arrive(delta)
 	if _growth > 0.0 or _drawn_growth > 0.0:
 		_grow_the_look()
 	var man: Vector2 = level_map.man_place()
@@ -91,7 +96,17 @@ func is_shown() -> bool:
 
 
 func get_opacity() -> float:
-	return _hud.get_opacity() if is_instance_valid(_hud) else 1.0
+	var hud_opacity: float = _hud.get_opacity() if is_instance_valid(_hud) else 1.0
+	return hud_opacity * MapView.smootherstep(_arrival)
+
+
+func withhold() -> void:
+	_withheld = true
+	_arrival = 0.0
+
+
+func hand_over() -> void:
+	_withheld = false
 
 
 func hold_over_the_game() -> void:
@@ -123,6 +138,12 @@ func get_marks() -> MapMarks:
 
 func get_enemies() -> MapEnemies:
 	return _enemies
+
+
+func _arrive(delta: float) -> void:
+	var before: float = _arrival
+	_arrival = move_toward(_arrival, 1.0, delta / arrive_time)
+	_swirl += (_arrival - before) * opening_swirl
 
 
 func _show_at(opacity: float, man_spot: Vector2) -> void:
@@ -189,6 +210,8 @@ func _on_map_closed() -> void:
 	_marks.let_go()
 	_enemies.let_go()
 	_disc.hide()
+	_withheld = false
+	_arrival = 1.0
 
 
 func _find_the_hud(level: Level) -> SoulHud:

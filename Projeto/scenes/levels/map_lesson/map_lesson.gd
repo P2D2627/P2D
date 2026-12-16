@@ -1,6 +1,7 @@
 extends Node
 
 signal finished
+signal map_handed_over
 
 enum Stage { READY, TALKING, WAITING, LOOKING, DONE }
 
@@ -14,7 +15,7 @@ const MAP_ACTION: StringName = &"map"
 
 @export var cue: String = "a_maze"
 @export var caption: String = "Press to open the map."
-@export_range(0.0, 1100.0, 10.0, "suffix:px") var walk_first: float = 600.0
+@export_range(0.0, 1100.0, 10.0, "suffix:px") var walk_first: float = 1050.0
 
 var _stage: Stage = Stage.READY
 var _level: Level = null
@@ -34,13 +35,15 @@ func _physics_process(_delta: float) -> void:
 	if _stage == Stage.WAITING:
 		if not _map_has_a_key():
 			_stop_waiting()
-	elif _progress.has_event(Lesson.PASSED_EVENT):
-		_give_up()
-	elif _he_is_there():
+	elif _he_is_past_the_place():
+		if not _he_can_stop():
+			return
 		if _can_teach():
 			_talk()
 		else:
 			_give_up()
+	elif _progress.has_event(Lesson.PASSED_EVENT):
+		_give_up()
 
 
 func teach(level: Level, lesson: Lesson, level_map: LevelMap, big_map: BigMap) -> void:
@@ -53,6 +56,7 @@ func teach(level: Level, lesson: Lesson, level_map: LevelMap, big_map: BigMap) -
 	_solo = Solo.new(self, lesson.player, lesson.crucifix, SOURCE)
 	big_map.opened.connect(_on_map_opened)
 	big_map.released.connect(_on_map_released)
+	set_physics_process(true)
 	if lesson.get_stage() == Lesson.Stage.DONE:
 		_wait_for_him()
 	else:
@@ -79,13 +83,16 @@ func _set_stage(stage: Stage) -> void:
 func _wait_for_him() -> void:
 	for dog: Demon in _dogs():
 		dog.keep_from_noticing(SOURCE)
-	set_physics_process(true)
 
 
-func _he_is_there() -> bool:
+func _he_is_past_the_place() -> bool:
+	return (_lesson.get_stage() == Lesson.Stage.DONE
+			and _lesson.player.global_position.x >= _lesson.global_position.x + walk_first)
+
+
+func _he_can_stop() -> bool:
 	var man: Player = _lesson.player
-	return (man.global_position.x >= _lesson.global_position.x + walk_first and man.is_on_floor()
-			and not man.is_dead() and not _level.is_camera_directed())
+	return man.is_on_floor() and not man.is_dead() and not _level.is_camera_directed()
 
 
 func _can_teach() -> bool:
@@ -104,11 +111,13 @@ func _talk() -> void:
 	get_tree().call_group(DialogueBalloon.TALK_WATCHERS, &"release_bars", SOURCE)
 	_set_stage(Stage.WAITING)
 	_band.show_hint([MAP_ACTION], caption)
+	map_handed_over.emit()
 
 
 func _give_up() -> void:
 	_set_stage(Stage.DONE)
 	_let_the_dogs_notice()
+	map_handed_over.emit()
 
 
 func _stop_waiting() -> void:
@@ -132,7 +141,7 @@ func _dogs() -> Array[Demon]:
 
 
 func _on_lesson_stage_changed(stage: Lesson.Stage) -> void:
-	if stage == Lesson.Stage.DONE:
+	if stage == Lesson.Stage.DONE and _stage == Stage.READY:
 		_wait_for_him()
 
 

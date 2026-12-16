@@ -724,7 +724,10 @@ func _teach_the_map(level: Level, lesson: Lesson) -> void:
 	var map_lesson: MapLesson = MAP_LESSON_SCENE.instantiate() as MapLesson
 	level.add_child(map_lesson)
 	map_lesson.finished.connect(_on_cutscene_seen)
+	map_lesson.map_handed_over.connect(_minimap.hand_over)
 	map_lesson.teach(level, lesson, _level_map, _big_map)
+	if map_lesson.get_stage() != MapLesson.Stage.DONE:
+		_minimap.withhold()
 
 
 ## The level leaves the tree at once and is freed at the end of the frame.

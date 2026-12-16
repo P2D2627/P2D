@@ -205,6 +205,7 @@ func _main_in_the_level() -> Node:
 	var entries: Array[LevelEntry] = [entry]
 	var main: Node = await new_main(entries)
 	root.size = SCREENS[0]
+	(root.get_node(^"GameState") as GameProgress).mark_event(&"map_lesson")
 	main.call(&"_play_level", 0, 1)
 	await wait_for_the_change(main)
 	await play_through_the_opening(main)

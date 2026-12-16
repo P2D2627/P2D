@@ -5789,20 +5789,27 @@ uma morte, ela não volta a tocar.
 
 #### Lição do mapa
 
-Depois da lição do crucifixo, o homem volta a andar, sai da cova que vem a seguir ao cão e, 600 px
+Depois da lição do crucifixo, o homem volta a andar, sai da cova que vem a seguir ao cão e, 1050 px
 depois da zona dessa lição, pára e diz duas falas (cue `a_maze` do `lust.dialogue`): aquilo parece um
-labirinto, e ele tem de se orientar ou de decorar o caminho (#431). Com a última fala, saem as barras,
-a barra de alma e o minimapa voltam ao ecrã, e a faixa dos avisos mostra só a tecla do mapa. O homem
-fica parado, sem limite de tempo, até o jogador abrir o mapa grande; quando o fecha, o homem segue. Como
-na lição do crucifixo, a tecla aprende-se ao usá-la. Os 600 px deixam um troço de jogo entre as duas
-lições e ficam antes do ponto de gravação do tutorial.
+labirinto, e ele tem de encontrar o caminho ou de decorar por onde passou (#431). Com a última fala, saem
+as barras, a barra de alma volta ao ecrã, o minimapa aparece pela primeira vez e a faixa dos avisos mostra
+só a tecla do mapa. O homem fica parado, sem limite de tempo, até o jogador abrir o mapa grande; quando o
+fecha, o homem segue. Como na lição do crucifixo, a tecla aprende-se ao usá-la. A primeira versão tinha
+600 px, e num playtest as duas lições pareceram coladas; 1050 px é quase o máximo antes do ponto de
+gravação do tutorial, que começa aos 1184 px. Quem passa o sítio a saltar pode gravar ainda no ar: a lição
+espera que ele aterre e toca aí.
+
+Até essa fala não há minimapa, e a tecla do mapa não abre nada, tal como a cruz do crucifixo só aparece
+no primeiro uso. Ficou de lado mostrar o minimapa com a tecla bloqueada: uma tecla que não responde parece
+um erro. O que o homem andou até ali já vem desenhado, porque a descoberta nunca pára. O minimapa entra em
+1,2 s (Arrive Time), com o fumo a rodar como na abertura do mapa grande. Uma lição que acaba sem tocar
+entrega o mapa na mesma.
 
 Desde o fim da lição do crucifixo até ao fim desta, nenhum cão repara no homem
 (`Demon.keep_from_noticing`): durante a lição ele está parado e sem defesa, e no troço entre as duas um
 cão em perseguição chegava com ele à conversa. Por isso, o cão atirado na lição do crucifixo não volta
-a atacar nesse troço. O crucifixo fica em baixo enquanto o homem está preso. Abrir o mapa antes, por
-iniciativa própria, não conta: a lição toca na mesma. No fim, o `GameState` regista o acontecimento
-`map_lesson` e o jogo grava, por isso não se repete.
+a atacar nesse troço. O crucifixo fica em baixo enquanto o homem está preso. No fim, o `GameState`
+regista o acontecimento `map_lesson` e o jogo grava, por isso não se repete.
 
 A lição não toca em gravações que já passaram o tutorial (`tutorial_done`), num nível sem mapa nem
 quando o mapa não tem tecla no teclado, o que acontece com umas opções antigas em que todas as teclas
@@ -5816,11 +5823,13 @@ do homem a falar sozinho (`SoloTalk`) e tem uma faixa de avisos sua, para não d
 
 | Valor | Onde | Agora |
 |---|---|---|
-| Distância entre as duas lições | `MapLesson`, no `map_lesson.tscn` (Walk First) | 600 px |
+| Distância entre as duas lições | `MapLesson`, no `map_lesson.tscn` (Walk First) | 1050 px |
+| Tempo que o minimapa leva a aparecer pela primeira vez | `Minimap`, no `minimap.tscn` (Arrive Time) | 1,2 s |
 | Texto da faixa, falas | o mesmo (Caption, Cue) | «Press to open the map.», `a_maze` |
 
 O `test_map_lesson.gd` verifica, com a cena principal, que nada toca antes da lição do crucifixo; que,
-feita essa, ele fala no sítio certo sem nenhum cão atrás; que o mapa não abre durante as falas; que,
+feita essa, ele fala no sítio certo sem nenhum cão atrás; que até ao fim das falas não há minimapa nem o
+mapa abre, e que depois o minimapa entra sem saltos, já com o caminho andado; que,
 10 s depois, ele continua à espera, só com a tecla do mapa na faixa; que fechar o mapa o solta, grava
 e deixa os cães reparar outra vez; que uma morte não a repete; que a pausa e a saída para o menu
 funcionam a meio; que, sem tecla para o mapa ou depois do tutorial, ela não toca; e que a tecla perdida
@@ -6139,7 +6148,7 @@ Para o mapa grande, o shader lê o ecrã numa versão reduzida (mipmap, Blur Lev
 amostras espalhadas por um raio maior deixavam grão à volta das zonas claras. O minimapa usa o nível
 0, e o seu desfoque não mudou.
 
-O mapa não abre na pausa, numa cena de câmara, numa conversa, na passagem de fase, com o homem morto
+O mapa não abre antes da lição do mapa, na pausa, numa cena de câmara, numa conversa, na passagem de fase, com o homem morto
 nem enquanto o minimapa está escondido. Se a janela perder o foco com o mapa aberto e não o recuperar
 até ele se fechar, o jogo não retoma sozinho: fica no menu de pausa (opção Pause when unfocused). Com Reduce
 motion, o mapa não viaja: o pequeno apaga-se no canto e o grande aparece no centro, em 0,35 s.
@@ -6169,7 +6178,7 @@ morte monta o mesmo nível outra vez, o `LevelMap` guarda a última leitura e s�
 forem outros; antes disso, cada morte pagava os 126 ms.
 
 O minimapa usa a opacidade da barra de alma: esconde-se com ela na abertura do nível, na lição do
-crucifixo e nas conversas, e volta durante a espera da lição do mapa. Pára na pausa. Com Reduce motion
+crucifixo e nas conversas. Num jogo novo, só aparece na lição do mapa. Pára na pausa. Com Reduce motion
 ligado, ou Background Motion desligado, o fumo fica parado; o mapa continua a seguir o homem, porque é
 informação.
 
