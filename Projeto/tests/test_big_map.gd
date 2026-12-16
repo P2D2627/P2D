@@ -13,6 +13,7 @@ const BIGGEST_STEP: float = 0.1
 const BIGGEST_STILL_STEP: float = 0.2
 const MIDWAY: float = 0.5
 const GROWN: float = 1.0
+const STIRRED_CLOSE: float = 0.02
 const PAN_FRAMES: int = 40
 const PAN_SETTLE_FRAMES: int = 90
 const FAR_FRAMES: int = 1200
@@ -36,6 +37,7 @@ func _initialize() -> void:
 	results.append(await _the_game_stops_while_it_is_open(main))
 	results.append(await _it_grows_from_the_corner_to_the_middle(main))
 	results.append(await _it_turns_back_midway(main))
+	results.append(await _opening_it_stirs_the_smoke(main))
 	results.append(await _the_small_map_comes_back_as_it_was(main))
 	results.append(await _reduce_motion_never_shows_it_travelling(main))
 	results.append(await _a_held_direction_waits_for_a_new_press(main))
@@ -214,6 +216,30 @@ func _it_turns_back_midway(main: Node) -> bool:
 	return report(biggest < BIGGEST_STEP and highest < GROWN and not paused and not map.is_open(),
 			"pressed again at %s it turns from where it is, by %.3f at most in a frame, up to %.2f, and the game goes on %s"
 			% [turns, biggest, highest, not paused])
+
+
+func _opening_it_stirs_the_smoke(main: Node) -> bool:
+	var minimap: Minimap = minimap_of(main)
+	var usual: Vector2 = Vector2(minimap.smoke_speed, minimap.big_smoke_speed)
+	minimap.smoke_speed = 0.0
+	minimap.big_smoke_speed = 0.0
+	var before: float = uniform(minimap, &"phase")
+	await _open(main)
+	await wait_frames(SHUT_FRAMES)
+	var opened: float = uniform(minimap, &"phase") - before
+	await wait_frames(SHUT_FRAMES)
+	var resting: float = uniform(minimap, &"phase") - before
+	settings.set_reduce_motion(true)
+	await _close(main)
+	await _open(main)
+	var held: float = uniform(minimap, &"phase") - before
+	await _close(main)
+	settings.set_reduce_motion(false)
+	minimap.smoke_speed = usual.x
+	minimap.big_smoke_speed = usual.y
+	return report(absf(opened - minimap.opening_swirl) < STIRRED_CLOSE and resting == opened and held == opened,
+			("opening stirs the smoke by %.2f curls (expected %.2f), it rests at %.2f, and with Reduce motion another look"
+			+ " leaves it at %.2f") % [opened, minimap.opening_swirl, resting, held])
 
 
 func _the_small_map_comes_back_as_it_was(main: Node) -> bool:

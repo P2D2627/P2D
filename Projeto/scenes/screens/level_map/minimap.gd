@@ -15,15 +15,19 @@ const BLUR_FROM: StringName = &"blur_from"
 const RAGGED_REACH: float = 1.05
 
 @export var level_map: LevelMap
-@export_range(0.0, 60.0, 0.5, "suffix:px/s") var smoke_drift: float = 5.0
+@export_group("Smoke")
+@export_range(0.0, 2.0, 0.01, "suffix:curls/s") var smoke_speed: float = 0.6
+@export_range(0.0, 5.0, 0.05, "suffix:curls") var opening_swirl: float = 0.8
 @export_group("Big map")
 @export var big_look: ShaderMaterial
 @export_range(6.0, 80.0, 0.5, "suffix:px") var big_icon_size: float = 34.0
 @export_range(1.0, 2000.0, 1.0, "suffix:px") var big_blur_fade: float = 500.0
+@export_range(0.0, 2.0, 0.01, "suffix:curls/s") var big_smoke_speed: float = 0.4
 @export_range(0, 9) var big_layer: int = 8
 
 var _hud: SoulHud = null
 var _phase: float = 0.0
+var _swirl: float = 0.0
 var _material: ShaderMaterial = null
 var _view: MapView = MapView.new()
 var _small: Dictionary[StringName, float] = {}
@@ -77,8 +81,9 @@ func _process(delta: float) -> void:
 	_marks.show_in(_view, delta)
 	_enemies.show_in(_view, delta)
 	if not _holds_still():
-		_phase += delta * smoke_drift / float(_material.get_shader_parameter(&"curl_size"))
+		_phase += delta * lerpf(smoke_speed, big_smoke_speed, _growth) + _swirl
 		_material.set_shader_parameter(&"phase", _phase)
+	_swirl = 0.0
 
 
 func is_shown() -> bool:
@@ -102,6 +107,7 @@ func give_back() -> void:
 
 
 func grow_to(growth: float, pan: Vector2, clarity: float = 1.0) -> void:
+	_swirl += absf(growth - _growth) * opening_swirl
 	_growth = growth
 	_pan = pan
 	_clarity = clarity

@@ -43,6 +43,12 @@ const float SMOKE_REACH = 0.96;
 const float RING_FROM = 0.95;
 const float HOLLOW_FROM = 0.3;
 const float HOLLOW_TO = 1.05;
+const vec2 BEND_WAY = vec2(0.0, 0.7);
+const vec2 CROSS_WAY = vec2(0.2, 0.6);
+const vec2 BODY_WAY = vec2(0.25, 1.0);
+const vec2 WISP_WAY = vec2(-0.4, 1.6);
+const vec2 EDGE_WAY = vec2(0.5, 0.35);
+const vec2 TEAR_WAY = vec2(-0.9, 1.1);
 
 varying vec2 local;
 
@@ -62,9 +68,9 @@ float cloud(vec2 p) {
 }
 
 float smoke_at(vec2 p) {
-	vec2 bend = vec2(cloud(p * 0.9), cloud(p * 0.9 + vec2(4.1, 2.2))) - 0.5;
-	float body = cloud(p * 2.0 + bend * 2.2);
-	float wisp = cloud(p * 4.6 + bend * 3.3);
+	vec2 bend = vec2(cloud(p * 0.9 + BEND_WAY * phase), cloud(p * 0.9 + vec2(4.1, 2.2) + CROSS_WAY * phase)) - 0.5;
+	float body = cloud(p * 2.0 + bend * 2.2 + BODY_WAY * phase);
+	float wisp = cloud(p * 4.6 + bend * 3.3 + WISP_WAY * phase);
 	return smoothstep(0.34, 0.8, body * 0.75 + wisp * 0.25);
 }
 
@@ -131,8 +137,8 @@ void lay(inout vec4 under, vec3 color, float alpha) {
 void fragment() {
 	float pixel = max(fwidth(local.x), 0.0001);
 	float away = length(local);
-	vec2 torn = vec2(cloud(local / curl_size * 1.6 + air_seed + vec2(0.0, 3.1)),
-			cloud(local / curl_size * 3.7 + air_seed + vec2(8.0, 1.4))) - 0.5;
+	vec2 torn = vec2(cloud(local / curl_size * 1.6 + air_seed + vec2(0.0, 3.1) + EDGE_WAY * phase),
+			cloud(local / curl_size * 3.7 + air_seed + vec2(8.0, 1.4) + TEAR_WAY * phase)) - 0.5;
 	float way = away + (torn.x * 1.5 + torn.y * 0.6) * ragged * smoothstep(0.0, radius * 0.5, away);
 	float soft = 1.0 - eased(blur_until, blur_from, way);
 	float air = 1.0 - eased(clear_until, clear_from, way);
@@ -144,7 +150,7 @@ void fragment() {
 		lay(stack, veil_color, veil * air);
 		float thick = 1.0 - eased(radius * mix(SMOKE_FROM, RING_FROM, hollow), clear_from * SMOKE_REACH, way);
 		thick *= mix(1.0, eased(radius * HOLLOW_FROM, radius * HOLLOW_TO, way), hollow);
-		lay(stack, smoke_color, smoke * thick * smoke_at(local / curl_size + air_seed + vec2(phase, 1.7)));
+		lay(stack, smoke_color, smoke * thick * smoke_at(local / curl_size + air_seed + vec2(0.0, 1.7)));
 	}
 	float near = 1.0 - eased(radius - radius_fade, radius, way);
 	if (near > 0.0) {

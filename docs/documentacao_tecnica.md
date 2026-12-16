@@ -6052,6 +6052,14 @@ valor pela sua inclinação, para a linha ter a mesma grossura em todo o lado. N
 shader desfoca o ecrã com 40 amostras em espiral, escurece-o e junta-lhe o fumo. O contorno
 desenha-se no shader, e não como linhas, porque assim o custo não cresce com o que já foi descoberto.
 
+O fumo muda de forma em vez de deslizar, como o do menu: as camadas de ruído que o fazem sobem a
+velocidades e em direções diferentes, e a orla rasgada do mapa mexe-se com elas. Com o mapa a abrir ou
+a fechar, a volta é mais rápida (Opening Swirl, 0,8 voltas a somar ao longo do caminho), para o fumo
+parecer empurrado pelo mapa que cresce. Entre duas imagens a meio segundo uma da outra, no corredor do
+início do nível 1, 19 a 25 % dos píxeis do mapa grande mudam mais de 4 níveis em 255, e 13 a 16 % dos
+do disco do minimapa. No minimapa, um fumo mais fraco (Smoke 0,34) e com rolos maiores (Curl Size
+130 px) mudava só 2 %, e a olho parecia parado.
+
 **Ícones.** Sobre o contorno ficam os portões (fechado ou aberto), as estátuas que os abrem (apagada
 ou acesa), os pontos de gravação (`SavePoint`) a que ele já chegou, a Velvet e a tenda da Asmodeu. A
 gravação que o modo Easy faz ao passar um portão não tem ícone próprio. Cada um só
@@ -6080,24 +6088,25 @@ legenda só mostra os ícones que se veem a mais de metade da opacidade (Named F
 o que o homem ainda mal viu, e os botões desenhados são os do perfil e do comando em uso.
 
 Para o mapa grande, o shader lê o ecrã numa versão reduzida (mipmap, Blur Level 3,5), porque as 40
-amostras espalhadas por um raio maior deixavam grão à volta das zonas claras. O minimapa usa o nível 0
-e ficou igual, píxel a píxel (0 diferenças em 420 × 420 px).
+amostras espalhadas por um raio maior deixavam grão à volta das zonas claras. O minimapa usa o nível
+0, e o seu desfoque não mudou.
 
 O mapa não abre na pausa, numa cena de câmara, numa conversa, na passagem de fase, com o homem morto
 nem enquanto o minimapa está escondido. Se a janela perder o foco com o mapa aberto e não o recuperar
 até ele se fechar, o jogo não retoma sozinho: fica no menu de pausa (opção Pause when unfocused). Com Reduce
 motion, o mapa não viaja: o pequeno apaga-se no canto e o grande aparece no centro, em 0,35 s.
 
-**Custo.** Medido a 15/12 com o `measure_minimap.gd`, no nível 1, no Godot 4.8 e com a RTX 5090
-Laptop, em três execuções, já com os ícones, os pontos e o mapa grande (medianas de 25 rondas de 100
-frames, cada ronda comparada com a mesma sem minimapa ou, no mapa grande, com o jogo parado):
+**Custo.** Medido com o `measure_minimap.gd`, no nível 1, no Godot 4.8 e com a RTX 5090 Laptop, em três
+execuções, já com os ícones, os pontos e o mapa grande (medianas de 25 rondas de 100 frames, cada ronda
+comparada com a mesma sem minimapa ou, no mapa grande, com o jogo parado). As quatro primeiras linhas
+são de 16/12, com o fumo em movimento; as outras, que não dependem dele, são de 15/12:
 
 | Medida | Resultado |
 |---|---|
-| Frame com o minimapa, a mais do que sem ele | 0,24 a 0,56 ms, num frame de 7 a 10 ms |
-| Desse custo, render no GPU | 0,18 a 0,26 ms |
-| Frame com o mapa grande a abrir, a mais do que o jogo parado | 0,47 a 0,62 ms, num frame de 6 a 8 ms |
-| Frame com o mapa grande aberto, a mais do que o jogo parado | 0,11 a 0,38 ms |
+| Frame com o minimapa, a mais do que sem ele | 0,18 a 0,64 ms, num frame de 6 a 12 ms |
+| Desse custo, render no GPU | 0,14 a 0,34 ms |
+| Frame com o mapa grande a abrir, a mais do que o jogo parado | 0,52 a 0,58 ms, num frame de 5 a 8 ms |
+| Frame com o mapa grande aberto, a mais do que o jogo parado | 0,24 a 0,37 ms |
 | Célula nova que o homem pisa | 27 a 50 µs em média, 0,32 ms no pior caso |
 | Frame em que o mapa está a aparecer | 67 a 104 µs em média, 2,7 ms no pior caso |
 | Ler as pedras, ao entrar no nível | 76 a 95 ms |
@@ -6120,7 +6129,9 @@ fumo fica parado; o mapa continua a seguir o homem, porque é informação.
 | Alcance da descoberta, fim a apagar, rapidez com que aparece | `LevelMap`, no `main.tscn` (Reach, Fade, Reveal Speed) | 16 células, 7 células, 5 por segundo |
 | Raio do mapa, zona em que as linhas se apagam, tamanho de uma célula | material do `Cave`, no `minimap.tscn` (Radius, Radius Fade, Cell Size) | 96 px, 58 px, 4,4 px |
 | Grossura da linha, força do interior dos caminhos | o mesmo (Line Width, Fill Alpha) | 1,8 px, 0,15 |
-| Desfoque, escurecimento, fumo | o mesmo (Blur, Veil, Smoke) | 12 px, 0,66, 0,2 |
+| Desfoque, escurecimento | o mesmo (Blur, Veil) | 12 px, 0,66 |
+| Fumo: força, tamanho dos rolos | o mesmo (Smoke, Curl Size) | 0,55 e 90 px (0,65 e 430 px no mapa grande) |
+| Movimento do fumo: minimapa, mapa grande, e a mais ao abrir e fechar | `Minimap`, no `minimap.tscn` (Smoke Speed, Big Smoke Speed, Opening Swirl) | 0,6 e 0,4 voltas por segundo, 0,8 voltas |
 | Ícone do homem | `Man`, no `minimap.tscn` (Icon Size) | 21 px |
 | Ponto de um inimigo: raio, contorno, cor | `Enemies`, no `minimap.tscn` (Dot Radius, Edge, Color) | 0,2 e 0,09 do ícone, (1; 0,31; 0,25) |
 | Troca de um ícone por outro, opacidade a que entra na legenda | `Marks`, no `minimap.tscn` (Turn Time, Named From) | 0,5 s, 0,5 |
@@ -6142,7 +6153,8 @@ O `test_map_icons.gd` verifica que cada ícone só aparece depois de visto o seu
 estátua mudam quando abrem e se acendem, que os pontos vermelhos são exatamente os cães que o homem
 vê, sem saltos de opacidade, e que uma parede e a opção Show hidden dangers não os deixam a mais. O
 `test_big_map.gd` verifica a mola a 30, 60 e 144 fps, o crescimento contínuo (cerca de 8 % do
-caminho no frame mais rápido), o fecho a meio, as teclas que abrem e fecham, o M em todos os perfis, o
+caminho no frame mais rápido), o fecho a meio, a volta que a abertura dá ao fumo (nenhuma com Reduce
+motion), as teclas que abrem e fecham, o M em todos os perfis, o
 jogo parado, os limites ao deslocar o mapa, a legenda, o Reduce motion sem viagem, a perda de foco, os
 casos em que o mapa não pode abrir e umas opções antigas com o M já ocupado.
 
