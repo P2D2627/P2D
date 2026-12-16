@@ -2,7 +2,9 @@
 extends "res://tests/support/menu_test.gd"
 
 const LightingRig := preload("res://scenes/levels/prototypes/lighting/lighting_rig.gd")
+const LivingBackdrop := preload("res://scenes/others/backdrop_fires/backdrop_fires.gd")
 
+const BACKDROP_PATH: NodePath = ^"Backdrop"
 const LIT_SCENE: String = "res://scenes/levels/lust/level1_lit.tscn"
 const PLAIN_SCENE: String = "res://scenes/levels/lust/level1.tscn"
 const PROTOTYPE_SCENE: String = "res://scenes/levels/prototypes/lighting/lighting_level1.tscn"
@@ -51,7 +53,7 @@ func _initialize() -> void:
 	await process_frame
 	var results: Array[bool] = []
 	results.append(await _new_game_starts_level_1_with_the_light())
-	results.append(_the_lit_level_is_level_1_with_the_rig_last())
+	results.append(_the_lit_level_is_level_1_with_the_rig_and_then_the_backdrop_s_fires())
 	results.append(_the_rig_s_settings_are_the_approved_ones())
 	results.append(_the_lit_level_counts_as_level_1_in_the_run())
 	results.append(await _it_runs_with_no_errors_and_builds_what_the_prototype_builds())
@@ -75,7 +77,7 @@ func _new_game_starts_level_1_with_the_light() -> bool:
 
 
 ## The lit level is level 1 itself, the same root and children in the same order.
-func _the_lit_level_is_level_1_with_the_rig_last() -> bool:
+func _the_lit_level_is_level_1_with_the_rig_and_then_the_backdrop_s_fires() -> bool:
 	var lit: Node = (load(LIT_SCENE) as PackedScene).instantiate()
 	var plain: Node = (load(PLAIN_SCENE) as PackedScene).instantiate()
 	var lit_names: Array[StringName] = []
@@ -84,14 +86,17 @@ func _the_lit_level_is_level_1_with_the_rig_last() -> bool:
 	var plain_names: Array[StringName] = []
 	for child: Node in plain.get_children():
 		plain_names.append(child.name)
-	var last: Node = lit.get_child(-1) if lit.get_child_count() > 0 else null
-	var rig_last: bool = last != null and last.name == &"LightingRig" and last.get_script() == LightingRig
+	var last_two: Array[Node] = lit.get_children().slice(-2)
+	var rig_then_fires: bool = (last_two.size() == 2
+			and last_two[0].name == &"LightingRig" and last_two[0].get_script() == LightingRig
+			and last_two[1].name == &"LivingBackdrop" and last_two[1].get_script() == LivingBackdrop)
 	var same_level: bool = (lit is Level and lit.name == plain.name
-			and lit_names.slice(0, -1) == plain_names)
+			and lit_names.slice(0, -2) == plain_names)
 	lit.free()
 	plain.free()
-	return report(same_level and rig_last,
-			"Lit level: level 1's root and children %s, the rig last %s" % [same_level, rig_last])
+	return report(same_level and rig_then_fires,
+			"Lit level: level 1's root and children %s, then the rig and the backdrop's fires %s"
+			% [same_level, rig_then_fires])
 
 
 func _the_rig_s_settings_are_the_approved_ones() -> bool:
@@ -114,7 +119,8 @@ func _it_runs_with_no_errors_and_builds_what_the_prototype_builds() -> bool:
 	var lit_set_up: bool = lit_rig != null
 	await wait_frames(RUN_FRAMES)
 	var errors: PackedStringArray = _errors.take()
-	var lit_nodes: Array[String] = _nodes_of(lit)
+	var fires_nodes: Array[Node] = _nodes_of_the_backdrop_s_fires(lit)
+	var lit_nodes: Array[String] = _nodes_of(lit, fires_nodes)
 	lit.queue_free()
 	await process_frame
 	var prototype: Node = (load(PROTOTYPE_SCENE) as PackedScene).instantiate()
@@ -134,9 +140,11 @@ func _it_runs_with_no_errors_and_builds_what_the_prototype_builds() -> bool:
 			first_difference = "at %d, lit %s, prototype %s" % [index, lit_nodes[index],
 					prototype_nodes[index]]
 			break
-	return report(both_set_up and errors.is_empty() and same and not lit_nodes.is_empty(),
-			("Lit level: rigs set up %s; errors %s; the same %d nodes as the prototype's %d %s %s")
-			% [both_set_up, errors, lit_nodes.size(), prototype_nodes.size(), same,
+	return report(both_set_up and errors.is_empty() and same and not lit_nodes.is_empty()
+			and fires_nodes.size() > 1,
+			("Lit level: rigs set up %s; errors %s; but for the %d nodes of the backdrop's fires, the same %d"
+			+ " nodes as the prototype's %d %s %s")
+			% [both_set_up, errors, fires_nodes.size(), lit_nodes.size(), prototype_nodes.size(), same,
 			first_difference])
 
 
@@ -398,12 +406,30 @@ func _glow_shown_in(level: Node) -> Variant:
 	return (found[0] as WorldEnvironment).environment.glow_enabled
 
 
+func _nodes_of_the_backdrop_s_fires(level: Node) -> Array[Node]:
+	var nodes: Array[Node] = []
+	for child: Node in level.get_children():
+		if child.get_script() == LivingBackdrop:
+			nodes.append(child)
+	for layer_name: StringName in LivingBackdrop.LAYER_NAMES:
+		var layer: Node = level.get_node(BACKDROP_PATH).get_node(NodePath(layer_name))
+		for node: Node in layer.find_children("*", "", true, false):
+			if node.owner == null:
+				nodes.append(node)
+	return nodes
+
+
 ## The nodes under level, in the tree's order, which is the order they are drawn in.
-func _nodes_of(level: Node) -> Array[String]:
+func _nodes_of(level: Node, left_out: Array[Node] = []) -> Array[String]:
 	var nodes: Array[String] = []
 	if level == null:
 		return nodes
+	var skipped: Dictionary[Node, bool] = {}
+	for node: Node in left_out:
+		skipped[node] = true
 	for node: Node in level.find_children("*", "", true, false):
+		if skipped.has(node):
+			continue
 		var name_part: String = "" if String(node.name).begins_with("@") else String(node.name)
 		var line: String = "%s %s" % [node.get_class(), name_part]
 		if node is CanvasItem:

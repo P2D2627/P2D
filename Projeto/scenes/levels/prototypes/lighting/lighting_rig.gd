@@ -5,11 +5,15 @@ enum Mode { CURRENT, HYBRID, PROPAGATION }
 
 const ProtoFire := preload("res://scenes/levels/prototypes/lighting/proto_fire.gd")
 const ContactDustScript := preload("res://scenes/characters/components/contact_dust/contact_dust.gd")
+const FireScatterScript := preload("res://scenes/others/fire_scatter/fire_scatter.gd")
+const FIRE_SCATTER_RULES := preload("res://scenes/others/fire_scatter/lust_fire_scatter_rules.tres")
 const ProtoDepth := preload("res://scenes/levels/prototypes/lighting/proto_depth.gd")
 const ProtoForeground := preload("res://scenes/levels/prototypes/lighting/proto_foreground.gd")
 const ProtoManLook := preload("res://scenes/levels/prototypes/lighting/proto_man_look.gd")
 const ProtoDogSmoke := preload("res://scenes/levels/prototypes/lighting/proto_dog_smoke.gd")
 const ProtoCrucifixFx := preload("res://scenes/levels/prototypes/lighting/proto_crucifix_fx.gd")
+const FireFieldScript := preload("res://scenes/others/fire_field/fire_field.gd")
+const FIRE_FIELD_STATS := preload("res://scenes/others/fire_field/lust_fire_field_stats.tres")
 ## The man's trail: off, ash, light or light leaving his body (Ctrl+F7 goes round them).
 const TRAIL_OFF: int = 0
 const TRAIL_ASH: int = 1
@@ -18,8 +22,8 @@ const TRAIL_SOUL: int = 3
 const TRAIL_NAMES: Array[String] = ["off", "ash", "light", "soul"]
 ## The canvas layer of the rocks in front: above the level's, which is 0.
 const FOREGROUND_LAYER: int = 1
-## The background's one colour: the darkest of level 1's colour ramp, pink and bright red.
-const BACKGROUND_COLOR := Color8(30, 18, 24)
+## The background's one colour: the darkest of level 1's colour ramp, with a third less red.
+const BACKGROUND_COLOR := Color8(20, 18, 24)
 ## Glow: only what reaches Threshold in its brightest channel glows.
 const GLOW_THRESHOLD: float = 0.9
 const GLOW_HDR_SCALE: float = 0.1
@@ -56,15 +60,15 @@ const TILE: int = 48
 ## The fires, taken in turn along the level: sheet, frames.
 const FIRE_KINDS: Array[Dictionary] = [
 	{"path": "res://assets/sprites/fire/fire_bonfire_sheet.png", "frames": 17, "frame_time": 0.11,
-	"scale": 0.45, "curve": [0.985, 0.923, 1.003, 1.046, 1.060, 1.318, 1.127, 1.059, 0.922, 1.004,
+	"thin": 24, "scale": 0.45, "curve": [0.985, 0.923, 1.003, 1.046, 1.060, 1.318, 1.127, 1.059, 0.922, 1.004,
 	0.823, 0.777, 1.057, 1.038, 0.872, 0.993, 0.993]},
 	{"path": "res://assets/sprites/fire/fire_low_sheet.png", "frames": 9, "frame_time": 0.13,
-	"scale": 0.4, "curve": [0.939, 0.698, 0.580, 0.783, 1.027, 1.214, 1.170, 1.325, 1.264]},
+	"thin": 10, "scale": 0.4, "curve": [0.939, 0.698, 0.580, 0.783, 1.027, 1.214, 1.170, 1.325, 1.264]},
 	{"path": "res://assets/sprites/fire/fire_leaning_sheet.png", "frames": 12, "frame_time": 0.12,
-	"scale": 0.5, "curve": [1.058, 1.109, 1.177, 1.384, 0.818, 0.853, 0.922, 1.008, 0.919, 1.047,
+	"thin": 71, "scale": 0.5, "curve": [1.058, 1.109, 1.177, 1.384, 0.818, 0.853, 0.922, 1.008, 0.919, 1.047,
 	0.830, 0.874]},
 	{"path": "res://assets/sprites/fire/fire_creeping_sheet.png", "frames": 16, "frame_time": 0.09,
-	"scale": 0.45, "curve": [0.595, 0.667, 0.660, 0.774, 1.090, 1.254, 1.087, 1.285, 1.172, 1.250,
+	"thin": 28, "scale": 0.45, "curve": [0.595, 0.667, 0.660, 0.774, 1.090, 1.254, 1.087, 1.285, 1.172, 1.250,
 	1.606, 1.295, 1.213, 0.770, 0.658, 0.624]},
 ]
 const FIRE_COLOR := Color(1.0, 0.36, 0.78)
@@ -79,15 +83,14 @@ const FIRE_SOUND: PackedScene = preload("res://scenes/others/ambience/fire_sound
 ## Where those embers leave from: the middle Width share of the flame.
 const FIRE_EMBER_WIDTH: float = 0.5
 const FIRE_EMBER_HEIGHT := Vector2(0.5, 0.85)
-## How far below the rock's top each fire stands, in px.
-const FIRE_SINK: float = 12.0
-## Where fires go, over the whole level: in the middle of each floor at least Min Floor tiles wide.
-const FIRE_START_GAP: int = 6
-const FIRE_SPACING: int = 20
-const FIRE_MIN_FLOOR: int = 5
+const FIRE_EMBER_SMALLEST := Vector2(4.0, 8.0)
+const FIRE_SOUND_PANNING: float = 0.0
+const FIRE_SINK: float = 4.0
 const OPEN_ABOVE: int = 3
-const FIRE_SPIKE_MARGIN: int = 2
-const MAX_FIRES: int = 200
+const FIRE_SMALL_LIGHT_RADIUS: float = 420.0
+const FIRE_SMALL_LIGHT_ENERGY: float = 0.45
+const FIRE_SMALL_LIGHT_HEIGHT_SHARE: float = 0.5
+const FIRE_AWAKE_MARGIN: float = 480.0
 ## How far up and down from a row the rig looks for the floor a background rock stands on, in tiles.
 const FIRE_SCAN_HEIGHT: int = 14
 ## The platforms' slab: as tall as its drawing's shape makes it up to Slab Height.
@@ -228,6 +231,10 @@ var _art: CanvasItem
 var _depth: Node2D
 var _foreground: Node2D
 var _fires: Array[Node2D] = []
+var _small_centers := PackedVector2Array()
+var _small_radii := PackedFloat32Array()
+var _lit_centers := PackedVector2Array()
+var _fire_field: FireFieldScript
 ## The gate statues' lights, children of their statues: on while the statue burns, in mode A.
 var _statue_lights: Array[PointLight2D] = []
 var _parallax_fires: Array[Sprite2D] = []
@@ -425,6 +432,28 @@ func get_darkness_color() -> Color:
 	return _darkness.color if _darkness != null else Color.WHITE
 
 
+func get_fire_field() -> FireFieldScript:
+	return _fire_field
+
+
+func get_wind_speed() -> float:
+	return _wind_speed
+
+
+func is_solid(cell: Vector2i) -> bool:
+	return _tiles.get_cell_source_id(cell) != -1 and _tiles.get_cell_alternative_tile(cell) == 0
+
+
+## The floor nearest to row Around in column X with Open Above open tiles over it, or No Floor.
+func floor_near(x: int, around: int) -> int:
+	for k: int in FIRE_SCAN_HEIGHT * 2:
+		@warning_ignore("integer_division")
+		var y: int = around + (k + 1) / 2 * (1 if k % 2 == 1 else -1)
+		if _is_open_floor(Vector2i(x, y)):
+			return y
+	return NO_FLOOR
+
+
 ## For the measure: the average cost of recomputing the man's aura, in microseconds.
 func measure_aura_update(times: int) -> float:
 	var start: int = Time.get_ticks_usec()
@@ -496,6 +525,7 @@ func _setup() -> void:
 	if BACKGROUND_FIRES_ON:
 		_add_background_fires()
 	_add_hybrid()
+	_add_grid()
 	_add_propagation()
 	_add_dust()
 	_add_depth()
@@ -506,6 +536,7 @@ func _setup() -> void:
 	_add_rim()
 	_add_man_look()
 	_add_vision()
+	_add_fire_field()
 	# For recorded runs: "-- --lighting-mode=0" (current look), 1 (A) or 2 (B).
 	var near_fire: int = -1
 	var near_dog: int = -1
@@ -626,33 +657,68 @@ func _add_fires() -> void:
 	holder.name = "ProtoFires"
 	_level.add_child(holder)
 	_level.move_child(holder, _player.get_index())
+	var wakers := Node2D.new()
+	wakers.name = "ProtoFireWakers"
+	_level.add_child(wakers)
 	# The sparks and embers go before the tiles, so the rock hides those that drift into it.
 	var particles := Node2D.new()
 	particles.name = "ProtoFireParticles"
 	_level.add_child(particles)
 	_level.move_child(particles, _tiles.get_index())
 	var started_usec: int = Time.get_ticks_usec()
-	var spots: Array[Vector2] = _find_fire_spots()
+	var spots: Array[FireScatterScript.Spot] = _find_fire_spots()
 	var placed_ms: float = float(Time.get_ticks_usec() - started_usec) / 1000.0
 	_fire_ramp = ProtoFire.make_ramp_material()
-	for n: int in spots.size():
-		var kind: Dictionary = FIRE_KINDS[n % FIRE_KINDS.size()]
+	var lit_spots: Array[Vector2] = []
+	var on_walls: int = 0
+	var companions: int = 0
+	for spot: FireScatterScript.Spot in spots:
+		var kind: Dictionary = FIRE_KINDS[spot.kind]
 		var sheet: Texture2D = _load_texture(String(kind["path"]))
+		var at: Vector2 = _tiles.to_global(spot.at)
 		var fire := ProtoFire.new()
-		fire.position = spots[n]
+		fire.position = at
+		fire.rotation = float(spot.wall_side) * PI * 0.5
 		holder.add_child(fire)
 		fire.setup(sheet, int(kind["frames"]), float(kind["frame_time"]),
-				PackedFloat32Array(kind["curve"]), float(kind["scale"]), FIRE_COLOR, _unshaded,
-				_additive, _halo, particles)
-		fire.add_lights(_falloff, FIRE_COLOR, FIRE_ENERGY, FIRE_RADIUS, FIRE_LIGHT_HEIGHT,
-				MASK_WORLD | MASK_PARALLAX | MASK_MAN, MASK_ROCK)
+				PackedFloat32Array(kind["curve"]), float(kind["scale"]) * spot.share, FIRE_COLOR,
+				_unshaded, _additive, _halo, particles)
+		if spot.wall_side > 0:
+			fire.mirror_flame()
+		var flame_middle: Vector2 = fire.to_global(Vector2(0.0,
+				-fire.get_flame_rect().size.y * FIRE_SMALL_LIGHT_HEIGHT_SHARE))
+		_add_fire_sound(fire, particles, spot.share)
+		if spot.lit:
+			fire.add_lights(_falloff, FIRE_COLOR, FIRE_ENERGY, FIRE_RADIUS, FIRE_LIGHT_HEIGHT,
+					MASK_WORLD | MASK_PARALLAX | MASK_MAN, MASK_ROCK)
+			lit_spots.append(at)
+			_lit_centers.append(flame_middle)
+		else:
+			_small_centers.append(flame_middle)
+			_small_radii.append(FIRE_SMALL_LIGHT_RADIUS * spot.share)
+		on_walls += 1 if spot.wall_side != 0 else 0
+		companions += 0 if spot.leads else 1
 		fire.hide_when_unseen()
-		_add_fire_sound(fire, particles)
+		fire.process_only_near_screen(FIRE_AWAKE_MARGIN, wakers)
 		_fires.append(fire)
+	lit_spots.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
 	var screen: Vector2 = _screen_in_world()
-	var densest: Vector2i = _densest_screen(spots, screen)
-	print("ProtoFires: %d fires, placed in %.0f ms; at most %d light one %d x %d screen, from fire %d"
-			% [spots.size(), placed_ms, densest.x, screen.x, screen.y, densest.y])
+	var densest: Vector2i = _densest_screen(lit_spots, screen)
+	var block: int = _tiles.rendering_quadrant_size * TILE
+	print(("ProtoFires: %d fires (%d on walls, %d beside a bigger one), %d with the big light, placed in %.0f ms; "
+			+ "at most %d big lights light one %d x %d screen, from lit fire %d; at most %d lights reach one "
+			+ "%d px tile block") % [spots.size(), on_walls, companions, lit_spots.size(), placed_ms, densest.x,
+			screen.x, screen.y, densest.y, _most_lights_on_one_block(holder, block), block])
+
+
+func _add_fire_field() -> void:
+	_fire_field = FireFieldScript.new()
+	_fire_field.name = "FireField"
+	_fire_field.stats = FIRE_FIELD_STATS
+	add_child(_fire_field)
+	_fire_field.setup(_level, _grid, _grid_rect.size, _grid_origin, _small_centers, _small_radii, _lit_centers,
+			FIRE_RADIUS, FIRE_SMALL_LIGHT_ENERGY, _falloff.gradient, FIRE_COLOR,
+			GameSettings.darkness_at(get_ambient()))
 
 
 ## Each gate statue (GateUnlocker) lights the cave round it once its flame burns.
@@ -693,41 +759,57 @@ func _on_statue_lit(statue: GateUnlocker) -> void:
 
 
 ## The fire's sound (fire_sound.tscn), at its base.
-func _add_fire_sound(fire: ProtoFire, particles: Node2D) -> void:
+func _add_fire_sound(fire: ProtoFire, particles: Node2D, share: float) -> void:
 	var sound: SoundEmitter = FIRE_SOUND.instantiate() as SoundEmitter
 	fire.add_child(sound)
+	for player: AudioStreamPlayer2D in [sound.loop_player, sound.one_shot_player]:
+		player.panning_strength = FIRE_SOUND_PANNING
 	var flame: Vector2 = fire.get_flame_rect().size
 	var embers: RisingEmbers = sound.get_node(^"%RisingEmbers") as RisingEmbers
+	var full_size: float = embers.size.y
+	embers.size = (embers.size * share).max(FIRE_EMBER_SMALLEST)
+	embers.outline_width *= embers.size.y / full_size
 	embers.fade_with = fire
 	embers.draw_in = particles
 	embers.emit_area = Rect2(-flame.x * FIRE_EMBER_WIDTH * 0.5, -flame.y * FIRE_EMBER_HEIGHT.y,
 			flame.x * FIRE_EMBER_WIDTH, flame.y * (FIRE_EMBER_HEIGHT.y - FIRE_EMBER_HEIGHT.x))
 
 
-## The fire spots, left to right (see Fire Start Gap).
-func _find_fire_spots() -> Array[Vector2]:
-	var start: Vector2i = _tiles.local_to_map(_tiles.to_local(_player.global_position))
-	var by_spikes: Dictionary[Vector2i, bool] = _floor_by_spikes()
-	var map_top: int = _tiles.get_used_rect().position.y
-	var floors: Array[Vector2i] = []
+func _find_fire_spots() -> Array[FireScatterScript.Spot]:
+	var sinks := PackedFloat64Array()
+	for kind: Dictionary in FIRE_KINDS:
+		sinks.append(float(kind["thin"]) * float(kind["scale"]))
+	var scatter := FireScatterScript.new(FIRE_SCATTER_RULES, TILE, sinks)
+	for node: Node in _level.find_children("*", "Area2D", true, false):
+		var spikes := node as LethalSpikes
+		if spikes != null:
+			scatter.avoid_spikes(_tiles.local_to_map(_tiles.to_local(
+					spikes.global_position + Vector2(0.0, TILE * 0.5))), spikes.width_tiles)
+	var solid: Dictionary[Vector2i, bool] = {}
 	for cell: Vector2i in _tiles.get_used_cells():
-		if cell.y - OPEN_ABOVE >= map_top and _is_open_floor(cell) and not by_spikes.has(cell):
-			floors.append(cell)
-	var candidates: Array[Vector2i] = []
-	for run: Rect2i in _runs_of(floors):
-		_add_floor_spots(run.position, run.size.x, candidates)
-	candidates.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.x < b.x)
-	var chosen: Array[Vector2i] = []
-	for cell: Vector2i in candidates:
-		if chosen.size() >= MAX_FIRES:
-			break
-		if Vector2(cell - start).length() >= FIRE_START_GAP \
-				and not _has_cell_within(chosen, cell, FIRE_SPACING):
-			chosen.append(cell)
-	var spots: Array[Vector2] = []
-	for cell: Vector2i in chosen:
-		spots.append(_tiles.to_global(_tiles.map_to_local(cell) - Vector2(0.0, TILE * 0.5 - FIRE_SINK)))
-	return spots
+		if is_solid(cell):
+			solid[cell] = true
+	var start: Vector2i = _tiles.local_to_map(_tiles.to_local(_player.global_position))
+	return scatter.scatter(solid, _tiles.get_used_rect().position.y, start)
+
+
+func _most_lights_on_one_block(holder: Node, block: int) -> int:
+	var counts: Dictionary[Vector2i, int] = {}
+	for node: Node in holder.find_children("*", "PointLight2D", true, false):
+		var light := node as PointLight2D
+		if light.range_item_cull_mask & MASK_ROCK == 0:
+			continue
+		var radius: float = light.texture_scale * float(light.texture.get_width()) * 0.5
+		var at: Vector2 = _tiles.to_local(light.global_position)
+		var first := Vector2i(floori((at.x - radius) / block), floori((at.y - radius) / block))
+		var last := Vector2i(floori((at.x + radius) / block), floori((at.y + radius) / block))
+		for y: int in range(first.y, last.y + 1):
+			for x: int in range(first.x, last.x + 1):
+				counts[Vector2i(x, y)] = counts.get(Vector2i(x, y), 0) + 1
+	var most: int = 0
+	for count: int in counts.values():
+		most = maxi(most, count)
+	return most
 
 
 func _by_row_then_column(a: Vector2i, b: Vector2i) -> bool:
@@ -803,37 +885,6 @@ func _clear_one_way_tile() -> void:
 	data.modulate = Color(data.modulate, 0.0)
 
 
-## The spots on a floor of Length tiles from First: none if it is narrower than Min Floor.
-func _add_floor_spots(first: Vector2i, length: int, into: Array[Vector2i]) -> void:
-	if length < FIRE_MIN_FLOOR:
-		return
-	var count: int = maxi(1, floori(float(length) / float(FIRE_SPACING)))
-	for i: int in count:
-		into.append(first + Vector2i(floori((float(i) + 0.5) * float(length) / float(count)), 0))
-
-
-## The floor tiles under each strip of lethal spikes and Spike Margin tiles to each side of it.
-func _floor_by_spikes() -> Dictionary[Vector2i, bool]:
-	var cells: Dictionary[Vector2i, bool] = {}
-	for node: Node in _level.find_children("*", "Area2D", true, false):
-		var spikes := node as LethalSpikes
-		if spikes == null:
-			continue
-		var base: Vector2i = _tiles.local_to_map(_tiles.to_local(
-				spikes.global_position + Vector2(0.0, TILE * 0.5)))
-		var reach: int = ceili(float(spikes.width_tiles) * 0.5) + FIRE_SPIKE_MARGIN
-		for dx: int in range(-reach, reach + 1):
-			cells[base + Vector2i(dx, 0)] = true
-	return cells
-
-
-func _has_cell_within(cells: Array[Vector2i], cell: Vector2i, distance: int) -> bool:
-	for other: Vector2i in cells:
-		if Vector2(cell - other).length() < float(distance):
-			return true
-	return false
-
-
 ## The size of one screen in the world: the visible rect over the camera's zoom.
 func _screen_in_world() -> Vector2:
 	var camera: Camera2D = _level.get_viewport().get_camera_2d()
@@ -859,28 +910,14 @@ func _densest_screen(spots: Array[Vector2], screen: Vector2) -> Vector2i:
 	return densest
 
 
-## The floor nearest to row Around in column X with Open Above open tiles over it, or No Floor.
-func _floor_near(x: int, around: int) -> int:
-	for k: int in FIRE_SCAN_HEIGHT * 2:
-		@warning_ignore("integer_division")
-		var y: int = around + (k + 1) / 2 * (1 if k % 2 == 1 else -1)
-		if _is_open_floor(Vector2i(x, y)):
-			return y
-	return NO_FLOOR
-
-
 ## A solid tile with Open Above open tiles over it.
 func _is_open_floor(cell: Vector2i) -> bool:
-	if not _is_solid(cell):
+	if not is_solid(cell):
 		return false
 	for k: int in range(1, OPEN_ABOVE + 1):
-		if _is_solid(cell + Vector2i.UP * k):
+		if is_solid(cell + Vector2i.UP * k):
 			return false
 	return true
-
-
-func _is_solid(cell: Vector2i) -> bool:
-	return _tiles.get_cell_source_id(cell) != -1 and _tiles.get_cell_alternative_tile(cell) == 0
 
 
 ## The man and the fires keep their light, but the dogs show no "!" or "?" over their heads.
@@ -925,7 +962,7 @@ func _add_background_fires() -> void:
 ## True when the rock's foot is near the play floor below it: a rock that stands.
 func _stands_on_floor(rock: Sprite2D, around_row: int) -> bool:
 	var column: int = _tiles.local_to_map(_tiles.to_local(rock.global_position)).x
-	var floor_row: int = _floor_near(column, around_row)
+	var floor_row: int = floor_near(column, around_row)
 	if floor_row == NO_FLOOR:
 		return false
 	var floor_y: float = _tiles.to_global(_tiles.map_to_local(Vector2i(column, floor_row))).y - TILE * 0.5
@@ -978,11 +1015,20 @@ func _add_hybrid() -> void:
 		_man_lights.append(light)
 
 
-func _add_propagation() -> void:
+func _add_grid() -> void:
 	var built: Dictionary = LightPropagation.build_grid(_tiles)
 	_grid = built["grid"]
 	_grid_rect = built["rect"]
 	_grid_origin = _tiles.to_global(Vector2(_grid_rect.position * TILE))
+
+
+func _add_propagation() -> void:
+	_composite_layer = CanvasLayer.new()
+	_composite_layer.layer = 1
+	add_child(_composite_layer)
+
+
+func _build_propagation() -> void:
 	@warning_ignore("integer_division")
 	var factor: int = TILE / FIRE_CELL
 	var cells: Vector2i = _grid_rect.size * factor
@@ -1004,14 +1050,11 @@ func _add_propagation() -> void:
 	_composite.set_shader_parameter("aura_cell", float(AURA_CELL))
 	_composite.set_shader_parameter("aura_color", Vector3(MAN_COLOR.r, MAN_COLOR.g, MAN_COLOR.b))
 	_composite.set_shader_parameter("aura_energy", AURA_ENERGY)
-	_composite_layer = CanvasLayer.new()
-	_composite_layer.layer = 1
 	var cover := ColorRect.new()
 	cover.material = _composite
 	cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cover.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_composite_layer.add_child(cover)
-	add_child(_composite_layer)
 
 
 ## Adds a fire's spread light, in its color, to the fires' map (three bytes a cell).
@@ -1534,6 +1577,8 @@ func _apply() -> void:
 	var dark: Color = GameSettings.darkness_at(get_ambient())
 	_darkness.visible = hybrid
 	_darkness.color = dark
+	_fire_field.set_on(hybrid)
+	_fire_field.set_darkness(dark, FIRE_COLOR)
 	for k: int in _man_lights.size():
 		_man_lights[k].enabled = hybrid
 		_man_lights[k].texture_scale = man_radius * MAN_LIGHT_SHARES[k] / (float(_falloff.width) * 0.5)
@@ -1542,8 +1587,11 @@ func _apply() -> void:
 	for light: PointLight2D in _statue_lights:
 		if is_instance_valid(light):
 			light.enabled = hybrid and (light.get_parent() as GateUnlocker).is_activated()
+	if propagation and _composite == null:
+		_build_propagation()
 	_composite_layer.visible = propagation
-	_composite.set_shader_parameter("ambient", Vector3(dark.r, dark.g, dark.b))
+	if _composite != null:
+		_composite.set_shader_parameter("ambient", Vector3(dark.r, dark.g, dark.b))
 	_aura_cell = Vector2i(NO_FLOOR, NO_FLOOR)
 	_dust.visible = mode != Mode.CURRENT and _dust_moving
 	# The current look keeps none of #261's shaders, for the A/B; the rim needs mode A's lights.

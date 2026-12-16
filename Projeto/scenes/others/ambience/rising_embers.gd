@@ -1,5 +1,5 @@
 class_name RisingEmbers
-extends CanvasLayer
+extends Node
 
 ## Embers a fire throws up when it crackles: Count of them for each one-shot of Emitter.
 
@@ -29,6 +29,7 @@ const SIDE_SHARE: float = 0.25
 const TIP_SHARE: float = 0.6
 const BASE_SHARE: float = 0.4
 const TIP_LEAN: float = 0.6
+const OWN_LAYER: int = 1
 
 ## The emitter whose one-shots throw the embers: each throws one burst, from its side.
 @export var emitter: SoundEmitter
@@ -117,6 +118,7 @@ var _settings: GameSettings
 ## What the embers are drawn on, in the world's coordinates: the layer follows the camera, or Draw In.
 var _canvas: Node2D
 var _glow: Node2D
+var _own_layer: CanvasLayer
 var _noise: FastNoiseLite = FastNoiseLite.new()
 var _time: float = 0.0
 ## A sliver's corners, and the same closed for its outline, filled in for each one drawn.
@@ -405,14 +407,24 @@ func _put_out() -> void:
 
 
 func _place_canvases() -> void:
-	var into: Node = draw_in if is_instance_valid(draw_in) else self
+	var into: Node = draw_in if is_instance_valid(draw_in) else _get_own_layer()
 	for part: Node2D in [_canvas, _glow]:
 		if part.get_parent() != into:
 			part.reparent(into, false)
-		if into == self:
-			part.transform = Transform2D.IDENTITY
-		else:
-			part.global_transform = Transform2D.IDENTITY
+		part.global_transform = Transform2D.IDENTITY
+	if into != _own_layer and _own_layer != null:
+		_own_layer.queue_free()
+		_own_layer = null
+
+
+func _get_own_layer() -> CanvasLayer:
+	if _own_layer == null:
+		_own_layer = CanvasLayer.new()
+		_own_layer.name = "OwnLayer"
+		_own_layer.layer = OWN_LAYER
+		_own_layer.follow_viewport_enabled = true
+		add_child(_own_layer)
+	return _own_layer
 
 
 ## A free place in the pool, or -1 when every ember flies.
