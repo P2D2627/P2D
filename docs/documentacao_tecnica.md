@@ -4246,17 +4246,28 @@ o ecrã fica preto durante 0,8 s (Main › Menu Hold Time), ou enquanto durarem 
 o pré-aquecimento dos shaders, se for mais, e o nível clareia em 1 s. Vale para todas as
 entradas a partir do menu: o New Game, o Play de um nível, o Continue e o Load. Durante o preto, o
 nível já está carregado, mas congelado. Enquanto o ecrã está preto, lê-se «Loading...» no canto
-inferior direito, uma linha acima do sítio do «Saving...», para o jogador saber que está a carregar. Usa
+inferior direito, no sítio do «Saving...», para o jogador saber que está a carregar. Num New Game, o
+«Saving...» só aparece quando o «Loading...» sai, pelo que os dois nunca se veem ao mesmo tempo. Usa
 o mesmo rótulo do «Saving...» (`DotsLabel`): a palavra fica parada e os pontos contam de um a três à
 direita dela, recomeçando a cada vez que o texto aparece (playtest de 5/12). Os dois rótulos reservam a
 largura de «Loading...», a palavra mais comprida (DotsLabel › Room For), e por isso começam no mesmo
 x; antes, cada um reservava a sua e as palavras começavam a 22 px uma da outra
-(`test_loading_saving_edge.gd`). Durante a montagem do
-nível, que ocupa um único frame de cerca de 2 s na máquina de teste, os pontos param, porque nesse
-frame nada se anima (ver a descrição da entrada nos níveis, em "Estrutura"). Aparece no primeiro frame preto, antes de o
-nível ser criado, e sai quando o ecrã começa a clarear. Desliga-se no Inspector do Main (Show
-Loading). O `test_loading_label.gd` verifica-o no Play, no Continue e num New Game, em que também
-aparece o «Saving...» sem os dois se sobreporem, e verifica que o texto não aparece no regresso ao
+(`test_loading_saving_edge.gd`). Aparece no primeiro frame preto, antes de o nível ser criado, e sai
+quando o ecrã começa a clarear. Desliga-se no Inspector do Main (Show Loading).
+
+A montagem do nível 1 ocupa um único frame do jogo, de cerca de 2,2 s na máquina de teste. Antes, o
+«Loading.» ficava parado durante esse tempo: com ele à vista só se desenhavam 4 frames, todos com um
+ponto (#390). Agora, cada nó que entra na árvore durante a montagem dá ao rótulo a oportunidade de
+avançar: passados 0,4 s do último passo, acende o ponto seguinte e pede ao motor um frame só para o
+mostrar (`count_through_a_build()`, em `dots_label.gd`). A ordem da montagem não muda, e nenhum nível
+precisa de saber que isto acontece. No nível 1 veem-se cinco passos seguidos, e o tempo mais longo
+sem mudança desce de 2,2 a 2,4 s para 0,6 a 0,8 s (um troço da montagem não cria nós durante quase
+0,5 s). Os frames a mais custam, em média, 0,19 s numa espera de 2,35 s (quatro entradas com e quatro
+sem, `tests/measures/measure_loading.gd`, 2026-12-16). Dividir a montagem por vários frames ficou de
+lado, porque obrigava a mudar a ordem por que o nível se prepara.
+
+O `test_loading_label.gd` verifica o texto no Play, no Continue e num New Game, que os pontos contam
+por ordem durante a montagem de um nível lento, e que o texto não aparece no regresso ao
 menu, numa mudança de fase nem na passagem para o nível seguinte. Até ao fim da passagem, as teclas não chegam aos menus e o Esc não
 pausa, para um Enter a mais não escolher nada no menu que se está a apagar; o mesmo vale para o
 regresso ao menu no fim de um nível. Antes, o menu desaparecia no frame do Enter. O
