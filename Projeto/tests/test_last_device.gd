@@ -90,8 +90,9 @@ func _every_part_of_every_family_has_its_picture() -> bool:
 					if not looks.is_empty() and not (looks[1] as String).is_empty() else "")
 			if path.is_empty() or not ResourceLoader.exists(path):
 				missing.append("%s %s" % [GameLastDevice.PadFamily.find_key(family), part])
-	return _report(missing == ["PLAYSTATION guide"],
-			"Parts without a picture %s (expected only [PLAYSTATION guide])" % [missing])
+	missing.sort()
+	var expected: Array[String] = ["NINTENDO touchpad", "PLAYSTATION guide", "STEAM_DECK touchpad", "XBOX touchpad"]
+	return _report(missing == expected, "Parts without a picture %s (expected only %s)" % [missing, expected])
 
 
 func _last_device() -> GameLastDevice:

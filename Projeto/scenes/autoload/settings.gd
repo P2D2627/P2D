@@ -194,6 +194,7 @@ var _default_bindings: Dictionary[StringName, PackedStringArray] = \
 		InputProfiles.preset(InputProfiles.DEFAULT_PROFILE)
 ## Each bus's volume in the bus layout, in dB, by name: the mix the volume options scale.
 var _mix_db: Dictionary[StringName, float] = {}
+var _hushes_db: Dictionary[StringName, float] = {}
 var _drafting: bool = false
 var _saved: ConfigFile = null
 
@@ -222,6 +223,13 @@ func set_volume(bus: StringName, volume: float) -> void:
 		push_error("Settings: %s is not a bus with a volume option." % bus)
 		return
 	_choose(SECTION_AUDIO, bus, _valid_volume(volume))
+	_apply_volume(bus)
+
+
+func hush(bus: StringName, by_db: float) -> void:
+	if _hushes_db.get(bus, 0.0) == by_db:
+		return
+	_hushes_db[bus] = by_db
 	_apply_volume(bus)
 
 
@@ -860,15 +868,27 @@ func _say_changes_since(before: ConfigFile) -> void:
 
 
 ## The custom profile's bindings of action, column by column: the chosen ones, or, for a column
-## with none chosen, the default profile's.
+## with none chosen, the default profile's that no other action has taken.
 func _custom_bindings(action: StringName) -> PackedStringArray:
 	var chosen: PackedStringArray = _choices.get_value(SECTION_BINDINGS, action, PackedStringArray())
-	var default: PackedStringArray = _default_bindings.get(action, PackedStringArray())
+	var default: PackedStringArray = _free_defaults(action)
 	var bindings: PackedStringArray = []
 	for column: InputProfiles.Column in InputProfiles.Column.values():
 		var own: PackedStringArray = InputProfiles.in_column(chosen, column)
 		bindings.append_array(own if not own.is_empty() else InputProfiles.in_column(default, column))
 	return bindings
+
+
+func _free_defaults(action: StringName) -> PackedStringArray:
+	var taken: PackedStringArray = []
+	for other: StringName in InputProfiles.ACTIONS:
+		if other != action:
+			taken.append_array(_choices.get_value(SECTION_BINDINGS, other, PackedStringArray()))
+	var free: PackedStringArray = []
+	for binding: String in _default_bindings.get(action, PackedStringArray()):
+		if binding not in taken:
+			free.append(binding)
+	return free
 
 
 func _erase_custom_bindings() -> void:
@@ -961,7 +981,8 @@ func _apply_volume(bus: StringName) -> void:
 	if index < 0:
 		push_error("Settings: the bus layout has no %s bus." % bus)
 		return
-	AudioServer.set_bus_volume_db(index, _layout_db(bus) + linear_to_db(get_volume(bus)))
+	AudioServer.set_bus_volume_db(index,
+			_layout_db(bus) + linear_to_db(get_volume(bus)) + _hushes_db.get(bus, 0.0))
 
 
 ## Mono puts a stereo enhance with no pan pullout on the Master bus.

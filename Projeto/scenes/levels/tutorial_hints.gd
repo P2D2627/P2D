@@ -20,7 +20,7 @@ const Scaler = preload("res://scenes/others/text_size/text_scaler.gd")
 ## The band at the bottom of the screen the hints show in; with none, they show in the world.
 @export var band: PromptBand
 ## With a band, the least time a hint stays in it, in s: a guess, to check in a playtest.
-@export_range(0.0, 10.0, 0.1, "suffix:s") var min_show_time: float = 2.0
+@export_range(0.0, 10.0, 0.1, "suffix:s") var min_show_time: float = 0.5
 
 ## The hints the man has not passed, from left to right.
 var _shown: Array[Node2D] = []
