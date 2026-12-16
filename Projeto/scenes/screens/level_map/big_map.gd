@@ -14,6 +14,7 @@ const ONLY_CLOSES: Array[StringName] = [&"ui_cancel", &"pause"]
 const BOTTOM_LEFT: Vector2 = Vector2(0.0, 1.0)
 const BOTTOM_RIGHT: Vector2 = Vector2(1.0, 1.0)
 const HALFWAY: float = 0.5
+const HUSHED_BUS: StringName = &"Ambience"
 
 @export var level_map: LevelMap
 @export var minimap: Minimap
@@ -23,6 +24,8 @@ const HALFWAY: float = 0.5
 @export_range(0.0, 2.0, 0.05, "suffix:s") var still_time: float = 0.35
 @export_range(0.0, 0.9, 0.05) var words_from: float = 0.5
 @export_range(0.0, 0.5, 0.01) var resume_at: float = 0.1
+@export_group("Sound")
+@export_range(-60.0, 0.0, 0.5, "suffix:dB") var ambience_hush: float = -10.0
 @export_group("Looking around")
 @export_range(100.0, 3000.0, 10.0, "suffix:px/s") var pan_speed: float = 900.0
 @export_range(1.0, 40.0, 0.5) var pan_sharpness: float = 10.0
@@ -98,6 +101,7 @@ func open() -> void:
 	_hears_the_way = false
 	_write_the_words()
 	minimap.hold_over_the_game()
+	get_tree().call_group(AmbienceBed.PLAYS_IN_PAUSE_GROUP, &"set_plays_in_pause", true)
 	show()
 	set_process(true)
 	_feedback.play_confirm()
@@ -138,6 +142,12 @@ func _show_progress(value: float) -> void:
 	var clarity: float = 1.0 if _travels else MapView.smootherstep(absf(value - HALFWAY) / HALFWAY)
 	minimap.grow_to(growth, _pan * growth, clarity)
 	_words.modulate.a = MapView.smootherstep(maxf(value - words_from, 0.0) / (1.0 - words_from))
+	_hush_the_ambience(value)
+
+
+func _hush_the_ambience(share: float) -> void:
+	if _settings != null:
+		_settings.hush(HUSHED_BUS, ambience_hush * share)
 
 
 func _look_around(delta: float) -> void:
@@ -163,11 +173,14 @@ func _write_the_words() -> void:
 func _release_the_game() -> void:
 	_holds_the_game = false
 	released.emit()
+	get_tree().call_group_flags(SceneTree.GROUP_CALL_DEFERRED, AmbienceBed.PLAYS_IN_PAUSE_GROUP,
+			&"set_plays_in_pause", false)
 
 
 func _put_away() -> void:
 	_pan = Vector2.ZERO
 	_pan_goal = Vector2.ZERO
+	_hush_the_ambience(0.0)
 	minimap.give_back()
 	hide()
 	set_process(false)

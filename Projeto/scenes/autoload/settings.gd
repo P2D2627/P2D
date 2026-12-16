@@ -194,6 +194,7 @@ var _default_bindings: Dictionary[StringName, PackedStringArray] = \
 		InputProfiles.preset(InputProfiles.DEFAULT_PROFILE)
 ## Each bus's volume in the bus layout, in dB, by name: the mix the volume options scale.
 var _mix_db: Dictionary[StringName, float] = {}
+var _hushes_db: Dictionary[StringName, float] = {}
 var _drafting: bool = false
 var _saved: ConfigFile = null
 
@@ -222,6 +223,13 @@ func set_volume(bus: StringName, volume: float) -> void:
 		push_error("Settings: %s is not a bus with a volume option." % bus)
 		return
 	_choose(SECTION_AUDIO, bus, _valid_volume(volume))
+	_apply_volume(bus)
+
+
+func hush(bus: StringName, by_db: float) -> void:
+	if _hushes_db.get(bus, 0.0) == by_db:
+		return
+	_hushes_db[bus] = by_db
 	_apply_volume(bus)
 
 
@@ -973,7 +981,8 @@ func _apply_volume(bus: StringName) -> void:
 	if index < 0:
 		push_error("Settings: the bus layout has no %s bus." % bus)
 		return
-	AudioServer.set_bus_volume_db(index, _layout_db(bus) + linear_to_db(get_volume(bus)))
+	AudioServer.set_bus_volume_db(index,
+			_layout_db(bus) + linear_to_db(get_volume(bus)) + _hushes_db.get(bus, 0.0))
 
 
 ## Mono puts a stereo enhance with no pan pullout on the Master bus.

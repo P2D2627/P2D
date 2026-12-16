@@ -133,8 +133,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_pause()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(&"map") and _can_open_the_map():
-		get_tree().paused = true
 		_big_map.open()
+		get_tree().paused = true
 		get_viewport().set_input_as_handled()
 
 

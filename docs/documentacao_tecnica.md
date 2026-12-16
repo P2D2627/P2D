@@ -6128,6 +6128,13 @@ abrir só conta depois de largada. Ao fechar, uma direção ainda premida põe o
 legenda só mostra os ícones que se veem a mais de metade da opacidade (Named From), para não anunciar
 o que o homem ainda mal viu, e os botões desenhados são os do perfil e do comando em uso.
 
+Com o jogo parado, o vento e o fogo que o homem já ouvia continuam, 10 dB mais baixos (Ambience Hush). O
+volume desce e sobe com o próprio movimento do mapa, para não haver corte. O resto do nível cala-se:
+trovões, estalidos, cães e passos dizem que algo acontece, e com o jogo parado nada acontece. A descida
+soma-se ao volume escolhido nas opções, no bus Ambience, sem o alterar. No menu de pausa pára tudo. Se a
+janela perder o foco com o mapa aberto, o vento e o fogo continuam baixos, salvo com a opção do som em
+segundo plano desligada.
+
 Para o mapa grande, o shader lê o ecrã numa versão reduzida (mipmap, Blur Level 3,5), porque as 40
 amostras espalhadas por um raio maior deixavam grão à volta das zonas claras. O minimapa usa o nível
 0, e o seu desfoque não mudou.
@@ -6181,6 +6188,7 @@ informação.
 | Abrir, fechar, aparecer sem viajar | `BigMap`, no `big_map.tscn` (Open Time, Close Time, Still Time) | 0,5 s, 0,4 s, 0,35 s |
 | Quando o jogo retoma, ao fechar | o mesmo (Resume At) | a 10 % do caminho do canto |
 | Deslocar o mapa: velocidade, suavidade | o mesmo (Pan Speed, Pan Sharpness) | 900 px/s, 10 |
+| Quanto baixam o vento e o fogo com o mapa aberto | o mesmo (Ambience Hush) | −10 dB |
 
 O `test_map_discovery.gd` verifica as regras em grelhas pequenas escritas em texto: uma parede trava a
 descoberta, o visto nunca volta atrás, guardar e repor dá o mesmo mapa, e uma gravação de antes de
@@ -6196,7 +6204,7 @@ estátua mudam quando abrem e se acendem, que os pontos vermelhos são exatament
 vê, sem saltos de opacidade, e que uma parede e a opção Show hidden dangers não os deixam a mais. O
 `test_big_map.gd` verifica a mola a 30, 60 e 144 fps, o crescimento contínuo (cerca de 8 % do
 caminho no frame mais rápido), o fecho a meio, a volta que a abertura dá ao fumo (nenhuma com Reduce
-motion), as teclas que abrem e fecham, o M em todos os perfis, o
+motion), o som que continua mais baixo e o que pára, as teclas que abrem e fecham, o M em todos os perfis, o
 jogo parado, os limites ao deslocar o mapa, a legenda, o Reduce motion sem viagem, a perda de foco, os
 casos em que o mapa não pode abrir e umas opções antigas com o M já ocupado.
 
@@ -6973,7 +6981,8 @@ direita do que à esquerda, como a conta diz. Pela mesma conta, um som junto à 
 62,5/37,5 (cerca de 4,4 dB), o que nas colunas de um portátil quase não se ouve; a força da
 panorâmica de todos os sons 2D é Project Settings › Audio › General › 2D Panning Strength (0,5, o
 valor do Godot), e a de um só leitor o seu Panning Strength. O emissor conta o tempo real, como os fundos, e a pausa
-suspende-o.
+suspende-o. A exceção é o mapa grande: os fundos e o som contínuo dos emissores estão no grupo
+`plays_in_pause`, e o mapa manda-os continuar enquanto está aberto (`set_plays_in_pause()`).
 
 Ficaram de lado deslocar o som solto só dentro da largura da chama (10 % da largura do ecrã, cerca
 de 190 px, mudaria o equilíbrio apenas 0,025, o que não se ouve); um efeito de panorâmica num bus

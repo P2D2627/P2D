@@ -3,6 +3,7 @@ extends "res://tests/support/map_test.gd"
 const BigMap := preload("res://scenes/screens/level_map/big_map.gd")
 const MapSpring := preload("res://scenes/screens/level_map/map_spring.gd")
 const SETTINGS_SCRIPT: GDScript = preload("res://scenes/autoload/settings.gd")
+const FIRE_SOUND: PackedScene = preload("res://scenes/others/ambience/fire_sound.tscn")
 const OLD_FILE_PATH: String = "user://test_big_map.cfg"
 const MAP_PARTS: PackedStringArray = ["key M", "button 4", "button 20"]
 const FAINT_CELLS: int = 20
@@ -14,6 +15,10 @@ const BIGGEST_STILL_STEP: float = 0.2
 const MIDWAY: float = 0.5
 const GROWN: float = 1.0
 const STIRRED_CLOSE: float = 0.02
+const BIGGEST_DB_STEP: float = 1.5
+const HALF_VOLUME: float = 0.5
+const BEFORE_THE_END: float = 0.3
+const REAL_WAIT_MSEC: int = 3000
 const PAN_FRAMES: int = 40
 const PAN_SETTLE_FRAMES: int = 90
 const FAR_FRAMES: int = 1200
@@ -38,6 +43,7 @@ func _initialize() -> void:
 	results.append(await _it_grows_from_the_corner_to_the_middle(main))
 	results.append(await _it_turns_back_midway(main))
 	results.append(await _opening_it_stirs_the_smoke(main))
+	results.append(await _the_air_and_the_fires_go_on_lower_under_it(main))
 	results.append(await _the_small_map_comes_back_as_it_was(main))
 	results.append(await _reduce_motion_never_shows_it_travelling(main))
 	results.append(await _a_held_direction_waits_for_a_new_press(main))
@@ -240,6 +246,58 @@ func _opening_it_stirs_the_smoke(main: Node) -> bool:
 	return report(absf(opened - minimap.opening_swirl) < STIRRED_CLOSE and resting == opened and held == opened,
 			("opening stirs the smoke by %.2f curls (expected %.2f), it rests at %.2f, and with Reduce motion another look"
 			+ " leaves it at %.2f") % [opened, minimap.opening_swirl, resting, held])
+
+
+func _the_air_and_the_fires_go_on_lower_under_it(main: Node) -> bool:
+	var level: Level = level_in(main) as Level
+	var map: BigMap = _big_map_of(main)
+	var near: SoundEmitter = FIRE_SOUND.instantiate() as SoundEmitter
+	var far: SoundEmitter = FIRE_SOUND.instantiate() as SoundEmitter
+	level.add_child(near)
+	level.add_child(far)
+	near.global_position = level.player.global_position
+	far.global_position = level.player.global_position + Vector2.RIGHT * far.hearing_distance * 2.0
+	await wait_until(near.is_hearing)
+	var beds: Array[Node] = level.find_children("*", "AmbienceBed", true, false)
+	var go_on: Array[Node] = beds + ([near, near.loop_player] as Array[Node])
+	var stop: Array[Node] = level.find_children("*", "AmbienceLayer", true, false)
+	stop.append_array([near.one_shot_player, near.get_node(^"%RisingEmbers"), far, far.loop_player])
+	var modes: Array = (go_on + stop).map(_mode_of)
+	var volume: float = settings.get_volume(BigMap.HUSHED_BUS)
+	settings.set_volume(BigMap.HUSHED_BUS, HALF_VOLUME)
+	var usual: float = _ambience_db()
+	var last: float = usual
+	var biggest: float = 0.0
+	Input.parse_input_event(_press_of(&"map"))
+	while map.get_growth() < GROWN or not paused:
+		await process_frame
+		biggest = maxf(biggest, absf(_ambience_db() - last))
+		last = _ambience_db()
+	var lowered: float = _ambience_db() - usual
+	var heard: bool = go_on.all(_can_process) and near.loop_player.playing
+	var still: bool = not stop.any(_can_process)
+	var goes_round: bool = await _goes_round(near)
+	var kept: bool = settings.get_volume(BigMap.HUSHED_BUS) == HALF_VOLUME
+	Input.parse_input_event(_press_of(&"map"))
+	while map.visible:
+		await process_frame
+		biggest = maxf(biggest, absf(_ambience_db() - last))
+		last = _ambience_db()
+	await wait_frames(2)
+	var back: bool = _ambience_db() == usual and (go_on + stop).map(_mode_of) == modes
+	settings.set_volume(BigMap.HUSHED_BUS, volume)
+	await tap(KEY_ESCAPE)
+	var silent_in_pause: bool = _pause_is_open(main) and not go_on.any(_can_process)
+	await tap(KEY_ESCAPE)
+	await wait_until(func() -> bool: return not paused)
+	near.queue_free()
+	far.queue_free()
+	return report(not beds.is_empty() and heard and still and is_equal_approx(lowered, map.ambience_hush)
+			and biggest < BIGGEST_DB_STEP and goes_round and kept and back and silent_in_pause,
+			("%d beds and the fire he hears go on %s, by %.1f dB (%.2f dB at most in a frame), while the thunder, the crackles,"
+			+ " the embers and a far fire stop %s; the fire's loop goes round %s, the chosen volume stays %s; closed, all is as"
+			+ " it was %s; in the pause menu they stop too %s")
+			% [beds.size(), heard, lowered, biggest, still, goes_round, kept, back, silent_in_pause])
 
 
 func _the_small_map_comes_back_as_it_was(main: Node) -> bool:
@@ -486,15 +544,20 @@ func _it_stays_shut_once_he_is_dead(main: Node) -> bool:
 
 
 func _it_goes_with_the_level(main: Node) -> bool:
+	var beds: Array[Node] = level_in(main).find_children("*", "AmbienceBed", true, false)
+	var modes: Array = beds.map(_mode_of)
+	var usual: float = _ambience_db()
 	await _open(main)
-	var open: bool = _big_map_of(main).is_open()
+	var open: bool = _big_map_of(main).is_open() and _ambience_db() < usual and beds.map(_mode_of) != modes
 	map_of(main).let_go()
 	await wait_frames(2)
 	var minimap: Minimap = minimap_of(main)
+	var sounds_as_before: bool = _ambience_db() == usual and beds.map(_mode_of) == modes
 	return report(open and not _big_map_of(main).visible and not _big_map_of(main).holds_the_game() and not paused
-			and minimap.layer < _big_map_of(main).layer - 1 and minimap.process_mode == Node.PROCESS_MODE_PAUSABLE,
-			"open %s when its level goes, it shuts at once %s and lets the game go on %s"
-			% [open, not _big_map_of(main).visible, not paused])
+			and minimap.layer < _big_map_of(main).layer - 1 and minimap.process_mode == Node.PROCESS_MODE_PAUSABLE
+			and sounds_as_before,
+			"open %s when its level goes, it shuts at once %s, lets the game go on %s and gives the sound back %s"
+			% [open, not _big_map_of(main).visible, not paused, sounds_as_before])
 
 
 func _big_map_of(main: Node) -> BigMap:
@@ -542,6 +605,35 @@ func _show_faintly(main: Node, point: Vector2) -> float:
 func _wait_frames_drawn(frames: int) -> void:
 	for _frame: int in frames:
 		await process_frame
+
+
+func _ambience_db() -> float:
+	return AudioServer.get_bus_volume_db(AudioServer.get_bus_index(BigMap.HUSHED_BUS))
+
+
+func _can_process(node: Node) -> bool:
+	return node.can_process()
+
+
+func _mode_of(node: Node) -> int:
+	return node.process_mode
+
+
+func _goes_round(fire: SoundEmitter) -> bool:
+	var player: AudioStreamPlayer2D = fire.loop_player
+	player.play(fire.loop_end - BEFORE_THE_END)
+	var near_the_end: bool = await _wait_in_real_time(
+			func() -> bool: return player.get_playback_position() > fire.loop_end - BEFORE_THE_END * 2.0)
+	var round_again: bool = await _wait_in_real_time(
+			func() -> bool: return player.get_playback_position() < fire.loop_start + BEFORE_THE_END * 2.0)
+	return near_the_end and round_again and player.playing
+
+
+func _wait_in_real_time(condition: Callable) -> bool:
+	var until: int = Time.get_ticks_msec() + REAL_WAIT_MSEC
+	while not condition.call() and Time.get_ticks_msec() < until:
+		await process_frame
+	return condition.call()
 
 
 func _stays_shut(main: Node) -> bool:
