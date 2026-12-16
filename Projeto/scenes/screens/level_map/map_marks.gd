@@ -16,6 +16,7 @@ const ABOVE_THE_FLOOR: Vector2 = Vector2(0.0, -0.5)
 @export var tent: MapIcon
 @export_group("Feel")
 @export_range(0.0, 3.0, 0.05, "suffix:s") var turn_time: float = 0.5
+@export_range(0.0, 1.0, 0.05) var named_from: float = 0.5
 
 var _map: LevelMap = null
 var _spots: Array[Spot] = []
@@ -58,7 +59,7 @@ func seen_icons() -> Array[MapIcon]:
 	var icons: Array[MapIcon] = []
 	for spot: Spot in _spots:
 		var icon: MapIcon = spot.get_icon() if is_instance_valid(spot.node) else null
-		if icon != null and icon not in icons and _map.shown_at(spot.seen_from) > 0.0:
+		if icon != null and icon not in icons and _map.shown_at(spot.seen_from) > named_from:
 			icons.append(icon)
 	return icons
 

@@ -1,5 +1,6 @@
 extends "res://tests/support/map_test.gd"
 
+const BigMap := preload("res://scenes/screens/level_map/big_map.gd")
 const MapEnemies := preload("res://scenes/screens/level_map/map_enemies.gd")
 const MapIcon := preload("res://scenes/screens/level_map/map_icon.gd")
 const MapIconLayer := preload("res://scenes/screens/level_map/map_icon_layer.gd")
@@ -34,6 +35,7 @@ func _initialize() -> void:
 	results.append(await _a_save_shows_once_reached(main))
 	results.append(await _velvet_walks_on_the_map(main))
 	results.append(await _the_dots_are_the_dogs_he_sees(main))
+	results.append(await _the_big_map_has_the_same_dogs(main))
 	results.append(await _a_wall_hides_the_dot_with_the_dog(main))
 	results.append(await _show_hidden_stays_on_the_screen(main))
 	results.append(_the_same_level_again_gives_the_same_icons(main))
@@ -150,26 +152,42 @@ func _the_dots_are_the_dogs_he_sees(main: Node) -> bool:
 	await bring_him_to(main, demon.global_position + Vector2(BESIDE_THE_DOG * _open_side(main, demon), -4.0))
 	var came: bool = await wait_until(func() -> bool: return _reveal_of(demon).get_opacity() >= 1.0 and not enemies.get_dots().is_empty())
 	await wait_frames(20)
-	var expected: int = 0
-	var off: float = 0.0
-	for node: Node in level_in(main).find_children("*", "Demon", true, false):
-		var dog: Demon = node as Demon
-		if _reveal_of(dog).get_opacity() <= 0.0 or not dog.is_on_screen():
-			continue
-		expected += 1
-		var at: Vector2 = ((map_of(main).place_of(dog.get_box_center()) - map_of(main).man_place())
-				* float(uniform(minimap_of(main), &"cell_size")))
-		off = maxf(off, _nearest_dot(enemies, at))
-	return report(far == 0 and came and expected > 0 and enemies.get_dots().size() == expected and off < 2.0,
+	var expected: int = _dogs_he_sees(main).size()
+	var off: float = _furthest_dot(main)
+	return report(far == 0 and came and expected > 0 and enemies.get_dots().size() == expected and off < SAME_DOT,
 			"away from the dogs there are %d dots; by one, %d dots for %d dogs he sees, %.2f px off at most"
 			% [far, enemies.get_dots().size(), expected, off])
+
+
+func _the_big_map_has_the_same_dogs(main: Node) -> bool:
+	var big_map: BigMap = main.get_node(^"%BigMap") as BigMap
+	var small: float = uniform(minimap_of(main), &"cell_size")
+	await tap(KEY_M)
+	await wait_until(func() -> bool: return big_map.get_growth() >= 1.0)
+	await wait_frames(MOVED_FRAMES)
+	var big: float = uniform(minimap_of(main), &"cell_size")
+	var expected: int = _dogs_he_sees(main).size()
+	var dots: int = _enemies_of(main).get_dots().size()
+	var off: float = _furthest_dot(main)
+	var names: PackedStringArray = big_map.get_legend().get_names()
+	await tap(KEY_M)
+	await wait_until(func() -> bool: return not big_map.visible)
+	await process_frame
+	return report(big > small and expected > 0 and dots == expected and off < SAME_DOT and names.count("Dog") == 1,
+			"the big map, with cells of %.1f px, has %d dots for %d dogs he sees, %.2f px off at most; the legend is %s"
+			% [big, dots, expected, off, names])
 
 
 func _a_wall_hides_the_dot_with_the_dog(main: Node) -> bool:
 	var demon: Demon = _dog_in_the_open(main)
 	var reveal: SightReveal = _reveal_of(demon)
+	var player: Player = (level_in(main) as Level).player
+	demon.set_physics_process(false)
+	await bring_him_to(main, demon.global_position + Vector2(BESIDE_THE_DOG * _open_side(main, demon), -4.0))
+	await wait_frames(SETTLE_FRAMES)
+	await wait_until(func() -> bool: return _dot_of(main, demon) >= 1.0)
 	var before: float = _dot_of(main, demon)
-	var middle: float = ((level_in(main) as Level).player.global_position.x + demon.global_position.x) / 2.0
+	var middle: float = (player.global_position.x + demon.global_position.x) / 2.0
 	var wall: StaticBody2D = make_wall(middle - WALL_HALF_WIDTH, middle + WALL_HALF_WIDTH,
 			demon.global_position.y - WALL_HEIGHT, demon.global_position.y)
 	var biggest: float = 0.0
@@ -186,6 +204,7 @@ func _a_wall_hides_the_dot_with_the_dog(main: Node) -> bool:
 	var gone: bool = last == 0.0 and reveal.get_opacity() == 0.0
 	wall.queue_free()
 	var back: bool = await wait_until(func() -> bool: return _dot_of(main, demon) >= 1.0)
+	demon.set_physics_process(true)
 	return report(before == 1.0 and gone and biggest < BIGGEST_STEP and off < CLOSE and back,
 			("a wall between them takes the dot from %.2f to %.2f in %d frames, by %.2f at most in one and %.3f from "
 			+ "the dog's own opacity; without the wall it is back %s") % [before, last, frames, biggest, off, back])
@@ -282,6 +301,24 @@ func _is_open(main: Node, point: Vector2) -> bool:
 	var cell: Vector2i = Vector2i(map_of(main).place_of(point).floor())
 	return (Rect2i(Vector2i.ZERO, discovery.size).has_point(cell)
 			and discovery.is_open_at(cell.y * discovery.size.x + cell.x))
+
+
+func _dogs_he_sees(main: Node) -> Array[Demon]:
+	var dogs: Array[Demon] = []
+	for node: Node in level_in(main).find_children("*", "Demon", true, false):
+		var dog: Demon = node as Demon
+		if _reveal_of(dog).get_opacity() > 0.0 and dog.is_on_screen():
+			dogs.append(dog)
+	return dogs
+
+
+func _furthest_dot(main: Node) -> float:
+	var furthest: float = 0.0
+	for dog: Demon in _dogs_he_sees(main):
+		var at: Vector2 = ((map_of(main).place_of(dog.get_box_center()) - map_of(main).man_place())
+				* float(uniform(minimap_of(main), &"cell_size")))
+		furthest = maxf(furthest, _nearest_dot(_enemies_of(main), at))
+	return furthest
 
 
 func _nearest_dot(enemies: MapEnemies, at: Vector2) -> float:

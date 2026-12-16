@@ -2,7 +2,10 @@ extends "res://tests/support/map_test.gd"
 
 const BigMap := preload("res://scenes/screens/level_map/big_map.gd")
 const MapSpring := preload("res://scenes/screens/level_map/map_spring.gd")
+const SETTINGS_SCRIPT: GDScript = preload("res://scenes/autoload/settings.gd")
+const OLD_FILE_PATH: String = "user://test_big_map.cfg"
 const MAP_PARTS: PackedStringArray = ["key M", "button 4", "button 20"]
+const FAINT_CELLS: int = 20
 const SPRING_TIME: float = 0.5
 const CLOSE: float = 0.001
 const NEARLY_THERE: float = 0.985
@@ -39,6 +42,8 @@ func _initialize() -> void:
 	results.append(await _looking_around_stops_at_what_he_knows(main))
 	results.append(await _the_legend_names_only_what_he_has_seen(main))
 	results.append(await _losing_the_focus_pauses_once_it_closes(main))
+	results.append(await _the_focus_back_in_time_does_not_pause(main))
+	results.append(await _esc_pauses_as_the_map_lands(main))
 	results.append(await _it_stays_shut_in_the_pause(main))
 	results.append(await _it_stays_shut_when_the_hud_is_hidden(main))
 	results.append(await _it_stays_shut_while_a_scene_holds_the_camera(main))
@@ -46,6 +51,7 @@ func _initialize() -> void:
 	results.append(await _it_stays_shut_once_he_is_dead(main))
 	results.append(await _it_goes_with_the_level(main))
 	await remove_main(main)
+	results.append(await _an_old_custom_profile_keeps_its_keys())
 	finish(results)
 
 
@@ -311,6 +317,10 @@ func _the_legend_names_only_what_he_has_seen(main: Node) -> bool:
 	var before: PackedStringArray = _big_map_of(main).get_legend().get_names()
 	await _close(main)
 	var statue: GateUnlocker = level_in(main).find_children("*", "GateUnlocker", true, false)[0] as GateUnlocker
+	var faint: float = await _show_faintly(main, statue.global_position + HALF_A_TILE)
+	await _open(main)
+	var still: PackedStringArray = _big_map_of(main).get_legend().get_names()
+	await _close(main)
 	await show_to_him(map_of(main), statue.global_position + HALF_A_TILE)
 	await wait_frames(2)
 	await _open(main)
@@ -319,8 +329,10 @@ func _the_legend_names_only_what_he_has_seen(main: Node) -> bool:
 	var once: bool = true
 	for title: String in after:
 		once = once and after.count(title) == 1
-	return report(not before.has("Gate statue") and after.has("Gate statue") and once and after.size() == before.size() + 1,
-			"the legend goes from %s to %s once he has seen a statue, each name once %s" % [before, after, once])
+	return report(faint > 0.0 and faint < MIDWAY and before == still and not before.has("Gate statue")
+			and after.has("Gate statue") and once and after.size() == before.size() + 1,
+			"the legend is %s, still %s with a statue drawn at %.2f, and %s once he has seen it, each name once %s"
+			% [before, still, faint, after, once])
 
 
 func _losing_the_focus_pauses_once_it_closes(main: Node) -> bool:
@@ -338,6 +350,61 @@ func _losing_the_focus_pauses_once_it_closes(main: Node) -> bool:
 	return report(still_open and asks and not paused,
 			"with the focus lost the map stays %s; closed, the game is paused with its menu %s, and Esc resumes it %s"
 			% [still_open, asks, not paused])
+
+
+func _the_focus_back_in_time_does_not_pause(main: Node) -> bool:
+	await _open(main)
+	root.propagate_notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	await wait_frames(2)
+	root.propagate_notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+	var still_open: bool = _big_map_of(main).is_open()
+	await _close(main)
+	await wait_frames(2)
+	return report(still_open and not paused and not _pause_is_open(main),
+			"with the focus lost and back the map stays %s, and closed it leaves the game running %s"
+			% [still_open, not paused])
+
+
+func _esc_pauses_as_the_map_lands(main: Node) -> bool:
+	await _open(main)
+	await tap(KEY_M)
+	await wait_until(func() -> bool: return not _big_map_of(main).holds_the_game() and not paused)
+	var landing: bool = _big_map_of(main).visible
+	await tap(KEY_ESCAPE)
+	var asks: bool = paused and _pause_is_open(main)
+	var shut: bool = await _wait_until_shut(main)
+	var stays: bool = paused and _pause_is_open(main)
+	await tap(KEY_ESCAPE)
+	await wait_until(func() -> bool: return not paused)
+	return report(landing and asks and shut and stays and not paused,
+			"Esc with the map still landing %s opens the pause %s, which stays once it is shut %s"
+			% [landing, asks, shut and stays])
+
+
+func _an_old_custom_profile_keeps_its_keys() -> bool:
+	var file: ConfigFile = ConfigFile.new()
+	file.set_value("meta", "version", GameSettings.FILE_VERSION)
+	file.set_value("controls", "profile", "custom")
+	file.set_value("bindings", "jump", PackedStringArray(["key:M"]))
+	file.set_value("bindings", "interact", PackedStringArray(["pad:back"]))
+	file.save(OLD_FILE_PATH)
+	var old: GameSettings = SETTINGS_SCRIPT.new() as GameSettings
+	old.path = OLD_FILE_PATH
+	root.add_child(old)
+	await process_frame
+	var map: PackedStringArray = old.get_bindings(&"map")
+	var kept: bool = old.get_bindings(&"jump").has("key:M") and old.get_bindings(&"interact").has("pad:back")
+	var press: InputEventKey = InputEventKey.new()
+	press.physical_keycode = KEY_M
+	var only_jumps: bool = press.is_action(&"jump") and not press.is_action(&"map")
+	old.set_custom_binding(&"jump", "key:Space")
+	var freed: PackedStringArray = old.get_bindings(&"map")
+	old.queue_free()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(OLD_FILE_PATH))
+	return report(kept and only_jumps and map == PackedStringArray(["pad:touchpad"])
+			and freed == PackedStringArray(["key:M", "pad:touchpad"]),
+			("a file from before the map, with M to jump and Back to interact, keeps both %s, M only jumps %s; the map has %s, "
+			+ "and %s once jump leaves M") % [kept, only_jumps, map, freed])
 
 
 func _it_stays_shut_in_the_pause(main: Node) -> bool:
@@ -426,6 +493,24 @@ func _wait_until_shut(main: Node) -> bool:
 	var shut: bool = await wait_until(func() -> bool: return not _big_map_of(main).visible)
 	await process_frame
 	return shut
+
+
+func _show_faintly(main: Node, point: Vector2) -> float:
+	var map: LevelMap = map_of(main)
+	var discovery: MapDiscovery = map.get_discovery()
+	var place: Vector2 = map.place_of(point)
+	for away: int in range(FAINT_CELLS, 0, -1):
+		for side: int in [-1, 1]:
+			var cell: Vector2i = Vector2i(place.floor()) + Vector2i(away * side, 0)
+			if (not Rect2i(Vector2i.ZERO, discovery.size).has_point(cell)
+					or not discovery.is_open_at(cell.y * discovery.size.x + cell.x)):
+				continue
+			map.get_painted().reveal(discovery.walk_to(cell + discovery.origin))
+			await wait_until(func() -> bool: return not map.get_painted().is_moving())
+			if map.shown_at(place) > 0.0:
+				await wait_frames(2)
+				return map.shown_at(place)
+	return 0.0
 
 
 func _wait_frames_drawn(frames: int) -> void:

@@ -860,15 +860,27 @@ func _say_changes_since(before: ConfigFile) -> void:
 
 
 ## The custom profile's bindings of action, column by column: the chosen ones, or, for a column
-## with none chosen, the default profile's.
+## with none chosen, the default profile's that no other action has taken.
 func _custom_bindings(action: StringName) -> PackedStringArray:
 	var chosen: PackedStringArray = _choices.get_value(SECTION_BINDINGS, action, PackedStringArray())
-	var default: PackedStringArray = _default_bindings.get(action, PackedStringArray())
+	var default: PackedStringArray = _free_defaults(action)
 	var bindings: PackedStringArray = []
 	for column: InputProfiles.Column in InputProfiles.Column.values():
 		var own: PackedStringArray = InputProfiles.in_column(chosen, column)
 		bindings.append_array(own if not own.is_empty() else InputProfiles.in_column(default, column))
 	return bindings
+
+
+func _free_defaults(action: StringName) -> PackedStringArray:
+	var taken: PackedStringArray = []
+	for other: StringName in InputProfiles.ACTIONS:
+		if other != action:
+			taken.append_array(_choices.get_value(SECTION_BINDINGS, other, PackedStringArray()))
+	var free: PackedStringArray = []
+	for binding: String in _default_bindings.get(action, PackedStringArray()):
+		if binding not in taken:
+			free.append(binding)
+	return free
 
 
 func _erase_custom_bindings() -> void:

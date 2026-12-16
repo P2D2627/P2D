@@ -48,8 +48,8 @@ var _playable_levels: Array[LevelEntry] = []
 ## faded in.
 var _changing_phase: bool = false
 var _holding_input: bool = false
-## True when the window lost the focus during a phase change and has not got it back: the game
-## pauses once the change is over, so the next phase never runs unseen.
+## True when the window lost the focus during a phase change or with the big map open and has not got
+## it back: the game pauses once that is over, so it never runs unseen.
 var _unfocused_on_the_way: bool = false
 ## The slot being played, as Continue, Load or a new game picked it; slot 1 before any did.
 var _save_file: SaveFile = SaveSlots.file_of(1)
@@ -136,9 +136,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-## Closing the window keeps the run's numbers, as Quit does. Losing the focus during a phase change
-## pauses once it is over, unless the focus comes back first; Esc, which the player sees do nothing,
-## is not kept.
+## Closing the window keeps the run's numbers, as Quit does. Losing the focus during a phase change or
+## with the big map open pauses once it is over, unless the focus comes back first; Esc, which the
+## player sees do nothing in a phase change, is not kept.
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		_save_the_run()

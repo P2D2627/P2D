@@ -5118,6 +5118,9 @@ e remapeamento por captura da tecla ou do botão seguinte.
   lido nas definições do projeto: uma tecla acrescentada em Project Settings ▸ Input Map passa a
   fazer parte dele. O perfil das setas está definido uma só vez, em `scenes/autoload/input_profiles.gd`, e deixa
   W, E, A, S e D livres para os upgrades. O Custom começa como cópia do predefinido.
+- Uma ação acrescentada ao jogo depois de o jogador ter feito o seu Custom, como o mapa, recebe as
+  teclas predefinidas que ainda estiverem livres. Quem já tinha o salto no M continua a saltar com
+  ele, e a linha do mapa fica por preencher.
 - O `Settings` guarda o perfil escolhido e as teclas do perfil personalizado e aplica-os ao Input
   Map. Como nenhum script lê teclas diretamente, a personagem e o crucifixo não mudaram.
 - O separador Controls (`scenes/screens/controls_menu.gd`) tem uma linha por ação, com duas
@@ -6050,7 +6053,8 @@ shader desfoca o ecrã com 40 amostras em espiral, escurece-o e junta-lhe o fumo
 desenha-se no shader, e não como linhas, porque assim o custo não cresce com o que já foi descoberto.
 
 **Ícones.** Sobre o contorno ficam os portões (fechado ou aberto), as estátuas que os abrem (apagada
-ou acesa), os sítios onde o jogo já gravou, a Velvet e a tenda da Asmodeu. Cada um só
+ou acesa), os pontos de gravação (`SavePoint`) a que ele já chegou, a Velvet e a tenda da Asmodeu. A
+gravação que o modo Easy faz ao passar um portão não tem ícone próprio. Cada um só
 aparece quando o homem já viu o sítio onde está, e vem dos nós do próprio nível (`MapMarks`): pôr um
 portão num nível basta para ele entrar no mapa. Quando um portão abre ou uma estátua se acende, o
 ícone velho apaga-se e o novo aparece no mesmo lugar, em 0,5 s. Os desenhos são polígonos em ficheiros
@@ -6071,16 +6075,17 @@ amortecida com solução exata (`map_spring.gd`), igual a 30, 60 e 144 fps; fech
 aproveita a posição e a velocidade que o mapa leva, sem salto. Fecha-se com a mesma tecla, com o Esc,
 o B ou o Start, e o jogo retoma um pouco antes de o mapa chegar ao canto (Resume At). As teclas de
 andar deslocam o mapa, até ao limite do que já foi descoberto; uma direção que já vinha premida ao
-abrir só conta depois de largada. A legenda só mostra os ícones que o homem já viu, para não anunciar
-o que falta, e os botões desenhados são os do perfil e do comando em uso.
+abrir só conta depois de largada. Ao fechar, uma direção ainda premida põe o homem logo a andar. A
+legenda só mostra os ícones que se veem a mais de metade da opacidade (Named From), para não anunciar
+o que o homem ainda mal viu, e os botões desenhados são os do perfil e do comando em uso.
 
 Para o mapa grande, o shader lê o ecrã numa versão reduzida (mipmap, Blur Level 3,5), porque as 40
 amostras espalhadas por um raio maior deixavam grão à volta das zonas claras. O minimapa usa o nível 0
 e ficou igual, píxel a píxel (0 diferenças em 420 × 420 px).
 
 O mapa não abre na pausa, numa cena de câmara, numa conversa, na passagem de fase, com o homem morto
-nem enquanto o minimapa está escondido. Se a janela perder o foco com o mapa a fechar-se, e a opção
-Pause when unfocused estiver ligada, o jogo não retoma sozinho: fica no menu de pausa. Com Reduce
+nem enquanto o minimapa está escondido. Se a janela perder o foco com o mapa aberto e não o recuperar
+até ele se fechar, o jogo não retoma sozinho: fica no menu de pausa (opção Pause when unfocused). Com Reduce
 motion, o mapa não viaja: o pequeno apaga-se no canto e o grande aparece no centro, em 0,35 s.
 
 **Custo.** Medido a 15/12 com o `measure_minimap.gd`, no nível 1, no Godot 4.8 e com a RTX 5090
@@ -6118,6 +6123,7 @@ fumo fica parado; o mapa continua a seguir o homem, porque é informação.
 | Desfoque, escurecimento, fumo | o mesmo (Blur, Veil, Smoke) | 12 px, 0,66, 0,2 |
 | Ícone do homem | `Man`, no `minimap.tscn` (Icon Size) | 21 px |
 | Ponto de um inimigo: raio, contorno, cor | `Enemies`, no `minimap.tscn` (Dot Radius, Edge, Color) | 0,2 e 0,09 do ícone, (1; 0,31; 0,25) |
+| Troca de um ícone por outro, opacidade a que entra na legenda | `Marks`, no `minimap.tscn` (Turn Time, Named From) | 0,5 s, 0,5 |
 | Os mesmos valores do mapa, em grande | `Minimap`, no `minimap.tscn` (Big Look) | raio 620 px, célula 7 px, linha 2,3 px |
 | Abrir, fechar, aparecer sem viajar | `BigMap`, no `big_map.tscn` (Open Time, Close Time, Still Time) | 0,5 s, 0,4 s, 0,35 s |
 | Quando o jogo retoma, ao fechar | o mesmo (Resume At) | a 10 % do caminho do canto |
@@ -6135,10 +6141,10 @@ formatos de ecrã, o lugar do minimapa e do contador de moedas.
 O `test_map_icons.gd` verifica que cada ícone só aparece depois de visto o seu sítio, que o portão e a
 estátua mudam quando abrem e se acendem, que os pontos vermelhos são exatamente os cães que o homem
 vê, sem saltos de opacidade, e que uma parede e a opção Show hidden dangers não os deixam a mais. O
-`test_big_map.gd` verifica a mola a 30, 60 e 144 fps, o crescimento contínuo (no máximo 8 % do
-caminho por frame), o fecho a meio, as teclas que abrem e fecham em cada perfil, o jogo parado, os
-limites ao deslocar o mapa, a legenda, o Reduce motion sem viagem e todos os casos em que o mapa não
-pode abrir.
+`test_big_map.gd` verifica a mola a 30, 60 e 144 fps, o crescimento contínuo (cerca de 8 % do
+caminho no frame mais rápido), o fecho a meio, as teclas que abrem e fecham, o M em todos os perfis, o
+jogo parado, os limites ao deslocar o mapa, a legenda, o Reduce motion sem viagem, a perda de foco, os
+casos em que o mapa não pode abrir e umas opções antigas com o M já ocupado.
 
 #### Estatísticas da partida: mortes, zonas e tempo
 
