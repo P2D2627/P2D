@@ -6,7 +6,7 @@
 [ext_resource type="TileSet" uid="uid://drm8v88csh0jd" path="res://scenes/others/tilesets/cave_placeholder_tiles.tres" id="3_265vi"]
 [ext_resource type="PackedScene" path="res://scenes/objects/platforms/collapsing_platform.tscn" id="4_bsk1r"]
 [ext_resource type="PackedScene" path="res://scenes/objects/traps/lethal_spikes.tscn" id="5_4yepc"]
-[ext_resource type="PackedScene" path="res://scenes/objects/gates/gate_unlocker.tscn" id="6_m0evm"]
+[ext_resource type="PackedScene" path="res://scenes/objects/gates/gate_unlocker_lust.tscn" id="6_m0evm"]
 [ext_resource type="Script" uid="uid://jatmkn5rjuk2" path="res://scenes/others/camera/camera_zone.gd" id="7_oatrf"]
 [ext_resource type="PackedScene" uid="uid://crcw5veveofos" path="res://scenes/characters/demon/demon.tscn" id="8_s4sw8"]
 [ext_resource type="PackedScene" path="res://scenes/characters/demon/big_demon.tscn" id="9_wtjm4"]
