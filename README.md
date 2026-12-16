@@ -39,6 +39,7 @@ O MVP são os três primeiros níveis: luxúria, gula e avareza.
 | Crucifixo, depois o poder ativo | Shift | RT |
 | Trocar de poder (com dois) | Q / R | LB / RB |
 | Interagir | E | X |
+| Mapa do nível | M | Back / View (ou o touchpad) |
 | Pausa | Esc | Start |
 
 Os controlos mudam-se em *Settings ▸ Controls*, entre três perfis.

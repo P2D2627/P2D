@@ -18,7 +18,7 @@ const SHELF_HALF_WIDTH: float = 150.0
 const SHELF_TOP: float = -300.0
 const SHELF_THICKNESS: float = 24.0
 ## Where the man jumps from under the shelf: beside the glutton.
-const BESIDE_X: float = -72.0
+const BESIDE_X: float = -54.0
 const UNDER_X: float = 0.0
 ## How far across, in px, his run takes him at least on the way up the throw.
 const STEER_DISTANCE: float = 100.0
@@ -32,14 +32,24 @@ const STRAIGHT_SPEED: float = 1.0
 const LEANING_FRAMES: int = 60
 const BOUNCING_FRAMES: int = 180
 const BESIDE_FLOOR_X: float = 250.0
+## The press case: Jump pressed this many frames before he lands on it, or after it throws him.
+const PRESS_FRAMES: int = 3
+## The side case: frames watched after the jump up its side, and the one Jump is pressed again on.
+const SIDE_JUMP_FRAMES: int = 20
+const SIDE_JUMP_AGAIN_FRAME: int = 6
+## Frames the glutton is left to settle after the first drop of the press case.
+const SETTLE_FRAMES: int = 60
 
 
 func _initialize() -> void:
 	var results: Array[bool] = []
 	results.append(await _landing_on_it_throws_him_up(true))
 	results.append(await _landing_on_it_throws_him_up(false))
+	results.append(await _a_jump_pressed_about_the_throw_never_takes_its_place(-PRESS_FRAMES))
+	results.append(await _a_jump_pressed_about_the_throw_never_takes_its_place(PRESS_FRAMES))
 	results.append(await _landing_off_its_middle_throws_him_straight_up())
 	results.append(await _leaning_on_its_side_never_throws_him())
+	results.append(await _its_side_is_no_wall())
 	results.append(await _landing_on_it_he_steers_on_the_way_up())
 	results.append(await _jumping_by_its_side_is_not_thrown_on_the_way_up())
 	results.append(await _it_never_vomits_while_he_bounces_on_it())
@@ -62,6 +72,56 @@ func _landing_on_it_throws_him_up(holds_jump: bool) -> bool:
 	return report(not measured.is_empty() and absf(measured[0] - expected) <= HEIGHT_TOLERANCE,
 			"Landing on it, Jump held %s: thrown %s px up (%.2f x his %d px jump = %.0f)"
 			% [holds_jump, _height_text(measured), share, jump_height, expected])
+
+
+## Jump pressed frames before he lands on it (negative) or after it throws him: still its throw, not a jump.
+func _a_jump_pressed_about_the_throw_never_takes_its_place(frames: int) -> bool:
+	var ground: StaticBody2D = make_platform(-600.0, 600.0)
+	var glutton: Glutton = await _spawn_glutton(Vector2(0.0, SPAWN_Y))
+	var pad: BouncePad = glutton.get_node(BOUNCE_PAD) as BouncePad
+	var thrown: Array[Vector2] = []
+	pad.touched.connect(func(touched: Player) -> void:
+		if thrown.is_empty():
+			thrown.append(Vector2(Engine.get_physics_frames(), touched.position.y)))
+	# A first drop finds the frame it throws him on; a second, the same, takes the press.
+	var land_after: int = await _frames_to_be_thrown(thrown)
+	thrown.clear()
+	var man: Player = spawn_player(Vector2(0.0, DROP_Y))
+	var stand_in: StandInInput = put_a_stand_in(man)
+	stand_in.hold_jump = true
+	var highest_y: float = INF
+	for frame: int in WAIT_FRAMES:
+		if frame == land_after + frames:
+			stand_in.press_jump()
+		await physics_frame
+		if thrown.is_empty():
+			continue
+		highest_y = minf(highest_y, man.position.y)
+		if frame > land_after + maxi(frames, 0) and man.velocity.y >= 0.0:
+			break
+	var measured: Array[float] = []
+	if not thrown.is_empty():
+		measured.append(thrown[0].y - highest_y)
+	var share: float = glutton.stats.bounce_jump_share
+	var jump_height: float = man.stats.jump_height
+	await _clear([ground, glutton, man])
+	var expected: float = share * jump_height
+	var when: String = "%d frames before he lands on it" % -frames if frames < 0 \
+			else "%d frames after it throws him" % frames
+	return report(not measured.is_empty() and absf(measured[0] - expected) <= HEIGHT_TOLERANCE,
+			"Jump pressed %s: thrown %s px up (%.0f expected, his own jump is %d)"
+			% [when, _height_text(measured), expected, jump_height])
+
+
+## Drops the man from DROP_Y with no press: the frames, from his first, until it throws him.
+func _frames_to_be_thrown(thrown: Array[Vector2]) -> int:
+	var man: Player = spawn_player(Vector2(0.0, DROP_Y))
+	var first: int = Engine.get_physics_frames()
+	await wait_until(func() -> bool: return not thrown.is_empty(), WAIT_FRAMES)
+	var frames: int = int(thrown[0].x) - first if not thrown.is_empty() else -1
+	await remove_player(man)
+	await wait_frames(SETTLE_FRAMES)
+	return frames
 
 
 ## Dropped onto the glutton off its middle, on the slope of its round top, with no run.
@@ -103,6 +163,32 @@ func _leaning_on_its_side_never_throws_him() -> bool:
 	return report(not thrown[0] and on_floor and gap <= 1.0,
 			"Leaning on its side for %d frames: thrown %s, on the floor all along %s, %.2f px from it"
 			% [LEANING_FRAMES, thrown[0], on_floor, gap])
+
+
+## Jumping up its side while running into it, Jump again: its side is no wall to slide or jump off.
+func _its_side_is_no_wall() -> bool:
+	var ground: StaticBody2D = make_platform(-600.0, 600.0)
+	var glutton: Glutton = await _spawn_glutton(Vector2(0.0, SPAWN_Y))
+	var man: Player = await spawn_on_floor(Vector2(RUN_FROM_X, SPAWN_Y))
+	var stand_in: StandInInput = put_a_stand_in(man)
+	stand_in.run_direction = 1.0
+	stand_in.hold_jump = true
+	var walls: Array[String] = []
+	man.got_on_wall.connect(func() -> void: walls.append("on its side"))
+	man.wall_jumped.connect(func(_late: int, _buffered: int) -> void: walls.append("wall jump"))
+	await wait_frames(LEANING_FRAMES)
+	stand_in.press_jump()
+	var touched_in_air: bool = false
+	for frame: int in SIDE_JUMP_FRAMES:
+		await physics_frame
+		if not man.is_on_floor() and man.is_on_wall():
+			touched_in_air = true
+		if frame == SIDE_JUMP_AGAIN_FRAME:
+			stand_in.press_jump()
+	await _clear([ground, glutton, man])
+	return report(touched_in_air and walls.is_empty(),
+			"Up its side, running into it, Jump again: touched it in the air %s; as a wall: %s"
+			% [touched_in_air, walls])
 
 
 ## Jumping straight up right by the glutton's side, inside its pad's reach.

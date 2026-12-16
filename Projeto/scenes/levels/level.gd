@@ -31,6 +31,8 @@ static var _restart_frame: int = -RESTART_FRAMES - 1
 @export_range(0.0, 2.0, 0.05, "suffix:s") var skip_after: float = 0.15
 ## How the iris closes and opens.
 @export var iris_stats: DeathIrisStats
+## The level's colours, from its ramp, for the light, the air and the dust; none takes level 1's.
+@export var palette: LevelPalette
 @export_group("Run stats")
 ## What RunStats files this level's deaths and times under; empty takes the scene's file name.
 @export var id: StringName = &""
@@ -129,6 +131,20 @@ func man_zone() -> StringName:
 		if zone != null:
 			return StringName(zone.name)
 	return zone_at(player.global_position)
+
+
+func is_camera_directed() -> bool:
+	var camera: GameCamera = _get_camera()
+	return camera != null and camera.is_directed()
+
+
+func get_man_body() -> Node2D:
+	return _man_body
+
+
+func get_rock_tiles() -> TileMapLayer:
+	var camera: GameCamera = _get_camera()
+	return camera.level_tiles if camera != null and is_instance_valid(camera.level_tiles) else null
 
 
 ## The camera zone at point when no camera says it: the smallest of this level around it, or a cell.

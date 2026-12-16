@@ -111,6 +111,11 @@ Velvet: [i](sniffing)[/i] Oh, you are still here? If you want, you can keep me c
 {{GameState.player_name}}: Well, that does the job, I guess.
 => END
 
+~ a_maze
+{{GameState.player_name}}: Oh, great. What a mess. This place is like a maze.
+{{GameState.player_name}}: I have to find my way through here, or at least remember where I've been.
+=> END
+
 # The tone is asked in talk, about the souls that gave in, never with the offer: the offer is a plain
 # refuse or accept.
 ~ asmodeus_offer
@@ -215,6 +220,31 @@ if GameState.has_crucifix
 	$> locals.had_crucifix = GameState.has_crucifix
 	$> Offers.accept(&"charm")
 	Asmodeus: [i](smiling)[/i] There you go... it's all yours now.
+	if locals.had_crucifix
+		{{GameState.player_name}}: [i](looking at his empty hand)[/i] Wait... my crucifix?
+		Asmodeus: I told you, darling. Everything has a price.
+=> END
+
+# On the next floor, in its phase 1, only if he refused the charm: after his deaths, the charm again, never the shortcut.
+~ asmodeus_return
+if RunStats.death_offers_made(&"charm") <= 1
+	Asmodeus: [i](leaning on the wall)[/i] Missed me, darling? I could not stay away, not with you falling like that.
+else
+	Asmodeus: Me again. You keep falling, and I keep coming back. We make a lovely pair.
+if RunStats.offer_zone_deaths() >= 3
+	Asmodeus: {{RunStats.opening_words(RunStats.offer_zone_deaths())}} times in the same place... His floor is not kind to you, is it?
+Asmodeus: I cannot carry you anywhere up here; this is not my floor. But my little gift still stands.
+$> Offers.present(&"charm")
+Asmodeus: Charm. The demons near you stop to stare at you, and you walk right past them.
+if GameState.has_crucifix
+	Asmodeus: The price has not changed, darling...
+- (Refuse the gift again)
+	$> Offers.refuse(&"charm")
+	Asmodeus: [i](sighing)[/i] Stubborn. I do like that about you.
+- (Accept the gift) [#confirm]
+	$> locals.had_crucifix = GameState.has_crucifix
+	$> Offers.accept(&"charm")
+	Asmodeus: [i](smiling)[/i] Finally... it's all yours now.
 	if locals.had_crucifix
 		{{GameState.player_name}}: [i](looking at his empty hand)[/i] Wait... my crucifix?
 		Asmodeus: I told you, darling. Everything has a price.

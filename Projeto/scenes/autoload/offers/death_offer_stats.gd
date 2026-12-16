@@ -6,6 +6,8 @@ extends Resource
 @export_group("Phases")
 ## The first phase of a level whose deaths can bring an offer: phase 1 is always played through.
 @export_range(1, 9) var first_phase_with_offers: int = 2
+## The last phase whose deaths can bring an offer.
+@export_range(1, 9) var last_phase_with_offers: int = 9
 
 @export_group("First offer")
 ## The least pressure the first offer can need: with one death in each zone, that many deaths.

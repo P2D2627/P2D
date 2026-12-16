@@ -30,26 +30,8 @@ const ROCK_REACH: float = 384.0
 const RIM_PATH: NodePath = ^"Art/StoneRim"
 ## The stones of a kind are drawn together, in this order (see scenes/levels/stone_rim.gd).
 const STONE_KINDS: PackedStringArray = ["LeftWall", "RightWall", "Ceiling", "Floor", "Corner"]
-## The backdrop's loose rocks: the drawings (512 px squares, the rock in the middle) and.
-const ROCK_DRAWINGS: PackedStringArray = [
-	"res://assets/sprites/environment/rocha1.png", "res://assets/sprites/environment/rocha2.png",
-	"res://assets/sprites/environment/rocha3.png", "res://assets/sprites/environment/rocha4.png",
-	"res://assets/sprites/environment/rocha5.png", "res://assets/sprites/environment/rocha6.png",
-	"res://assets/sprites/environment/rocha7.png", "res://assets/sprites/environment/rocha8.png",
-]
-const ROCK_LAYERS: Array[Dictionary] = [
-	{"layer": ^"Backdrop/Far", "depth": 0.55, "scale": Vector2(0.7, 1.3), "drawings": 8,
-			"floor": Vector2i(24, 18), "ceiling": Vector2i(16, 11), "fits": 1.2, "air": 7},
-	{"layer": ^"Backdrop/Mid", "depth": 0.8, "scale": Vector2(0.35, 0.8), "drawings": 8,
-			"floor": Vector2i(8, 8), "ceiling": Vector2i(8, 7), "fits": 0.6, "air": 0},
-	{"layer": ^"Backdrop/Near", "depth": 1.0, "scale": Vector2(0.2, 0.4), "drawings": 6,
-			"floor": Vector2i(4, 9), "ceiling": Vector2i(4, 9), "fits": 0.45, "air": 0},
-]
-## How far a rock sinks past its foot, the lowest drawn pixel, as a share of half its drawing.
-const FLOOR_SINK: Vector2 = Vector2(0.11, 0.43)
-const CEILING_SINK: Vector2 = Vector2(0.31, 0.8)
-## How far a rock may be from the middle of its share of the run, as a share of that share.
-const ROCK_JITTER: float = 0.3
+## The backdrop's loose rocks: their layers are RockScatter's, which lays them.
+const ROCK_LAYERS: Array[Dictionary] = RockScatter.ROCK_LAYERS
 ## The same rocks each time the art is laid.
 const ROCK_SEED: int = 3
 
@@ -498,19 +480,7 @@ func _redo_rocks(level: Node, before: TileMapLayer) -> Vector2i:
 
 ## Every run of rock in box with air over it, or, hanging, under it, as (row, first column.
 func _surface_runs(layer: TileMapLayer, box: Rect2i, hanging: bool) -> Array[Vector3i]:
-	var toward_air: Vector2i = Vector2i.DOWN if hanging else Vector2i.UP
-	var runs: Array[Vector3i] = []
-	for row: int in range(box.position.y, box.end.y):
-		var first: int = -1
-		for column: int in range(box.position.x, box.end.x + 1):
-			var cell: Vector2i = Vector2i(column, row)
-			var surface: bool = column < box.end.x and _is_rock(layer, cell) and not _is_rock(layer, cell + toward_air)
-			if surface and first < 0:
-				first = column
-			elif not surface and first >= 0:
-				runs.append(Vector3i(row, first, column - 1))
-				first = -1
-	return runs
+	return RockScatter.surface_runs(layer, box, hanging)
 
 
 ## Whether rock was laid on run: its ends are the run's and it is near the run's floor, or.
@@ -654,66 +624,7 @@ func _add_rocks(level: Node, before: TileMapLayer) -> void:
 
 ## The backdrop's loose rocks on floors and on ceilings, runs as (row, first column, last column).
 func _lay_rocks(level: Node, floors: Array[Vector3i], ceilings: Array[Vector3i]) -> int:
-	var tiles: TileMapLayer = level.get_node(^"Tiles") as TileMapLayer
-	var laid: int = 0
-	var random: RandomNumberGenerator = RandomNumberGenerator.new()
-	random.seed = ROCK_SEED
-	var drawings: Array[Texture2D] = []
-	# From each drawing's middle down to the rock's foot, and the rock's own height.
-	var feet: PackedFloat32Array = PackedFloat32Array()
-	var heights: PackedFloat32Array = PackedFloat32Array()
-	for path: String in ROCK_DRAWINGS:
-		drawings.append(load(path) as Texture2D)
-		var image: Image = Image.load_from_file(ProjectSettings.globalize_path(path))
-		var used: Rect2i = image.get_used_rect()
-		feet.append(used.end.y - image.get_height() / 2.0)
-		heights.append(used.size.y)
-	var numbers: Dictionary[String, int] = {}
-	for hanging: bool in [false, true]:
-		var away: Vector2i = Vector2i.DOWN if hanging else Vector2i.UP
-		var sink: Vector2 = CEILING_SINK if hanging else FLOOR_SINK
-		var kind: String = "CeilingRock" if hanging else "Rock"
-		for run: Vector3i in ceilings if hanging else floors:
-			var length: int = run.z - run.y + 1
-			var surface: float = (run.x + 1) * TILE if hanging else run.x * TILE
-			for layer: Dictionary in ROCK_LAYERS:
-				var limits: Vector2i = layer["ceiling" if hanging else "floor"]
-				if length < limits.x:
-					continue
-				var group: Node = level.get_node(layer["layer"] as NodePath)
-				var size: Vector2 = layer["scale"]
-				var count: int = maxi(1, roundi(float(length) / limits.y))
-				var share: float = length * TILE / count
-				for index: int in count:
-					var x: float = run.y * TILE + share * (index + 0.5 + random.randf_range(-ROCK_JITTER, ROCK_JITTER))
-					var drawing: int = random.randi_range(0, int(layer["drawings"]) - 1)
-					var air: int = _air_from(tiles, Vector2i(floori(x / TILE), run.x), away)
-					if air < int(layer["air"]):
-						continue
-					var rock_scale: float = minf(random.randf_range(size.x, size.y),
-							float(layer["fits"]) * air * TILE / heights[drawing])
-					var foot: float = feet[drawing] * rock_scale
-					var sunk: float = random.randf_range(sink.x, sink.y) * drawings[drawing].get_height() / 2.0 * rock_scale
-					var rock: ParallaxSprite = ParallaxSprite.new()
-					rock.texture = drawings[drawing]
-					rock.use_parent_material = true
-					rock.flip_h = random.randf() < 0.5
-					# Hanging, the drawing is turned upside down, so its foot is at the top.
-					rock.flip_v = hanging
-					rock.scale = Vector2(rock_scale, rock_scale)
-					rock.position = Vector2(x, surface + foot - sunk if hanging else surface - foot + sunk)
-					rock.depth = layer["depth"]
-					rock.min_x = run.y * TILE
-					rock.max_x = (run.z + 1) * TILE
-					var key: String = "%s %s" % [layer["layer"], kind]
-					if not numbers.has(key):
-						numbers[key] = _last_number(group, PREFIX + kind)
-					numbers[key] += 1
-					rock.name = "%s%s%d" % [PREFIX, kind, numbers[key]]
-					group.add_child(rock)
-					rock.owner = level
-					laid += 1
-	return laid
+	return RockScatter.new(ROCK_SEED).lay(level, floors, ceilings, PREFIX)
 
 
 ## Runs of rock, as (row, first column, last column), under air phase 3 opened, or, hanging.
@@ -742,13 +653,7 @@ func _opened_runs(tiles: TileMapLayer, before: TileMapLayer, hanging: bool) -> A
 
 ## How many tiles of air there are from cell, rock, going away from it.
 func _air_from(tiles: TileMapLayer, cell: Vector2i, away: Vector2i) -> int:
-	const TALLEST: int = 40
-	var air: int = 0
-	var next: Vector2i = cell + away
-	while air < TALLEST and not _is_rock(tiles, next):
-		air += 1
-		next += away
-	return air
+	return RockScatter.air_from(tiles, cell, away)
 
 
 func _add_gates(group: Node, tiles: TileMapLayer) -> void:

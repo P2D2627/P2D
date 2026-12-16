@@ -3,7 +3,7 @@ extends Node2D
 
 ## The tutorial's demon, Velvet, a dog that never attacks.
 
-## The man walked into her Talk Area for the first time; the S1.06 dialogue can hang from here.
+## The man stood in her Talk Area for the first time; the S1.06 dialogue can hang from here.
 signal player_arrived
 signal talk_started
 ## She stopped talking, and the man can move again.
@@ -12,7 +12,7 @@ signal talk_ended
 signal met
 
 enum State {
-	## Before the man first comes near: he starts her talking just by walking in.
+	## Before the man first comes near: he stops in her Talk Area, and she talks once he stands.
 	WAITING,
 	## Talking: the balloon is open and the man stands still.
 	TALKING,
@@ -20,7 +20,7 @@ enum State {
 	IDLE,
 }
 
-## Name of her change to the man's movement, and of what keeps his crucifix down, while she talks.
+## Name of her change to the man's movement, and of what keeps his crucifix down while she talks.
 const SOURCE: StringName = &"tutorial_demon"
 ## The event in GameState: the first talk is over.
 const MET_EVENT: StringName = &"velvet_met"
@@ -33,7 +33,7 @@ const Scaler = preload("res://scenes/others/text_size/text_scaler.gd")
 ## The man's crucifix, kept down while she talks.
 @export var crucifix: Crucifix
 @export var dialogue_resource: DialogueResource
-## Where her first talk starts, when he walks in.
+## Where her first talk starts, once he stands near her.
 @export var first_cue: String = "velvet"
 ## Where she starts each time he talks to her again.
 @export var again_cue: String = "velvet_again"
@@ -70,7 +70,7 @@ var _player_near: bool = false
 var _armed: bool = true
 ## The balloon's locals, kept from one talk to the next, so a question asked is not asked again.
 var _locals: Dictionary = {}
-## No run and no jump while she talks.
+## No run and no jump while she talks, and before her first talk from when he comes near.
 var _modifier: MovementModifier = MovementModifier.new(0.0, 1.0, true)
 ## Where her body stands in the level: her stroll goes Walk Reach each way from here.
 var _home_x: float = 0.0
@@ -111,7 +111,10 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if _state == State.IDLE and _player_near and _armed and Input.is_action_just_pressed(talk_action):
+	if _state == State.WAITING and _player_near and player.is_on_floor():
+		player_arrived.emit()
+		_talk(first_cue)
+	elif _state == State.IDLE and _player_near and _armed and Input.is_action_just_pressed(talk_action):
 		_talk(again_cue)
 	if _player_near or _state == State.TALKING:
 		_walking = false
@@ -152,8 +155,7 @@ func get_figure() -> Node2D:
 
 func _talk(cue: String) -> void:
 	_change_state(State.TALKING)
-	player.add_movement_modifier(SOURCE, _modifier)
-	player.hold_still()
+	_hold_him()
 	# Lost after the first upgrade, it is freed: she talks all the same.
 	if is_instance_valid(crucifix):
 		crucifix.block(SOURCE, true)
@@ -165,6 +167,11 @@ func _talk(cue: String) -> void:
 	balloon.locals = _locals
 	balloon.start(dialogue_resource, cue, game_states)
 	talk_started.emit()
+
+
+func _hold_him() -> void:
+	player.add_movement_modifier(SOURCE, _modifier)
+	player.hold_still()
 
 
 func _change_state(state: State) -> void:
@@ -211,8 +218,7 @@ func _on_talk_area_body_entered(body: Node2D) -> void:
 	_player_near = true
 	_update_talk_key()
 	if _state == State.WAITING:
-		player_arrived.emit()
-		_talk(first_cue)
+		_hold_him()
 
 
 func _on_talk_area_body_exited(body: Node2D) -> void:
@@ -221,6 +227,9 @@ func _on_talk_area_body_exited(body: Node2D) -> void:
 	_player_near = false
 	_armed = true
 	_update_talk_key()
+	if _state == State.WAITING:
+		player.remove_movement_modifier(SOURCE)
+		player.let_go()
 
 
 ## The balloon frees itself after the last line.

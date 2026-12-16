@@ -21,10 +21,6 @@ stream_3/stream = ExtResource("7_crackle_4")
 _data = [Vector2(0, 1), 0.0, -2.5, 1, 1, Vector2(0.2, 0.5), -2.5, -1.0, 1, 1, Vector2(0.45, 0.25), -1.0, -0.5, 1, 1, Vector2(0.75, 0.1), -0.5, -0.4, 1, 1, Vector2(1, 0), -0.4, 0.0, 1, 1]
 point_count = 5
 
-[sub_resource type="Gradient" id="Gradient_fire_embers"]
-offsets = PackedFloat32Array(0, 0.4, 0.75, 1)
-colors = PackedColorArray(0.3, 0.05, 0.18, 0, 0.62, 0.1, 0.42, 1, 1, 0.36, 0.78, 1, 1, 0.84, 0.76, 1)
-
 [node name="FireSound" unique_id=298149923 instance=ExtResource("1_emitter")]
 loop = ExtResource("3_base")
 one_shots = SubResource("AudioStreamRandomizer_crackles")
@@ -45,4 +41,7 @@ bus = &"Fire"
 unique_name_in_owner = true
 emitter = NodePath("..")
 count = Vector2i(4, 5)
-heat_ramp = SubResource("Gradient_fire_embers")
+heat_colours = Array[StringName]([&"wine", &"deep", &"fire", &"peach"])
+heat_offsets = PackedFloat32Array(0, 0.4, 0.75, 1)
+heat_alphas = PackedFloat32Array(0, 1, 1, 1)
+outline_from = &"wine"

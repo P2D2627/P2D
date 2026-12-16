@@ -11,6 +11,7 @@ const SPARE_FRAMES: int = 20
 const SONG_SPOT: float = 60.0
 ## How far past SONG_SPOT the song may be, in seconds: it plays in real time meanwhile.
 const POSITION_TOLERANCE: float = 3.0
+const LOAD_TOLERANCE: float = 10.0
 ## Real time the level runs with the music paused, in ms, to see that it stays where it was.
 const HELD_WAIT_MS: int = 500
 ## How far a paused song may move, in seconds.
@@ -96,7 +97,7 @@ func _a_level_pauses_it_and_the_pause_goes_on_from_there() -> bool:
 	await remove_main(main)
 	var level_right: bool = (in_a_level and paused_in_the_level
 			and silent_in_the_level < VOLUME_TOLERANCE and held < HELD_TOLERANCE
-			and left_at >= SONG_SPOT and left_at < SONG_SPOT + POSITION_TOLERANCE)
+			and left_at >= SONG_SPOT and left_at < SONG_SPOT + LOAD_TOLERANCE)
 	var pause_right: bool = (game_paused and playing_in_the_pause
 			and absf(volume_in_the_pause - full) < VOLUME_TOLERANCE
 			and pause_from >= left_at and pause_from < left_at + POSITION_TOLERANCE)

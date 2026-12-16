@@ -17,6 +17,7 @@ func _initialize() -> void:
 	results.append(await _a_demon_shades_its_lanes())
 	results.append(await _the_man_gets_the_gust())
 	results.append(await _half_in_takes_part())
+	results.append(await _the_gust_moves_its_particles())
 	finish(results)
 
 
@@ -111,6 +112,26 @@ func _the_man_gets_the_gust() -> bool:
 	await remove_player(player)
 	return report(during.x > 590.0 and after == Vector2.ZERO,
 			"in the column the man gets %s, after the gust %s" % [during, after])
+
+
+## In a gust its particles of air run on, frame after frame, away from the mouth.
+func _the_gust_moves_its_particles() -> bool:
+	var player: Player = spawn_player(MOUTH + Vector2(-600.0, 400.0))
+	put_a_stand_in(player)
+	player.set_physics_process(false)
+	var vent: WindVent = await _make_blowing_vent(player)
+	var look: WindVentLook = vent.get_node("Look") as WindVentLook
+	var before: PackedFloat32Array = (look.get("_along") as PackedFloat32Array).duplicate()
+	await wait_frames(3)
+	var after: PackedFloat32Array = look.get("_along")
+	var moved: int = 0
+	for i: int in mini(before.size(), after.size()):
+		if not is_equal_approx(before[i], after[i]):
+			moved += 1
+	vent.queue_free()
+	await remove_player(player)
+	return report(before.size() > 0 and moved == before.size(),
+			"in a gust %d of its %d particles moved in 3 frames" % [moved, before.size()])
 
 
 ## A vent at MOUTH blowing right, with a short loop: a moment's rest and warning, then a long gust.

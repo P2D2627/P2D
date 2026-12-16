@@ -1,0 +1,137 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/screens/level_map/big_map.gd" id="1_script"]
+[ext_resource type="Theme" path="res://themes/ui_theme.tres" id="2_theme"]
+[ext_resource type="Script" path="res://scenes/screens/level_map/map_legend.gd" id="3_legend"]
+[ext_resource type="PackedScene" path="res://scenes/others/mist_plate/mist_plate.tscn" id="4_mist_plate"]
+[ext_resource type="PackedScene" path="res://scenes/levels/prompt_glyph.tscn" id="5_glyph"]
+[ext_resource type="PackedScene" path="res://scenes/screens/menu_feedback.tscn" id="6_feedback"]
+
+[node name="BigMap" type="CanvasLayer"]
+process_mode = 3
+process_priority = -1
+layer = 9
+script = ExtResource("1_script")
+
+[node name="Words" type="Control" parent="."]
+unique_name_in_owner = true
+modulate = Color(1, 1, 1, 0)
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("2_theme")
+
+[node name="Left" type="VBoxContainer" parent="Words"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 36.0
+offset_top = -200.0
+offset_right = 236.0
+offset_bottom = -20.0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/separation = 48
+
+[node name="LegendPlate" parent="Words/Left" instance=ExtResource("4_mist_plate")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 0
+theme_override_constants/margin_left = 28
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 28
+theme_override_constants/margin_bottom = 12
+noise_seed = Vector2(3.9, 17.2)
+
+[node name="Legend" type="VBoxContainer" parent="Words/Left/LegendPlate"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+script = ExtResource("3_legend")
+
+[node name="MovePlate" parent="Words/Left" instance=ExtResource("4_mist_plate")]
+layout_mode = 2
+size_flags_horizontal = 0
+theme_override_constants/margin_left = 28
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 28
+theme_override_constants/margin_bottom = 12
+noise_seed = Vector2(21.4, 8.6)
+
+[node name="Row" type="HBoxContainer" parent="Words/Left/MovePlate"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"PromptRow"
+
+[node name="Keys" type="HBoxContainer" parent="Words/Left/MovePlate/Row"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="Up" parent="Words/Left/MovePlate/Row/Keys" instance=ExtResource("5_glyph")]
+layout_mode = 2
+action = &"move_up"
+
+[node name="Left" parent="Words/Left/MovePlate/Row/Keys" instance=ExtResource("5_glyph")]
+layout_mode = 2
+action = &"move_left"
+
+[node name="Down" parent="Words/Left/MovePlate/Row/Keys" instance=ExtResource("5_glyph")]
+layout_mode = 2
+action = &"move_down"
+
+[node name="Right" parent="Words/Left/MovePlate/Row/Keys" instance=ExtResource("5_glyph")]
+layout_mode = 2
+action = &"move_right"
+
+[node name="Caption" type="Label" parent="Words/Left/MovePlate/Row"]
+layout_mode = 2
+theme_type_variation = &"PromptCaption"
+text = "Move"
+vertical_alignment = 1
+
+[node name="Right" parent="Words" instance=ExtResource("4_mist_plate")]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -236.0
+offset_top = -100.0
+offset_right = -36.0
+offset_bottom = -20.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_override_constants/margin_left = 28
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 28
+theme_override_constants/margin_bottom = 12
+noise_seed = Vector2(7.1, 29.3)
+
+[node name="Row" type="HBoxContainer" parent="Words/Right"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"PromptRow"
+
+[node name="Map" parent="Words/Right/Row" instance=ExtResource("5_glyph")]
+layout_mode = 2
+action = &"map"
+
+[node name="Caption" type="Label" parent="Words/Right/Row"]
+layout_mode = 2
+theme_type_variation = &"PromptCaption"
+text = "Back"
+vertical_alignment = 1
+
+[node name="Feedback" parent="." instance=ExtResource("6_feedback")]
+unique_name_in_owner = true
+only_asked = true

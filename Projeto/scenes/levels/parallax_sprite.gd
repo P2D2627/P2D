@@ -23,6 +23,10 @@ func _process(_delta: float) -> void:
 	global_position.x = slide_x(camera.get_screen_center_position().x)
 
 
+func get_home_x() -> float:
+	return _home_x
+
+
 ## Where its middle stands, in the world, with the camera's middle at camera_x.
 func slide_x(camera_x: float) -> float:
 	return clampf(_home_x + (camera_x - _home_x) * (1.0 - depth), min_x, max_x)

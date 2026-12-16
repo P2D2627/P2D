@@ -2,23 +2,24 @@
 
 [ext_resource type="PackedScene" path="res://scenes/characters/demon/asmodeus.tscn" id="1_asmodeus"]
 [ext_resource type="Resource" path="res://dialogue/gluttony.dialogue" id="2_gluttony"]
-
-[sub_resource type="Gradient" id="Gradient_body"]
-colors = PackedColorArray(0.85, 0.42, 0.2, 1, 0.85, 0.42, 0.2, 1)
-
-[sub_resource type="GradientTexture2D" id="GradientTexture2D_body"]
-gradient = SubResource("Gradient_body")
-width = 380
-height = 600
+[ext_resource type="Texture2D" path="res://assets/sprites/beelzebub/beelzebub.png" id="3_art"]
 
 [node name="Beelzebub" instance=ExtResource("1_asmodeus")]
-editor_description = "Beelzebub, who talks as Asmodeus does, from gluttony.dialogue. Not in level 2 yet: whoever builds it adds this scene and beelzebub_director.tscn, as level 1 has Asmodeus and her director."
+editor_description = "Beelzebub, who talks as Asmodeus does, from gluttony.dialogue. Level 2 has him with beelzebub_director.tscn, as level 1 has Asmodeus and her director."
 dialogue_resource = ExtResource("2_gluttony")
+appear_distance = 280.0
+min_appear_distance = 220.0
+body_size = Vector2(200, 230)
+art_faces_right = true
 close_cues = Array[String](["beelzebub_offer"])
 
 [node name="Aura" parent="." index="0"]
 modulate = Color(1, 0.6, 0.3, 1)
+position = Vector2(0, -120)
+scale = Vector2(2.2, 2.2)
 
 [node name="Sprite" parent="." index="1"]
-editor_description = "Placeholder until his art: a block the size of Asmodeus's art (380 x 600 at scale 0.25, 95 x 150 px), in the glutton's orange, feet on y = 0."
-texture = SubResource("GradientTexture2D_body")
+editor_description = "beelzebub.png (2406 x 2048), as it came. Scale 0.125 makes his figure (1924 px tall) about 240 px; Offset centres it and puts his feet, 100 px above the bottom of the art, on y = 0."
+scale = Vector2(0.125, 0.125)
+texture = ExtResource("3_art")
+offset = Vector2(26, -985)

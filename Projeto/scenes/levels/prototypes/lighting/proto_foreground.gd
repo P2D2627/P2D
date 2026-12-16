@@ -15,8 +15,8 @@ const SEED: int = 261
 const PARALLAX: float = 1.35
 ## Out of focus, in px of each rock's drawing (the shader's most is 16).
 const BLUR_PX: float = 10.0
-## A dim, hazy rose.
-const HAZE_COLOR := Color(0.22, 0.15, 0.21)
+## A dim haze, by name in the level's palette.
+const HAZE_COLOR: StringName = &"haze"
 const HAZE_AMOUNT: float = 0.7
 ## Drawn above the level's other items, which sit at 0 and 1.
 const DRAW_ORDER: int = 10
@@ -33,7 +33,7 @@ func setup(layer: Node2D) -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	var haze := ShaderMaterial.new()
 	haze.shader = HAZE_SHADER
-	haze.set_shader_parameter("haze_color", HAZE_COLOR)
+	haze.set_shader_parameter("haze_color", LevelPalette.of(layer).pick(HAZE_COLOR))
 	haze.set_shader_parameter("haze_amount", HAZE_AMOUNT)
 	haze.set_shader_parameter("blur_radius", BLUR_PX)
 	var random := RandomNumberGenerator.new()
