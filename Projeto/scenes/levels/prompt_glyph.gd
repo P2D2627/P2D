@@ -49,6 +49,7 @@ const FAMILY_PARTS: Dictionary[int, Dictionary] = {
 		"x": ["Square", "playstation_button_square"], "y": ["Triangle", "playstation_button_triangle"],
 		"back": ["Share", "playstation4_button_share"],
 		"start": ["Options", "playstation4_button_options"], "guide": ["PS", ""],
+		"touchpad": ["Touchpad", "playstation4_touchpad_press"],
 		"lb": ["L1", "playstation_trigger_l1"], "rb": ["R1", "playstation_trigger_r1"],
 		"lt": ["L2", "playstation_trigger_l2"], "rt": ["R2", "playstation_trigger_r2"],
 	},

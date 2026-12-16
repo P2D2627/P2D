@@ -111,6 +111,11 @@ Velvet: [i](sniffing)[/i] Oh, you are still here? If you want, you can keep me c
 {{GameState.player_name}}: Well, that does the job, I guess.
 => END
 
+~ a_maze
+{{GameState.player_name}}: Oh, great. What a mess. This place is like a maze.
+{{GameState.player_name}}: I have to find my way through here, or at least remember where I've been.
+=> END
+
 # The tone is asked in talk, about the souls that gave in, never with the offer: the offer is a plain
 # refuse or accept.
 ~ asmodeus_offer

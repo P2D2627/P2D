@@ -28,6 +28,7 @@ const ACTIONS: Dictionary[StringName, String] = {
 	&"interact": "Interact",
 	&"power_previous": "Previous power",
 	&"power_next": "Next power",
+	&"map": "Map",
 }
 ## Keys that can never be remapped to an action: Esc pauses and goes back in the menus.
 const RESERVED_KEYS: Array[Key] = [KEY_ESCAPE, KEY_F1, KEY_F2, KEY_F3, KEY_F4, KEY_F7, KEY_F8,
@@ -48,6 +49,7 @@ const PAD_BUTTONS: Dictionary[int, String] = {
 	JOY_BUTTON_LEFT_SHOULDER: "lb", JOY_BUTTON_RIGHT_SHOULDER: "rb",
 	JOY_BUTTON_DPAD_UP: "up", JOY_BUTTON_DPAD_DOWN: "down",
 	JOY_BUTTON_DPAD_LEFT: "left", JOY_BUTTON_DPAD_RIGHT: "right",
+	JOY_BUTTON_TOUCHPAD: "touchpad",
 }
 const PAD_AXES: Dictionary[int, Array] = {
 	JOY_AXIS_LEFT_X: ["ls_left", "ls_right"], JOY_AXIS_LEFT_Y: ["ls_up", "ls_down"],
@@ -78,6 +80,7 @@ static func preset(profile: StringName) -> Dictionary[StringName, PackedStringAr
 		&"interact": PackedStringArray([key(KEY_CTRL)]),
 		&"power_previous": PackedStringArray([key(KEY_A)]),
 		&"power_next": PackedStringArray([key(KEY_D)]),
+		&"map": PackedStringArray([key(KEY_M)]),
 	}
 	for action: StringName in arrows:
 		arrows[action].append_array(in_column(project[action], Column.PAD))

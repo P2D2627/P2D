@@ -80,6 +80,10 @@ func index_of(cell: Vector2i) -> int:
 	return (cell.y - origin.y) * size.x + cell.x - origin.x
 
 
+func get_cells() -> PackedByteArray:
+	return _rock.duplicate()
+
+
 ## The open space joined to cell through open cells across and up and down.
 func open_space(cell: Vector2i) -> OpenSpace:
 	if not is_open(cell):

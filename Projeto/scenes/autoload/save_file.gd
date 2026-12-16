@@ -19,6 +19,7 @@ const SECTION: String = "save"
 ## Added to the save's file name, before its extension, for the file of the run's numbers.
 const RUN_SUFFIX: String = "_run"
 const RUN_SECTION: String = "run"
+const MAPS_KEY: String = "maps"
 
 ## The file every new SaveFile uses, which is slot 1's; empty keeps nothing.
 static var default_path: String = DEFAULT_PATH
@@ -52,14 +53,16 @@ func get_run_path() -> String:
 	return "%s%s.%s" % [path.get_basename(), RUN_SUFFIX, path.get_extension()]
 
 
-## Saves the run's numbers, as RunStats gives them; true if they are on disk.
-func write_run(run: Dictionary) -> bool:
+## Saves the run's numbers, as RunStats gives them, and its maps; true if they are on disk.
+func write_run(run: Dictionary, maps: Dictionary = {}) -> bool:
 	var run_path: String = get_run_path()
 	if run_path.is_empty():
 		return false
 	var file: ConfigFile = ConfigFile.new()
 	file.set_value(RUN_SECTION, "version", FILE_VERSION)
 	file.set_value(RUN_SECTION, "run", run)
+	if not maps.is_empty():
+		file.set_value(RUN_SECTION, MAPS_KEY, maps)
 	file.set_value(RUN_SECTION, "played_at", _now())
 	return _write_through_a_copy(file, run_path)
 
@@ -87,6 +90,14 @@ func read_run() -> Dictionary:
 		return {}
 	var run: Variant = file.get_value(RUN_SECTION, "run", {})
 	return run if run is Dictionary else {}
+
+
+func read_maps() -> Dictionary:
+	var file: ConfigFile = _load(get_run_path(), RUN_SECTION)
+	if file == null:
+		return {}
+	var maps: Variant = file.get_value(RUN_SECTION, MAPS_KEY, {})
+	return maps if maps is Dictionary else {}
 
 
 ## When this save was last played, in Unix seconds: the later of its write and its run's numbers'.

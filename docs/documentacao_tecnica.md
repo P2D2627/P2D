@@ -1549,10 +1549,10 @@ Remote; os restantes valores são lidos sempre que são usados.
     ├── scenes/        cenas, scripts e ficheiros de dados, por tipo e, dentro de cada tipo, por sistema
     │   ├── autoload/    serviços globais: as opções do jogador (Settings), o registo moral (Moral), o progresso do jogo (GameState), as estatísticas da partida (RunStats), as tentações (Offers, em offers/, com o ritmo das ofertas por mortes), o último aparelho usado, teclado ou comando (LastDevice), a gravação e os perfis de controlos
     │   ├── characters/  a personagem (player/), o crucifixo (crucifix/), os demónios (demon/, com os estados em states/, e os que falam, Velvet e Asmodeu) e os componentes que mais de um sistema usa (components/)
-    │   ├── levels/      uma pasta por nível: a sala de teste (test_room/), a sala de treino (gym/) e o nível 1 (lust/, com os construtores e os mapas em texto em builders/); na raiz, as peças e os scripts comuns, o fundo de que os níveis partem (background/), a abertura de um nível (opening/), a lição do crucifixo (crucifix_lesson/) e o homem a falar sozinho, que as duas usam (solo_talk/)
+    │   ├── levels/      uma pasta por nível: a sala de teste (test_room/), a sala de treino (gym/) e o nível 1 (lust/, com os construtores e os mapas em texto em builders/); na raiz, as peças e os scripts comuns, o fundo de que os níveis partem (background/), a abertura de um nível (opening/), a lição do crucifixo (crucifix_lesson/), a do mapa (map_lesson/) e o homem a falar sozinho, que as três usam (solo_talk/)
     │   ├── objects/     peças com comportamento: portões (gates/), plataformas (platforms/) e armadilhas (traps/)
     │   ├── others/      câmara (camera/), atividade fora do ecrã (activity/, o ActivityTracker, que adormece o que está parado longe do ecrã), som ambiente (ambience/, as camadas de sons soltos, os fundos e as brasas que o vento leva), depuração (debug/), resposta aos impactos (feedback/), o pré-aquecimento dos shaders (shader_warmup/), os fogos do nível 1 (fire_scatter/, a colocação; fire_field/, a luz no terreno, e backdrop_fires/, o fundo vivo, com os seus shaders), os outros shaders (shaders/) e conjuntos de tiles (tilesets/)
-    │   └── screens/     menus, ecrã das opções, o balão de diálogo, o ecrã do nome (name_entry/), indicador de gravação, a barra de alma (soul_hud/) e os créditos (credits/)
+    │   └── screens/     menus, ecrã das opções, o balão de diálogo, o ecrã do nome (name_entry/), indicador de gravação, a barra de alma (soul_hud/), o mapa do nível, o minimapa e o mapa grande (level_map/) e os créditos (credits/)
     ├── tests/         testes automáticos (test_*.gd), que correm sem janela
     │   ├── launchers/ abrem o jogo num ponto escolhido, para ver à mão (por agora, o fim da fase 2)
     │   ├── measures/  medições, que imprimem números em vez de verificar resultados
@@ -1740,8 +1740,8 @@ Sem janela, como nos testes, nada se desenha, e o nível
 entra logo que o ecrã fica preto. O pré-aquecimento desliga-se no Inspector do Main (Warm Shaders). Testes: `test_shader_warmup.gd` e
 `test_level_entry.gd`.
 
-Cada shader novo tem de ficar classificado, ou o `test_shader_coverage.gd` falha. Dos 40 ficheiros
-`.gdshader` (contados pelo teste a 12/12), 29 contam como aquecidos: estão na lista de efeitos ou são
+Cada shader novo tem de ficar classificado, ou o `test_shader_coverage.gd` falha. Dos 41 ficheiros
+`.gdshader` (contados pelo teste a 15/12), 30 contam como aquecidos: estão na lista de efeitos ou são
 desenhados pelo menu ou pelo nível 1. Dez ficam frios de propósito, cada um com o motivo escrito no
 teste. O `stomach_vortex.gdshader`, do estômago, ainda não está em nenhum dos dois grupos, e por isso
 o teste falha desde que o estômago entrou no `dev` (issue #391).
@@ -1913,6 +1913,13 @@ godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_soul_hu
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_soul_hud_reactions.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_soul_bar_ink.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_lesson_hides_hud.gd
+godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_map_discovery.gd
+godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_level_maps.gd
+godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_level_map.gd
+godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_minimap.gd
+godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_map_icons.gd
+godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_big_map.gd
+godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_map_lesson.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_player_animation.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_player_cross_animations.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_footsteps.gd
@@ -2250,6 +2257,25 @@ mostra e como reage".
 
 ```
 SHOOT_DIR=<pasta> godot --path Projeto --script res://tests/measures/shoot_soul_bar.gd
+```
+
+O `measure_minimap.gd` também corre com janela e não verifica resultados. No nível 1, mede quanto
+demoram a leitura das pedras, a textura do mapa, cada célula nova que o homem pisa e a gravação do
+mapa; depois, numa janela de 1920 × 1080 e sem sincronização vertical, compara o frame sem minimapa,
+com ele e com ele sem desfoque, em 25 rondas intercaladas de 100 frames cada. No fim, compara da mesma
+forma o jogo parado, o mapa grande a abrir e o mapa grande aberto. Os números estão em "Minimapa e
+mapa grande: o que mostram e como se descobrem".
+
+```
+godot --path Projeto --script res://tests/measures/measure_minimap.gd
+```
+
+O `shoot_minimap.gd` também corre com janela. Percorre o nível 1 pelo espaço aberto, para o mapa se
+descobrir como no jogo, e guarda seis fotografias do ecrã, cada uma também só com o canto do
+minimapa, na pasta da variável de ambiente `SHOOT_DIR` (sem ela, no `user://`).
+
+```
+SHOOT_DIR=<pasta> godot --path Projeto --script res://tests/measures/shoot_minimap.gd
 ```
 
 O `shoot_hud_motion.gd` também corre com janela e não verifica resultados. Mostra a barra num fundo
@@ -2643,6 +2669,7 @@ teclado, e não pela letra impressa, pelo que o WASD se mantém num teclado AZER
 | `interact` | E | X / Square |
 | `crucifix` | Shift | RT / R2 (eixo 5) |
 | `power_previous` / `power_next` | Q / R (A / D no perfil das setas) | LB / L1, RB / R1 |
+| `map` | M | Back / View, touchpad (abre e fecha o mapa do nível) |
 | `pause` | Escape | Start |
 | `debug_god_mode` / `debug_noclip` | F1 / F2 | — |
 | `toggle_debug_overlay` | F3 | — |
@@ -4522,8 +4549,9 @@ itch.io deve cobri-la, porque inclui estes shaders.
 
 #### Menus, pausa e opções
 
-A cena principal fica carregada durante todo o jogo e contém o menu principal, o menu de pausa e um
-nó `LevelSlot`, onde entra o nível escolhido. Os menus apenas emitem sinais; é o `main.gd` que decide
+A cena principal fica carregada durante todo o jogo e contém o menu principal, o menu de pausa, um
+nó `LevelSlot`, onde entra o nível escolhido, e o mapa desse nível com o minimapa e o mapa grande
+(`LevelMap`, `Minimap` e `BigMap`). Os menus apenas emitem sinais; é o `main.gd` que decide
 o que fazer. Por isso, um nível não precisa de incluir menus nem pausa.
 
 Cada fase de um nível é uma cena própria, com a sua personagem e a sua câmara, e só a fase em curso
@@ -4590,8 +4618,8 @@ acabado, os níveis seguintes desligados, a versão só com o primeiro nível, u
 dois fins no mesmo frame, a perda de foco durante a passagem e a lista do próprio jogo (luxúria,
 gula, avareza).
 
-A pausa usa `get_tree().paused`. O Main corre sempre (Process Mode Always) e só o `LevelSlot` é
-Pausable: o nível para e o Main continua a receber o Esc. O overlay de depuração continua ativo, e o
+A pausa usa `get_tree().paused`. O Main corre sempre (Process Mode Always) e só o `LevelSlot`, o
+`LevelMap` e o `Minimap` são Pausable: o nível e o mapa dele param, e o Main continua a receber o Esc. O overlay de depuração continua ativo, e o
 mesmo acontece a qualquer nó de um nível com Process Mode Always. Perder o foco da janela também pausa,
 se a opção Pause when unfocused do jogador (separador Display) e o Main › Pause On Focus Loss
 estiverem ligados. O segundo convém desligar quando se afinam valores pelo separador Remote do editor
@@ -4770,7 +4798,7 @@ onde o fundo dos menus também corre, ou num teste sem ele, tudo funciona como a
 | Flashes (Accessibility) | 100 % | multiplica a luz dos relâmpagos (`lightning_flash.gd`) e o branco da morte (`bramble_death.gd`); a 0 % nenhum acende, e a paragem do golpe mantém-se; no encanto, multiplica a luz da onda e baixa o brilho do anel e das faixas dos paralisados até 85 % (`charm_wave.gd`, `charmed_look.gd`); na barra de alma, multiplica a força da luz atrás da cruz e, a 0 %, não a acende (`soul_hud.gd`); mudar a opção com a luz acesa só vale na luz seguinte, no máximo 1,05 s depois |
 | Motion blur (Display) | ligado | o rasto das deslocações rápidas da câmara nas cenas de câmara (`GameCamera.set_motion_blur`) |
 | Reduce motion (Accessibility) | desligado | as cenas de câmara cortam para cada plano e de volta à personagem, sem viagem nem rasto, e cada plano fica o mesmo tempo (`camera_cutscene.gd`); no encanto, o anel deixa de deformar o cenário e de separar a cor, não há estilhaços, e as faixas dos paralisados param, sem fiapos (`charm_wave.gd`, `charmed_look.gd`); na conversa, a câmara não se desloca (a partir da conversa seguinte, se mudar a meio de uma) e as barras entram por fade; a abertura do nível 1 e a lição do crucifixo não mudam a câmara (a partir do momento seguinte, se mudar a meio de um); a névoa da resposta apontada na roda fica parada; as cruzes dos menus deixam de se afastar e voltar (`menu_crosses.gd`); o aviso do tutorial não pulsa quando chama a atenção (`prompt_band.gd`); na barra de alma nada se mexe: a aura fica no primeiro desenho e saem o solavanco, os pulsos, os estalos, o brilho e as partículas, ficando as cores, a barra que fica para trás, o clarão e, a regenerar, um brilho fixo na ponta; a faixa do enchimento fica parada e a barra clara desce sem arder; a luz atrás da cruz acende-se na mesma, com os raios parados, e ligar a opção com a luz acesa só a para na luz seguinte, no máximo 1,05 s depois (`soul_hud.gd`, `soul_bar_feedback.gd`, `soul_bar_ink.gd`); no fundo vivo do nível 1, o fumo e o ar quente ficam parados na imagem do momento, as brasas param onde estão e a luz dos fogos deixa de tremer, no valor médio, no fundo e no terreno; as chamas continuam a mexer, como as fogueiras (`backdrop_fires.gd`, `fire_field.gd`) |
-| Cinematic bars (Accessibility) | ligado | as barras pretas das conversas e as que um momento segura sem conversa, como a abertura do nível 1 e a espera da lição do crucifixo |
+| Cinematic bars (Accessibility) | ligado | as barras pretas das conversas e as que um momento segura sem conversa, como a abertura do nível 1, a espera da lição do crucifixo e as falas da lição do mapa |
 | Background motion (Accessibility) | ligado | desligado, imobiliza o fumo, o brilho, os raios e a respiração da personagem no fundo dos menus e esconde as brasas; no nível, o vento e o fogo deixam de lançar brasas, as que estão no ar apagam-se e a poeira do ar esconde-se. A poeira de contacto mantém-se, porque responde à personagem e aos cães. Na roda das respostas, a névoa da apontada fica parada. O fundo vivo do nível 1 para como com o Reduce motion |
 | Fewer particles (Display) | desligado | metade das partículas, arredondada e com pelo menos uma (`GameSettings.particle_amount`): poeira do ar e de contacto, brasas do vento, do fogo e do fundo vivo do nível 1, partículas da barra de alma (as brasas do dano, as faíscas da regeneração e as da ponta quando a barra enche; a luz da cruz não tem partículas); as brasas do fundo dos menus não mudam |
 | Mono (Audio) | desligado | junta os dois canais no bus Master, para quem ouve de um só lado: um `AudioEffectStereoEnhance` chamado Mono, com Pan Pullout a 0, o valor que a [documentação do Godot](https://docs.godotengine.org/en/stable/classes/class_audioeffectstereoenhance.html) indica para passar o estéreo a mono |
@@ -5396,13 +5424,16 @@ Os controlos seguem o modelo habitual nos jogos de PC: perfis predefinidos, um p
 e remapeamento por captura da tecla ou do botão seguinte.
 
 - Nenhum perfil predefinido usa o rato; no Custom, qualquer ação pode receber um botão do rato.
-- Os perfis mudam o teclado e o rato das ações de jogo (andar, saltar, crucifixo, interagir); o
+- Os perfis mudam o teclado e o rato das ações de jogo (andar, saltar, crucifixo, interagir, mapa); o
   comando é o mesmo nos perfis predefinidos e, desde a #355 (com a #249), muda-se no Custom. A
   pausa, o overlay de depuração e as ações dos menus ficam como o `project.godot` os define.
 - Cada tecla está definida num único sítio. O perfil predefinido é o Input Map do `project.godot`,
   lido nas definições do projeto: uma tecla acrescentada em Project Settings ▸ Input Map passa a
   fazer parte dele. O perfil das setas está definido uma só vez, em `scenes/autoload/input_profiles.gd`, e deixa
   W, E, A, S e D livres para os upgrades. O Custom começa como cópia do predefinido.
+- Uma ação acrescentada ao jogo depois de o jogador ter feito o seu Custom, como o mapa, recebe as
+  teclas predefinidas que ainda estiverem livres. Quem já tinha o salto no M continua a saltar com
+  ele, e a linha do mapa fica por preencher.
 - O `Settings` guarda o perfil escolhido e as teclas do perfil personalizado e aplica-os ao Input
   Map. Como nenhum script lê teclas diretamente, a personagem e o crucifixo não mudaram.
 - O separador Controls (`scenes/screens/controls_menu.gd`) tem uma linha por ação, com duas
@@ -6021,8 +6052,9 @@ dela não a repetem, e o crucifixo fica livre desde o início do nível. Não to
 o cão, e aí o crucifixo também fica livre. Se o cão desaparecer, ou o crucifixo se perder, enquanto a
 lição espera, ela acaba ali, sem registar nada: o crucifixo fica livre, o homem segue quando a câmara
 volta a ele e só então o cão, se ainda existir, volta a reparar nele. Solto antes, o cão empurrava o
-homem ainda parado durante a volta da câmara (255 px para trás no teste). Em qualquer fim, o cão
-deixa de estar impedido.
+homem ainda parado durante a volta da câmara (255 px para trás no teste). Em qualquer fim, esta lição
+deixa de impedir o cão. No jogo completo, a lição do mapa passa logo a impedir todos os cães até ela
+própria acabar (ver "Lição do mapa").
 
 A lição é o nó `Tutorial/CrucifixLesson` do `level1.tscn` (`scenes/levels/crucifix_lesson/`), uma
 área de 160 × 400 px. O intervalo entre o arremesso e a última fala é o Cleared Delay, de 1 s, uma
@@ -6067,6 +6099,54 @@ fala; que o cão desaparecido ou o crucifixo perdido durante a espera soltam o h
 frente quando a câmara volta; e, num jogo
 novo, que o crucifixo continua em baixo depois da abertura, que o fim da lição grava e que, depois de
 uma morte, ela não volta a tocar.
+
+#### Lição do mapa
+
+Depois da lição do crucifixo, o homem volta a andar, sai da cova que vem a seguir ao cão e, 1050 px
+depois da zona dessa lição, pára e diz duas falas (cue `a_maze` do `lust.dialogue`): aquilo parece um
+labirinto, e ele tem de encontrar o caminho ou de decorar por onde passou (#431). Com a última fala, saem
+as barras, a barra de alma volta ao ecrã, o minimapa aparece pela primeira vez e a faixa dos avisos mostra
+só a tecla do mapa. O homem fica parado, sem limite de tempo, até o jogador abrir o mapa grande; quando o
+fecha, o homem segue. Como na lição do crucifixo, a tecla aprende-se ao usá-la. A primeira versão tinha
+600 px, e num playtest as duas lições pareceram coladas; 1050 px é quase o máximo antes do ponto de
+gravação do tutorial, que começa aos 1184 px. Quem passa o sítio a saltar pode gravar ainda no ar: a lição
+espera que ele aterre e toca aí.
+
+Até essa fala não há minimapa, e a tecla do mapa não abre nada, tal como a cruz do crucifixo só aparece
+no primeiro uso. Ficou de lado mostrar o minimapa com a tecla bloqueada: uma tecla que não responde parece
+um erro. O que o homem andou até ali já vem desenhado, porque a descoberta nunca pára. O minimapa entra em
+1,2 s (Arrive Time), com o fumo a rodar como na abertura do mapa grande. Uma lição que acaba sem tocar
+entrega o mapa na mesma.
+
+Desde o fim da lição do crucifixo até ao fim desta, nenhum cão repara no homem
+(`Demon.keep_from_noticing`): durante a lição ele está parado e sem defesa, e no troço entre as duas um
+cão em perseguição chegava com ele à conversa. Por isso, o cão atirado na lição do crucifixo não volta
+a atacar nesse troço. O crucifixo fica em baixo enquanto o homem está preso. No fim, o `GameState`
+regista o acontecimento `map_lesson` e o jogo grava, por isso não se repete.
+
+A lição não toca em gravações que já passaram o tutorial (`tutorial_done`), num nível sem mapa nem
+quando o mapa não tem tecla no teclado, o que acontece com umas opções antigas em que todas as teclas
+dele já estavam ocupadas. Se o mapa perder a tecla durante a espera, por uma troca de perfil na pausa, a
+lição acaba ali sem registar nada e o homem segue. Sem estas regras, o jogador ficava preso.
+
+A lição é uma cena (`scenes/levels/map_lesson/`) que o `main.gd` junta ao nível que tiver uma lição do
+crucifixo, e não um nó do `level1.tscn`. Precisa do mapa grande, que é da cena principal, e assim o
+nível não tem de o conhecer; em troca, o nível aberto sozinho no editor não a mostra. Usa a mesma peça
+do homem a falar sozinho (`SoloTalk`) e tem uma faixa de avisos sua, para não disputar a do tutorial.
+
+| Valor | Onde | Agora |
+|---|---|---|
+| Distância entre as duas lições | `MapLesson`, no `map_lesson.tscn` (Walk First) | 1050 px |
+| Tempo que o minimapa leva a aparecer pela primeira vez | `Minimap`, no `minimap.tscn` (Arrive Time) | 1,2 s |
+| Texto da faixa, falas | o mesmo (Caption, Cue) | «Press to open the map.», `a_maze` |
+
+O `test_map_lesson.gd` verifica, com a cena principal, que nada toca antes da lição do crucifixo; que,
+feita essa, ele fala no sítio certo sem nenhum cão atrás; que até ao fim das falas não há minimapa nem o
+mapa abre, e que depois o minimapa entra sem saltos, já com o caminho andado; que,
+10 s depois, ele continua à espera, só com a tecla do mapa na faixa; que fechar o mapa o solta, grava
+e deixa os cães reparar outra vez; que uma morte não a repete; que a pausa e a saída para o menu
+funcionam a meio; que, sem tecla para o mapa ou depois do tutorial, ela não toca; e que a tecla perdida
+durante a espera, ou a gravação do tutorial alcançada antes dela, a acabam e libertam os cães.
 
 #### Barra de alma: o que mostra e como reage
 
@@ -6298,6 +6378,158 @@ linhas do Reduce motion, em que a barra clara não arde, e do Fewer particles. O
 verifica que a opacidade da barra fica a 0 do início ao fim dela e que, depois, a barra volta com a
 cruz no seu tamanho.
 
+#### Minimapa e mapa grande: o que mostram e como se descobrem
+
+No canto superior direito, o minimapa mostra o contorno dos caminhos que o homem já descobriu, com
+ele sempre ao centro (#431). Não tem moldura nem fundo: atrás fica o próprio nível, desfocado e
+escurecido, que se desfaz até nada antes da borda. As plataformas não se desenham, porque o mapa
+serve para saber por onde se vai e não onde se salta. O contador de moedas desceu de 32 para 244 px
+do topo, para ficar por baixo dele.
+
+O desenho vem das pedras de cada nível: o `RockMap` lê o `TileMapLayer` e diz que células são rocha,
+e nenhum mapa é feito à mão. Um nível sem `TileMapLayer` não tem minimapa, e passa a tê-lo quando as
+pedras passarem a tiles, sem alterar o código.
+
+**Descoberta.** O `MapDiscovery` guarda, por célula, a distância mais curta a que o homem já esteve
+dela, medida pelo espaço aberto e não em linha reta: do outro lado de uma parede, nada aparece. Um
+passo direito custa 5 e um diagonal 7, que aproxima a distância real com números inteiros (a razão é
+1,4, e a raiz de 2 é 1,414), e um diagonal não passa entre duas pedras que se tocam no canto. O
+alcance é de 16 células (Reach), e as últimas 7 vão apagando (Fade). Como a distância guardada só
+diminui, o que foi visto nunca se perde. Ao entrar numa célula nova, só se percorrem as células cuja
+distância melhora, em vez das 142 113 da grelha do nível 1 (373 × 381). Um portão fechado não trava a
+descoberta, porque não é feito de tiles.
+
+**Memória.** O `LevelMaps` guarda um mapa por nível, fora do `GameState`, porque uma morte repõe o
+`GameState` e o mapa tem de lhe sobreviver. Vai no ficheiro das estatísticas da partida (ver
+"Gravação do jogo"), comprimido com FastLZ. Cada mapa leva a origem e o tamanho da sua grelha: se o
+nível mudar de tamanho numa versão nova, o mapa antigo é ignorado e o nível começa por descobrir, sem
+erro. Uma célula que entretanto passou a rocha deixa de contar como vista. Se o nível mudar sem mudar
+de tamanho, como uma passagem que se abre, uma marca das pedras guardada com o mapa dá pela diferença,
+e as distâncias voltam a espalhar-se a partir do que ele já viu.
+
+**Desenho.** O mapa é uma textura com um texel por célula: um canal diz se está aberta, o outro
+quanto já se vê. O que o homem descobre entra aos poucos (Reveal Speed, 5 por segundo), e ao abrir o
+nível o que ele já sabia aparece logo inteiro. O `cave_map.gdshader` tira dela o contorno: pesa as 16
+células à volta de cada píxel com uma B-spline cúbica, que arredonda os degraus dos tiles, e divide o
+valor pela sua inclinação, para a linha ter a mesma grossura em todo o lado. No mesmo retângulo, o
+shader desfoca o ecrã com 40 amostras em espiral, escurece-o e junta-lhe o fumo. O contorno
+desenha-se no shader, e não como linhas, porque assim o custo não cresce com o que já foi descoberto.
+
+O fumo muda de forma em vez de deslizar, como o do menu: as camadas de ruído que o fazem sobem a
+velocidades e em direções diferentes, e a orla rasgada do mapa mexe-se com elas. Com o mapa a abrir ou
+a fechar, a volta é mais rápida (Opening Swirl, 0,8 voltas a somar ao longo do caminho), para o fumo
+parecer empurrado pelo mapa que cresce. Entre duas imagens a meio segundo uma da outra, no corredor do
+início do nível 1, 19 a 25 % dos píxeis do mapa grande mudam mais de 4 níveis em 255, e 13 a 16 % dos
+do disco do minimapa. No minimapa, um fumo mais fraco (Smoke 0,34) e com rolos maiores (Curl Size
+130 px) mudava só 2 %, e a olho parecia parado.
+
+**Ícones.** Sobre o contorno ficam os portões (fechado ou aberto), as estátuas que os abrem (apagada
+ou acesa), os pontos de gravação (`SavePoint`) a que ele já chegou, a Velvet e a tenda da Asmodeu. A
+gravação que o modo Easy faz ao passar um portão não tem ícone próprio. Cada um só
+aparece quando o homem já viu o sítio onde está, e vem dos nós do próprio nível (`MapMarks`): pôr um
+portão num nível basta para ele entrar no mapa. Quando um portão abre ou uma estátua se acende, o
+ícone velho apaga-se e o novo aparece no mesmo lugar, em 0,5 s. Os desenhos são polígonos em ficheiros
+`.tres` (pasta `icons/`), com contorno preto, e por isso mantêm-se nítidos em qualquer tamanho.
+
+**Inimigos.** Cada cão que o homem vê é um ponto vermelho; quando deixa de o ver, o ponto some. O
+`MapEnemies` usa a opacidade que o `SightReveal` já dá ao cão, pelo que o ponto aparece e some com ele,
+e só conta cães dentro do ecrã, também com a opção Show hidden dangers ligada. Os espinhos também têm
+`SightReveal`, mas ficam de fora, porque não são inimigos. O ponto é o único círculo liso do mapa:
+distingue-se pela forma, e não só pelo vermelho, para quem não distingue bem as cores. Os imps e o
+Glutton não têm `SightReveal` e ainda não aparecem.
+
+**Mapa grande.** O M (Back / View ou o touchpad, no comando) pára o jogo e abre o mapa. Não é um
+segundo mapa: é o minimapa, que cresce e desliza do canto até ao centro, com o raio, a célula, a
+linha, o desfoque e o fumo a passarem dos valores pequenos para os grandes (Big Look, no
+`minimap.tscn`), sem trocar de imagem. Ao fechar, faz o caminho inverso. O movimento é o de uma mola
+amortecida com solução exata (`map_spring.gd`), igual a 30, 60 e 144 fps; fechar a meio da abertura
+aproveita a posição e a velocidade que o mapa leva, sem salto. Fecha-se com a mesma tecla, com o Esc,
+o B ou o Start, e o jogo retoma um pouco antes de o mapa chegar ao canto (Resume At). As teclas de
+andar deslocam o mapa, até ao limite do que já foi descoberto; uma direção que já vinha premida ao
+abrir só conta depois de largada. Ao fechar, uma direção ainda premida põe o homem logo a andar. A
+legenda só mostra os ícones que se veem a mais de metade da opacidade (Named From), para não anunciar
+o que o homem ainda mal viu, e os botões desenhados são os do perfil e do comando em uso.
+
+Com o jogo parado, o vento e o fogo que o homem já ouvia continuam, 10 dB mais baixos (Ambience Hush). O
+volume desce e sobe com o próprio movimento do mapa, para não haver corte. O resto do nível cala-se:
+trovões, estalidos, cães e passos dizem que algo acontece, e com o jogo parado nada acontece. A descida
+soma-se ao volume escolhido nas opções, no bus Ambience, sem o alterar. No menu de pausa pára tudo. Se a
+janela perder o foco com o mapa aberto, o vento e o fogo continuam baixos, salvo com a opção do som em
+segundo plano desligada.
+
+Para o mapa grande, o shader lê o ecrã numa versão reduzida (mipmap, Blur Level 3,5), porque as 40
+amostras espalhadas por um raio maior deixavam grão à volta das zonas claras. O minimapa usa o nível
+0, e o seu desfoque não mudou.
+
+O mapa não abre antes da lição do mapa, na pausa, numa cena de câmara, numa conversa, na passagem de fase, com o homem morto
+nem enquanto o minimapa está escondido. Se a janela perder o foco com o mapa aberto e não o recuperar
+até ele se fechar, o jogo não retoma sozinho: fica no menu de pausa (opção Pause when unfocused). Com Reduce
+motion, o mapa não viaja: o pequeno apaga-se no canto e o grande aparece no centro, em 0,35 s.
+
+**Custo.** Medido com o `measure_minimap.gd`, no nível 1, no Godot 4.8 e com a RTX 5090 Laptop, em três
+execuções, já com os ícones, os pontos e o mapa grande (medianas de 25 rondas de 100 frames, cada ronda
+comparada com a mesma sem minimapa ou, no mapa grande, com o jogo parado). As quatro primeiras linhas
+são de 16/12, com o fumo em movimento; as outras, que não dependem dele, são de 15/12:
+
+| Medida | Resultado |
+|---|---|
+| Frame com o minimapa, a mais do que sem ele | 0,18 a 0,64 ms, num frame de 6 a 12 ms |
+| Desse custo, render no GPU | 0,14 a 0,34 ms |
+| Frame com o mapa grande a abrir, a mais do que o jogo parado | 0,52 a 0,58 ms, num frame de 5 a 8 ms |
+| Frame com o mapa grande aberto, a mais do que o jogo parado | 0,24 a 0,37 ms |
+| Célula nova que o homem pisa | 27 a 50 µs em média, 0,32 ms no pior caso |
+| Frame em que o mapa está a aparecer | 67 a 104 µs em média, 2,7 ms no pior caso |
+| Ler as pedras, ao entrar no nível | 76 a 95 ms |
+| Abrir o mapa outra vez depois de uma morte | 26 a 38 ms |
+| Escrever o ficheiro da partida com o nível 1 todo andado (35 361 células) | 2,8 a 4,0 ms, em vez de 1,2 a 1,7 ms sem o mapa; 58 KB |
+
+Antes dos ícones e do mapa grande, o minimapa somava 0,04 a 0,37 ms por frame, e abri-lo depois de uma
+morte levava 11 a 17 ms. O frame continua muito abaixo dos 16,6 ms, por isso o desfoque manteve-se.
+Falta medir na 4.7.2, a versão do projeto, e numa placa gráfica fraca. A leitura das pedras e a
+reabertura depois de uma morte acontecem com o ecrã a preto. Como uma
+morte monta o mesmo nível outra vez, o `LevelMap` guarda a última leitura e só a repete se os tiles
+forem outros; antes disso, cada morte pagava os 126 ms.
+
+O minimapa usa a opacidade da barra de alma: esconde-se com ela na abertura do nível, na lição do
+crucifixo e nas conversas. Num jogo novo, só aparece na lição do mapa. Pára na pausa. Com Reduce motion
+ligado, ou Background Motion desligado, o fumo fica parado; o mapa continua a seguir o homem, porque é
+informação.
+
+| Valor | Onde | Agora |
+|---|---|---|
+| Alcance da descoberta, fim a apagar, rapidez com que aparece | `LevelMap`, no `main.tscn` (Reach, Fade, Reveal Speed) | 16 células, 7 células, 5 por segundo |
+| Raio do mapa, zona em que as linhas se apagam, tamanho de uma célula | material do `Cave`, no `minimap.tscn` (Radius, Radius Fade, Cell Size) | 96 px, 58 px, 4,4 px |
+| Grossura da linha, força do interior dos caminhos | o mesmo (Line Width, Fill Alpha) | 1,8 px, 0,15 |
+| Desfoque, escurecimento | o mesmo (Blur, Veil) | 12 px, 0,66 |
+| Fumo: força, tamanho dos rolos | o mesmo (Smoke, Curl Size) | 0,55 e 90 px (0,65 e 430 px no mapa grande) |
+| Movimento do fumo: minimapa, mapa grande, e a mais ao abrir e fechar | `Minimap`, no `minimap.tscn` (Smoke Speed, Big Smoke Speed, Opening Swirl) | 0,6 e 0,4 voltas por segundo, 0,8 voltas |
+| Ícone do homem | `Man`, no `minimap.tscn` (Icon Size) | 21 px |
+| Ponto de um inimigo: raio, contorno, cor | `Enemies`, no `minimap.tscn` (Dot Radius, Edge, Color) | 0,2 e 0,09 do ícone, (1; 0,31; 0,25) |
+| Troca de um ícone por outro, opacidade a que entra na legenda | `Marks`, no `minimap.tscn` (Turn Time, Named From) | 0,5 s, 0,5 |
+| Os mesmos valores do mapa, em grande | `Minimap`, no `minimap.tscn` (Big Look) | raio 620 px, célula 7 px, linha 2,3 px |
+| Abrir, fechar, aparecer sem viajar | `BigMap`, no `big_map.tscn` (Open Time, Close Time, Still Time) | 0,5 s, 0,4 s, 0,35 s |
+| Quando o jogo retoma, ao fechar | o mesmo (Resume At) | a 10 % do caminho do canto |
+| Deslocar o mapa: velocidade, suavidade | o mesmo (Pan Speed, Pan Sharpness) | 900 px/s, 10 |
+| Quanto baixam o vento e o fogo com o mapa aberto | o mesmo (Ambience Hush) | −10 dB |
+
+O `test_map_discovery.gd` verifica as regras em grelhas pequenas escritas em texto: uma parede trava a
+descoberta, o visto nunca volta atrás, guardar e repor dá o mesmo mapa, e uma gravação de antes de
+uma passagem se abrir mostra o que se vê por ela. O `test_level_maps.gd`
+verifica a memória por nível, com gravações estragadas e grelhas de outro tamanho. O
+`test_level_map.gd` verifica, com a cena principal, que uma morte e um Continue mantêm o mapa, que uma
+gravação antiga abre e que um jogo novo o apaga. O `test_minimap.gd` verifica a textura, a entrada
+contínua, que o mapa segue o homem, se esconde com a barra e pára na pausa, o fumo parado e, em três
+formatos de ecrã, o lugar do minimapa e do contador de moedas.
+
+O `test_map_icons.gd` verifica que cada ícone só aparece depois de visto o seu sítio, que o portão e a
+estátua mudam quando abrem e se acendem, que os pontos vermelhos são exatamente os cães que o homem
+vê, sem saltos de opacidade, e que uma parede e a opção Show hidden dangers não os deixam a mais. O
+`test_big_map.gd` verifica a mola a 30, 60 e 144 fps, o crescimento contínuo (cerca de 8 % do
+caminho no frame mais rápido), o fecho a meio, a volta que a abertura dá ao fumo (nenhuma com Reduce
+motion), o som que continua mais baixo e o que pára, as teclas que abrem e fecham, o M em todos os perfis, o
+jogo parado, os limites ao deslocar o mapa, a legenda, o Reduce motion sem viagem, a perda de foco, os
+casos em que o mapa não pode abrir e umas opções antigas com o M já ocupado.
+
 #### Estatísticas da partida: mortes, zonas e tempo
 
 O autoload `RunStats` conta as mortes do homem por fase e por zona de cada nível. Estes números
@@ -6476,6 +6708,11 @@ lado da gravação do slot (`save_run.cfg` ao lado do `save.cfg`), com a hora da
 gravação, em cada morte e ao sair para o menu ou fechar o jogo. O Continue repõe-nas e um jogo novo
 apaga-as. Ficam fora da gravação para que a morte continue a não a alterar: o que lá está volta a
 ser exatamente o que estava no último checkpoint.
+
+Os mapas descobertos (#431) seguem a mesma regra e vão no mesmo ficheiro, na chave `maps`: o homem
+morre, mas o que já viu do nível continua no mapa. Uma gravação anterior a esta versão não tem essa
+chave e abre com os mapas vazios. O que se guarda de cada mapa está em "Minimapa e mapa grande: o que
+mostram e como se descobrem".
 
 Não se guardam os SP, os demónios, a câmara nem as tolerâncias do movimento: cada fase é uma cena
 nova e reconstrói-os. As opções do jogador ficam em ficheiro próprio, porque não pertencem a uma
@@ -7071,7 +7308,8 @@ panorâmica de todos os sons 2D é Project Settings › Audio › General › 2D
 valor do Godot), e a de um só leitor o seu Panning Strength. As fogueiras do nível 1 têm-no a 0
 (`FIRE_SOUND_PANNING`, no rig): o ciclo e os estalos delas soam ao centro, só com o volume a dizer a
 distância, e o desvio descrito acima fica para os outros emissores. O emissor conta o tempo real, como os fundos, e a pausa
-suspende-o.
+suspende-o. A exceção é o mapa grande: os fundos e o som contínuo dos emissores estão no grupo
+`plays_in_pause`, e o mapa manda-os continuar enquanto está aberto (`set_plays_in_pause()`).
 
 Ficaram de lado deslocar o som solto só dentro da largura da chama (10 % da largura do ecrã, cerca
 de 190 px, mudaria o equilíbrio apenas 0,025, o que não se ouve); um efeito de panorâmica num bus

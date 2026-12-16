@@ -5,6 +5,7 @@ extends Node
 
 ## The most real time one frame counts for, in seconds.
 const MAX_STEP: float = 0.1
+const PLAYS_IN_PAUSE_GROUP: StringName = &"plays_in_pause"
 
 ## The sound of the bed: a long one, such as wind, ideally an Ogg Vorbis file.
 @export var sound: AudioStream
@@ -62,6 +63,7 @@ class Pass:
 
 func _ready() -> void:
 	set_process(false)
+	add_to_group(PLAYS_IN_PAUSE_GROUP)
 	# Smooth swells with no finer detail: the sound itself already has its gusts.
 	_drift.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 	_drift.fractal_type = FastNoiseLite.FRACTAL_NONE
@@ -131,6 +133,13 @@ func start() -> void:
 ## Fades the bed out over Fade Time, then silences it.
 func stop() -> void:
 	_target_share = 0.0
+
+
+func set_plays_in_pause(on: bool) -> void:
+	if on and can_process():
+		process_mode = Node.PROCESS_MODE_ALWAYS
+	elif not on and process_mode == Node.PROCESS_MODE_ALWAYS:
+		process_mode = Node.PROCESS_MODE_INHERIT
 
 
 ## Whether the bed is in, or fading in: false from stop() on.
