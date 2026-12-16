@@ -1842,6 +1842,7 @@ godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_run_rec
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_deaths_log.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_level_run_stats.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_dialogue_skip.gd
+godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_asmodeus_portrait.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_dialogue_imported.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_wheel_overflow.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_death_offer_pacer.gd
@@ -5394,6 +5395,11 @@ exemplo já fazia (as falas a escrever-se, as respostas e o toque que mostra a f
 balão mostra o retrato de quem fala. Até a arte chegar (S3), o retrato é provisório: um quadrado
 com a cor da personagem e a inicial do nome. Os retratos finais entram no Inspector (Portraits), um
 por personagem, sem mudar código.
+
+O retrato da Asmodeus é um recorte de 190 × 230 da imagem dela, a proporção do retrato no balão, e
+começa em (74, 6), para a cara ficar ao centro; o primeiro, a partir de (0, 0), apanhava o braço e
+cortava a cara. O `test_asmodeus_portrait.gd` mede na imagem onde estão a cabeça e os cornos e
+falha se a cabeça sair do meio da moldura ou se um corno ficar de fora.
 
 Manter o Espaço premido durante 0,6 s (Skip Hold Time) salta as falas até à próxima com respostas,
 ou até ao fim da conversa. Uma barra fina enche-se enquanto se mantém a tecla. O salto nunca escolhe
