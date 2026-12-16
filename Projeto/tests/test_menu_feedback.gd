@@ -263,8 +263,8 @@ func _no_menu_sound_is_empty() -> bool:
 			if player != null and _shortest_length(player.stream) <= 0.0:
 				empty.append("%s/%d" % [node.get_parent().name, player.get_index()])
 	await remove_main(main)
-	return report(feedbacks == 2 and empty.is_empty(),
-			"%d menus' feedback (2 expected); empty sounds: %s" % [feedbacks, empty])
+	return report(feedbacks == 3 and empty.is_empty(),
+			"%d menus' feedback (3 expected, with the big map's); empty sounds: %s" % [feedbacks, empty])
 
 
 ## The question before a new game over slot 1's save.
