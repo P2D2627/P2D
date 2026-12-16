@@ -163,25 +163,21 @@ func set_slots(summaries: Array[SaveSlots.Summary], titles: PackedStringArray) -
 		_first_button().grab_focus()
 
 
-## A save slot's text: the slot and what it holds, then, for a game, its play time.
+## A save slot's text: its level's title, then when it was last played and for how long.
 static func slot_text(summary: SaveSlots.Summary, title: String) -> String:
 	match summary.state:
 		SaveSlots.State.EMPTY:
-			return "Slot %d\n%s" % [summary.slot, EMPTY_SLOT_TEXT]
+			return EMPTY_SLOT_TEXT
 		SaveSlots.State.DAMAGED:
-			return "Slot %d\n%s" % [summary.slot, DAMAGED_SLOT_TEXT]
-	var where: String = title if not title.is_empty() else UNNAMED_LEVEL
-	if summary.difficulty != GameProgress.Difficulty.NORMAL:
-		where += " · %s" % DifficultyDialog.NAMES[summary.difficulty]
+			return DAMAGED_SLOT_TEXT
+	var heading: String = title if not title.is_empty() else UNNAMED_LEVEL
 	if summary.state == SaveSlots.State.FINISHED:
-		where += " · %s" % FINISHED_SLOT_TEXT
+		heading += " · %s" % FINISHED_SLOT_TEXT
 	elif summary.state == SaveSlots.State.FALLEN:
-		where += " · %s" % FALLEN_SLOT_TEXT
-	elif summary.phase > 0:
-		where += " · Phase %d" % summary.phase
-	return "Slot %d · %s\n%s · %s · %s" % [summary.slot, where, _play_time(summary.seconds),
-			_deaths(summary.deaths), date_text(summary.last_played,
-			utc_offset(Time.get_datetime_dict_from_system(), Time.get_unix_time_from_system()))]
+		heading += " · %s" % FALLEN_SLOT_TEXT
+	var played: String = date_text(summary.last_played,
+			utc_offset(Time.get_datetime_dict_from_system(), Time.get_unix_time_from_system()))
+	return "%s\n%s · %s" % [heading, played, _play_time(summary.seconds)]
 
 
 ## unix as a date and time offset_seconds away from UTC, year first, as 2026-11-19 17:40.
@@ -366,7 +362,3 @@ static func _play_time(seconds: float) -> String:
 	if minutes < 60:
 		return "%dm" % minutes
 	return "%dh %02dm" % [floori(minutes / 60.0), minutes % 60]
-
-
-static func _deaths(deaths: int) -> String:
-	return "1 death" if deaths == 1 else "%d deaths" % deaths

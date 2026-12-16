@@ -16,7 +16,7 @@ func _initialize() -> void:
 	results.append(await _with_a_save_the_slot_comes_first_and_esc_goes_back_to_it())
 	results.append(await _over_a_save_nothing_is_lost_before_the_difficulty())
 	results.append(await _only_a_level_that_starts_the_game_asks())
-	results.append(_the_slot_text_says_the_difficulty_and_the_fall())
+	results.append(_the_slot_text_says_the_fall_and_no_difficulty())
 	results.append(await _the_longest_lines_fit_their_buttons())
 	results.append(await _a_fallen_slot_can_t_be_continued_or_loaded())
 	_delete_slots()
@@ -270,20 +270,20 @@ func _summary(slot: int, state: SaveSlots.State, mode: GameProgress.Difficulty) 
 	return summary
 
 
-func _the_slot_text_says_the_difficulty_and_the_fall() -> bool:
+func _the_slot_text_says_the_fall_and_no_difficulty() -> bool:
 	var normal: String = MainMenu.slot_text(
 			_summary(1, SaveSlots.State.READY, GameProgress.Difficulty.NORMAL), LEVEL_TITLE)
 	var easy: String = MainMenu.slot_text(
 			_summary(2, SaveSlots.State.READY, GameProgress.Difficulty.EASY), LEVEL_TITLE)
 	var fallen: String = MainMenu.slot_text(
 			_summary(3, SaveSlots.State.FALLEN, GameProgress.Difficulty.HARDCORE), LEVEL_TITLE)
-	var as_before: bool = normal.get_slice("\n", 0) == "Slot 1 · Level 1: Lust · Phase 2"
-	var says_easy: bool = easy.get_slice("\n", 0) == "Slot 2 · Level 1: Lust · Easy · Phase 2"
-	var says_fallen: bool = (fallen.get_slice("\n", 0) == "Slot 3 · Level 1: Lust · Hardcore · Fallen"
-			and fallen.get_slice("\n", 1).begins_with("10m · 1 death"))
-	return report(as_before and says_easy and says_fallen,
-			"Slot text: Normal as before %s, Easy named %s, Hardcore fallen named with its numbers %s %s"
-			% [as_before, says_easy, says_fallen, [normal, easy, fallen]])
+	var title_alone: bool = normal.get_slice("\n", 0) == LEVEL_TITLE
+	var same_on_easy: bool = easy == normal
+	var says_fallen: bool = (fallen.get_slice("\n", 0) == LEVEL_TITLE + " · Fallen"
+			and fallen.get_slice("\n", 1).ends_with(" · 10m"))
+	return report(title_alone and same_on_easy and says_fallen,
+			"Slot text: the title alone %s, the same on Easy %s, a fallen run marked with its time %s %s"
+			% [title_alone, same_on_easy, says_fallen, [normal, easy, fallen]])
 
 
 func _widest_line(button: Button, text: String) -> float:

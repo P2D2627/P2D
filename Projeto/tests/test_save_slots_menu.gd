@@ -128,8 +128,9 @@ func _load_lists_the_slots_and_selects_the_one_played_last() -> bool:
 	var listed: bool = _slots_shown(main)
 	var last_selected: bool = has_focus(_slot_button(main, 3))
 	var first: String = _slot_button(main, 1).text
-	var slot_1: bool = (first.contains("Slot 1") and first.contains("Level 1")
-			and first.contains("Phase 2") and first.contains("2 deaths") and first.contains("1m"))
+	var slot_1: bool = (first.begins_with("Level 1\n") and first.ends_with(" · 1m")
+			and not first.contains("Slot") and not first.contains("Phase")
+			and not first.contains("death"))
 	var damaged: Button = _slot_button(main, 2)
 	var slot_2: bool = damaged.text.contains("Unreadable save") and damaged.disabled
 	var slot_3: bool = _slot_button(main, 3).text.contains("Saved game")
@@ -138,8 +139,8 @@ func _load_lists_the_slots_and_selects_the_one_played_last() -> bool:
 	await remove_main(main)
 	_delete_slots()
 	return report(listed and last_selected and slot_1 and slot_2 and slot_3 and skips_damaged,
-			("Load: lists the slots %s with the one played last selected %s; slot 1 with level, "
-			+ "phase, deaths and time %s, slot 2 can't be read and can't be picked %s, slot 3 with "
+			("Load: lists the slots %s with the one played last selected %s; slot 1 with its level "
+			+ "and time alone %s, slot 2 can't be read and can't be picked %s, slot 3 with "
 			+ "no level title %s; Up passes over the damaged one %s")
 			% [listed, last_selected, slot_1, slot_2, slot_3, skips_damaged])
 
@@ -315,20 +316,22 @@ func _the_slot_text_says_what_the_slot_holds() -> bool:
 	var text: String = MainMenu.slot_text(ready, "Level 1")
 	var after: Dictionary = Time.get_datetime_dict_from_system()
 	var lines: PackedStringArray = text.split("\n")
-	var first_line: bool = lines[0] == "Slot 1 · Level 1 · Phase 2"
-	var numbers: bool = lines.size() == 2 and lines[1].begins_with("1h 02m · 1 death · ")
-	var local: bool = lines[1].ends_with(_local_date(before)) or lines[1].ends_with(_local_date(after))
+	var first_line: bool = lines[0] == "Level 1"
+	var numbers: bool = lines.size() == 2 and lines[1].ends_with(" · 1h 02m")
+	var date: String = lines[1].get_slice(" · ", 0)
+	var local: bool = date == _local_date(before) or date == _local_date(after)
 	var old: SaveSlots.Summary = SaveSlots.Summary.new()
 	old.slot = 1
 	old.state = SaveSlots.State.READY
-	var unnamed: bool = MainMenu.slot_text(old, "").begins_with("Slot 1 · Saved game\n0m · 0 deaths")
+	var old_text: String = MainMenu.slot_text(old, "")
+	var unnamed: bool = old_text.begins_with("Saved game\n") and old_text.ends_with(" · 0m")
 	var empty: SaveSlots.Summary = SaveSlots.Summary.new()
 	empty.slot = 2
 	var damaged: SaveSlots.Summary = SaveSlots.Summary.new()
 	damaged.slot = 3
 	damaged.state = SaveSlots.State.DAMAGED
-	var others: bool = (MainMenu.slot_text(empty, "") == "Slot 2\nEmpty"
-			and MainMenu.slot_text(damaged, "") == "Slot 3\nUnreadable save")
+	var others: bool = (MainMenu.slot_text(empty, "") == "Empty"
+			and MainMenu.slot_text(damaged, "") == "Unreadable save")
 	# This computer may be on UTC, as Portugal is in winter; the offset is then checked on its own.
 	var noon_utc: float = Time.get_unix_time_from_datetime_dict(
 			{"year": 2026, "month": 7, "day": 1, "hour": 12, "minute": 0, "second": 0})
@@ -339,8 +342,8 @@ func _the_slot_text_says_what_the_slot_holds() -> bool:
 			and MainMenu.utc_offset({"year": 2026, "month": 7, "day": 1, "hour": 10, "minute": 30,
 					"second": 0}, noon_utc) == -5400)
 	return report(first_line and numbers and local and unnamed and others and offset,
-			("Slot text: slot, level and phase %s; time, one death %s; the local date %s; no phase "
-			+ "and no title %s; empty and damaged %s; an hour ahead and an hour and a half behind "
+			("Slot text: the level alone %s; the play time last %s; the local date first %s; no "
+			+ "title %s; empty and damaged %s; an hour ahead and an hour and a half behind "
 			+ "UTC %s; read %s")
 			% [first_line, numbers, local, unnamed, others, offset, text.replace("\n", " / ")])
 

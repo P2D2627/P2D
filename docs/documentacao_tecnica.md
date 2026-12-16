@@ -6213,12 +6213,15 @@ deixar desatualizada, e um índice danificado esconderia os três slots.
   A partir daí, tudo o que o jogo grava vai para esse slot. Na versão só com o nível 1, um slot com
   o nível acabado não conta: o Continue abre o último dos outros e, sem nenhum, desaparece com o
   Load, e o New Game passa a ser a primeira opção.
-- **Load:** aparece por baixo do Continue e lista os três slots, cada um com o nível, a fase, o
-  tempo de jogo, as mortes e a data, escrita como 2026-11-19 17:40 para se ler da mesma forma em
-  qualquer país. Abre com o último slot jogado selecionado (na versão só com o nível 1, o último por
-  acabar). Um slot vazio, ou com um ficheiro que não
-  se lê ("Unreadable save": estragado, de uma versão mais recente ou de uma cena que já não existe), aparece na lista, mas não se pode escolher; o mesmo vale para uma partida Hardcore perdida, que mostra «Fallen» no lugar da fase, e, na versão só com o nível 1, para um slot com o nível acabado, que mostra «Complete». No caso mais comprido medido
-  (nível 2, Hardcore, fase 3, 10h 33m e 127 mortes), a linha mais comprida ocupa 603 dos 640 px do botão.
+- **Load:** aparece por baixo do Continue e lista os três slots, cada um com o título do nível, a
+  data e a hora em que foi jogado e o tempo de jogo. A data escreve-se como 2026-11-19 17:40, para se
+  ler da mesma forma em qualquer país. Abre com o último slot jogado selecionado (na versão só com o
+  nível 1, o último por acabar). Além disso, um slot só diz o estado que muda o que se pode fazer com
+  ele: «Empty», sem gravação; «Unreadable save», com um ficheiro que não se lê, por estar estragado,
+  por ser de uma versão mais recente ou por a cena já não existir; «Fallen», a seguir ao título, numa
+  partida Hardcore perdida; e «Complete», na versão só com o nível 1, quando o nível está acabado.
+  Nestes quatro casos, o Load mostra o slot, mas não o deixa escolher. O número do slot, a fase, a
+  dificuldade e as mortes ficaram de fora, para a lista se ler de relance.
 - **New Game:** mostra os slots, com o primeiro vazio selecionado, e pergunta a dificuldade (ver
   abaixo) depois de escolhido o slot. Um slot ocupado, ou com um ficheiro que não se lê, pede
   confirmação entre os dois passos, com a opção de o manter já selecionada. Sem nenhum ficheiro de
@@ -6266,12 +6269,10 @@ proposta ao grupo.
   Depois da morte, o ecrã fica preto com «The climb ends here.» durante 2,5 s, e o jogo volta ao
   menu. Um reinício com o homem vivo, como o salto de fase da depuração, não acaba a partida.
 
-O slot diz o modo, exceto o Normal, para que os slots anteriores fiquem iguais. As gravações de
-antes da dificuldade abrem como Normal, e a versão do formato continua a 2, porque as chaves novas
-(`difficulty`, `arrival_spot` e `fallen`) só acrescentam. Medido no `test_difficulty_menu.gd`, com
-as margens do botão e os três níveis que gravam: com o modo, a linha mais comprida de um slot
-passava os 600 px dos painéis do menu, que passaram a 640 px (a medida está acima, no Load), e a
-descrição mais comprida de um modo ocupa 561. Os testes são o `test_difficulty_save.gd`, o
+As gravações de antes da dificuldade abrem como Normal, e a versão do formato continua a 2, porque as
+chaves novas (`difficulty`, `arrival_spot` e `fallen`) só acrescentam. O `test_difficulty_menu.gd`
+mede as linhas mais compridas dos slots, com os três níveis que gravam, e as das descrições dos
+modos, e falha se alguma não couber. Os testes são o `test_difficulty_save.gd`, o
 `test_difficulty_menu.gd` e o `test_difficulty_runs.gd`; o último passa o portão B do nível 1 no
 Easy e no Normal, cai pelo alçapão da fase 3 e prova que atravessar a linha longe do vão, com o
 portão a fechar ou para voltar para trás, não grava, e que o homem renasce encostado ao portão sem
