@@ -55,9 +55,14 @@ func _a_world_key_fills_the_same_frame(theme: Theme, key_prompt: Node) -> bool:
 func _the_prompts_use_the_menu_serif(theme: Theme) -> bool:
 	var own: Array[StringName] = []
 	for type: StringName in [&"PromptKeyName", &"PromptCaption"]:
-		if theme.get_font(&"font", type) != theme.default_font:
+		if _typeface(theme.get_font(&"font", type)) != _typeface(theme.default_font):
 			own.append(type)
-	return report(own.is_empty(), "The key's name and the caption use the menus' serif (own font: %s)" % [own])
+	return report(own.is_empty(), "The key's name and the caption use the menus' serif, at its weight (own font: %s)" % [own])
+
+
+func _typeface(font: Font) -> Array:
+	var cut: FontVariation = font as FontVariation
+	return [cut.base_font, cut.variation_opentype] if cut != null else [font]
 
 
 func _break_free_keeps_its_first_measures(theme: Theme, prompt: Node) -> bool:

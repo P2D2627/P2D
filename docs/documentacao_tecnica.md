@@ -1501,7 +1501,7 @@ Remote; os restantes valores são lidos sempre que são usados.
     ├── addons/        plugins de terceiros: o Dialogue Manager, que dá as falas
     ├── assets/        arte e som
     │   ├── audio/       som, por tipo: os efeitos sonoros em sfx/ e os ambientes em ambience/
-    │   ├── fonts/       tipos de letra: a Tinos, de reserva para a Times New Roman dos menus, e a Atkinson Hyperlegible Next, das respostas das falas
+    │   ├── fonts/       tipos de letra: a Cinzel (menus e avisos), a Cinzel Decorative (título), a IM FELL English (falas), a Atkinson Hyperlegible Next (respostas das falas) e a Tinos (reserva), com as suas licenças
     │   ├── sprites/     uma pasta por grupo: player/, demon_lust/, environment/, backgrounds/, ramps/ e menu/ (a arte dos menus)
     │   └── ui/          imagens da interface: os ícones dos botões do comando nos avisos (prompts/)
     ├── dialogue/      as falas, um ficheiro .dialogue por nível
@@ -4499,7 +4499,7 @@ ecrã dos créditos, ficam entre 3,4:1 e 4,6:1, como texto grande (ver "Ecrã do
 ao fundo das descendentes (g, p, y). É a medida das diretrizes de acessibilidade da Xbox (XAG 101).
 Os 26 px são o valor que essas diretrizes indicam para consolas; para PC indicam 18 px. Escolheu-se
 o valor de consola porque o jogo se joga também com comando, a uma distância maior do ecrã. A tinta
-mede-se nas próprias fontes: ocupa 91 % do tamanho de letra. Para chegar aos 26 px, subiram:
+mede-se nas próprias fontes: na Times New Roman, a letra dos menus até à #390, ocupava 91 % do tamanho de letra. Para chegar aos 26 px, subiram:
 
 - a descrição das opções, de 28 para 30 px;
 - o nome das teclas nos avisos, de 39 para 40 px;
@@ -4507,6 +4507,11 @@ mede-se nas próprias fontes: ocupa 91 % do tamanho de letra. Para chegar aos 26
 - as falas do balão, de 34 para 37 px, sem encolherem abaixo disso (antes até 28 px);
 - o mínimo das respostas da roda, de 34 para 36 px (26,2 px de tinta no ecrã). As caixas das
   respostas passaram de 280 para 290 px, para todas as respostas do nível 1 caberem em duas linhas.
+
+Com a troca de letra da #390, o mínimo manteve-se e mudaram os tamanhos. As linhas, as secções e as
+descrições das opções têm 29 px, no corte compacto da Cinzel, que também ocupa 91 %, e o corpo das
+licenças passou de 28 para 29 px, no mesmo corte (26,4 px de tinta; antes, 25,5 px). A razão dos dois
+cortes está em "Aspeto dos menus", no ponto Letra.
 
 Os nomes dos separadores não escolhidos das opções passaram a uma cor mais clara, para chegarem
 aos 4,5:1. Testes:
@@ -4741,21 +4746,22 @@ repetição rápida soar a uma catraca e não a um zumbido (`test_menu_feedback.
 aberta por cima, a repetição para. Antes, os passos eram de 5 % nos volumes e de 10 % nos outros
 sliders (`test_slider_hold.gd`).
 Dentro de cada aba, as opções agrupam-se em secções, cada uma com um cabeçalho em maiúsculas, mais
-pequeno e na cor da linha de descrição (tema › OptionsSection, 30 px: a tinta ocupa 91 % da letra, e
+pequeno e na cor da linha de descrição (tema › OptionsSection, 29 px: a tinta ocupa 91 % da letra, e
 o mínimo de 26 px de tinta pede 29 px). AUDIO tem VOLUME e SOUND; DISPLAY tem WINDOW (modo, tamanho e
 Pause when unfocused), FRAMES (V-Sync e limite) e PICTURE (Brightness, Motion blur e Fewer
 particles); CONTROLS tem PLAYING, VIBRATION e KEYS; ACCESSIBILITY tem MOTION, SCREEN e HELP. Os
 cabeçalhos são linhas da própria grelha, sem foco nem rato, para as colunas continuarem alinhadas e
 as setas passarem por cima deles; a ordem de cada grelha está numa lista só, no `options_menu.gd`
-(`_arrange`). Medido a 1080 px, o ecrã das opções passou de 951 px para 1045 px. Para caber, o KEYS
+(`_arrange`). Medido a 1080 px, o ecrã das opções passou de 951 px para 1045 px, e tem 1019 px desde a troca de letra da #390. Para caber, o KEYS
 ocupa a linha da lista dos perfis, no lugar da palavra Profile: com uma linha própria, o ecrã
 chegava aos 1101 px (`test_options_sections.gd`). Os títulos das linhas, incluindo os nomes das ações
 na tabela das teclas e a linha Gamepad buttons, recuam 32 px em relação ao cabeçalho da sua secção
 (tema › OptionsRowTitle, com 32 px de margem à esquerda), para a hierarquia se ler sem depender só da
 cor (#395). Como a coluna dos títulos tem a largura do título mais largo de todas as abas, o recuo
-alarga o ecrã das opções de 1052 px para 1084 px, medidos a 1920 × 1080; a coluna central do menu,
-de 960 px, já era ultrapassada antes da mudança, pela tabela das teclas. Mesmo assim, a faixa da
-opção selecionada começa em x = 700 px e a arte da personagem acaba em x = 639 px
+alargou o ecrã das opções de 1052 px para 1084 px, medidos a 1920 × 1080; a coluna central do menu,
+de 960 px, já era ultrapassada antes da mudança, pela tabela das teclas. Com a Cinzel, mais larga, o
+ecrã tem 1156 px. Mesmo assim, a faixa da
+opção selecionada começa em x = 664 px e a arte da personagem acaba em x = 639 px
 (`test_options_indent.gd`, que mede também o recuo nas quatro abas). Por
 baixo das páginas, uma linha explica a opção selecionada. O Reset, o Apply e o Back ficam numa
 barra à parte, em baixo e em letra mais pequena, o Reset à esquerda e o Apply e o Back à direita,
@@ -4961,16 +4967,32 @@ grave as opções (`test_options_apply.gd`, `test_settings_draft.gd`).
   linha (ver «Aspeto dos menus»); o rato por cima de um botão dá-lhe o foco, salvo no ecrã das
   opções, que escolhe sozinho a linha debaixo do ponteiro (grupo `menu_no_hover_focus`). Ficam só
   nos botões: um slider mostra a sua própria seleção.
-- **Letra:** Times New Roman em todo o jogo (menus, tutorial, falas, indicador de gravação e overlay),
-  como fonte por omissão do projeto (`gui/theme/custom_font`, `themes/main_font.tres`), pedida ao
-  sistema (no Windows existe sempre). A sua licença não
-  permite incluí-la no jogo, por isso, onde não existir, entra a Tinos, com as mesmas medidas. As
-  exceções são os avisos do tutorial (secção Avisos do tutorial) e as respostas das falas, em
-  Atkinson Hyperlegible Next (Answer Font, no nó `Wheel` do balão); as respostas de intenção usam a
-  mesma letra, inclinada (Intent Font).
+- **Letra:** desde a #390, cada função tem a sua letra, e todas vão dentro do jogo, com licença aberta
+  (SIL OFL 1.1). Até aí, o jogo pedia a Times New Roman ao sistema, porque a licença dela não permite
+  incluí-la, e o aspeto dependia do computador.
+  - Cinzel, com peso 500, nos menus, no ecrã do nome, nos avisos e nas legendas do nível. Tem dois
+    cortes. O `themes/menu_font.tres` é a letra ao natural, para o texto grande (por omissão do
+    `ui_theme.tres`). O `themes/main_font.tres` tem os desenhos 8,5 % maiores no mesmo espaço, para o
+    texto pequeno (linhas das opções, teclas e avisos), e é a fonte por omissão do projeto
+    (`gui/theme/custom_font`).
+  - IM FELL English nas falas do balão e no nome de quem fala, com o itálico próprio
+    (`themes/dialogue_font.tres` e `dialogue_italic_font.tres`).
+  - Cinzel Decorative no título do menu principal (`themes/title_font.tres`), que está escondido
+    enquanto o jogo não tiver nome.
+  - Atkinson Hyperlegible Next nas respostas das falas (Answer Font, no nó `Wheel` do balão); as
+    respostas de intenção usam a mesma letra, inclinada (Intent Font).
+  - Tinos de reserva em todas as outras, para os caracteres que lhes faltem.
+
+  Os dois cortes existem por causa da largura. A Cinzel é bem mais larga do que a Times: a 32 px,
+  «Reset controls» mede 267 px, contra 182 px. A tinta ocupa 84 % do tamanho de letra, contra
+  91 %. Para chegar aos 26 px de tinta (ver "Tamanho do texto e brilho"), a letra ao natural pediria
+  31 px. Com o corte compacto bastam 29 px, e as opções continuam a caber no ecrã. Aplicado a tudo,
+  esse corte apertava as palavras grandes do menu. A Cinzel é também mais alta por linha; os dois
+  cortes tiram 4 px em cima e 4 px em baixo, e a linha fica com os 36 px que tinha (a 32 px).
 - **Tamanhos:** a primeira opção visível é sempre a maior (110 px, a variação MenuFirstOption do
   tema): Continue quando há gravação por acabar, New Game quando não há, Resume na pausa. As outras têm 64 px
-  (MenuOption). Os tamanhos vêm todos do tema, nunca de um nó, e os testes dos menus confirmam-no.
+  (MenuOption), e o título tem 120 px (MenuTitle). Os tamanhos vêm todos do tema, nunca de um nó, e os
+  testes dos menus confirmam-no.
 
 #### Ecrã dos créditos e licenças
 
@@ -4994,8 +5016,8 @@ separador. Como nas opções, a personagem recua enquanto o ecrã está aberto.
   deslocação continua a partir daí. O ecrã fica com o foco, para as setas nunca o levarem para os
   botões.
 - **Aspeto.** O ecrã não tem painel e usa as variações do tema das opções: OptionsLabel nos nomes e
-  nos títulos, OptionsDescription no autor, na licença e na fonte, e OptionsSection (30 px) nas
-  secções e nos títulos das licenças; o corpo das licenças tem 28 px (LicensesText). O texto das licenças mostra-se tal como
+  nos títulos, OptionsDescription no autor, na licença e na fonte, e OptionsSection (29 px) nas
+  secções e nos títulos das licenças; o corpo das licenças tem 29 px (LicensesText). O texto das licenças mostra-se tal como
   está escrito, sem formatação, porque a licença Apache contém `[yyyy]`, que um texto formatado leria
   como etiqueta. As ligações ficam escritas por inteiro, porque a licença CC BY do logótipo do Godot
   pede a ligação. O separador escolhido só tem sublinhado quando as opções o mostram (OptionsMenu ›
@@ -5033,9 +5055,9 @@ separador. Como nas opções, a personagem recua enquanto o ecrã está aberto.
   repetir nas outras cinco na mesma posição: 4,13:1 no THIRD PARTY e 1,90:1 e 2,88:1 nos títulos.
   Por não se repetirem, atribuem-se às brasas que atravessam a zona medida. Os títulos aceitaram-se
   com este contraste: no percentil 90, nenhuma zona fica abaixo de 3:1, o mínimo que a WCAG pede ao
-  texto grande, e, num ecrã de 1080 linhas ou mais, os títulos têm pelo menos 30 px, acima dos 24 px
+  texto grande, e, num ecrã de 1080 linhas ou mais, os títulos têm pelo menos 29 px, acima dos 24 px
   (18 pontos) a partir dos quais o critério 1.4.3 considera o texto grande. Numa janela de 720
-  linhas ficam com 20 px e já não contam como texto grande. O texto está parado, quem lê controla a
+  linhas ficam com 19 px e já não contam como texto grande. O texto está parado, quem lê controla a
   deslocação, a medida conta toda a área do texto, e não só as letras, e o pior caso só aparece
   quando um título atravessa a faixa do fundo. Para o THIRD PARTY,
   ficaram de lado três alternativas ao recuo do raio: uma sombra ou um contorno nas letras, que fecham o interior das letras serifadas; um véu escuro atrás
@@ -5046,22 +5068,22 @@ separador. Como nas opções, a personagem recua enquanto o ecrã está aberto.
 - **Linhas das licenças.** Os ficheiros das licenças trazem quebras de linha fixas, a cerca de 72
   colunas. No ecrã, as linhas de cada parágrafo juntam-se numa só, que o ecrã quebra à sua largura.
   Os itens de lista, as linhas de copyright e as réguas mantêm linha própria.
-  Só mudam os espaços: um teste confirma que as palavras dos 23 textos ficam todas, pela mesma
-  ordem. As licenças passam de 2462 para 1473 linhas.
+  Só mudam os espaços: um teste confirma que as palavras dos 27 textos ficam todas, pela mesma
+  ordem. As licenças passam de 2864 para 1684 linhas.
 - **Quando se monta.** As licenças montam-se na primeira vez que se abrem, e não com o menu, e ficam
-  guardadas para as seguintes. A disposição do texto (cerca de 97 200 caracteres) faz-se num thread
+  guardadas para as seguintes. A disposição do texto (cerca de 115 300 caracteres) faz-se num thread
   próprio do campo de texto (propriedade `threaded` do `RichTextLabel`). Sem ele, a primeira abertura
-  leva 55 a 57 ms, quase toda num só frame, de 52 a 54 ms, e o jogo para três frames; com ele, leva
-  58 a 62 ms, sem nenhum frame acima de 12 ms. A montagem do texto leva 6 a 8 ms, e o resto é a
-  disposição. Medido a 6/12 com o `measure_credits.gd`, com o ecrã de separadores: quatro execuções
+  leva 61 a 62 ms, quase toda num só frame, de 58 a 59 ms, e o jogo para três frames; com ele, leva
+  64 a 67 ms, sem nenhum frame acima de 14 ms. A montagem do texto leva 7 a 9 ms, e o resto é a
+  disposição. Medido a 16/12 com o `measure_credits.gd`, já com as letras da #390: quatro execuções
   com o thread e duas sem ele (`-- --unthreaded`).
-- **Exportação.** Os três textos de licença que não são recursos do Godot entram no pacote pelo
+- **Exportação.** Os sete textos de licença que não são recursos do Godot entram no pacote pelo
   filtro de inclusão da exportação (`addons/dialogue_manager/LICENSE` e `assets/fonts/*-OFL.txt`).
   Sem ele, ficavam de fora (0 ocorrências no `.pck`); um teste confirma que cada texto de licença
   que os créditos leem está no filtro. Fora do jogo, o zip publicado leva o mesmo
   texto num `LICENSES.txt`, com os mesmos títulos dos separadores TEAM e THIRD PARTY e o autor
   escrito da mesma forma (constantes do `credits_text.gd`, que o ecrã também usa), e com as linhas
-  originais das licenças (2535 linhas, feito pelo
+  originais das licenças (2957 linhas, feito pelo
   `tests/tools/make_licenses.gd`; ver "Testes e medidas").
 - **FreeType.** O Godot desenha o texto com o FreeType, cuja licença pede que a documentação de quem
   o distribui reconheça o seu uso e sugere uma frase para isso. A página «Complying with licenses»
@@ -5137,9 +5159,9 @@ e remapeamento por captura da tecla ou do botão seguinte.
   comandos ligados que já estão empurrados contam como carregados, para um stick em repouso fora do
   centro não ficar logo atribuído. O RT do crucifixo é um eixo e grava-se como tal.
 - As células do comando mostram o nome da peça na família de botões escolhida (A, Cross, B; RT, R2,
-  ZR), em texto e não em ícone, para acompanharem o tamanho do texto da #341. Cada célula tem 160 px
-  (ControlsMenu › `CELL_WIDTH`); o nome mais largo das teclas predefinidas e das peças do comando
-  nas quatro famílias mede 120 px, e o `test_controls.gd` verifica que todos cabem sem reticências.
+  ZR), em texto e não em ícone, para acompanharem o tamanho do texto da #341. Cada célula tem 166 px
+  (ControlsMenu › `CELL_WIDTH`), 142 px sem as margens; o nome mais largo das teclas predefinidas e
+  das peças do comando nas quatro famílias mede 140 px, e o `test_controls.gd` verifica que todos cabem sem reticências.
   Os nomes dos botões do rato («Right mouse button») não cabem e são cortados com reticências.
 - A espera apanha a tecla antes de qualquer outro nó, pelo que o Esc não fecha a pausa.
 - Conflitos: se a tecla ou o botão escolhido pertencia a outra ação, na mesma coluna, essa ação
@@ -5222,7 +5244,7 @@ capturas das quatro zonas do tutorial no nível com luz.
   de altura de letra (`test_text_floor.gd`). Com esta letra, o nome da tecla passou de 40 para 42 px:
   a 40 px, no zoom mais afastado (0,70), as teclas do cenário ficavam com 25,5 px. O contorno estava
   a 30 % e dava 2,2:1; subiu para 55 %, também na aba Controls, onde o desenho é o mesmo. Medido numa
-  captura do início do nível 1, a 12/12, já com a placa de fumo (`tests/measures/shoot_prompt_band.gd`):
+  captura do início do nível 1, a 12/12, já com a placa de fumo e ainda com a Times New Roman (`tests/measures/shoot_prompt_band.gd`):
   a legenda e o nome da tecla dão 16,6:1 contra a placa, e o contorno 5,1:1 (com a caixa de 6/12,
   16,2:1 e 5,1:1). Com um ecrã branco atrás da placa, que é semitransparente, a legenda dá 7,7:1 na
   captura e 6,7:1 no pior caso calculado, com a névoa no mínimo de 70 %; o contorno, calculado, dá
@@ -5645,8 +5667,7 @@ seus caracteres são permitidos. O Done sem nada é aceite, e é a Velvet quem v
 O ecrã segue o aspeto do balão das falas: uma placa preta com linha dupla clara e os ornamentos do
 `dialogue_box.png`, e teclas que são placas pequenas. A tecla em foco inverte-se, com a placa clara e
 a letra escura: distingue-se das outras pela claridade e não pela cor, o que também serve a quem não
-distingue cores. O Shift ligado ganha um contorno de 6 px. A letra é a do projeto (Times New Roman, com a Tinos de reserva), a mesma dos
-menus e das falas. Medido no teste: contraste de 16,6:1 entre a letra e a placa, também na tecla em
+distingue cores. O Shift ligado ganha um contorno de 6 px. A letra é a dos menus (Cinzel, com a Tinos de reserva). Medido no teste: contraste de 16,6:1 entre a letra e a placa, também na tecla em
 foco com o Shift ligado; letra mais pequena com 36 px, num ecrã de 1080 px; os 456 caracteres que as
 regras aceitam estão todos desenhados. Os tamanhos das teclas ajustam-se no Inspector (grupo Keys).
 
@@ -7091,8 +7112,20 @@ da equipa sem dizer quem fez cada peça (decisão do grupo, 3 de dezembro de 202
 
   Os sons do Freesound vêm das pré-visualizações (OGG); os originais em WAV pedem uma conta no site
   e substituem-nas na versão final.
-- Tinos, de The Tinos Project Authors. SIL Open Font License 1.1. Letra de reserva dos menus, com as
-  medidas da Times New Roman, em `Projeto/assets/fonts/` (com a licença em `Tinos-OFL.txt`).
+- Cinzel, de The Cinzel Project Authors. SIL Open Font License 1.1. Letra dos menus, dos avisos e das
+  legendas, em `Projeto/assets/fonts/` (com a licença em `Cinzel-OFL.txt`).
+  https://github.com/NDISCOVER/Cinzel
+- Cinzel Decorative, de Natanael Gama. SIL Open Font License 1.1. Letra do título do menu principal,
+  em `Projeto/assets/fonts/` (com a licença em `CinzelDecorative-OFL.txt`).
+  https://github.com/google/fonts/tree/main/ofl/cinzeldecorative
+- IM FELL English e IM FELL English SC, de Igino Marini. SIL Open Font License 1.1. A primeira é a
+  letra das falas, direita e itálica; a segunda, em versaletes, é a alternativa em avaliação para as
+  mesmas falas e ainda não aparece no jogo. Em `Projeto/assets/fonts/` (com as licenças em
+  `IMFellEnglish-OFL.txt` e `IMFellEnglishSC-OFL.txt`).
+  https://github.com/google/fonts/tree/main/ofl/imfellenglish e
+  https://github.com/google/fonts/tree/main/ofl/imfellenglishsc
+- Tinos, de The Tinos Project Authors. SIL Open Font License 1.1. Letra de reserva, para os
+  caracteres que faltem às outras, em `Projeto/assets/fonts/` (com a licença em `Tinos-OFL.txt`).
   https://github.com/googlefonts/tinos
 - Atkinson Hyperlegible Next, de The Atkinson Hyperlegible Next Project Authors. SIL Open Font
   License 1.1. Letra das respostas das falas, em `Projeto/assets/fonts/` (com a licença em

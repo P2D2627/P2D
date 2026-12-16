@@ -37,6 +37,7 @@ layout_mode = 2
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
+theme_type_variation = &"MenuTitle"
 horizontal_alignment = 1
 
 [node name="ContinueButton" type="Button" parent="Center/MainPanel"]

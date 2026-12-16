@@ -146,9 +146,8 @@ const SCREEN_SHAKE_DESCRIPTION: String = "How strong the screen shake is. 0% tur
 const FLASHES_DESCRIPTION: String = ("How bright the lightning and the flash on death are. 0% "
 		+ "turns them off.")
 const MOTION_BLUR_DESCRIPTION: String = "Blurs the camera's fast moves in the cutscenes."
-const REDUCE_MOTION_DESCRIPTION: String = ("The camera cuts instead of travelling and keeps still "
-		+ "in conversations. The smoke behind the answers stops, and the menus' crosses and the "
-		+ "tutorial hints keep still.")
+const REDUCE_MOTION_DESCRIPTION: String = ("The camera cuts and keeps still in conversations. "
+		+ "The smoke behind the answers, the menus' crosses and the tutorial hints keep still.")
 const CINEMATIC_BARS_DESCRIPTION: String = "Black bars above and below the screen in conversations."
 const BACKGROUND_MOTION_DESCRIPTION: String = ("Embers, dust, smoke and the menus' figure move on "
 		+ "their own. Off stills or hides them.")
