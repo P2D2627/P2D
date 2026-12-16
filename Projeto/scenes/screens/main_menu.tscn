@@ -35,10 +35,10 @@ layout_mode = 2
 
 [node name="Title" type="Label" parent="Center/MainPanel"]
 unique_name_in_owner = true
-visible = false
 layout_mode = 2
 theme_type_variation = &"MenuTitle"
 horizontal_alignment = 1
+uppercase = true
 
 [node name="ContinueButton" type="Button" parent="Center/MainPanel"]
 unique_name_in_owner = true

@@ -5,7 +5,7 @@ o que se pode experimentar, as medidas, as decisões de arquitetura, os testes e
 
 Aventura de plataformas 2D desenvolvida em Godot 4 para a unidade curricular de
 **Projeto de Jogo 2D** (Mestrado em Desenvolvimento de Jogos Digitais, Universidade de Aveiro).
-Tema: *Destroy Yourself*. Título por decidir.
+Tema: *Destroy Yourself*. Título: *O Deus!*
 
 Uma alma sem passado acorda no inferno apenas com o nome e tem de subir sete níveis, um por pecado
 capital, sem poder atacar. Cada demónio oferece-lhe um atalho, e o jogo regista o que o jogador
@@ -535,7 +535,14 @@ de 0,072 a 0,078 ms para 0,077 a 0,082 ms (0,062 a 0,065 ms sem aviso) e na GPU 
 para 0,053 a 0,062 ms. O texto não escreve o nome da ação: ao lado aparece a tecla do
 salto no aparelho usado por último, como na faixa do tutorial (`PromptGlyph`, #284,
 `test_grab_prompt_glyph.gd`). O texto desenha-se por cima da rocha (z 10), embora a
-personagem fique atrás dela, para se ver sempre (#284, `test_grab_prompt_over_rock.gd`). Largar o salto esvazia a barra como parar de premir: ao fim de 0,25 s,
+personagem fique atrás dela, para se ver sempre (#284, `test_grab_prompt_over_rock.gd`). Junto a um
+lado do ecrã, o aviso desvia-se do homem o suficiente para se ver inteiro, com 16 px de folga (Screen
+Margin, no `GrabPrompt`; `test_grab_prompt_in_screen.gd`). Calcula o lugar depois de a câmara se mover
+(Process Priority 100), para não tremer com ela. Sem o desvio, saía pelos lados em cerca de 5 % dos
+sítios do nível 1 em que o homem pode estar de pé, e em 17 a 19 % com o texto a 140 % e a opção «Hold
+to escape» ligada. Em cima ainda não se desvia: sai em 4 a 5 % dos sítios, ou em 6 a 9 % a 140 % com a
+mesma opção. São duas contagens, de 3226 e de 3167 sítios, feitas com a vista de cada zona de câmara.
+Largar o salto esvazia a barra como parar de premir: ao fim de 0,25 s,
 metade da barra por segundo. Com a opção ligada, os toques deixam de contar; aceitar as duas formas
 faria da opção um atalho para todos, porque cada toque somaria também o tempo premido. A opção vem
 desligada, porque os toques são o agarrão tal como foi desenhado, e guarda-se com as outras. O
@@ -1730,7 +1737,7 @@ para `export/windows/`; o zip publicado leva o `P2D.exe`, o `P2D.pck` e o `LICEN
 "Testes e medidas").
 
 - **Versão.** A versão do jogo (`application/config/version`, hoje 0.1.0) aparece no canto do menu
-  principal e no registo de cada execução, logo no arranque (`P2D 0.1.0`), para que um registo
+  principal e no registo de cada execução, logo no arranque (`O Deus! 0.1.0`), para que um registo
   enviado por um jogador diga de que versão é.
 - **Pasta dos dados.** As opções, os saves e os registos ficam em `%APPDATA%\P2D\`, uma pasta de
   nome fixo (ver "Menus, pausa e opções"). Os saves feitos antes desta mudança, em
@@ -4493,13 +4500,16 @@ quando entram, como acontece com as opções lidas do ficheiro.
 
 #### Tamanho do texto e brilho
 
-Mínimo legível (#341), fixado com a Times New Roman e a rever com a Cinzel (ver abaixo). Todo o texto do jogo tem pelo menos 26 px de altura de tinta num ecrã de
-1080 linhas e um contraste de 4,5:1 com o fundo, com uma exceção aceite: os títulos das licenças, no
-ecrã dos créditos, ficam entre 3,4:1 e 4,6:1, como texto grande (ver "Ecrã dos créditos e licenças"). A altura de tinta vai do topo das hastes (b, d, h)
-ao fundo das descendentes (g, p, y). É a medida das diretrizes de acessibilidade da Xbox (XAG 101).
-Os 26 px são o valor que essas diretrizes indicam para consolas; para PC indicam 18 px. Escolheu-se
-o valor de consola porque o jogo se joga também com comando, a uma distância maior do ecrã. A tinta
-mede-se nas próprias fontes: na Times New Roman, a letra dos menus até à #390, ocupava 91 % do tamanho de letra. Para chegar aos 26 px, subiram:
+Mínimo legível (#341), fixado com a Times New Roman e revisto para a Cinzel na #390 (ver abaixo).
+Todo o texto do jogo tem pelo menos 26 px de altura de tinta num ecrã de 1080 linhas e um contraste
+de 4,5:1 com o fundo, com uma exceção aceite: os títulos das licenças, no ecrã dos créditos, ficam
+entre 3,4:1 e 4,6:1, como texto grande (ver "Ecrã dos créditos e licenças"). A altura de tinta vai do
+topo da letra mais alta ao fundo da mais baixa. As diretrizes de acessibilidade da Xbox (XAG 101)
+medem-na do topo das hastes (b, d, h) ao fundo das descendentes (g, p, y), o que na Times New Roman dá
+o mesmo. Os 26 px são o valor que essas diretrizes indicam para consolas; para PC indicam 18 px.
+Escolheu-se o valor de consola porque o jogo se joga também com comando, a uma distância maior do
+ecrã. A tinta mede-se nas próprias fontes: na Times New Roman, a letra dos menus até à #390, ocupava
+91 % do tamanho de letra. Para chegar aos 26 px, subiram:
 
 - a descrição das opções, de 28 para 30 px;
 - o nome das teclas nos avisos, de 39 para 40 px;
@@ -4508,18 +4518,25 @@ mede-se nas próprias fontes: na Times New Roman, a letra dos menus até à #390
 - o mínimo das respostas da roda, de 34 para 36 px (26,2 px de tinta no ecrã). As caixas das
   respostas passaram de 280 para 290 px, para todas as respostas do nível 1 caberem em duas linhas.
 
-Com a troca de letra da #390, esta medida deixou de descrever bem os menus. Na Cinzel, as minúsculas
-são versaletes, sem hastes nem descendentes: só o «f», o «j» e o «q» passam do corpo da letra. O
-`test_text_floor.gd` mede do topo da letra mais alta ao fundo da mais baixa, com essas incluídas, e
-por essa medida os textos dos menus cumprem os 26 px. Só com b, d, h, g, p e y, as opções, a 29 px,
-têm cerca de 19 px de tinta. A minúscula, porém, cresceu: mede cerca de 19 px, contra 15 px na Times New
-Roman a 32 px. O critério para uma letra de versaletes está por decidir. As falas, em IM FELL
-English, têm hastes e descendentes e cumprem a definição, com cerca de 30 px. Medido nas próprias
-fontes, letra a letra, a 16/12.
+Com a troca de letra da #390, esta medida deixou de chegar para os menus. Na Cinzel, as minúsculas
+são versaletes, sem hastes nem descendentes: só o «f», o «j» e o «q» passam do corpo da letra. Só com
+b, d, h, g, p e y, as opções, a 29 px, têm cerca de 19 px de tinta, abaixo do que a XAG 101 indica para
+consolas e acima do que indica para PC. O que se lê numa letra destas é a altura da minúscula. Por
+isso, o mínimo passou a ter duas medidas, e todo o texto cumpre ambas:
+
+- 26 px do topo da letra mais alta ao fundo da mais baixa, com todas as letras incluídas, como antes;
+- 13 px de altura da minúscula, medida no «x». É a altura que a Times New Roman tinha nos textos mais
+  pequenos que se aceitavam, os de 26 px de tinta.
+
+Pela segunda medida, as opções melhoraram: a minúscula tem cerca de 19 px, contra 14 px na Times New
+Roman a 32 px. As falas, em IM FELL English, têm hastes e descendentes: no tamanho mínimo do balão, têm
+30 px de tinta e 13,6 px de minúscula (13,2 px em itálico). Cumprem por pouco, e por isso não podem
+encolher. A alternativa era subir as opções para cerca de 39 px, o que o ecrã não comporta: já ocupa
+1019 das 1080 linhas. Medido nas próprias fontes, letra a letra, a 16/12.
 
 Os nomes dos separadores não escolhidos das opções passaram a uma cor mais clara, para chegarem
 aos 4,5:1. Testes:
-`test_text_floor.gd`, sem janela (alturas de tinta, as 22 respostas do nível 1, as legendas no zoom
+`test_text_floor.gd`, sem janela (alturas de tinta e da minúscula, as 22 respostas do nível 1, as legendas no zoom
 mais afastado), e `tests/measures/measure_text.gd`, com janela (contraste medido nas capturas).
 
 Tamanho do texto. A opção amplia só os textos lidos durante o jogo: o balão das falas, a roda das
@@ -4980,8 +4997,9 @@ grave as opções (`test_options_apply.gd`, `test_settings_draft.gd`).
     (`gui/theme/custom_font`).
   - IM FELL English nas falas do balão e no nome de quem fala, com o itálico próprio
     (`themes/dialogue_font.tres` e `dialogue_italic_font.tres`).
-  - Cinzel Decorative no título do menu principal (`themes/title_font.tres`), que está escondido
-    enquanto o jogo não tiver nome.
+  - Cinzel Decorative no título do menu principal (`themes/title_font.tres`), «O Deus!», em maiúsculas
+    e em creme. O texto é o nome do projeto (`config/name`), que é também o da janela; a pasta dos
+    saves tem nome próprio e continua a ser `P2D`.
   - Atkinson Hyperlegible Next nas respostas das falas (Answer Font, no nó `Wheel` do balão); as
     respostas de intenção usam a mesma letra, inclinada (Intent Font).
   - Tinos de reserva em todas as outras, para os caracteres que lhes faltem.
@@ -4995,8 +5013,10 @@ grave as opções (`test_options_apply.gd`, `test_settings_draft.gd`).
   cortes tiram 4 px em cima e 4 px em baixo, e a linha fica com os 36 px que tinha (a 32 px).
 - **Tamanhos:** a primeira opção visível é sempre a maior (110 px, a variação MenuFirstOption do
   tema): Continue quando há gravação por acabar, New Game quando não há, Resume na pausa. As outras têm 64 px
-  (MenuOption), e o título tem 120 px (MenuTitle). Os tamanhos vêm todos do tema, nunca de um nó, e os
-  testes dos menus confirmam-no.
+  (MenuOption), e o título tem 170 px (MenuTitle): a 120 px, era mais estreito do que a primeira opção
+  e lia-se como mais uma. Com as seis opções à vista, o menu ocupa 886 das 1080 linhas
+  (`test_menu_title.gd`). Os tamanhos vêm todos do tema, nunca de um nó, e os testes dos menus
+  confirmam-no.
 
 #### Ecrã dos créditos e licenças
 

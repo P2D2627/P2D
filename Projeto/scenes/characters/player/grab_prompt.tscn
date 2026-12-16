@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://scenes/others/mist_plate/mist_plate.tscn" id="4_mist_plate"]
 
 [node name="GrabPrompt" type="CenterContainer"]
+process_priority = 100
 visible = false
 z_index = 10
 offset_top = -150.0

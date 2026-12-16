@@ -4,7 +4,7 @@
 
 Aventura de plataformas 2D, sem combate, feita em Godot 4 para a unidade curricular de Projeto de Jogo 2D
 (Mestrado em Desenvolvimento de Jogos Digitais, Universidade de Aveiro, 2026/27). Tema: *Destroy Yourself*.
-Título por decidir; P2D é o nome de trabalho.
+Título: *O Deus!*; P2D é o nome do repositório.
 
 ## O jogo
 
