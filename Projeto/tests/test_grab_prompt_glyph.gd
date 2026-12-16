@@ -14,7 +14,7 @@ func _initialize() -> void:
 
 func _the_words_name_no_action() -> bool:
 	var named: Array[String] = []
-	for text: String in [GrabPrompt.PRESS_TEXT, GrabPrompt.HOLD_TEXT, GrabPrompt.DIED_TEXT]:
+	for text: String in [GrabPrompt.PRESS_TEXT, GrabPrompt.HOLD_TEXT]:
 		for action_name: String in ACTION_NAMES:
 			if text.contains(action_name):
 				named.append(text)
@@ -36,12 +36,11 @@ func _the_key_shows_while_held_and_goes_at_death() -> bool:
 	var held: bool = prompt.visible and glyph.is_visible_in_tree() and glyph.action == &"jump"
 	escape.died.emit()
 	await process_frame
-	var death_text: String = label.text
-	var dead: bool = prompt.visible and not glyph.visible and death_text == GrabPrompt.DIED_TEXT
+	var gone: bool = not prompt.visible and not glyph.is_visible_in_tree()
 	escape.broke_free.emit()
 	escape.grabbed.emit()
 	await process_frame
-	var again: bool = prompt.visible and glyph.is_visible_in_tree() and label.text != GrabPrompt.DIED_TEXT
+	var again: bool = prompt.visible and glyph.is_visible_in_tree() and label.text == GrabPrompt.PRESS_TEXT
 	await remove_player(man)
-	return report(held and dead and again, ("Key in the prompt: shown for Jump while held %s; gone "
-			+ "at death, with \"%s\" %s; back on the next grab %s") % [held, death_text, dead, again])
+	return report(held and gone and again, ("Key in the prompt: shown for Jump while held %s; gone "
+			+ "at death %s; back on the next grab %s") % [held, gone, again])

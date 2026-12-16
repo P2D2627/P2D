@@ -82,10 +82,10 @@ func _initialize() -> void:
 	results.append(await _the_option_is_off_by_default_saved_and_read_back())
 	results.append(await _turned_on_in_the_pause_the_grab_under_way_asks_for_holding())
 	results.append(await _turned_off_in_a_grab_holding_counts_no_more())
-	results.append(await _turned_on_after_his_death_the_prompt_still_says_he_died())
+	results.append(await _turned_on_after_his_death_the_prompt_stays_away())
 	results.append(await _the_pause_stops_the_grabs_clock())
 	results.append(await _the_prompt_shows_while_held_with_the_progress())
-	results.append(await _the_prompt_says_he_died())
+	results.append(await _the_prompt_goes_with_its_mist_when_he_dies())
 	results.append(await _his_drawing_sinks_with_the_time_and_is_back_as_he_breaks_free())
 	results.append(await _dead_his_drawing_is_all_the_way_down())
 	results.append(await _the_demons_holding_him_sink_with_him_and_come_back_up())
@@ -721,8 +721,7 @@ func _turned_off_in_a_grab_holding_counts_no_more() -> bool:
 	return verdict
 
 
-## With SHORT_TIME_TO_DIE and no presses, he dies and the prompt says so.
-func _turned_on_after_his_death_the_prompt_still_says_he_died() -> bool:
+func _turned_on_after_his_death_the_prompt_stays_away() -> bool:
 	var settings: GameSettings = _autoload_settings()
 	if settings == null:
 		return report(false, "Turned on after his death: the autoload Settings is missing")
@@ -732,18 +731,19 @@ func _turned_on_after_his_death_the_prompt_still_says_he_died() -> bool:
 	var escape: GrabEscape = _escape_of(man)
 	_use_short_time_to_die(escape)
 	var heard: Array[StringName] = _signals_of(escape)
-	var label: Label = _prompt_label_of(man)
+	var prompt: GrabPrompt = man.get_node(^"GrabPrompt") as GrabPrompt
 	var bite: Hitbox = await _bite_and_wait_for_the_grab(man)
+	var shown_before: bool = prompt.visible
 	var death_frames: int = roundi(SHORT_TIME_TO_DIE * Engine.physics_ticks_per_second)
 	var died: bool = await wait_until(func() -> bool: return &"died" in heard,
 			death_frames + SETTLE_FRAMES)
 	settings.set_hold_to_escape(true)
 	await _after_a_drawn_frame()
-	var text: String = label.text
+	var shown_after: bool = prompt.visible
 	settings.set_hold_to_escape(GameSettings.DEFAULT_HOLD_TO_ESCAPE)
-	var verdict: bool = report(died and text == GrabPrompt.DIED_TEXT,
-			"Turned on after his death: died %s, the prompt says \"%s\" (\"%s\")"
-			% [died, text, GrabPrompt.DIED_TEXT])
+	var verdict: bool = report(shown_before and died and not shown_after,
+			"Turned on after his death: shown in the grab %s, died %s, shown after %s"
+			% [shown_before, died, shown_after])
 	bite.queue_free()
 	await remove_player(man)
 	return verdict
@@ -806,8 +806,7 @@ func _the_prompt_shows_while_held_with_the_progress() -> bool:
 	return verdict
 
 
-## With SHORT_TIME_TO_DIE and no presses, the prompt stays shown once he dies.
-func _the_prompt_says_he_died() -> bool:
+func _the_prompt_goes_with_its_mist_when_he_dies() -> bool:
 	var man: Player = await _low_sp_man()
 	if man == null:
 		return report(false, "Prompt at death: the man never landed")
@@ -815,18 +814,19 @@ func _the_prompt_says_he_died() -> bool:
 	_use_short_time_to_die(escape)
 	var heard: Array[StringName] = _signals_of(escape)
 	var prompt: GrabPrompt = man.get_node(^"GrabPrompt") as GrabPrompt
-	var label: Label = prompt.get_node(^"%Label") as Label
-	var bar: ProgressBar = prompt.get_node(^"%Bar") as ProgressBar
+	var parts: Array[CanvasItem] = []
+	for path: NodePath in [^"%Label", ^"%Glyph", ^"%Bar", ^"%Plate"]:
+		parts.append(prompt.get_node(path) as CanvasItem)
 	var bite: Hitbox = await _bite_and_wait_for_the_grab(man)
+	var all_shown: bool = parts.all(func(part: CanvasItem) -> bool: return part.is_visible_in_tree())
 	var death_frames: int = roundi(SHORT_TIME_TO_DIE * Engine.physics_ticks_per_second)
 	var died: bool = await wait_until(func() -> bool: return &"died" in heard,
 			death_frames + SETTLE_FRAMES)
 	await process_frame
-	var passed: bool = (died and prompt.visible and label.text == GrabPrompt.DIED_TEXT
-			and not bar.visible)
-	var verdict: bool = report(passed,
-			("Prompt at death: died %s, shown %s with \"%s\", bar shown %s") % [died,
-			prompt.visible, label.text, bar.visible])
+	var left: int = parts.filter(func(part: CanvasItem) -> bool: return part.is_visible_in_tree()).size()
+	var verdict: bool = report(all_shown and died and left == 0,
+			"Prompt at death: words, key, bar and mist shown in the grab %s, died %s, %d of them left"
+			% [all_shown, died, left])
 	bite.queue_free()
 	await remove_player(man)
 	return verdict

@@ -489,10 +489,9 @@ toque troca a mão que a personagem tem levantada, para que cada toque se veja. 
 pode juntar-se a meio, e pede mais 6. Com dois, o agarrão fica cheio: nenhuma pancada entra, e os
 outros demónios esperam a cerca de 130 px. Se o jogador parar de premir, o progresso desce: ao fim de 0,25 s sem premir, perde metade
 da barra por segundo, pelo que quem prime 4 vezes por segundo não perde nada. Se não se soltar em
-3 s, a personagem morre, aparece "Another fall.", o ecrã escurece e o nível recomeça 0,7 s depois. Se morrer por outra
-causa enquanto está agarrada, como nos picos letais, o agarrão acaba da mesma forma: os toques
-deixam de contar e aparece "Another fall." (os demónios contam as mortes como quedas, como nas falas
-da Asmodeu).
+3 s, a personagem morre, o aviso sai com a névoa, o ecrã escurece e o nível recomeça 0,7 s depois. Se
+morrer por outra causa enquanto está agarrada, como nos picos letais, o agarrão acaba da mesma forma:
+os toques deixam de contar e o aviso sai. A morte não leva texto: a animação e o escurecer dizem-no.
 
 Durante o agarrão, a personagem e os demónios que a agarram afundam-se no chão, até 96 px, ao ritmo
 do tempo que passa: o jogador vê quanto tempo lhe resta sem olhar para um número. O afundar é só
@@ -519,7 +518,7 @@ Para quem não consegue premir depressa, a opção Hold to escape (separador Con
 Crucifix) troca os toques por manter o salto premido: 1,2 s com um demónio, mais 0,9 s com o
 segundo, o que cabe nos 3 s do agarrão. Só conta a partir de um toque dado já durante o agarrão,
 para que um salto que vinha premido de antes não solte a personagem sozinho, e o texto passa de
-"Break free!" a "Hold to break free". O aviso tem as medidas de antes da #380 (texto de 42 px com
+"Break free" a "Hold to break free". O aviso tem as medidas de antes da #380 (texto de 42 px com
 contorno preto de 8 px, tecla de 56 px e barra de 16 px), nas cores atuais da interface (creme), sem
 caixa e sobre a névoa da faixa do tutorial (MistPlate, com os mesmos valores e as mesmas margens;
 #395, `test_prompt_look.gd`). A #380 tinha posto o aviso em maiúsculas, numa caixa, com

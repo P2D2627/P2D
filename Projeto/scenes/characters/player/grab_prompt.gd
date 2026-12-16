@@ -3,15 +3,12 @@ extends CenterContainer
 
 ## A stand-in prompt for the grab, until its art comes: while a demon holds the man.
 
-const PRESS_TEXT: String = "Break free!"
+const PRESS_TEXT: String = "Break free"
 const HOLD_TEXT: String = "Hold to break free"
-## The death's words: the demons count deaths as falls ("Three falls on the way to me").
-const DIED_TEXT: String = "Another fall."
 const Scaler = preload("res://scenes/others/text_size/text_scaler.gd")
 
 @export var grab_escape: GrabEscape
 
-@onready var _glyph: PromptGlyph = %Glyph
 @onready var _label: Label = %Label
 @onready var _bar: ProgressBar = %Bar
 
@@ -23,7 +20,7 @@ func _ready() -> void:
 	assert(grab_escape != null, "GrabPrompt: assign the player's GrabEscape to Grab Escape.")
 	grab_escape.grabbed.connect(_on_grabbed)
 	grab_escape.broke_free.connect(_on_grab_ended)
-	grab_escape.died.connect(_on_died)
+	grab_escape.died.connect(_on_grab_ended)
 
 
 func _process(_delta: float) -> void:
@@ -34,17 +31,8 @@ func _process(_delta: float) -> void:
 func _on_grabbed() -> void:
 	_show_what_frees_him()
 	_bar.value = 0.0
-	_bar.show()
-	_glyph.show()
 	show()
 	set_process(true)
-
-
-func _on_died() -> void:
-	_label.text = DIED_TEXT
-	_glyph.hide()
-	_bar.hide()
-	set_process(false)
 
 
 func _on_grab_ended() -> void:
