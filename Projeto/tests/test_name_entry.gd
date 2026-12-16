@@ -28,7 +28,7 @@ const SHIFT_ON_BORDER: int = 6
 const LAST_CODE_POINT: int = 0x024F
 const NOT_LETTERS: Array[String] = [" ", "-", "'"]
 ## The menus' serif, the screen's font.
-const MENU_FONT: Font = preload("res://themes/main_font.tres")
+const MENU_FONT: Font = preload("res://themes/menu_font.tres")
 ## What the screen asks for, over the field.
 const TITLE: String = "Your name"
 const TAKEN_MESSAGE: String = "Someone down here already has that name."

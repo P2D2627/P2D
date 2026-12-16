@@ -5,6 +5,7 @@ const GRAB_PROMPT_PATH: String = "res://scenes/characters/player/grab_prompt.tsc
 const KEY_PROMPT_PATH: String = "res://scenes/levels/key_prompt.tscn"
 const BAND_PATH: String = "res://scenes/levels/prompt_band.tscn"
 const MistPlateScript = preload("res://scenes/others/mist_plate/mist_plate.gd")
+const SMALL_FONT: Font = preload("res://themes/main_font.tres")
 const CREAM: Color = Color(0.93, 0.89, 0.84, 1.0)
 const MIN_FRAME_CONTRAST: float = 3.0
 const FIRST_TEXTS: Array[String] = ["Break free", "Hold to break free"]
@@ -55,7 +56,8 @@ func _a_world_key_fills_the_same_frame(theme: Theme, key_prompt: Node) -> bool:
 func _the_prompts_use_the_menu_serif(theme: Theme) -> bool:
 	var own: Array[StringName] = []
 	for type: StringName in [&"PromptKeyName", &"PromptCaption"]:
-		if _typeface(theme.get_font(&"font", type)) != _typeface(theme.default_font):
+		var font: Font = theme.get_font(&"font", type)
+		if font != SMALL_FONT or _typeface(font) != _typeface(theme.default_font):
 			own.append(type)
 	return report(own.is_empty(), "The key's name and the caption use the menus' serif, at its weight (own font: %s)" % [own])
 

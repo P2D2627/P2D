@@ -4283,7 +4283,7 @@ Continue avançar para o início do nível seguinte, que fica gravado. Uma vers�
 a do itch.io, obtém-se com a feature tag `first_level_only` no preset de exportação, que liga Main ›
 First Level Only, sem alterar a cena. O preset «Windows Desktop» do repositório tem essa tag: o jogo
 exportado acaba no nível 1 e volta ao menu, e o editor continua a jogar a subida toda. No jogo
-exportado, um save com o nível 1 acabado fica concluído: o slot mostra «Complete» no lugar da fase,
+exportado, um save com o nível 1 acabado fica concluído: o slot mostra «Complete» a seguir ao nível,
 e nem o Continue nem o Load o abrem (ver "Gravação do jogo"). O `test_finished_save.gd` verifica-o,
 e também que, sem a tag, o mesmo save continua a avançar. O `test_level_chain.gd` verifica a subida com três níveis
 vazios, incluindo a duração de cada passagem, o Continue no nível alcançado e depois de um nível
@@ -4493,7 +4493,7 @@ quando entram, como acontece com as opções lidas do ficheiro.
 
 #### Tamanho do texto e brilho
 
-Mínimo legível (#341). Todo o texto do jogo tem pelo menos 26 px de altura de tinta num ecrã de
+Mínimo legível (#341), fixado com a Times New Roman e a rever com a Cinzel (ver abaixo). Todo o texto do jogo tem pelo menos 26 px de altura de tinta num ecrã de
 1080 linhas e um contraste de 4,5:1 com o fundo, com uma exceção aceite: os títulos das licenças, no
 ecrã dos créditos, ficam entre 3,4:1 e 4,6:1, como texto grande (ver "Ecrã dos créditos e licenças"). A altura de tinta vai do topo das hastes (b, d, h)
 ao fundo das descendentes (g, p, y). É a medida das diretrizes de acessibilidade da Xbox (XAG 101).
@@ -4508,10 +4508,14 @@ mede-se nas próprias fontes: na Times New Roman, a letra dos menus até à #390
 - o mínimo das respostas da roda, de 34 para 36 px (26,2 px de tinta no ecrã). As caixas das
   respostas passaram de 280 para 290 px, para todas as respostas do nível 1 caberem em duas linhas.
 
-Com a troca de letra da #390, o mínimo manteve-se e mudaram os tamanhos. As linhas, as secções e as
-descrições das opções têm 29 px, no corte compacto da Cinzel, que também ocupa 91 %, e o corpo das
-licenças passou de 28 para 29 px, no mesmo corte (26,4 px de tinta; antes, 25,5 px). A razão dos dois
-cortes está em "Aspeto dos menus", no ponto Letra.
+Com a troca de letra da #390, esta medida deixou de descrever bem os menus. Na Cinzel, as minúsculas
+são versaletes, sem hastes nem descendentes: só o «f», o «j» e o «q» passam do corpo da letra. O
+`test_text_floor.gd` mede do topo da letra mais alta ao fundo da mais baixa, com essas incluídas, e
+por essa medida os textos dos menus cumprem os 26 px. Só com b, d, h, g, p e y, as opções, a 29 px,
+têm cerca de 19 px de tinta. A minúscula, porém, cresceu: mede cerca de 19 px, contra 15 px na Times New
+Roman a 32 px. O critério para uma letra de versaletes está por decidir. As falas, em IM FELL
+English, têm hastes e descendentes e cumprem a definição, com cerca de 30 px. Medido nas próprias
+fontes, letra a letra, a 16/12.
 
 Os nomes dos separadores não escolhidos das opções passaram a uma cor mais clara, para chegarem
 aos 4,5:1. Testes:
@@ -4746,8 +4750,7 @@ repetição rápida soar a uma catraca e não a um zumbido (`test_menu_feedback.
 aberta por cima, a repetição para. Antes, os passos eram de 5 % nos volumes e de 10 % nos outros
 sliders (`test_slider_hold.gd`).
 Dentro de cada aba, as opções agrupam-se em secções, cada uma com um cabeçalho em maiúsculas, mais
-pequeno e na cor da linha de descrição (tema › OptionsSection, 29 px: a tinta ocupa 91 % da letra, e
-o mínimo de 26 px de tinta pede 29 px). AUDIO tem VOLUME e SOUND; DISPLAY tem WINDOW (modo, tamanho e
+pequeno e na cor da linha de descrição (tema › OptionsSection, 29 px, o tamanho das outras linhas das opções). AUDIO tem VOLUME e SOUND; DISPLAY tem WINDOW (modo, tamanho e
 Pause when unfocused), FRAMES (V-Sync e limite) e PICTURE (Brightness, Motion blur e Fewer
 particles); CONTROLS tem PLAYING, VIBRATION e KEYS; ACCESSIBILITY tem MOTION, SCREEN e HELP. Os
 cabeçalhos são linhas da própria grelha, sem foco nem rato, para as colunas continuarem alinhadas e
@@ -4984,8 +4987,9 @@ grave as opções (`test_options_apply.gd`, `test_settings_draft.gd`).
   - Tinos de reserva em todas as outras, para os caracteres que lhes faltem.
 
   Os dois cortes existem por causa da largura. A Cinzel é bem mais larga do que a Times: a 32 px,
-  «Reset controls» mede 267 px, contra 182 px. A tinta ocupa 84 % do tamanho de letra, contra
-  91 %. Para chegar aos 26 px de tinta (ver "Tamanho do texto e brilho"), a letra ao natural pediria
+  «Reset controls» mede 267 px, contra 182 px. Pela medida do
+  `test_text_floor.gd`, a tinta ocupa 84 % do tamanho de letra, contra 91 %. Para chegar aos 26 px
+  dessa medida (o que ela vale na Cinzel está em "Tamanho do texto e brilho"), a letra ao natural pediria
   31 px. Com o corte compacto bastam 29 px, e as opções continuam a caber no ecrã. Aplicado a tudo,
   esse corte apertava as palavras grandes do menu. A Cinzel é também mais alta por linha; os dois
   cortes tiram 4 px em cima e 4 px em baixo, e a linha fica com os 36 px que tinha (a 32 px).
@@ -5162,7 +5166,9 @@ e remapeamento por captura da tecla ou do botão seguinte.
   ZR), em texto e não em ícone, para acompanharem o tamanho do texto da #341. Cada célula tem 166 px
   (ControlsMenu › `CELL_WIDTH`), 142 px sem as margens; o nome mais largo das teclas predefinidas e
   das peças do comando nas quatro famílias mede 140 px, e o `test_controls.gd` verifica que todos cabem sem reticências.
-  Os nomes dos botões do rato («Right mouse button») não cabem e são cortados com reticências.
+  Os nomes dos botões do rato («Right mouse button») não cabem e são cortados com reticências. Com a
+  Cinzel, o mesmo acontece às teclas de nome comprido que o jogador escolha, como CapsLock (150 px),
+  BackSlash (160 px) e PageDown (165 px).
 - A espera apanha a tecla antes de qualquer outro nó, pelo que o Esc não fecha a pausa.
 - Conflitos: se a tecla ou o botão escolhido pertencia a outra ação, na mesma coluna, essa ação
   recebe no seu lugar o que a célula tinha (troca). Se a célula estava vazia, a outra ação fica com
@@ -6184,7 +6190,7 @@ e dali em diante a fase 1 começa nessa sala. O fluxo está no `main.gd`; cada s
 | Guarda-se | Porquê |
 |---|---|
 | A cena da fase | É o ponto para onde o Continue regressa. |
-| O número da fase e a hora da gravação | O menu mostra-os no slot, e a hora decide qual foi o último slot jogado. |
+| O número da fase e a hora da gravação | O menu mostra a hora no slot, e ela decide qual foi o último slot jogado. O número da fase já não aparece no slot. |
 | O registo moral | O julgamento final depende de tudo o que o homem fez. |
 | Se ainda tem o crucifixo | Perdê-lo é definitivo. |
 | Os upgrades aceites | Os dons dos demónios ficam para os níveis seguintes. |
