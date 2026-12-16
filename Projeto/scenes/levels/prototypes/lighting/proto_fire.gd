@@ -94,6 +94,10 @@ func setup(sheet: Texture2D, frames: int, frame_time: float, curve: PackedFloat3
 	_particles.add_child(_make_embers(flame_height, _flame_size.x, color, additive))
 
 
+func mirror_flame() -> void:
+	_flame.flip_h = true
+
+
 ## Drawn only while the man sees it, as the dogs are (#253).
 func hide_when_unseen() -> void:
 	var size := Vector2(_flame_size.x * LOOK_WIDTH_SHARE, _flame_size.y * LOOK_HEIGHT_SHARE)
@@ -119,6 +123,17 @@ func add_lights(light_texture: Texture2D, color: Color, energy: float, radius: f
 	for light: PointLight2D in [_main_light, _rock_light]:
 		light.position = Vector2(0.0, -height)
 		add_child(light)
+
+
+func process_only_near_screen(margin: float, wakers: Node2D) -> void:
+	var reach: float = margin
+	if _main_light != null:
+		reach += _main_light.texture_scale * float(_main_light.texture.get_width()) * 0.5
+	var enabler := VisibleOnScreenEnabler2D.new()
+	enabler.rect = Rect2(-_flame_size.x * 0.5, -_flame_size.y, _flame_size.x, _flame_size.y).grow(reach)
+	enabler.enable_node_path = NodePath("../" + String(wakers.get_path_to(self)))
+	wakers.add_child(enabler)
+	enabler.global_transform = global_transform
 
 
 func set_lights_enabled(on: bool) -> void:
@@ -162,14 +177,16 @@ func get_flame_rect() -> Rect2:
 
 func _process(delta: float) -> void:
 	_time += delta * _rate
+	if _particles != null:
+		_particles.modulate.a = modulate.a
+	if modulate.a <= 0.0 and _main_light == null:
+		return
 	var step: float = fposmod(_time / _frame_time, float(_frames))
 	var index: int = int(step)
 	_flame.frame = index
 	var brightness: float = lerpf(_curve[index], _curve[(index + 1) % _frames], step - float(index))
 	flicker = 1.0 + FLICKER_SHARE * (brightness - 1.0)
 	_halo.modulate = Color(_halo_color, HALO_STRENGTH * flicker)
-	if _particles != null:
-		_particles.modulate.a = modulate.a
 	if _main_light != null:
 		_main_light.energy = _light_energy * flicker
 		_rock_light.energy = _light_energy * ROCK_LIGHT_SHARE * flicker
