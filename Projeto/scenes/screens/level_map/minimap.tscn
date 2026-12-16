@@ -1,0 +1,133 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/screens/level_map/minimap.gd" id="1_script"]
+[ext_resource type="Shader" path="res://scenes/screens/level_map/cave_map.gdshader" id="2_cave"]
+[ext_resource type="Script" path="res://scenes/screens/level_map/map_man.gd" id="3_man"]
+[ext_resource type="Script" path="res://scenes/screens/level_map/map_marks.gd" id="4_marks"]
+[ext_resource type="Script" path="res://scenes/screens/level_map/map_enemies.gd" id="5_enemies"]
+[ext_resource type="Resource" path="res://scenes/screens/level_map/icons/velvet.tres" id="6_velvet"]
+[ext_resource type="Resource" path="res://scenes/screens/level_map/icons/gate_shut.tres" id="7_gate_shut"]
+[ext_resource type="Resource" path="res://scenes/screens/level_map/icons/gate_open.tres" id="8_gate_open"]
+[ext_resource type="Resource" path="res://scenes/screens/level_map/icons/statue.tres" id="9_statue"]
+[ext_resource type="Resource" path="res://scenes/screens/level_map/icons/statue_lit.tres" id="10_statue_lit"]
+[ext_resource type="Resource" path="res://scenes/screens/level_map/icons/saved.tres" id="11_saved"]
+[ext_resource type="Resource" path="res://scenes/screens/level_map/icons/tent.tres" id="12_tent"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_cave"]
+resource_local_to_scene = true
+shader = ExtResource("2_cave")
+shader_parameter/rect_size = Vector2(400, 400)
+shader_parameter/opacity = 1.0
+shader_parameter/cell_size = 4.4
+shader_parameter/line_width = 1.8
+shader_parameter/line_color = Color(0.929, 0.89, 0.839, 1)
+shader_parameter/fill_color = Color(0.804, 0.784, 0.761, 1)
+shader_parameter/fill_alpha = 0.15
+shader_parameter/radius = 96.0
+shader_parameter/radius_fade = 58.0
+shader_parameter/blur = 12.0
+shader_parameter/blur_level = 0.0
+shader_parameter/brightness = 1.0
+shader_parameter/blur_until = 10.0
+shader_parameter/blur_from = 188.0
+shader_parameter/veil_color = Color(0.012, 0.012, 0.016, 1)
+shader_parameter/veil = 0.66
+shader_parameter/clear_until = 10.0
+shader_parameter/clear_from = 188.0
+shader_parameter/smoke_color = Color(0.298, 0.286, 0.302, 1)
+shader_parameter/smoke = 0.55
+shader_parameter/hollow = 0.0
+shader_parameter/ragged = 18.0
+shader_parameter/curl_size = 90.0
+shader_parameter/air_seed = Vector2(11.3, 0)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_big"]
+shader = ExtResource("2_cave")
+shader_parameter/cell_size = 7.0
+shader_parameter/line_width = 2.3
+shader_parameter/fill_alpha = 0.15
+shader_parameter/radius = 620.0
+shader_parameter/radius_fade = 260.0
+shader_parameter/blur = 26.0
+shader_parameter/blur_level = 3.5
+shader_parameter/brightness = 0.75
+shader_parameter/veil = 0.6
+shader_parameter/clear_until = 120.0
+shader_parameter/clear_from = 980.0
+shader_parameter/smoke = 0.65
+shader_parameter/hollow = 1.0
+shader_parameter/ragged = 110.0
+shader_parameter/curl_size = 430.0
+
+[sub_resource type="Gradient" id="Gradient_glow"]
+offsets = PackedFloat32Array(0, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_glow"]
+gradient = SubResource("Gradient_glow")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[node name="Minimap" type="CanvasLayer" groups=["hidden_during_dialogue"]]
+process_mode = 1
+layer = 4
+script = ExtResource("1_script")
+big_look = SubResource("ShaderMaterial_big")
+
+[node name="Disc" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 3
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -334.0
+offset_top = -66.0
+offset_right = 66.0
+offset_bottom = 334.0
+grow_horizontal = 0
+mouse_filter = 2
+
+[node name="Cave" type="ColorRect" parent="Disc"]
+unique_name_in_owner = true
+material = SubResource("ShaderMaterial_cave")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Marks" type="Node2D" parent="Disc"]
+unique_name_in_owner = true
+physics_interpolation_mode = 2
+position = Vector2(200, 200)
+script = ExtResource("4_marks")
+velvet = ExtResource("6_velvet")
+gate_shut = ExtResource("7_gate_shut")
+gate_open = ExtResource("8_gate_open")
+statue = ExtResource("9_statue")
+statue_lit = ExtResource("10_statue_lit")
+saved = ExtResource("11_saved")
+tent = ExtResource("12_tent")
+
+[node name="Enemies" type="Node2D" parent="Disc"]
+unique_name_in_owner = true
+process_mode = 1
+physics_interpolation_mode = 2
+position = Vector2(200, 200)
+script = ExtResource("5_enemies")
+
+[node name="Man" type="Control" parent="Disc"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("3_man")
+glow = SubResource("GradientTexture2D_glow")

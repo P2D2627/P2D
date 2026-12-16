@@ -75,6 +75,7 @@ static var _default_falloff: Curve
 
 ## Whether the ear is within hearing, so the loop plays and the one-shots come.
 var _hearing: bool = false
+var _only_the_loop: bool = false
 ## Real seconds until the next one-shot.
 var _time_left: float = 0.0
 ## The project's 2D panning strength, read once.
@@ -101,6 +102,8 @@ func _ready() -> void:
 	if one_shot_player != null:
 		one_shot_player.stream = one_shots
 	_man = _find_man()
+	if loop != null:
+		add_to_group(AmbienceBed.PLAYS_IN_PAUSE_GROUP)
 	if loop == null and one_shots == null:
 		push_warning("SoundEmitter %s: no Loop or One Shots to play." % name)
 	if _sleeps_between():
@@ -109,6 +112,10 @@ func _ready() -> void:
 
 # In the physics step, as the players start the voices they are asked for in their own.
 func _physics_process(delta: float) -> void:
+	if _only_the_loop:
+		if _has_tail():
+			_next_pass()
+		return
 	if _sleeps_between():
 		_follow_one_shot()
 		return
@@ -143,6 +150,17 @@ func play_one_shot(side: float) -> void:
 	if _sleeps_between():
 		_start_frames_left = START_FRAMES
 		set_physics_process(true)
+
+
+func set_plays_in_pause(on: bool) -> void:
+	var only_the_loop: bool = on and _hearing and loop_player != null and can_process()
+	if only_the_loop == _only_the_loop:
+		return
+	_only_the_loop = only_the_loop
+	process_mode = Node.PROCESS_MODE_ALWAYS if _only_the_loop else Node.PROCESS_MODE_INHERIT
+	for child: Node in get_children():
+		if child != loop_player:
+			child.process_mode = Node.PROCESS_MODE_PAUSABLE if _only_the_loop else Node.PROCESS_MODE_INHERIT
 
 
 ## Whether it is heard now: the loop plays and the one-shots come.

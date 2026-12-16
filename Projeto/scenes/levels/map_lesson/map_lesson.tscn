@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/levels/map_lesson/map_lesson.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://scenes/levels/prompt_band.tscn" id="2_band"]
+
+[node name="MapLesson" type="Node"]
+script = ExtResource("1_script")
+
+[node name="PromptBand" parent="." instance=ExtResource("2_band")]
+unique_name_in_owner = true
