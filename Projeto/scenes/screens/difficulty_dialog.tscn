@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/screens/menu_dialog.tscn" id="1_dialog"]
+[ext_resource type="Script" path="res://scenes/screens/difficulty_dialog.gd" id="2_script"]
+
+[node name="DifficultyDialog" instance=ExtResource("1_dialog")]
+title = "DIFFICULTY"
+theme_override_constants/buttons_separation = 0
+script = ExtResource("2_script")
+
+[node name="Options" type="VBoxContainer" parent="."]
+
+[node name="Heading" type="Label" parent="Options"]
+layout_mode = 2
+text = "DIFFICULTY"
+horizontal_alignment = 1
+
+[node name="DifficultyButtons" type="VBoxContainer" parent="Options"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="BackButton" type="Button" parent="Options"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "BACK"

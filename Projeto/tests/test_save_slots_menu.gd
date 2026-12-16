@@ -205,9 +205,11 @@ func _a_new_game_with_a_save_starts_in_the_slot_picked() -> bool:
 	await tap(KEY_DOWN)
 	await tap(KEY_DOWN)
 	await tap(KEY_ENTER)
-	await tap(KEY_ENTER)
 	var listed: bool = _slots_shown(main) and level_in(main) == null
 	var empty_selected: bool = has_focus(_slot_button(main, 2))
+	await tap(KEY_ENTER)
+	var asks_the_difficulty: bool = ((main_menu_node(main, ^"%DifficultyDialog") as Window).visible
+			and not main.call(&"is_changing"))
 	await tap(KEY_ENTER)
 	await wait_for_the_change(main)
 	await wait_frames(3)
@@ -218,9 +220,10 @@ func _a_new_game_with_a_save_starts_in_the_slot_picked() -> bool:
 	_progress().reset()
 	_run_stats().reset()
 	_delete_slots()
-	return report(listed and empty_selected and in_slot_2 and slot_1_left,
-			("New game with a save: lists the slots %s with the first empty one selected %s, starts "
-			+ "in slot 2 %s, slot 1 left %s") % [listed, empty_selected, in_slot_2, slot_1_left])
+	return report(listed and empty_selected and asks_the_difficulty and in_slot_2 and slot_1_left,
+			("New game with a save: lists the slots %s with the first empty one selected %s, asks the "
+			+ "difficulty %s, starts in slot 2 %s, slot 1 left %s")
+			% [listed, empty_selected, asks_the_difficulty, in_slot_2, slot_1_left])
 
 
 ## Every slot holds a file, so slot 1 is selected.
@@ -234,7 +237,6 @@ func _a_slot_that_holds_a_file_asks_first() -> bool:
 	var dialog: ConfirmationDialog = main_menu_node(main, ^"%ReplaceSaveDialog") as ConfirmationDialog
 	await tap(KEY_DOWN)
 	await tap(KEY_DOWN)
-	await tap(KEY_ENTER)
 	await tap(KEY_ENTER)
 	var first_selected: bool = has_focus(_slot_button(main, 1))
 	await tap(KEY_DOWN)
@@ -256,6 +258,8 @@ func _a_slot_that_holds_a_file_asks_first() -> bool:
 			and root.gui_get_focus_owner() == _slot_button(main, 1))
 	await tap(KEY_ENTER)
 	dialog.get_ok_button().pressed.emit()
+	await process_frame
+	await tap(KEY_ENTER)
 	await wait_for_the_change(main)
 	await process_frame
 	await process_frame
@@ -288,9 +292,7 @@ func _esc_goes_back_to_the_button_that_opened_the_slots() -> bool:
 			and has_focus(main_menu_node(main, ^"%LoadButton") as Control))
 	await tap(KEY_DOWN)
 	await tap(KEY_ENTER)
-	await tap(KEY_ENTER)
 	var listed: bool = _slots_shown(main)
-	await tap(KEY_ESCAPE)
 	await tap(KEY_ESCAPE)
 	var back_to_new_game: bool = (not _slots_shown(main)
 			and has_focus(main_menu_node(main, ^"%PlayButton") as Control))
@@ -413,9 +415,7 @@ func _slots_opened_from_the_level_list_go_back_to_that_level() -> bool:
 	var level_1: Control = main_menu_node(main, ^"%LevelButtons").get_child(1) as Control
 	var on_level_1: bool = has_focus(level_1)
 	await tap(KEY_ENTER)
-	await tap(KEY_ENTER)
 	var listed: bool = _slots_shown(main)
-	await tap(KEY_ESCAPE)
 	await tap(KEY_ESCAPE)
 	var back_to_level: bool = (not _slots_shown(main)
 			and (main_menu_node(main, ^"%LevelPanel") as Control).is_visible_in_tree()

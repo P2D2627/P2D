@@ -175,7 +175,7 @@ func _on_new_game_slot_chosen(index: int, slot: int) -> void:
 	if not _can_start_a_level():
 		return
 	if SaveSlots.summary_of(slot).state == SaveSlots.State.EMPTY:
-		_play_level(index, slot)
+		_main_menu.ask_difficulty(slot)
 	else:
 		_main_menu.ask_to_replace_save(slot)
 

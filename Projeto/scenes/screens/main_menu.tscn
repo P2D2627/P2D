@@ -9,6 +9,7 @@
 [ext_resource type="PackedScene" path="res://scenes/screens/menu_feedback.tscn" id="8_feedback"]
 [ext_resource type="PackedScene" path="res://scenes/screens/menu_dialog.tscn" id="9_dialog"]
 [ext_resource type="PackedScene" path="res://scenes/screens/credits/credits_screen.tscn" id="10_credits"]
+[ext_resource type="PackedScene" path="res://scenes/screens/difficulty_dialog.tscn" id="11_difficulty"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_blur"]
 shader = ExtResource("7_blur")
@@ -111,26 +112,6 @@ layout_mode = 2
 theme_type_variation = &"MenuOption"
 text = "BACK"
 
-[node name="DifficultyPanel" type="VBoxContainer" parent="Center"]
-unique_name_in_owner = true
-visible = false
-custom_minimum_size = Vector2(640, 0)
-layout_mode = 2
-
-[node name="Heading" type="Label" parent="Center/DifficultyPanel"]
-layout_mode = 2
-text = "DIFFICULTY"
-horizontal_alignment = 1
-
-[node name="DifficultyButtons" type="VBoxContainer" parent="Center/DifficultyPanel"]
-unique_name_in_owner = true
-layout_mode = 2
-
-[node name="BackButton" type="Button" parent="Center/DifficultyPanel"]
-layout_mode = 2
-theme_type_variation = &"MenuOption"
-text = "BACK"
-
 [node name="VersionLabel" type="Label" parent="."]
 unique_name_in_owner = true
 layout_mode = 3
@@ -155,6 +136,10 @@ title = "NEW GAME"
 ok_button_text = "START OVER"
 dialog_text = "Starting a new game replaces your saved game."
 cancel_button_text = "KEEP MY SAVE"
+blur = NodePath("../Blur")
+
+[node name="DifficultyDialog" parent="." node_paths=PackedStringArray("blur") instance=ExtResource("11_difficulty")]
+unique_name_in_owner = true
 blur = NodePath("../Blur")
 
 [node name="OptionsMenu" parent="Center" instance=ExtResource("3_options_menu")]

@@ -6219,9 +6219,10 @@ deixar desatualizada, e um índice danificado esconderia os três slots.
   acabar). Um slot vazio, ou com um ficheiro que não
   se lê ("Unreadable save": estragado, de uma versão mais recente ou de uma cena que já não existe), aparece na lista, mas não se pode escolher; o mesmo vale para uma partida Hardcore perdida, que mostra «Fallen» no lugar da fase, e, na versão só com o nível 1, para um slot com o nível acabado, que mostra «Complete». No caso mais comprido medido
   (nível 2, Hardcore, fase 3, 10h 33m e 127 mortes), a linha mais comprida ocupa 603 dos 640 px do botão.
-- **New Game:** pergunta primeiro a dificuldade (ver abaixo). Depois, sem nenhum ficheiro de
-  gravação, começa logo no slot 1; caso contrário, mostra os slots com o primeiro vazio selecionado. Um slot ocupado, ou com um ficheiro que não se lê, pede
-  confirmação antes de ser substituído, com a opção de o manter já selecionada.
+- **New Game:** mostra os slots, com o primeiro vazio selecionado, e pergunta a dificuldade (ver
+  abaixo) depois de escolhido o slot. Um slot ocupado, ou com um ficheiro que não se lê, pede
+  confirmação entre os dois passos, com a opção de o manter já selecionada. Sem nenhum ficheiro de
+  gravação não há slot a escolher: pergunta logo a dificuldade e começa no slot 1.
 
 **Versões.** O ficheiro guarda a versão do formato. A versão 2 é a dos slots e acrescenta a fase e
 a hora. Uma gravação da versão 1, de antes dos slots, continua a abrir como slot 1: sem fase, e com a
@@ -6230,10 +6231,13 @@ substituiu no menu. A gravação seguinte passa-a à versão 2. A data mostra a 
 com o desfasamento de hoje em relação ao UTC, pelo que uma gravação feita do outro lado de uma
 mudança de hora aparece com uma hora de diferença.
 
-**Dificuldade.** O New Game pergunta a dificuldade num painel próprio, com o Normal selecionado,
-antes dos slots, para que a pergunta de substituir uma gravação continue a ser o último passo. O
-Back e o Esc voltam ao New Game. A escolha fica na gravação e não muda até ao fim da partida; a
-possibilidade de a baixar a meio fica como proposta ao grupo.
+**Dificuldade.** É o último passo do New Game, numa janela com o aspeto das outras perguntas dos
+menus (`difficulty_dialog.tscn`, uma variante do `menu_dialog.tscn`), com o Normal selecionado. A
+confirmação de substituir uma gravação vem antes, junto à escolha do slot a que diz respeito, e a
+gravação antiga só é substituída depois de escolhida a dificuldade: até lá, voltar atrás não perde
+nada. O Back, o Esc e o B do comando voltam ao slot escolhido ou, sem slots, ao New Game. A escolha
+fica na gravação e não muda até ao fim da partida; a possibilidade de a baixar a meio fica como
+proposta ao grupo.
 
 - **Easy:** passar um portão aberto grava. O jogo espera que o homem fique 0,3 s vivo e no chão do
   outro lado e grava esse sítio: depois de uma porta, é logo a seguir a ela; depois de um alçapão,
