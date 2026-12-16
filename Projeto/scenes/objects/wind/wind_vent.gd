@@ -97,7 +97,7 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	if not Engine.is_editor_hint() and is_instance_valid(player):
-		player.clear_wind(_source)
+		_stop_pushing_the_man()
 
 
 func _physics_process(delta: float) -> void:
@@ -237,14 +237,24 @@ func _blow_on_the_man() -> void:
 	if not is_instance_valid(player):
 		return
 	if _phase != Phase.BLOW:
-		player.clear_wind(_source)
+		_stop_pushing_the_man()
 		return
 	var felt: int = 0
 	for share: float in BODY_SAMPLES:
 		if _reaches(player.global_position + Vector2.UP * _body_height * share):
 			felt += 1
 	var wind: Vector2 = get_blow_direction() * get_strength() * get_blow_share()
-	player.set_wind(_source, wind * felt / BODY_SAMPLES.size())
+	_push_the_man(wind * felt / BODY_SAMPLES.size())
+
+
+## Puts wind, in px/s, on the man as this vent's own.
+func _push_the_man(wind: Vector2) -> void:
+	player.set_wind(_source, wind)
+
+
+## Takes this vent's wind off the man.
+func _stop_pushing_the_man() -> void:
+	player.clear_wind(_source)
 
 
 ## True if point is in a lane and short of what stops it.

@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/characters/demon/asmodeus_director.gd" id="1_director"]
+[ext_resource type="Script" path="res://scenes/autoload/offers/death_offer_stats.gd" id="2_stats"]
+
+[sub_resource type="Resource" id="Resource_return_stats"]
+script = ExtResource("2_stats")
+first_phase_with_offers = 1
+last_phase_with_offers = 1
+first_offer_min = 8.0
+first_offer_max = 12.0
+gap_shrink = 1.0
+min_gap = 8.0
+
+[node name="AsmodeusReturnDirector" type="Node"]
+editor_description = "Asmodeus again, in the next level's phase 1, only if he refused her charm: she comes back after his deaths, on her own count, more spaced than the shortcut's, and offers only the charm. Gone for good once he has it. Assign Asmodeus and Level in the level."
+script = ExtResource("1_director")
+phase_cues = Dictionary[int, String]({})
+death_cue = "asmodeus_return"
+ending_cues = Array[String]([])
+shortcut = &"charm"
+offer_track = &"charm"
+death_offer_stats = SubResource("Resource_return_stats")
+gone_with_upgrade = &"charm"
+done_event = &""
+done_arrival = &""

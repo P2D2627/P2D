@@ -17,8 +17,10 @@ const DEFAULT_SHADER: Shader = preload("res://scenes/others/ambience/lightning_f
 @export var look: ShaderMaterial
 
 @export_group("Light")
-## The colour of the light: the level's pink.
-@export var colour: Color = Color(1.0, 0.45, 0.82)
+## The colour of the light: Colour From of the level's palette, set when it is ready.
+@export var colour: Color = Color.WHITE
+## The palette's colour the light takes; empty keeps Colour.
+@export var colour_from: StringName = &"lightning"
 ## How bright the light is at a flash's brightest (a strike's Strength of 1).
 @export_range(0.0, 10.0, 0.05) var brightness: float = 1.5
 ## How far from the centre of the screen the light comes from, to the strike's side.
@@ -44,6 +46,8 @@ var _settings: GameSettings
 
 func _ready() -> void:
 	_settings = get_node_or_null(SETTINGS_PATH) as GameSettings
+	if not colour_from.is_empty():
+		colour = LevelPalette.of(self).pick(colour_from)
 	_rect = ColorRect.new()
 	_rect.name = "Flash"
 	_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE

@@ -73,8 +73,14 @@ const OWN_LAYER: int = 1
 @export_group("Look")
 ## Colour (rgb) and opacity (alpha) by heat, from out (0) to the hottest (1).
 @export var heat_ramp: Gradient
+## When set, Heat Ramp is made from the level's palette: a colour name, an offset and an alpha for each point.
+@export var heat_colours: Array[StringName] = []
+@export var heat_offsets: PackedFloat32Array = PackedFloat32Array()
+@export var heat_alphas: PackedFloat32Array = PackedFloat32Array()
 ## The dark edge round each sliver, as the drawn flame has, and its width in px.
 @export var outline_colour: Color = Color(0.3, 0.05, 0.18)
+## When set, Outline Colour is this colour of the level's palette, with its alpha.
+@export var outline_from: StringName = &""
 @export_range(0.0, 6.0, 0.1, "suffix:px") var outline_width: float = 1.5
 ## How long each lives, from the shortest (x) to the longest (y), in s.
 @export var life: Vector2 = Vector2(1.5, 3.0)
@@ -162,6 +168,7 @@ func _ready() -> void:
 	_glow.draw.connect(_draw_bloom)
 	add_child(_glow)
 	_place_canvases.call_deferred()
+	_take_the_palette()
 	if heat_ramp == null:
 		heat_ramp = EmberLook.blackbody_ramp()
 	_corners.resize(3)
@@ -433,3 +440,12 @@ func _free_place() -> int:
 		if _lives[index] <= 0.0:
 			return index
 	return -1
+
+
+## Heat Ramp and Outline Colour from the level's palette, where Heat Colours and Outline From name them.
+func _take_the_palette() -> void:
+	var palette: LevelPalette = LevelPalette.of(self)
+	if not heat_colours.is_empty():
+		heat_ramp = palette.gradient(heat_colours, heat_offsets, heat_alphas)
+	if not outline_from.is_empty():
+		outline_colour = palette.pick(outline_from, outline_colour.a)

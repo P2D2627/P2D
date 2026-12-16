@@ -2,7 +2,8 @@ class_name ContactDustStats
 extends Resource
 
 @export_group("Look")
-@export var puff_color: Color = Color(0.66, 0.58, 0.66)
+## The colours, by name in the level's palette (LevelPalette).
+@export var puff_color: StringName = &"puff"
 @export_range(0.0, 1.0, 0.05) var puff_alpha: float = 0.4
 @export_range(0.1, 3.0, 0.05, "suffix:s") var puff_lifetime: float = 0.6
 @export_range(0.0, 1.0, 0.05) var dust_erosion: float = 0.75
@@ -18,7 +19,7 @@ extends Resource
 @export_range(1, 16) var debris_amount: int = 4
 @export_custom(PROPERTY_HINT_NONE, "suffix:px") var debris_size: Vector2 = Vector2(2.0, 4.0)
 @export_custom(PROPERTY_HINT_NONE, "suffix:px/s") var debris_speed: Vector2 = Vector2(120.0, 240.0)
-@export var debris_color: Color = Color(0.5, 0.4, 0.45)
+@export var debris_color: StringName = &"debris"
 @export_range(0.1, 3.0, 0.05, "suffix:s") var debris_lifetime: float = 0.6
 @export_range(0.0, 3000.0, 10.0, "suffix:px/s²") var debris_fall: float = 900.0
 
@@ -43,7 +44,7 @@ extends Resource
 @export_range(1, 8) var dog_land_amount: int = 1
 
 @export_group("Smoke")
-@export var smoke_color: Color = Color(0.42, 0.18, 0.36)
+@export var smoke_color: StringName = &"smoke"
 @export_range(0.0, 1.0, 0.05) var smoke_alpha: float = 0.35
 @export_range(1, 32) var smoke_amount: int = 8
 @export_range(0.1, 5.0, 0.05, "suffix:s") var smoke_lifetime: float = 1.4

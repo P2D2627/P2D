@@ -8,6 +8,8 @@ const CONTACT_DEPTH: float = 6.0
 ## How long, in px, the second, close look for what the stream lands on is.
 const CLOSE_LOOK: float = 128.0
 const SPRAY_SCENE: PackedScene = preload("res://scenes/characters/demon/glutton/vomit_spit.tscn")
+## The puddle it leaves where it lands on a floor; loaded as it lands, not with the pour.
+const PUDDLE_SCENE_PATH: String = "res://scenes/characters/demon/glutton/vomit_puddle.tscn"
 
 ## On, it draws over its art the pieces that take SP, to see where the stream hurts.
 @export var show_hitbox: bool = true
@@ -32,6 +34,14 @@ var _rested_since: float = 0.0
 var _held_off: bool = false
 ## How far it would fall with no crucifix, in px.
 var _open_fall: float = 0.0
+## True while what it falls on is a floor, not the man.
+var _lands_on_floor: bool = false
+## The puddle under it, held while it pours; null until it lands on a floor.
+var _puddle: VomitPuddle = null
+## The man it weighs on now, and the name its weight goes by in his winds.
+var _pushed: Player = null
+var _source: StringName = &""
+var _pushing: Vector2 = Vector2.ZERO
 
 ## The stream's two pieces: the foot of the L, ahead of the mouth, and its fall.
 @onready var _foot: CollisionShape2D = $Foot
@@ -62,7 +72,13 @@ func _ready() -> void:
 	_repellable_shape.shape = RectangleShape2D.new()
 	_repellable_shape.disabled = true
 	draining = false
+	_source = StringName("vomit_pour_%d" % get_instance_id())
 	_show(0.0, 0.0)
+
+
+func _exit_tree() -> void:
+	_let_go_of_the_puddle()
+	_stop_pushing()
 
 
 ## Starts the stream at its mouth, where it is in the world, going way, 1 right or -1 left.
@@ -143,13 +159,17 @@ func _physics_process(delta: float) -> void:
 	_move_the_front()
 	var tail: float = get_tail()
 	if tail >= get_length():
+		_let_go_of_the_puddle()
+		_stop_pushing()
 		set_physics_process(false)
 		queue_free()
 		return
+	_leave_a_puddle()
 	_show(tail, _front)
 	if show_hitbox:
 		queue_redraw()
 	super(delta)
+	_push_the_man()
 
 
 ## With Show Hitbox, its pieces that take SP, over its art, which draws behind it.
@@ -189,6 +209,7 @@ func _find_what_it_falls_on() -> void:
 func _find_the_landing() -> void:
 	var limit: float = _stats.get_pour_fall_limit()
 	_fall = limit
+	_lands_on_floor = false
 	if not _cast(0.0, limit):
 		return
 	var near: float = maxf(_landing.get_closest_collision_safe_fraction() * limit - CLOSE_LOOK / 2.0,
@@ -196,9 +217,14 @@ func _find_the_landing() -> void:
 	if not _cast(near, CLOSE_LOOK):
 		_cast(0.0, limit)
 	var top: float = INF
+	var on: Object = null
 	for index: int in _landing.get_collision_count():
-		top = minf(top, _landing.get_collision_point(index).y)
+		var y: float = _landing.get_collision_point(index).y
+		if y < top:
+			top = y
+			on = _landing.get_collider(index)
 	_fall = maxf(top - global_position.y + CONTACT_DEPTH, 1.0)
+	_lands_on_floor = on != null and not on is Player
 
 
 ## Lays what the crucifix pushes along the whole fall it would make with no crucifix.
@@ -283,3 +309,48 @@ func _lay(shape: CollisionShape2D, rect: Rect2) -> void:
 
 func _along(t: float) -> float:
 	return distance_at(t, _stats.pour_speed, _stats.pour_gravity, _reach)
+
+
+## Come down on a floor, the first time, and not held off by the crucifix: a puddle there, held.
+func _leave_a_puddle() -> void:
+	if _puddle != null or not _lands_on_floor or _held_off or _front < get_length():
+		return
+	_puddle = (load(PUDDLE_SCENE_PATH) as PackedScene).instantiate() as VomitPuddle
+	_puddle.stats = _stats
+	_puddle.held = true
+	var at: Vector2 = global_position + Vector2(_way * _reach, _fall - CONTACT_DEPTH)
+	var parent: Node2D = get_parent() as Node2D
+	_puddle.position = parent.to_local(at) if parent != null else at
+	add_sibling(_puddle)
+
+
+## The stream is gone: its puddle's Puddle Time runs from now.
+func _let_go_of_the_puddle() -> void:
+	if is_instance_valid(_puddle):
+		_puddle.held = false
+	_puddle = null
+
+
+## Its weight on the man in it, as wind: down in its fall, the way it runs in its foot.
+func _push_the_man() -> void:
+	if not draining or not has_man():
+		_stop_pushing()
+		return
+	if _pushed != _man:
+		_stop_pushing()
+		_pushed = _man
+	var ahead: float = (_man.global_position.x - global_position.x) * _way
+	var in_the_fall: bool = ahead >= _reach - _stats.pour_width / 2.0
+	var wind: Vector2 = Vector2(0.0, _stats.pour_push_down) if in_the_fall \
+			else Vector2(_way * _stats.pour_push_along, 0.0)
+	if wind != _pushing:
+		_pushing = wind
+		_pushed.set_wind(_source, wind)
+
+
+## Takes its weight off the man it weighed on, if any.
+func _stop_pushing() -> void:
+	if is_instance_valid(_pushed):
+		_pushed.clear_wind(_source)
+	_pushing = Vector2.ZERO
+	_pushed = null

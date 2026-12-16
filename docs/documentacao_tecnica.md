@@ -4345,7 +4345,9 @@ luzes, as das fogueiras grandes, a um bloco de 768 px. O contraste dos perigos c
 eram 1,63:1 e 1,30:1: a mediana mantém-se, e o perigo menos visível perdeu um pouco. Nenhum chega a
 3:1, como já acontecia antes deste trabalho.
 
-**Cor do vazio.** Atrás das rochas o nível tem uma só cor, `#141218` (`BACKGROUND_COLOR`, no rig). Era
+**Cor do vazio.** Atrás das rochas o nível tem uma só cor, `#141218` (`background_override`, no
+`lust_palette.tres`). As outras cores do nível são pontos da rampa de cor da paleta (`LevelPalette`),
+mas a rampa da luxúria não passa por esta, por isso fica fixa; no nível 2 o vazio vem da rampa. Era
 `#1E1218`, a mais escura da rampa de cor do nível, e lia-se como cor-de-rosa: a luz das fogueiras é
 magenta e multiplica o que ilumina, pelo que puxava sobretudo pelo vermelho dessa cor. Com um terço do
 vermelho a menos, o vermelho médio do vazio no ecrã desce de 9,27 para 4,31 (em 255, −54 %, medido nos
@@ -6612,7 +6614,7 @@ como a Velvet (sem correr, saltar nem erguer o crucifixo), fala no balão do jog
 Enquanto fala, os cães do nível ficam parados (Asmodeus › Stills), para que nenhum morda o homem
 preso. O que acontece a seguir decidem as falas, através das ofertas.
 
-Atrás da figura há uma aura na cor do nível (`LightingRig.FIRE_COLOR`, o rosa do fogo do nível 1),
+Atrás da figura há uma aura cor-de-rosa, a menos de 16 em 255 da cor do fogo do nível 1 (`fire`, na `LevelPalette`),
 pedida no playtest de 3/12 e feita depois do de 5/12 (#378): um brilho radial (`GradientTexture2D`),
 somado à imagem e desenhado sem luz, pelo que a escuridão do nível não o escurece. Respira num ciclo
 de 2,8 s, entre 60 % e 100 % da opacidade, e cresce até 6 % (Aura › Period, Faintest e Swell, em

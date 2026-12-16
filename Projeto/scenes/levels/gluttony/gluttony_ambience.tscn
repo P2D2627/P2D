@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/levels/lust/lust_ambience.tscn" id="1_lust"]
+
+[node name="GluttonyAmbience" instance=ExtResource("1_lust")]
+editor_description = "Level 1's air (wind, thunder, embers, lightning), in level 2's colours: they come from its palette. Its own sounds go here."

@@ -94,6 +94,10 @@ var _jump_blocked: bool = false
 var _winds: Dictionary[StringName, Vector2] = {}
 ## Every wind in _winds added together; zero with none.
 var _wind: Vector2 = Vector2.ZERO
+## The updrafts on him now, by who blows them, in px/s: each takes its speed off his top fall speed.
+var _updrafts: Dictionary[StringName, float] = {}
+## Every updraft in _updrafts added together; zero with none.
+var _updraft: float = 0.0
 ## Physics frames left of a hit's knockback, which landing ends sooner.
 var _knockback_frames_left: int = 0
 ## True from bounce() until he stops going up: the rise keeps the jump's own gravity.
@@ -226,6 +230,26 @@ func get_wind() -> Vector2:
 	return _wind
 
 
+## Puts source's updraft on the player, in px/s: his fall tops out at Max Fall Speed less it, and over it he rises.
+func set_updraft(source: StringName, speed: float) -> void:
+	if speed <= 0.0:
+		clear_updraft(source)
+		return
+	_updrafts[source] = speed
+	_add_up_updrafts()
+
+
+## Takes source's updraft off; nothing happens if source has none on.
+func clear_updraft(source: StringName) -> void:
+	if _updrafts.erase(source):
+		_add_up_updrafts()
+
+
+## Every updraft on him, added together, in px/s.
+func get_updraft() -> float:
+	return _updraft
+
+
 ## Share of the running speed kept by every modifier together: 1 with none.
 func get_speed_multiplier() -> float:
 	return _speed_multiplier
@@ -259,6 +283,9 @@ func bounce(height: float) -> void:
 		velocity.x = 0.0
 	_knockback_frames_left = 0
 	_bouncing = true
+	# A press kept from before, or coyote frames, would swap the throw for a jump.
+	_jump_buffer_frames_left = 0
+	_coyote_frames_left = 0
 
 
 ## True while a hit's knockback carries the player, for what shows it, such as the animations.
@@ -385,7 +412,7 @@ func _update_state() -> void:
 			State.ON_FLOOR, State.IN_AIR, State.GRABBED:
 				_state = State.ON_WALL if _is_holding_a_wall() else State.IN_AIR
 			State.ON_WALL:
-				if not is_on_wall():
+				if _level_wall_normal() == Vector2.ZERO:
 					_state = State.IN_AIR
 	if touched_down:
 		landed.emit()
@@ -413,20 +440,21 @@ func _shove_off_what_cannot_be_stood_on() -> void:
 
 ## True when the last move_and_slide() touched a wall the player can get on (ADR 0058).
 func _is_holding_a_wall() -> bool:
-	if not is_on_wall():
+	var normal: Vector2 = _level_wall_normal()
+	if normal == Vector2.ZERO:
 		return false
 	var direction: float = input.get_run_direction()
-	if direction != 0.0:
-		return direction == -signf(get_wall_normal().x)
-	return _touches_a_wall_off_knock_off_layers()
+	return direction == 0.0 or direction == -signf(normal.x)
 
 
-## True when one of the walls the last move_and_slide() touched is a wall of the level.
-func _touches_a_wall_off_knock_off_layers() -> bool:
+## The normal of a wall of the level the last move_and_slide() touched; zero for none.
+## A demon's side, on Knock Off Layers, is none: he neither slides down it nor jumps off it.
+func _level_wall_normal() -> Vector2:
 	for index: int in get_slide_collision_count():
-		if _is_a_level_wall(get_slide_collision(index)):
-			return true
-	return false
+		var collision: KinematicCollision2D = get_slide_collision(index)
+		if _is_a_level_wall(collision):
+			return collision.get_normal()
+	return Vector2.ZERO
 
 
 ## True for a collision with a wall, not a floor nor a ceiling, on none of Knock Off Layers.
@@ -469,13 +497,17 @@ func _assist_onto_a_ledge(delta: float) -> void:
 
 ## Coyote frames fill up, the wall's coyote frames and a wall jump's lock end.
 func _physics_on_floor(delta: float) -> void:
+	# Thrown off a demon's top, still touching it: he is on his way up, not standing.
+	if _bouncing:
+		_apply_run(delta, 1.0, true)
+		return
 	_coyote_frames_left = stats.get_coyote_frames()
 	_wall_coyote_frames_left = 0
 	_wall_jump_lock_frames_left = 0
 	_keep_jump_press()
 	if _jump_buffer_frames_left > 0:
 		_jump(delta, 0)
-	elif _wind.y < 0.0:
+	elif _wind.y < 0.0 or _updraft > 0.0:
 		# A wind blowing up stronger than his weight lifts him off the floor, jump or not.
 		_apply_vertical_wind(delta)
 	_apply_run(delta, 1.0, true)
@@ -600,10 +632,11 @@ func _keep_jump_press() -> void:
 
 ## Keeps a touch of a wall on its own frame and for Coyote Time's frames after it.
 func _keep_wall_touch() -> void:
-	if is_on_wall():
+	var normal: Vector2 = _level_wall_normal()
+	if normal != Vector2.ZERO:
 		# One frame for the touch itself, then Coyote Time's frames.
 		_wall_coyote_frames_left = stats.get_coyote_frames() + 1
-		_away_from_last_wall = signf(get_wall_normal().x)
+		_away_from_last_wall = signf(normal.x)
 
 
 ## One frame less for a kept press of Jump, both kinds of coyote frames and a wall jump's lock.
@@ -702,14 +735,20 @@ func _run_strength(direction: float) -> float:
 	return strength if signf(strength) == direction else direction
 
 
-## A wind blowing up or down brings his speed up or down at Wind Lift Accel, on top of gravity.
+## A wind blowing up or down, or an updraft, brings his speed up or down at Wind Lift Accel, on top of gravity.
 func _apply_vertical_wind(delta: float) -> void:
-	if _wind.y == 0.0:
+	if _wind.y > 0.0:
+		if velocity.y < _wind.y:
+			velocity.y = move_toward(velocity.y, _wind.y, stats.wind_lift_accel * delta)
 		return
-	var carried: float = _wind.y + stats.body_weight if _wind.y < 0.0 else _wind.y
-	if (velocity.y - carried) * signf(_wind.y) >= 0.0:
-		return
-	velocity.y = move_toward(velocity.y, carried, stats.wind_lift_accel * delta)
+	# Blowing up, a wind holds his fall at his weight less its speed, an updraft at his top fall speed less its.
+	var slowest: float = INF
+	if _wind.y < 0.0:
+		slowest = _wind.y + stats.body_weight
+	if _updraft > 0.0:
+		slowest = minf(slowest, stats.max_fall_speed - _updraft)
+	if velocity.y > slowest:
+		velocity.y = move_toward(velocity.y, slowest, stats.wind_lift_accel * delta)
 
 
 ## Adds every wind in _winds together, once per change instead of once per frame.
@@ -721,6 +760,15 @@ func _add_up_winds() -> void:
 		_wind.x = 0.0
 	if absf(_wind.y) < WIND_DEAD_ZONE:
 		_wind.y = 0.0
+
+
+## Adds every updraft in _updrafts together, once per change instead of once per frame.
+func _add_up_updrafts() -> void:
+	_updraft = 0.0
+	for speed: float in _updrafts.values():
+		_updraft += speed
+	if _updraft < WIND_DEAD_ZONE:
+		_updraft = 0.0
 
 
 ## Max Run Speed, as the modifiers leave it.

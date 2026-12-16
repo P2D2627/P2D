@@ -28,7 +28,7 @@ func _initialize() -> void:
 	var problems: Array[String] = []
 	for light: PointLight2D in lit:
 		masks |= light.range_item_cull_mask
-		if not light.color.is_equal_approx(LightingRig.FIRE_COLOR):
+		if not light.color.is_equal_approx((room.get_rig() as LightingRig).get_fire_color()):
 			problems.append("colour %s" % light.color)
 		if light.energy <= 0.0 or light.energy >= LightingRig.FIRE_ENERGY:
 			problems.append("energy %.2f" % light.energy)

@@ -7,6 +7,8 @@ resource_local_to_scene = true
 size = Vector2(120, 12)
 
 [node name="VomitPuddle" type="Area2D"]
+editor_description = "Z Index 1: drawn over the level's Tiles and Art, the stones of its floors."
+z_index = 1
 collision_layer = 16
 collision_mask = 2
 monitorable = false

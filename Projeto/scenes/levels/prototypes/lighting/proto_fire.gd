@@ -6,8 +6,8 @@ const RAMP_SHADER: Shader = preload("res://scenes/levels/prototypes/lighting/pro
 const RAMP_OFFSETS: PackedFloat32Array = [0.0, 0.35, 0.65, 0.9, 1.0]
 ## The luminance that takes the ramp's light end, read as the shader reads it (Rec.
 const RAMP_BRIGHTEST: float = 0.43
-const RAMP_COLORS: PackedColorArray = [Color(0.3, 0.05, 0.18), Color(0.62, 0.1, 0.42),
-		Color(1.0, 0.36, 0.78), Color(1.0, 0.84, 0.76), Color(1.0, 0.97, 0.92)]
+## Its colours, by name in the level's palette (LevelPalette).
+const RAMP_NAMES: Array[StringName] = [&"wine", &"deep", &"fire", &"peach", &"white"]
 ## With its own look, each fire plays this share faster or slower, at random.
 const SPEED_SPREAD: float = 0.1
 ## How much of each frame's brightness change reaches the halo and the lights.
@@ -27,9 +27,9 @@ const SPARK_LIFETIME: float = 0.7
 ## Embers: fewer, slow, round and soft; they sway and shrink until they go out.
 const EMBER_AMOUNT: int = 4
 const EMBER_LIFETIME: float = 2.0
-## Colors over a particle's life, never white: a peach core, the fire's pink, a deep magenta, gone.
-const SPARK_CORE := Color(1.0, 0.84, 0.76)
-const SPARK_DEEP := Color(0.62, 0.1, 0.42)
+## Colours over a particle's life, never white, by name in the palette: a peach core, the fire's, its deep one.
+const SPARK_CORE: StringName = &"peach"
+const SPARK_DEEP: StringName = &"deep"
 
 ## Shared by every fire: a soft streak for the sparks and a soft dot for the embers.
 static var _streak: GradientTexture2D
@@ -143,10 +143,10 @@ func set_lights_enabled(on: bool) -> void:
 
 
 ## The material every fire shares for its own look: proto_fire_ramp.gdshader with the fire's ramp.
-static func make_ramp_material() -> ShaderMaterial:
+static func make_ramp_material(palette: LevelPalette) -> ShaderMaterial:
 	var gradient := Gradient.new()
 	gradient.offsets = RAMP_OFFSETS
-	gradient.colors = RAMP_COLORS
+	gradient.colors = ramp_colors(palette)
 	var texture := GradientTexture1D.new()
 	texture.gradient = gradient
 	var ramp_material := ShaderMaterial.new()
@@ -154,6 +154,14 @@ static func make_ramp_material() -> ShaderMaterial:
 	ramp_material.set_shader_parameter(&"ramp", texture)
 	ramp_material.set_shader_parameter(&"brightest", RAMP_BRIGHTEST)
 	return ramp_material
+
+
+## The fire's ramp in palette's colours, dark to light.
+static func ramp_colors(palette: LevelPalette) -> PackedColorArray:
+	var colors := PackedColorArray()
+	for name: StringName in RAMP_NAMES:
+		colors.append(palette.pick(name))
+	return colors
 
 
 ## On: the flame through Ramp, at this fire's own speed.
@@ -263,8 +271,9 @@ func _life_curve(full_at: float, hold_until: float) -> Curve:
 func _fire_ramp(color: Color, alphas: PackedFloat32Array) -> Gradient:
 	var ramp := Gradient.new()
 	ramp.offsets = PackedFloat32Array([0.0, 0.25, 0.65, 1.0])
-	ramp.colors = PackedColorArray([Color(SPARK_CORE, alphas[0]), Color(color, alphas[1]),
-			Color(SPARK_DEEP, alphas[2]), Color(SPARK_DEEP, alphas[3])])
+	var palette: LevelPalette = LevelPalette.of(self)
+	ramp.colors = PackedColorArray([palette.pick(SPARK_CORE, alphas[0]), Color(color, alphas[1]),
+			palette.pick(SPARK_DEEP, alphas[2]), palette.pick(SPARK_DEEP, alphas[3])])
 	return ramp
 
 

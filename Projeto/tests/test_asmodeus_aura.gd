@@ -4,7 +4,8 @@ const ASMODEUS_SCENE: PackedScene = preload("res://scenes/characters/demon/asmod
 const LightingRig := preload("res://scenes/levels/prototypes/lighting/lighting_rig.gd")
 const DrawOrder := preload("res://tests/support/draw_order.gd")
 const WATCH_FRAMES: int = 180
-const COLOR_TOLERANCE: float = 0.01
+## Her aura is her own pink; level 1's fire, from its ramp (LevelPalette), is within 16 of 255 of it.
+const COLOR_TOLERANCE: float = 16.0 / 255.0
 const LEAST_SWING: float = 0.1
 
 var _man: Player
@@ -34,9 +35,9 @@ func _a_glow_in_the_level_colour_behind_her() -> bool:
 		return report(false, "Asmodeus has no Aura")
 	var gradient: Gradient = (aura.texture as GradientTexture2D).gradient if aura.texture is GradientTexture2D else null
 	var centre: Color = gradient.sample(0.0) if gradient != null else Color.BLACK
-	var hue_matches: bool = (absf(centre.r - LightingRig.FIRE_COLOR.r) < COLOR_TOLERANCE
-			and absf(centre.g - LightingRig.FIRE_COLOR.g) < COLOR_TOLERANCE
-			and absf(centre.b - LightingRig.FIRE_COLOR.b) < COLOR_TOLERANCE)
+	var hue_matches: bool = (absf(centre.r - LevelPalette.lust().pick(&"fire").r) < COLOR_TOLERANCE
+			and absf(centre.g - LevelPalette.lust().pick(&"fire").g) < COLOR_TOLERANCE
+			and absf(centre.b - LevelPalette.lust().pick(&"fire").b) < COLOR_TOLERANCE)
 	var glows: bool = (aura.material is CanvasItemMaterial
 			and (aura.material as CanvasItemMaterial).blend_mode == CanvasItemMaterial.BLEND_MODE_ADD
 			and (aura.material as CanvasItemMaterial).light_mode == CanvasItemMaterial.LIGHT_MODE_UNSHADED)
@@ -46,7 +47,7 @@ func _a_glow_in_the_level_colour_behind_her() -> bool:
 	await process_frame
 	return report(hue_matches and glows and behind and wider,
 			"Aura: centre %s (level colour %s), additive and unlit %s, behind her %s, wider than her %s"
-			% [centre, LightingRig.FIRE_COLOR, glows, behind, wider])
+			% [centre, LevelPalette.lust().pick(&"fire"), glows, behind, wider])
 
 
 func _it_breathes(settings: GameSettings) -> bool:
