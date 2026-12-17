@@ -26,16 +26,18 @@ light_mode = 1
 script = ExtResource("1_script")
 dialogue_resource = ExtResource("2_lust")
 balloon_scene = ExtResource("3_balloon")
+close_zoom = 3.0
+body_size = Vector2(70, 180)
 
 [node name="Aura" type="Sprite2D" parent="."]
 material = SubResource("CanvasItemMaterial_aura")
-position = Vector2(0, -80)
-scale = Vector2(1.4, 2)
+position = Vector2(0, -96)
+scale = Vector2(1.7, 2.4)
 texture = SubResource("GradientTexture2D_aura")
 script = ExtResource("5_aura")
 
 [node name="Sprite" type="Sprite2D" parent="."]
-editor_description = "asmodeus.png: her figure from the CDJ visual novel, cut to its outline and brought to 380 x 600. Scale 0.25 quarters the art, drawn at four times the size for the zoom, so she stands 150 px tall; Offset puts her feet on y = 0."
-scale = Vector2(0.25, 0.25)
+editor_description = "asmodeus.png: the front of her turnaround sheet, cut to its outline and brought to 309 x 600. Scale 0.3 makes her 180 px tall, about twice the man; Offset puts her feet on y = 0."
+scale = Vector2(0.3, 0.3)
 texture = ExtResource("4_art")
 offset = Vector2(0, -300)

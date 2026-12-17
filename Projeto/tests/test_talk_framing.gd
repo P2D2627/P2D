@@ -17,7 +17,7 @@ const SCREEN_TOLERANCE: float = 1.5
 ## The heights the scenes give: the man's 384 px cell at 0.268229.
 const MAN_HEIGHT: float = 384.0 * 0.268229
 const VELVET_HEIGHT: float = 101.0
-const ASMODEUS_HEIGHT: float = 150.0
+const ASMODEUS_HEIGHT: float = 180.0
 ## Where the talkers stand from the man, in px: inside Velvet's Talk Area.
 const VELVET_AT: float = 200.0
 const ASMODEUS_AT: float = 300.0

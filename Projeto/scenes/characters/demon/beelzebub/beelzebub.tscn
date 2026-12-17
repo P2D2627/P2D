@@ -4,6 +4,18 @@
 [ext_resource type="Resource" path="res://dialogue/gluttony.dialogue" id="2_gluttony"]
 [ext_resource type="Texture2D" path="res://assets/sprites/beelzebub/beelzebub.png" id="3_art"]
 
+[sub_resource type="Gradient" id="Gradient_aura_orange"]
+offsets = PackedFloat32Array(0, 0.5, 1)
+colors = PackedColorArray(0.94, 0.54, 0.32, 0.5, 0.94, 0.54, 0.32, 0.2, 0.94, 0.54, 0.32, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_aura_orange"]
+gradient = SubResource("Gradient_aura_orange")
+width = 128
+height = 128
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.5, 0)
+
 [node name="Beelzebub" instance=ExtResource("1_asmodeus")]
 editor_description = "Beelzebub, who talks as Asmodeus does, from gluttony.dialogue. Level 2 has him with beelzebub_director.tscn, as level 1 has Asmodeus and her director."
 dialogue_resource = ExtResource("2_gluttony")
@@ -12,9 +24,10 @@ min_appear_distance = 220.0
 body_size = Vector2(200, 230)
 art_faces_right = true
 close_cues = Array[String](["beelzebub_offer"])
+close_zoom = 2.4
 
 [node name="Aura" parent="." index="0"]
-modulate = Color(1, 0.6, 0.3, 1)
+texture = SubResource("GradientTexture2D_aura_orange")
 position = Vector2(0, -120)
 scale = Vector2(2.2, 2.2)
 

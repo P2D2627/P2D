@@ -323,6 +323,13 @@ func get_answers_rect() -> Rect2:
 	return _wheel.get_slots_rect()
 
 
+## Where the line's answers show on the screen, one rect each, whether or not they show now.
+func get_answer_rects() -> Array[Rect2]:
+	var rects: Array[Rect2] = _wheel.get_slot_rects()
+	var count: int = dialogue_line.responses.size() if is_instance_valid(dialogue_line) else 0
+	return rects.slice(0, mini(maxi(count, 0), rects.size()))
+
+
 ## Whether an answer is what the man means or does, not his words: wholly in parentheses.
 static func is_intent(answer: String) -> bool:
 	var text: String = answer.strip_edges()

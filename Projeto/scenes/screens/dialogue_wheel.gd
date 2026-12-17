@@ -206,6 +206,22 @@ func get_slots_rect() -> Rect2:
 	return get_global_transform() * rect
 
 
+## Each place, its text and its plate on the screen, as the last build put them, shown or not.
+func get_slot_rects() -> Array[Rect2]:
+	var rects: Array[Rect2] = []
+	for index: int in slots.size():
+		var slot: Control = slots[index]
+		var text: Control = slot.get_node(^"Text") as Control
+		# Where the line's build put it: the third moves under its link when it is the last.
+		var place: Vector2 = slot.position
+		var area: Rect2 = Rect2(place, slot.size).merge(Rect2(place + text.position, text.size))
+		var plate: Control = slot.get_node_or_null(^"Plate") as Control
+		if plate != null:
+			area = area.merge(Rect2(place + plate.position, plate.size))
+		rects.append(get_global_transform() * area)
+	return rects
+
+
 ## Whether aim still points at index with the margin in its favour: answer_towards' rules.
 func _still_towards(aim: Vector2, index: int) -> bool:
 	var length: float = aim.length()

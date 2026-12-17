@@ -9,6 +9,12 @@ const BARS_LAYER: int = 4
 const SETTINGS_PATH: NodePath = ^"/root/Settings"
 ## The player's options, in the Effects section, that change the bars already in.
 const BARS_OPTIONS: Array[String] = ["cinematic_bars", "reduce_motion"]
+## How much a close talk's shot pulls back at a time, looking for a zoom its answers leave free.
+const ANSWERS_ZOOM_STEP: float = 0.05
+## Less than this share of a figure more under the answers is no better: the closer zoom stays.
+const COVER_TOLERANCE: float = 0.01
+## Room kept round each answer, in px of the screen: its plate grows as it is pointed at.
+const ANSWERS_MARGIN: float = 8.0
 
 ## The camera it moves; its player is the man.
 @export var camera: GameCamera
@@ -42,6 +48,8 @@ const BARS_OPTIONS: Array[String] = ["cinematic_bars", "reduce_motion"]
 @export_range(0.0, 600.0, 1.0, "suffix:px") var side_gap: float = 96.0
 ## Seconds the camera takes to the shot as a talk starts: it settles before the first line is read.
 @export_range(0.1, 5.0, 0.05, "suffix:s") var enter_time: float = 1.4
+## Seconds a close talk's camera takes to pull back for its answers, after its lean, and in again after.
+@export_range(0.1, 5.0, 0.05, "suffix:s") var pull_back_time: float = 1.0
 ## Seconds the camera takes back to the man as a talk ends.
 @export_range(0.1, 5.0, 0.05, "suffix:s") var return_time: float = 1.2
 
@@ -63,6 +71,8 @@ var _man_figure: Node2D = null
 var _talker_figure: Node2D = null
 ## The zoom the talker asked for this talk; 0 for the shot that fits both.
 var _asked_zoom: float = 0.0
+## True while a close talk is in its close shot; its answers pull back under the wheel, after the lean.
+var _close_shot: bool = false
 ## True while it has the camera for a talk, and while it eases it back to the man after one.
 var _framing: bool = false
 var _returning: bool = false
@@ -139,10 +149,15 @@ func _physics_process(delta: float) -> void:
 	_time += delta
 	var figures: Rect2 = _figures()
 	var screen: Vector2 = _screen()
-	var close: bool = _asked_zoom > 0.0
-	var room: Rect2 = _room(close)
-	var level: float = TalkShot.zoom_to_fit(figures, room, _asked_zoom if close else max_zoom, min_zoom)
-	var centre: Vector2 = TalkShot.centre_for(figures, room, screen, level, _lean_side * lean_share * screen.x)
+	var lean: float = _lean_side * lean_share * screen.x
+	# A close talk at its answers keeps the room between the bars, as close as the answers leave free.
+	var room: Rect2 = _room(_close_shot or _asked_zoom > 0.0)
+	var level: float = TalkShot.zoom_to_fit(figures, room, _asked_zoom if _asked_zoom > 0.0 else max_zoom, min_zoom)
+	if _asked_zoom > 0.0 and not _close_shot:
+		# Never further than the shot under the wheel that the other talks have.
+		var under: float = TalkShot.zoom_to_fit(figures, _room(false), max_zoom, min_zoom)
+		level = maxf(_clear_of_answers(room, screen, level, lean, under), minf(under, level))
+	var centre: Vector2 = TalkShot.centre_for(figures, room, screen, level, lean)
 	centre = camera.centre_to_show(Rect2(centre - screen / (2.0 * level), screen / level), level)
 	if _moving:
 		_step_move(centre, level, delta)
@@ -151,6 +166,16 @@ func _physics_process(delta: float) -> void:
 			_time = 0.0
 		return
 	_place(centre, level, delta)
+	# A close talk's answers: once leaned to the man, the camera pulls back under the wheel, then they show.
+	if _close_shot and answers_due and _lean_side == side:
+		_close_shot = false
+		_start_move(pull_back_time)
+		return
+	# Its next lines bring it close again.
+	if _asked_zoom > 0.0 and not _close_shot and not answers_due and not _balloon.is_at_a_choice():
+		_close_shot = true
+		_start_move(pull_back_time)
+		return
 	# Answers held back for room show once the camera has leaned to the man.
 	if answers_due and _lean_side == side:
 		_balloon.show_answers()
@@ -186,8 +211,9 @@ func talk_began(balloon: DialogueBalloon, talker: Node) -> void:
 	_man_figure = camera.player.get_node_or_null(^"Sprite") as Node2D
 	_talker_figure = _talker.call(&"get_figure") as Node2D if _talker.has_method(&"get_figure") else null
 	_asked_zoom = float(_talker.call(&"get_talk_zoom")) if _talker.has_method(&"get_talk_zoom") else 0.0
-	# A close shot has the heads beside the wheel's bottom row.
-	balloon.answers_wait = _asked_zoom > 0.0
+	_close_shot = _asked_zoom > 0.0
+	# A close shot's answers wait for the camera to pull back under the wheel.
+	balloon.answers_wait = _close_shot
 	# Taken on from a way back, the camera's home is still the one from before the last talk.
 	if not was_returning:
 		_home_centre = camera.get_home_centre()
@@ -282,6 +308,7 @@ func _end_talk() -> void:
 	_man_figure = null
 	_talker_figure = null
 	_asked_zoom = 0.0
+	_close_shot = false
 	_moving = false
 	set_physics_process(false)
 	if _framing and _has_man():
@@ -397,6 +424,35 @@ func _figures() -> Rect2:
 
 func _drawn_rect_of(figure: Node2D, stand_in: Node2D) -> Rect2:
 	return drawn_rect(figure) if is_instance_valid(figure) else Rect2(stand_in.global_position, Vector2.ZERO)
+
+
+## The closest zoom, from level down to floor_level, that leaves the answers' places the least on the figures.
+func _clear_of_answers(room: Rect2, screen: Vector2, level: float, lean: float, floor_level: float) -> float:
+	var answers: Array[Rect2] = _balloon.get_answer_rects()
+	var figures: Rect2 = _figures()
+	var each: Array[Rect2] = [_drawn_rect_of(_man_figure, camera.player), _drawn_rect_of(_talker_figure, _talker)]
+	var best: float = floor_level
+	var least: float = INF
+	var at: float = level
+	while at >= floor_level:
+		var centre: Vector2 = TalkShot.centre_for(figures, room, screen, at, lean)
+		var covered: float = 0.0
+		for figure: Rect2 in each:
+			var drawn: Rect2 = Rect2((figure.position - centre) * at + screen / 2.0, figure.size * at)
+			var under: float = 0.0
+			for answer: Rect2 in answers:
+				under += drawn.intersection(answer.grow(ANSWERS_MARGIN)).get_area()
+			# Any touch is worse than none, however small.
+			if under > 0.0:
+				covered = maxf(covered, maxf(under / maxf(drawn.get_area(), 1.0), 2.0 * COVER_TOLERANCE))
+		# The first, closest, zoom that covers the least wins; none covered ends the search.
+		if covered < least - COVER_TOLERANCE:
+			least = covered
+			best = at
+		if least <= 0.0:
+			break
+		at -= ANSWERS_ZOOM_STEP
+	return best
 
 
 ## The part of the screen the figures may take: under the wheel by Head Gap, but never under Min Room Height.
