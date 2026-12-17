@@ -43,16 +43,6 @@ source = "https://github.com/google/fonts/tree/main/ofl/imfellenglish"
 covers = PackedStringArray("res://assets/fonts/IMFellEnglish-*")
 license_text_path = "res://assets/fonts/IMFellEnglish-OFL.txt"
 
-[sub_resource type="Resource" id="Resource_im_fell_english_sc"]
-script = ExtResource("2_entry")
-section = "FONTS"
-title = "IM FELL English SC"
-author = "Igino Marini"
-license = "SIL Open Font License 1.1"
-source = "https://github.com/google/fonts/tree/main/ofl/imfellenglishsc"
-covers = PackedStringArray("res://assets/fonts/IMFellEnglishSC-*")
-license_text_path = "res://assets/fonts/IMFellEnglishSC-OFL.txt"
-
 [sub_resource type="Resource" id="Resource_tinos"]
 script = ExtResource("2_entry")
 section = "FONTS"
@@ -157,4 +147,4 @@ covers = PackedStringArray("res://assets/audio/ui/menu_switch.wav")
 [resource]
 script = ExtResource("1_data")
 team = PackedStringArray("Cisco", "Joaquim", "Sofia", "Veríssimo", "von Hafe")
-third_party = Array[ExtResource("2_entry")]([SubResource("Resource_dialogue_manager"), SubResource("Resource_cinzel"), SubResource("Resource_cinzel_decorative"), SubResource("Resource_im_fell_english"), SubResource("Resource_im_fell_english_sc"), SubResource("Resource_tinos"), SubResource("Resource_atkinson"), SubResource("Resource_godot_logo"), SubResource("Resource_input_prompts"), SubResource("Resource_kenney_ui_sounds"), SubResource("Resource_kenney_interface_sounds"), SubResource("Resource_six_ways_click"), SubResource("Resource_pbimal_click"), SubResource("Resource_aphom000_click"), SubResource("Resource_lynx_bass_drum"), SubResource("Resource_rudmer_switch")])
+third_party = Array[ExtResource("2_entry")]([SubResource("Resource_dialogue_manager"), SubResource("Resource_cinzel"), SubResource("Resource_cinzel_decorative"), SubResource("Resource_im_fell_english"), SubResource("Resource_tinos"), SubResource("Resource_atkinson"), SubResource("Resource_godot_logo"), SubResource("Resource_input_prompts"), SubResource("Resource_kenney_ui_sounds"), SubResource("Resource_kenney_interface_sounds"), SubResource("Resource_six_ways_click"), SubResource("Resource_pbimal_click"), SubResource("Resource_aphom000_click"), SubResource("Resource_lynx_bass_drum"), SubResource("Resource_rudmer_switch")])

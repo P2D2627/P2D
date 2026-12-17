@@ -536,20 +536,23 @@ de 0,072 a 0,078 ms para 0,077 a 0,082 ms (0,062 a 0,065 ms sem aviso) e na GPU 
 para 0,053 a 0,062 ms. O texto não escreve o nome da ação: ao lado aparece a tecla do
 salto no aparelho usado por último, como na faixa do tutorial (`PromptGlyph`, #284,
 `test_grab_prompt_glyph.gd`). O texto desenha-se por cima da rocha (z 10), embora a
-personagem fique atrás dela, para se ver sempre (#284, `test_grab_prompt_over_rock.gd`). Junto a um
-lado do ecrã, o aviso desvia-se do homem o suficiente para se ver inteiro, com 16 px de folga (Screen
+personagem fique atrás dela, para se ver sempre (#284, `test_grab_prompt_over_rock.gd`). Junto a uma
+borda do ecrã, o aviso desvia-se do homem o suficiente para se ver inteiro, com 16 px de folga (Screen
 Margin, no `GrabPrompt`; `test_grab_prompt_in_screen.gd`). Calcula o lugar depois de a câmara se mover
-(Process Priority 100), para não tremer com ela. Sem o desvio, saía pelos lados em cerca de 5 % dos
-sítios do nível 1 em que o homem pode estar de pé, e em 17 a 19 % com o texto a 140 % e a opção «Hold
-to escape» ligada. Em cima ainda não se desvia: sai em 4 a 5 % dos sítios, ou em 6 a 9 % a 140 % com a
-mesma opção. São duas contagens, de 3226 e de 3167 sítios, feitas com a vista de cada zona de câmara.
-Largar o salto esvazia a barra como parar de premir: ao fim de 0,25 s,
-metade da barra por segundo. Com a opção ligada, os toques deixam de contar; aceitar as duas formas
-faria da opção um atalho para todos, porque cada toque somaria também o tempo premido. A opção vem
-desligada, porque os toques são o agarrão tal como foi desenhado, e guarda-se com as outras. O
-agarrão lê-a em cada frame: ligada ou desligada na pausa a meio de um agarrão, vale assim que o jogo
-continua, e o texto muda com ela, como acontece com as opções do tremor e da vibração. Mudar de modo
-a meio não perde o progresso, porque os toques e o tempo premido enchem a mesma barra.
+(Process Priority 100), para não tremer com ela. Sem o desvio, saía pelos lados em 8 dos 3229 sítios do
+nível 1 em que o homem pode estar de pé, e em 16 dos 1892 do nível 2; com o texto a 140 % e a opção
+«Hold to escape» ligada, em 22 e em 49 (contagem com a câmara `Fixed`, a que os dois níveis usam, a
+1920 × 1080). Por cima, nunca saía com o homem de pé, mas sairia cerca de 90 px numa queda longa, em que
+a câmara põe o homem 30 % acima do centro. Aí o aviso desce e pode tapar-lhe a cabeça: preferiu-se
+tapá-la a esconder a tecla que o liberta. O desvio não conta com a barra da alma: a 140 % e com a mesma
+opção, a névoa do aviso fica por baixo dela em 43 sítios do nível 1 e em 195 do nível 2. Largar o salto
+esvazia a barra como parar de premir: ao fim de 0,25 s, metade da barra por segundo. Com a opção ligada,
+os toques deixam de contar; aceitar as duas formas faria da opção um atalho para todos, porque cada
+toque somaria também o tempo premido. A opção vem desligada, porque os toques são o agarrão tal como
+foi desenhado, e guarda-se com as outras. O agarrão lê-a em cada frame:
+ligada ou desligada na pausa a meio de um agarrão, vale assim que o jogo continua, e o texto muda com
+ela, como acontece com as opções do tremor e da vibração. Mudar de modo a meio não perde o progresso,
+porque os toques e o tempo premido enchem a mesma barra.
 
 ### Portões, picos letais e plataformas que desabam
 
@@ -7706,12 +7709,9 @@ da equipa sem dizer quem fez cada peça (decisão do grupo, 3 de dezembro de 202
 - Cinzel Decorative, de Natanael Gama. SIL Open Font License 1.1. Letra do título do menu principal,
   em `Projeto/assets/fonts/` (com a licença em `CinzelDecorative-OFL.txt`).
   https://github.com/google/fonts/tree/main/ofl/cinzeldecorative
-- IM FELL English e IM FELL English SC, de Igino Marini. SIL Open Font License 1.1. A primeira é a
-  letra das falas, direita e itálica; a segunda, em versaletes, é a alternativa em avaliação para as
-  mesmas falas e ainda não aparece no jogo. Em `Projeto/assets/fonts/` (com as licenças em
-  `IMFellEnglish-OFL.txt` e `IMFellEnglishSC-OFL.txt`).
-  https://github.com/google/fonts/tree/main/ofl/imfellenglish e
-  https://github.com/google/fonts/tree/main/ofl/imfellenglishsc
+- IM FELL English, de Igino Marini. SIL Open Font License 1.1. Letra das falas, direita e itálica, em
+  `Projeto/assets/fonts/` (com a licença em `IMFellEnglish-OFL.txt`).
+  https://github.com/google/fonts/tree/main/ofl/imfellenglish
 - Tinos, de The Tinos Project Authors. SIL Open Font License 1.1. Letra de reserva, para os
   caracteres que faltem às outras, em `Projeto/assets/fonts/` (com a licença em `Tinos-OFL.txt`).
   https://github.com/googlefonts/tinos

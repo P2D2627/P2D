@@ -121,6 +121,7 @@ func _the_mist_clears_the_man_s_head_at_every_text_size() -> bool:
 		await remove_player(player)
 		floor_body.queue_free()
 		return report(false, "The grab's mist clears the man's head (no mist plate)")
+	root.canvas_transform = Transform2D(0.0, root.get_visible_rect().get_center() - player.global_position)
 	(player.get_node(^"GrabEscape") as GrabEscape).grabbed.emit()
 	var gaps: Array[float] = []
 	for text_size: float in GameSettings.TEXT_SIZES:
@@ -131,6 +132,7 @@ func _the_mist_clears_the_man_s_head_at_every_text_size() -> bool:
 		var bottom: float = (plate.get_global_transform() * Vector2(0.0, plate.size.y)).y
 		var reach: float = float(plate.get(&"feather")) * plate.get_global_transform().get_scale().y
 		gaps.append(head_top - (bottom + reach * MIST_HALF_REACH))
+	root.canvas_transform = Transform2D.IDENTITY
 	settings.set_text_size(GameSettings.DEFAULT_TEXT_SIZE)
 	await remove_player(player)
 	floor_body.queue_free()

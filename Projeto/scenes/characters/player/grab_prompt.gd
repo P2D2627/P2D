@@ -13,7 +13,7 @@ const Scaler = preload("res://scenes/others/text_size/text_scaler.gd")
 @onready var _label: Label = %Label
 @onready var _bar: ProgressBar = %Bar
 @onready var _plate: Control = %Plate
-@onready var _rest_x: float = offset_left
+@onready var _rest: Vector2 = Vector2(offset_left, offset_top)
 
 
 ## Hidden and still first, so a scene run without a GrabEscape only fails the assert.
@@ -53,13 +53,15 @@ func _show_what_frees_him() -> void:
 
 func _keep_on_screen() -> void:
 	var canvas: Transform2D = (get_parent() as CanvasItem).get_global_transform_with_canvas()
-	var to_screen: float = canvas.get_scale().x
-	var width: float = _plate.get_combined_minimum_size().x * scale.x * to_screen
-	var left: float = (canvas * Vector2(_rest_x, 0.0)).x - width * 0.5
+	var to_screen: Vector2 = canvas.get_scale()
+	var extent: Vector2 = _plate.get_combined_minimum_size() * scale * to_screen
+	var corner: Vector2 = canvas * _rest - extent * Scaler.BOTTOM_CENTRE
 	var view: Rect2 = get_viewport_rect().grow(-screen_margin)
-	var last: float = maxf(view.position.x, view.end.x - width)
-	var x: float = _rest_x + (clampf(left, view.position.x, last) - left) / to_screen
-	if is_equal_approx(x, offset_left):
+	var last: Vector2 = view.position.max(view.end - extent)
+	var place: Vector2 = _rest + (corner.clamp(view.position, last) - corner) / to_screen
+	if place.is_equal_approx(Vector2(offset_left, offset_top)):
 		return
-	offset_left = x
-	offset_right = x
+	offset_left = place.x
+	offset_right = place.x
+	offset_top = place.y
+	offset_bottom = place.y
