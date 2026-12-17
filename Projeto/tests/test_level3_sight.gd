@@ -1,6 +1,7 @@
 # Checks the sight in level 3's mazes: only their three camera zones are dark; in one his sight closes in to the
 # rig's radius over its fade, with what he does not see black, and opens again out of it; starting in one, it is
-# closed from the first frame; and no fire burns in a maze.
+# closed from the first frame; and no fire burns in a maze. His sight is two lights on him, in the world: the one on
+# the world's things has the rock's soft shadows, the one on the backdrop and the rock none, and no cover is drawn.
 extends "res://tests/support/player_test.gd"
 
 const LightingRig := preload("res://scenes/levels/prototypes/lighting/lighting_rig.gd")
@@ -56,22 +57,65 @@ func _his_sight_closes_in_the_maze_and_opens_out_of_it() -> bool:
 	await wait_until(rig.is_ready, READY_FRAMES)
 	var cover: ColorRect = rig.get_sight_cover()
 	var layer: CanvasLayer = cover.get_parent() as CanvasLayer
-	var out_first: bool = rig.get_darkness() == 0.0 and not layer.visible
+	var lit: Color = rig.get_darkness_color()
+	var out_first: bool = rig.get_darkness() == 0.0 and not layer.visible and not _sight_on(rig)
 	_put(level, (level.get_node(MAZE_1) as Node2D).global_position)
 	await wait_frames(MID_FADE_FRAMES)
-	var fading: bool = rig.get_darkness() > 0.0 and rig.get_darkness() < 1.0 and layer.visible
+	var fading: bool = rig.get_darkness() > 0.0 and rig.get_darkness() < 1.0 and _sight_on(rig)
 	var closed: bool = await wait_until(func() -> bool: return rig.get_darkness() == 1.0, FADE_FRAMES)
-	var look: ShaderMaterial = cover.material as ShaderMaterial
-	var black: bool = is_zero_approx(float(look.get_shader_parameter(&"outside")))
-	var radius: float = float(look.get_shader_parameter(&"sight_radius"))
-	var reach: bool = is_equal_approx(radius, rig.dark_sight_radius)
+	var black: bool = rig.get_darkness_color().get_luminance() < 0.01
+	var lights: String = _sight_lights_wrong(rig)
+	var behind: String = _shadowed_behind_the_rock(level, rig)
+	var no_cover: bool = not layer.visible
 	_put(level, START)
 	var opened: bool = await wait_until(func() -> bool: return rig.get_darkness() == 0.0, FADE_FRAMES)
-	var all_seen: bool = opened and not layer.visible
+	var all_seen: bool = opened and not _sight_on(rig) and rig.get_darkness_color().is_equal_approx(lit)
 	await _remove(level)
-	return report(out_first and fading and closed and black and reach and all_seen,
-			"At the start no sight drawn %s; fading in %s, closed %s, black %s, radius %.0f %s; out again %s"
-			% [out_first, fading, closed, black, radius, reach, all_seen])
+	return report(out_first and fading and closed and black and lights.is_empty() and behind.is_empty() and no_cover
+			and all_seen, ("At the start no sight %s; fading in %s, closed %s, black %s, lights %s, shadowed behind the rock"
+			+ " %s, no cover %s; out again %s") % [out_first, fading, closed, black, lights if not lights.is_empty() else "right",
+			behind if not behind.is_empty() else "nothing", no_cover, all_seen])
+
+
+## What behind the rock the shadowed light reaches, as the plain background and the backdrop: empty when nothing.
+func _shadowed_behind_the_rock(level: Level, rig: LightingRig) -> String:
+	var shadowed: Array[PointLight2D] = rig.get_sight_lights().filter(
+			func(light: PointLight2D) -> bool: return light.shadow_enabled)
+	if shadowed.is_empty():
+		return ""
+	var reached: PackedStringArray = []
+	var behind: Array[Node] = [level.get_node(^"Background")]
+	behind.append_array(level.get_node(^"Backdrop").find_children("*", "CanvasItem", true, false))
+	for node: Node in behind:
+		if (node as CanvasItem).light_mask & shadowed[0].range_item_cull_mask != 0:
+			reached.append(String(level.get_path_to(node)))
+	return ", ".join(reached.slice(0, 3)) + (" and %d more" % (reached.size() - 3) if reached.size() > 3 else "")
+
+
+## True while his sight's lights are on.
+func _sight_on(rig: LightingRig) -> bool:
+	var lights: Array[PointLight2D] = rig.get_sight_lights()
+	return not lights.is_empty() and lights.all(func(light: PointLight2D) -> bool: return light.enabled)
+
+
+## What is wrong with his sight's two lights, closed in: empty when nothing.
+func _sight_lights_wrong(rig: LightingRig) -> String:
+	var lights: Array[PointLight2D] = rig.get_sight_lights()
+	if lights.size() != 2:
+		return "%d lights" % lights.size()
+	var wrong: PackedStringArray = []
+	for light: PointLight2D in lights:
+		var radius: float = light.texture_scale * float(light.texture.get_width()) * 0.5
+		if not light.enabled or not is_equal_approx(radius, rig.dark_sight_radius):
+			wrong.append("%s on %s, radius %.0f" % [light.name, light.enabled, radius])
+		var on_backdrop: bool = light.range_item_cull_mask & LightingRig.MASK_PARALLAX != 0
+		if light.shadow_enabled and on_backdrop:
+			wrong.append("%s casts the rock's shadows on the backdrop" % light.name)
+	var shadowed: Array[PointLight2D] = lights.filter(func(light: PointLight2D) -> bool: return light.shadow_enabled)
+	if shadowed.size() != 1 or shadowed[0].range_item_cull_mask & LightingRig.MASK_WORLD == 0 \
+			or shadowed[0].shadow_filter == Light2D.SHADOW_FILTER_NONE:
+		wrong.append("not one soft-shadowed light on the world's things")
+	return ", ".join(wrong)
 
 
 func _starting_in_the_maze_it_is_dark_at_once() -> bool:
@@ -80,7 +124,7 @@ func _starting_in_the_maze_it_is_dark_at_once() -> bool:
 	# Before the rig's setup, which is deferred: as after a death in the maze.
 	_put(level, (level.get_node(MAZE_1) as Node2D).global_position)
 	await wait_until(rig.is_ready, READY_FRAMES)
-	var dark: bool = rig.get_darkness() == 1.0 and (rig.get_sight_cover().get_parent() as CanvasLayer).visible
+	var dark: bool = rig.get_darkness() == 1.0 and _sight_on(rig)
 	await _remove(level)
 	return report(dark, "Starting in maze 1, his sight closed from the first frame: %s" % dark)
 

@@ -180,7 +180,7 @@ const HOP_GAP: int = 60
 const HOP_HOLD: int = 9
 
 @export_group("Dark zones")
-## In a camera zone marked Dark (the mazes), how far he sees, in world px.
+## In a camera zone marked Dark (the mazes), how far he sees, in world px: his sight is two lights on him.
 @export_range(50.0, 2000.0, 10.0, "suffix:px") var dark_sight_radius: float = 450.0:
 	set(value):
 		dark_sight_radius = value
@@ -191,7 +191,7 @@ const HOP_HOLD: int = 9
 	set(value):
 		dark_sight_fade = value
 		if _ready_done:
-			_set_dark_look()
+			_set_sight_falloff()
 ## How bright what he does not see stays there: 0 black.
 @export_range(0.0, 1.0, 0.05) var dark_outside: float = 0.0:
 	set(value):
@@ -200,6 +200,18 @@ const HOP_HOLD: int = 9
 			_set_dark_look()
 ## Seconds his sight takes to close in on entering, and to open on leaving.
 @export_range(0.0, 3.0, 0.05, "suffix:s") var dark_fade_time: float = 0.5
+## How bright his sight is at its middle.
+@export_range(0.0, 3.0, 0.05) var dark_sight_energy: float = 1.0:
+	set(value):
+		dark_sight_energy = value
+		if _ready_done:
+			_set_dark_look()
+## How soft the rock's shadows on the world's things are (the light's Filter Smooth).
+@export_range(0.0, 20.0, 0.5) var dark_shadow_softness: float = 6.0:
+	set(value):
+		dark_shadow_softness = value
+		for light: PointLight2D in _sight_lights:
+			light.shadow_filter_smooth = value
 
 ## The settings outlive the level's restart after a death.
 static var mode: Mode = Mode.HYBRID
@@ -315,6 +327,9 @@ var _last_vision_usec: int = 0
 var _dark_level: Level
 ## From 0, his full sight, to 1, his sight closed in as a dark zone has it.
 var _dark_weight: float = 0.0
+## His sight in a dark zone, on him: on the world's things with the rock's shadows, and on the rest without.
+var _sight_lights: Array[PointLight2D] = []
+var _sight_falloff: GradientTexture2D
 
 
 func _ready() -> void:
@@ -449,9 +464,14 @@ func get_darkness() -> float:
 	return _dark_weight
 
 
-## The full-screen cover his sight is drawn on, above the level.
+## The full-screen cover the debug keys' sight is drawn on, above the level.
 func get_sight_cover() -> ColorRect:
 	return _vision_cover
+
+
+## His sight's two lights in a dark zone; empty in a level with none.
+func get_sight_lights() -> Array[PointLight2D]:
+	return _sight_lights
 
 
 func get_ambient() -> float:
@@ -649,6 +669,10 @@ func _set_light_masks() -> void:
 	var backdrop: Node = _level.get_node_or_null("Backdrop")
 	if backdrop != null:
 		_set_mask_deep(backdrop, MASK_PARALLAX)
+	# The plain background is furthest behind: the rock's shadows from his sight must not fall on it.
+	var background := _level.get_node_or_null("Background") as CanvasItem
+	if background != null:
+		background.light_mask = MASK_PARALLAX
 	# The crucifix's and the charm wave's lights lit everything when everything sat on mask 1.
 	for light_path: NodePath in LIGHTS_ON_EVERYTHING:
 		var light := _player.get_node_or_null(light_path) as PointLight2D
@@ -1344,7 +1368,37 @@ func _find_dark_zones() -> void:
 		if node is CameraZone and (node as CameraZone).dark and level.is_ancestor_of(node):
 			_dark_level = level
 			_dark_weight = 1.0 if _is_in_dark_zone() else 0.0
+			_add_sight_lights()
 			return
+
+
+## His sight as lights at his eyes, in the world: the rock's shadows fall on the world's things only, never on
+## the far backdrop, which straight shadow edges cut when a screen cover drew them over everything.
+func _add_sight_lights() -> void:
+	var masks: Array[int] = [MASK_WORLD, MASK_ROCK | MASK_PARALLAX | MASK_MAN]
+	for k: int in masks.size():
+		var light := PointLight2D.new()
+		light.name = "SightLight" if k == 0 else "SightBackLight"
+		light.color = MAN_COLOR
+		light.range_item_cull_mask = masks[k]
+		light.position = Vector2(0.0, -EYE_HEIGHT)
+		light.enabled = false
+		if k == 0:
+			light.shadow_enabled = true
+			light.shadow_filter = Light2D.SHADOW_FILTER_PCF13
+			light.shadow_filter_smooth = dark_shadow_softness
+		_player.add_child(light)
+		_sight_lights.append(light)
+	_set_sight_falloff()
+
+
+## Full up to Dark Sight Fade of the radius from its edge, then down to nothing.
+func _set_sight_falloff() -> void:
+	var full: float = 1.0 - dark_sight_fade
+	_sight_falloff = _make_radial(PackedFloat32Array([0.0, full, 1.0]), PackedFloat32Array([1.0, 1.0, 0.0]))
+	for light: PointLight2D in _sight_lights:
+		light.texture = _sight_falloff
+	_set_dark_look()
 
 
 func _is_in_dark_zone() -> bool:
@@ -1367,21 +1421,27 @@ func _update_darkness(delta: float) -> void:
 		_set_dark_look()
 
 
-## The sight drawn: the debug keys' one, or else the polygon while a dark zone closes it in.
+## The sight drawn over the screen: only the debug keys' one.
 func _sight() -> int:
-	if vision != VISION_OFF:
-		return vision
-	return VISION_POLYGON if _dark_weight > 0.0 else VISION_OFF
+	return vision
 
 
-## How dark the unseen is and how far he sees, as far as a dark zone's look has come.
+## As far as a dark zone's look has come: the dark goes to Dark Outside, his own lights give way to his sight's.
 func _set_dark_look() -> void:
-	var outside: float = lerpf(VISION_OUTSIDE if vision != VISION_OFF else 1.0, dark_outside, _dark_weight)
-	var radius: float = dark_sight_radius if _dark_weight > 0.0 else 0.0
 	for shader_material: ShaderMaterial in [_sdf_material, _polygon_material]:
-		shader_material.set_shader_parameter("outside", outside)
-		shader_material.set_shader_parameter("sight_radius", radius)
-		shader_material.set_shader_parameter("sight_fade", dark_sight_fade)
+		shader_material.set_shader_parameter("outside", VISION_OUTSIDE)
+	if _dark_level == null or _sight_falloff == null:
+		return
+	var dark: Color = GameSettings.darkness_at(get_ambient())
+	var unseen := Color(dark.r * dark_outside, dark.g * dark_outside, dark.b * dark_outside)
+	_darkness.color = dark.lerp(unseen, _dark_weight)
+	for k: int in _man_lights.size():
+		_man_lights[k].energy = MAN_LIGHT_ENERGIES[k] * (1.0 - _dark_weight)
+	var hybrid: bool = mode == Mode.HYBRID
+	for light: PointLight2D in _sight_lights:
+		light.enabled = hybrid and _dark_weight > 0.0
+		light.energy = dark_sight_energy * _dark_weight
+		light.texture_scale = dark_sight_radius / (float(_sight_falloff.width) * 0.5)
 
 
 ## The rock as few occluder rectangles as it takes, made once: each run of solid tiles along a row.
@@ -1479,11 +1539,6 @@ func _eye() -> Vector2:
 ## His field of view, exact: rays sorted by angle to each side of every rock corner near the.
 func _cast_polygon(eye: Vector2, screen: Rect2) -> void:
 	var near: Rect2 = screen.grow(POLYGON_CORNER_MARGIN)
-	var reach: float = POLYGON_REACH
-	# In a dark zone nothing past his sight shows: no ray or corner further is needed.
-	if _dark_weight > 0.0:
-		reach = dark_sight_radius + POLYGON_CORNER_MARGIN
-		near = near.intersection(Rect2(eye - Vector2(reach, reach), Vector2(reach, reach) * 2.0))
 	_angles.resize(0)
 	for i: int in POLYGON_BASE_RAYS:
 		_angles.append(TAU * float(i) / float(POLYGON_BASE_RAYS) - PI)
@@ -1508,7 +1563,7 @@ func _cast_polygon(eye: Vector2, screen: Rect2) -> void:
 	_vision_points.resize(_angles.size())
 	for i: int in _angles.size():
 		var direction := Vector2.from_angle(_angles[i])
-		_ray.to = eye + direction * reach
+		_ray.to = eye + direction * POLYGON_REACH
 		var hit: Dictionary = _cast_past_bodies(space)
 		_vision_points[i] = _ray.to if hit.is_empty() \
 				else (hit["position"] as Vector2) + direction * POLYGON_WALL_DEPTH
