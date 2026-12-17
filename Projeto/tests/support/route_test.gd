@@ -34,6 +34,10 @@ func prepare_level(level: Node) -> void:
 	view.set("demons", [] as Array[Demon])
 
 
+func check_route(_route: Dictionary) -> Array[bool]:
+	return []
+
+
 ## Plays the route at route_path in the scene at scene_path.
 func replay(scene_path: String, route_path: String) -> void:
 	await process_frame
@@ -51,7 +55,7 @@ func replay(scene_path: String, route_path: String) -> void:
 	_stand_in = put_a_stand_in(_player)
 	await wait_frames(SETTLE_FRAMES)
 
-	var results: Array[bool] = []
+	var results: Array[bool] = check_route(route)
 	var leg_number: int = 0
 	for leg: Dictionary in route["legs"]:
 		leg_number += 1

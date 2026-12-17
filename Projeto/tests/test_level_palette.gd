@@ -3,6 +3,7 @@ extends "res://tests/support/base_test.gd"
 
 const GLUTTONY_PATH: String = "res://scenes/levels/palette/gluttony_palette.tres"
 const LEVEL1_PATH: String = "res://scenes/levels/lust/level1.tscn"
+const LEVEL1_BACKGROUND: String = "141218"
 ## How far each colour may be from the one it replaced, in any channel: 16 of 255.
 const TOLERANCE: float = 16.0 / 255.0
 ## The colours the code had, before the palette.
@@ -19,6 +20,7 @@ const BEFORE: Dictionary[StringName, Color] = {
 func _initialize() -> void:
 	var results: Array[bool] = []
 	results.append(_level_1_keeps_its_colours())
+	results.append(_level_1_keeps_its_approved_background())
 	results.append(_level_2_takes_its_ramp())
 	results.append(_a_level_without_one_takes_level_1_s())
 	var passed: bool = results.all(func(one: bool) -> bool: return one)
@@ -38,6 +40,17 @@ func _level_1_keeps_its_colours() -> bool:
 			off.append("%s %s (was %s)" % [name, now, was])
 	return _report(off.is_empty(), "Level 1's palette: %d colours, at most %d of 255 from the code's, off %s"
 			% [BEFORE.size(), roundi(most * 255.0), off])
+
+
+func _level_1_keeps_its_approved_background() -> bool:
+	var lust: Color = LevelPalette.lust().pick(&"background")
+	var gluttony: LevelPalette = load(GLUTTONY_PATH) as LevelPalette
+	var from_ramp: Color = gluttony.color_at(gluttony.background_at.x)
+	var grey := Color(gluttony.background_at.y, gluttony.background_at.y, gluttony.background_at.y)
+	var ramp_kept: bool = gluttony.pick(&"background").is_equal_approx(from_ramp.lerp(grey, gluttony.background_at.z))
+	return _report(lust.to_html(false) == LEVEL1_BACKGROUND and ramp_kept,
+			"Level 1's background is #%s (#%s); level 2's still comes from its ramp %s"
+			% [lust.to_html(false), LEVEL1_BACKGROUND, ramp_kept])
 
 
 ## The same points on the orange ramp: the fire is warm (more red than blue), the warm whites stay.

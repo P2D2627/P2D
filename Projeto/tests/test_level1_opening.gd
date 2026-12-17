@@ -7,7 +7,7 @@ const LEVEL1_PATH: String = "res://scenes/levels/lust/level1.tscn"
 const OPENING_PATH: NodePath = ^"Tutorial/Opening"
 const VELVET_PATH: NodePath = ^"Tutorial/TutorialDemon"
 ## How far left of Velvet the man is put, inside her Talk Area, as in test_velvet_walk.gd.
-const NEAR_VELVET: float = 200.0
+const NEAR_VELVET: float = 124.0
 const SAVE_PATH: String = "user://test_opening_save.cfg"
 const SCREEN_SIZE: Vector2i = Vector2i(1920, 1080)
 const DEFAULT_NAME: String = "..."

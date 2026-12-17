@@ -17,6 +17,7 @@
 [ext_resource type="Shader" uid="uid://bxm650e4t0nn2" path="res://scenes/others/shaders/soul_bar_burn.gdshader" id="15_soul_bar_burn"]
 [ext_resource type="Shader" uid="uid://qlgk4yyb1r0u" path="res://scenes/others/shaders/cross_light.gdshader" id="16_cross_light"]
 [ext_resource type="Shader" uid="uid://kf3mjt4wkti4" path="res://scenes/objects/wind/wind_column.gdshader" id="18_wind_column"]
+[ext_resource type="Shader" path="res://scenes/screens/level_map/cave_map.gdshader" id="17_cave_map"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_puff"]
 shader = ExtResource("5_puff")
@@ -90,6 +91,9 @@ shader_parameter/haze = 0.12
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_invert"]
 shader = ExtResource("9_invert")
 shader_parameter/lit = false
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_cave_map"]
+shader = ExtResource("17_cave_map")
 
 [sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_unshaded"]
 light_mode = 1
@@ -213,7 +217,7 @@ shader_parameter/fade_from = 0.6
 script = ExtResource("1_list")
 lit_rects = Array[Material]([SubResource("ShaderMaterial_shard"), SubResource("ShaderMaterial_flash")])
 lit_polygons = Array[Material]([SubResource("ShaderMaterial_soul")])
-unlit_rects = Array[Material]([SubResource("ShaderMaterial_iris"), SubResource("ShaderMaterial_motion_blur"), SubResource("ShaderMaterial_invert"), SubResource("ShaderMaterial_soft_shadow"), SubResource("ShaderMaterial_screen_blur"), SubResource("ShaderMaterial_row_shadow"), SubResource("ShaderMaterial_desaturate"), SubResource("ShaderMaterial_soul_bar_ink"), SubResource("ShaderMaterial_soul_bar_burn"), SubResource("ShaderMaterial_cross_light")])
+unlit_rects = Array[Material]([SubResource("ShaderMaterial_iris"), SubResource("ShaderMaterial_motion_blur"), SubResource("ShaderMaterial_invert"), SubResource("ShaderMaterial_soft_shadow"), SubResource("ShaderMaterial_screen_blur"), SubResource("ShaderMaterial_row_shadow"), SubResource("ShaderMaterial_desaturate"), SubResource("ShaderMaterial_soul_bar_ink"), SubResource("ShaderMaterial_soul_bar_burn"), SubResource("ShaderMaterial_cross_light"), SubResource("ShaderMaterial_cave_map")])
 unlit_polygons = Array[Material]([SubResource("CanvasItemMaterial_unshaded"), SubResource("ShaderMaterial_wind_column")])
 unlit_ninepatches = Array[Material]([SubResource("ShaderMaterial_invert")])
 lit_particles = Array[Material]([SubResource("ShaderMaterial_puff"), SubResource("ShaderMaterial_puff_unshaded"), null])

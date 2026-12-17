@@ -6,3 +6,4 @@
 [resource]
 script = ExtResource("1_palette")
 ramp = ExtResource("2_ramp")
+background_override = Color(0.078431, 0.070588, 0.094118, 1)

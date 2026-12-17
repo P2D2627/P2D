@@ -23,6 +23,8 @@ var stats: GluttonStats
 var normal: Vector2 = Vector2.UP
 ## How wide, in px, the puddle would be on a surface long enough: Puddle Width for a spit's.
 var width: float = 0.0
+## While on, as under a pour that still runs, its Puddle Time does not run.
+var held: bool = false
 
 ## Physics frames the puddle has lasted.
 var _frames: int = 0
@@ -52,6 +54,8 @@ func _ready() -> void:
 ## Takes the SP, then counts its life: it fades out over its last frames, and is gone after them.
 func _physics_process(delta: float) -> void:
 	super(delta)
+	if held:
+		return
 	_frames += 1
 	var total: int = stats.get_puddle_frames()
 	if _frames >= total:

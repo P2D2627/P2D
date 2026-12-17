@@ -167,6 +167,20 @@ func man_zone() -> StringName:
 	return zone_at(player.global_position)
 
 
+func is_camera_directed() -> bool:
+	var camera: GameCamera = _get_camera()
+	return camera != null and camera.is_directed()
+
+
+func get_man_body() -> Node2D:
+	return _man_body
+
+
+func get_rock_tiles() -> TileMapLayer:
+	var camera: GameCamera = _get_camera()
+	return camera.level_tiles if camera != null and is_instance_valid(camera.level_tiles) else null
+
+
 ## The zone at point when no camera says it: the smallest room, else camera zone, of this level around it, or a cell.
 func zone_at(point: Vector2) -> StringName:
 	var best: CameraZone = _smallest_at(_get_room_zones(), point)

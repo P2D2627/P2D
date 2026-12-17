@@ -17,6 +17,7 @@ const DEFAULT_PATH: String = "res://scenes/levels/palette/lust_palette.tres"
 @export_group("Backdrop")
 ## The one colour behind the cave, and the air the far rocks fade into.
 @export var background_at: Vector3 = Vector3(0.966, 0.5, 0.07)
+@export var background_override: Color = Color.TRANSPARENT
 ## The scenery's dark ink lines.
 @export var outline_at: Vector3 = Vector3(0.966, 1.0, 0.02)
 ## The near rocks' haze (proto_foreground.gd).
@@ -72,6 +73,9 @@ func pick(name: StringName, alpha: float = 1.0) -> Color:
 	var fixed: Variant = get(name)
 	if fixed is Color:
 		return Color(fixed as Color, alpha)
+	var override: Variant = get(StringName(String(name) + "_override"))
+	if override is Color and (override as Color).a > 0.0:
+		return Color(override as Color, alpha)
 	var point: Variant = get(StringName(String(name) + "_at"))
 	assert(point is Vector3, "LevelPalette: no colour called %s." % name)
 	var at: Vector3 = point as Vector3

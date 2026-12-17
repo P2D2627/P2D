@@ -39,6 +39,18 @@ extends Resource
 @export_range(-0.4, 0.4, 0.01) var fall_below_centre: float = -0.15
 @export_range(0.5, 30.0, 0.1, "suffix:1/s") var look_down_sharpness: float = 7.0
 
+@export_group("Peek")
+## The deepest floor under an edge the screen comes down to show, in tiles; 0 never peeks.
+@export_range(0, 30, 1, "suffix:tiles") var peek_depth: int = 0
+## How close to an edge he must stand, facing it, for the screen to peek over it, in tiles.
+@export_range(0, 10, 1, "suffix:tiles") var peek_edge: int = 3
+## How far past the edge it looks for the floor he would land on, in tiles: a running jump's reach.
+@export_range(1, 20, 1, "suffix:tiles") var peek_across: int = 10
+## How much under that floor the screen shows, in px.
+@export_range(0.0, 300.0, 1.0, "suffix:px") var peek_margin: float = 48.0
+## While peeking, how far out the zoom may go to show his jump up and the floor below together.
+@export_range(0.5, 2.5, 0.01) var peek_zoom: float = 1.0
+@export_range(0.5, 20.0, 0.1, "suffix:1/s") var peek_sharpness: float = 4.0
 @export_group("Map")
 ## How far past the outermost open cell he can reach the screen may show, in tiles.
 @export_range(0, 20, 1, "suffix:tiles") var map_margin: int = 2

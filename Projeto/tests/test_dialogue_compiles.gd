@@ -8,7 +8,7 @@ const EXPECTED_CUES: Dictionary = {
 	"lust.dialogue": [
 		"opening", "waking", "name_empty", "named", "velvet_first", "velvet_naming", "velvet",
 		"velvet_questions", "velvet_argument",
-		"velvet_again", "dog_blocking", "dog_cleared", "asmodeus_offer", "asmodeus_second_offer",
+		"velvet_again", "dog_blocking", "dog_cleared", "a_maze", "asmodeus_offer", "asmodeus_second_offer",
 		"asmodeus_deaths", "asmodeus_gift", "stairs",
 	],
 	"gluttony.dialogue": [

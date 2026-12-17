@@ -283,6 +283,9 @@ func bounce(height: float) -> void:
 		velocity.x = 0.0
 	_knockback_frames_left = 0
 	_bouncing = true
+	# A press kept from before, or coyote frames, would swap the throw for a jump.
+	_jump_buffer_frames_left = 0
+	_coyote_frames_left = 0
 
 
 ## True while a hit's knockback carries the player, for what shows it, such as the animations.
@@ -409,7 +412,7 @@ func _update_state() -> void:
 			State.ON_FLOOR, State.IN_AIR, State.GRABBED:
 				_state = State.ON_WALL if _is_holding_a_wall() else State.IN_AIR
 			State.ON_WALL:
-				if not is_on_wall():
+				if _level_wall_normal() == Vector2.ZERO:
 					_state = State.IN_AIR
 	if touched_down:
 		landed.emit()
@@ -437,20 +440,21 @@ func _shove_off_what_cannot_be_stood_on() -> void:
 
 ## True when the last move_and_slide() touched a wall the player can get on (ADR 0058).
 func _is_holding_a_wall() -> bool:
-	if not is_on_wall():
+	var normal: Vector2 = _level_wall_normal()
+	if normal == Vector2.ZERO:
 		return false
 	var direction: float = input.get_run_direction()
-	if direction != 0.0:
-		return direction == -signf(get_wall_normal().x)
-	return _touches_a_wall_off_knock_off_layers()
+	return direction == 0.0 or direction == -signf(normal.x)
 
 
-## True when one of the walls the last move_and_slide() touched is a wall of the level.
-func _touches_a_wall_off_knock_off_layers() -> bool:
+## The normal of a wall of the level the last move_and_slide() touched; zero for none.
+## A demon's side, on Knock Off Layers, is none: he neither slides down it nor jumps off it.
+func _level_wall_normal() -> Vector2:
 	for index: int in get_slide_collision_count():
-		if _is_a_level_wall(get_slide_collision(index)):
-			return true
-	return false
+		var collision: KinematicCollision2D = get_slide_collision(index)
+		if _is_a_level_wall(collision):
+			return collision.get_normal()
+	return Vector2.ZERO
 
 
 ## True for a collision with a wall, not a floor nor a ceiling, on none of Knock Off Layers.
@@ -493,6 +497,10 @@ func _assist_onto_a_ledge(delta: float) -> void:
 
 ## Coyote frames fill up, the wall's coyote frames and a wall jump's lock end.
 func _physics_on_floor(delta: float) -> void:
+	# Thrown off a demon's top, still touching it: he is on his way up, not standing.
+	if _bouncing:
+		_apply_run(delta, 1.0, true)
+		return
 	_coyote_frames_left = stats.get_coyote_frames()
 	_wall_coyote_frames_left = 0
 	_wall_jump_lock_frames_left = 0
@@ -624,10 +632,11 @@ func _keep_jump_press() -> void:
 
 ## Keeps a touch of a wall on its own frame and for Coyote Time's frames after it.
 func _keep_wall_touch() -> void:
-	if is_on_wall():
+	var normal: Vector2 = _level_wall_normal()
+	if normal != Vector2.ZERO:
 		# One frame for the touch itself, then Coyote Time's frames.
 		_wall_coyote_frames_left = stats.get_coyote_frames() + 1
-		_away_from_last_wall = signf(get_wall_normal().x)
+		_away_from_last_wall = signf(normal.x)
 
 
 ## One frame less for a kept press of Jump, both kinds of coyote frames and a wall jump's lock.
