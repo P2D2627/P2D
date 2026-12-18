@@ -6,11 +6,11 @@ Guia para quem conduz sessões de playtest do Game QA Pitch de CDJ (21 dez 2026)
 
 | PC | Códigos |
 |---|---|
-| Joka | J1, J2, J3… |
-| von Hafe | A1, A2, A3… |
-| Veríssimo | D1, D2, D3… |
-| Cisco | F1, F2, F3… |
-| Sofia | S1, S2, S3… |
+| António von Hafe | A1, A2, A3… |
+| Diogo Veríssimo | D1, D2, D3… |
+| Francisco Silva | F1, F2, F3… |
+| Joaquim Martins | J1, J2, J3… |
+| Sofia Amador | S1, S2, S3… |
 
 A letra é a inicial do primeiro nome de quem conduz as sessões. Cada PC usa apenas a sua letra, sem limite de jogadores, para que dois jogadores nunca partilhem o mesmo código. Quem joga pela página do itch.io usa o código `ITCH`, que o link desse sítio já preenche. O primeiro jogador, a 18 dez, ficou com o código `P1`, do esquema anterior.
 
@@ -36,7 +36,7 @@ Só participam pessoas com 18 anos ou mais, até os docentes se pronunciarem sob
 
 ## No fim do dia
 
-O lançador propõe criar `playtest_<PC>_<data_hora>.zip` com as pastas dos jogadores. Os saves próprios e o `TESTE` ficam de fora. O zip envia-se ao Joka pelo Discord. Cada zip contém todos os jogadores do PC até essa hora, pelo que o último substitui os anteriores. Depois, o lançador propõe repor os saves e as opções de antes das sessões.
+O lançador propõe criar `playtest_<PC>_<data_hora>.zip` com as pastas dos jogadores. Os saves próprios e o `TESTE` ficam de fora. O zip envia-se ao Joaquim Martins pelo Discord. Cada zip contém todos os jogadores do PC até essa hora, pelo que o último substitui os anteriores. Depois, o lançador propõe repor os saves e as opções de antes das sessões.
 
 ## O que o jogo regista
 

@@ -4,7 +4,7 @@ Resumo para o grupo. O formulário do Google Forms é a fonte das perguntas e n�
 
 ## Formulário e links
 
-- Existe um só formulário: o do von Hafe, bilingue (inglês e português). Os formulários antigos com o mesmo nome deixam de ser usados.
+- Existe um só formulário: o do António von Hafe, bilingue (inglês e português). Os formulários antigos com o mesmo nome deixam de ser usados.
 - Nas sessões, o lançador abre o link com o código do jogador já preenchido (`formulario_url.txt`).
 - Na página do itch.io, o link preenche o código `ITCH`, o que separa estas respostas das sessões:
   `https://docs.google.com/forms/d/e/1FAIpQLScJWPweyB1d-EBTflywfM7gj5AhGZO366D0KtkgwLBsmSayqQ/viewform?usp=pp_url&entry.1503251080=ITCH`
@@ -69,7 +69,7 @@ Cada frase responde-se de 1 a 5. Nas frases ímpares (S1, S3, S5, S7, S9) conta 
 
 - [ ] Perguntar aos docentes se o consentimento de quem tem 16 ou 17 anos basta. O formulário aceita a partir dos 16; até haver resposta, as sessões são só com maiores de 18 e as respostas de 16 e 17 anos (pergunta 3) ficam fora da análise.
 - [ ] Confirmar que o texto das 10 frases do SUS no formulário coincide com o do artigo de Martins et al. (2015).
-- [ ] Ligar as respostas do formulário do von Hafe à folha do grupo e trocar o separador GEQ por um separador SUS, com a pontuação acima.
+- [ ] Ligar as respostas do formulário do António von Hafe à folha do grupo e trocar o separador GEQ por um separador SUS, com a pontuação acima.
 - [ ] Definir o critério da hipótese do SUS.
 - [ ] Cronometrar uma pessoa a responder a tudo.
 - [ ] Recrutar pelo menos 3 pessoas de fora do grupo, parecidas com a persona (jogam no PC, plataformas 2D ou jogos de história).

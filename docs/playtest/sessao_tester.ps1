@@ -15,13 +15,13 @@ $CodePlaceholder = 'CODIGO'
 $MovedFiles = @('deaths_log.csv', 'offers_log.csv', 'events_log.csv', 'settings.cfg')
 $SaveFilter = 'save*.cfg'
 $GameLog = 'logs\godot.log'
-$Receiver = 'Joka'
+$Receiver = 'Joaquim Martins'
 $Stations = [ordered]@{
-    'Joka'      = 'J'
-    'von Hafe'  = 'A'
-    'Verissimo' = 'D'
-    'Cisco'     = 'F'
-    'Sofia'     = 'S'
+    'Antonio von Hafe' = 'A'
+    'Diogo Verissimo'  = 'D'
+    'Francisco Silva'  = 'F'
+    'Joaquim Martins'  = 'J'
+    'Sofia Amador'     = 'S'
 }
 $script:BeforeDir = ''
 
