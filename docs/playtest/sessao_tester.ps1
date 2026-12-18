@@ -17,11 +17,11 @@ $SaveFilter = 'save*.cfg'
 $GameLog = 'logs\godot.log'
 $Receiver = 'Joka'
 $Stations = [ordered]@{
-    'Joka'      = @(1, 9)
-    'von Hafe'  = @(10, 19)
-    'Verissimo' = @(20, 29)
-    'Cisco'     = @(30, 39)
-    'Sofia'     = @(40, 49)
+    'Joka'      = 'J'
+    'von Hafe'  = 'H'
+    'Verissimo' = 'V'
+    'Cisco'     = 'C'
+    'Sofia'     = 'S'
 }
 $script:BeforeDir = ''
 
@@ -60,8 +60,8 @@ function Read-Station {
     $names = @($Stations.Keys)
     Write-Host 'Quem esta a correr este PC?'
     for ($i = 0; $i -lt $names.Count; $i++) {
-        $range = $Stations[$names[$i]]
-        Write-Host "  $($i + 1)) $($names[$i]) (P$($range[0]) a P$($range[1]))"
+        $letter = $Stations[$names[$i]]
+        Write-Host "  $($i + 1)) $($names[$i]) (${letter}1, ${letter}2, ...)"
     }
     while ($true) {
         $answer = (Read-Host "Numero de 1 a $($names.Count)").Trim()
@@ -74,40 +74,36 @@ function Read-Station {
     }
 }
 
-function Get-NextCode([int[]]$Range) {
-    for ($n = $Range[0]; $n -le $Range[1]; $n++) {
-        if (-not (Test-Path -LiteralPath (Join-Path $OutDir "P$n"))) { return "P$n" }
-    }
-    return ''
+function Get-NextCode([string]$Letter) {
+    $n = 1
+    while (Test-Path -LiteralPath (Join-Path $OutDir "$Letter$n")) { $n++ }
+    return "$Letter$n"
 }
 
 function Format-Code([string]$Answer) {
     $text = $Answer.Trim().ToUpper()
-    if ($text -match '^P(\d{1,3})$') { return "P$([int]$Matches[1])" }
+    if ($text -match '^([A-Z])(\d{1,4})$') { return "$($Matches[1])$([int]$Matches[2])" }
     return $text
 }
 
-function Test-InRange([string]$Answer, [int[]]$Range) {
-    if ($Answer -notmatch '^P(\d{1,3})$') { return $false }
-    $n = [int]$Matches[1]
-    return $n -ge $Range[0] -and $n -le $Range[1]
+function Test-StationCode([string]$Answer, [string]$Letter) {
+    return $Answer -cmatch "^$Letter[1-9]\d*$"
 }
 
-function Read-Code([int[]]$Range) {
+function Read-Code([string]$Letter) {
     if ($Code) {
         $given = Format-Code $Code
-        if ($given -eq 'TESTE' -or (Test-InRange $given $Range)) { return $given }
-        Write-Host "Codigo fora da gama deste PC: $given." -ForegroundColor Yellow
+        if ($given -eq 'TESTE' -or (Test-StationCode $given $Letter)) { return $given }
+        Write-Host "Codigo de outro PC: $given. Este PC da os codigos com $Letter." -ForegroundColor Yellow
         exit 1
     }
     while ($true) {
-        $next = Get-NextCode $Range
-        $offer = if ($next) { "Enter = $next" } else { "a gama P$($Range[0]) a P$($Range[1]) acabou" }
-        $answer = Format-Code (Read-Host "Codigo do jogador ($offer; TESTE para ensaiar; Q para sair)")
+        $next = Get-NextCode $Letter
+        $answer = Format-Code (Read-Host "Codigo do jogador (Enter = $next; TESTE para ensaiar; Q para sair)")
         if ($answer -eq 'Q') { return '' }
-        if (-not $answer -and $next) { return $next }
-        if ($answer -eq 'TESTE' -or (Test-InRange $answer $Range)) { return $answer }
-        Write-Host "Este PC da os codigos P$($Range[0]) a P$($Range[1]), ou TESTE." -ForegroundColor Yellow
+        if (-not $answer) { return $next }
+        if ($answer -eq 'TESTE' -or (Test-StationCode $answer $Letter)) { return $answer }
+        Write-Host "Este PC da os codigos ${Letter}1, ${Letter}2, ... ou TESTE." -ForegroundColor Yellow
     }
 }
 
@@ -221,7 +217,7 @@ function Save-InterruptedSession([string]$StationName) {
 
 function Save-ReturnZip([string]$StationName) {
     if ($StationName -eq $Receiver -or -not (Test-Path -LiteralPath $OutDir)) { return }
-    $players = @(Get-ChildItem -LiteralPath $OutDir -Directory | Where-Object { $_.Name -match '^P\d+$' })
+    $players = @(Get-ChildItem -LiteralPath $OutDir -Directory | Where-Object { $_.Name -match '^[A-Z]\d+$' })
     if ($players.Count -eq 0) { return }
     if (-not (Read-YesNo "Criar o zip com os dados dos $($players.Count) jogador(es) para o $Receiver?")) { return }
     $zip = Join-Path $PSScriptRoot ('playtest_' + ($StationName -replace '\s', '') + '_' + (Get-Stamp (Get-Date)) + '.zip')
@@ -252,10 +248,10 @@ function Restore-OwnFiles {
 Write-Host '== Playtest O Deus!: Game QA Pitch de CDJ =='
 $game = Resolve-Game
 $stationName = Read-Station
-$range = $Stations[$stationName]
-Write-Host "Este PC: $stationName, codigos P$($range[0]) a P$($range[1]). Para mudar, apaga o posto.txt."
+$letter = $Stations[$stationName]
+Write-Host "Este PC: $stationName, codigos ${letter}1, ${letter}2, ... Para mudar, apaga o posto.txt."
 Write-Host "Jogo: $($game.Path) $($game.Args)"
-if (-not (Get-FormUrl 'P0')) {
+if (-not (Get-FormUrl 'TESTE')) {
     Write-Host 'Sem link do formulario em formulario_url.txt.' -ForegroundColor Yellow
 }
 Save-InterruptedSession $stationName
@@ -272,7 +268,7 @@ if ($leftovers.Count -gt 0) {
     Write-Host "$moved ficheiro(s) guardados em $($script:BeforeDir)."
 }
 do {
-    $testerCode = Read-Code $range
+    $testerCode = Read-Code $letter
     if (-not $testerCode) { break }
     Start-Session $game $testerCode $stationName
 } while (-not ($Once -or $Code))

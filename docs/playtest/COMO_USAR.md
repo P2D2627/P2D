@@ -6,13 +6,13 @@ Guia para quem conduz sessões de playtest do Game QA Pitch de CDJ (21 dez 2026)
 
 | PC | Códigos |
 |---|---|
-| Joka | P1 a P9 |
-| von Hafe | P10 a P19 |
-| Veríssimo | P20 a P29 |
-| Cisco | P30 a P39 |
-| Sofia | P40 a P49 |
+| Joka | J1, J2, J3… |
+| von Hafe | H1, H2, H3… |
+| Veríssimo | V1, V2, V3… |
+| Cisco | C1, C2, C3… |
+| Sofia | S1, S2, S3… |
 
-Cada PC usa apenas a sua gama, para que dois jogadores nunca partilhem o mesmo código. Quem joga pela página do itch.io usa o código `ITCH`, que o link desse sítio já preenche.
+Cada PC usa apenas a sua letra, sem limite de jogadores, para que dois jogadores nunca partilhem o mesmo código. Quem joga pela página do itch.io usa o código `ITCH`, que o link desse sítio já preenche. O primeiro jogador, a 18 dez, ficou com o código `P1`, do esquema anterior.
 
 ## Instalação (10 min, uma vez por PC)
 
@@ -54,4 +54,4 @@ Se a janela do lançador fechar durante uma sessão, a execução seguinte recup
 - **«O Windows protegeu o computador»:** Mais informações > Executar mesmo assim.
 - **O Windows bloqueia o `P2D.exe` sem opção de o executar (Smart App Control):** neste caso é preciso exportar o jogo no próprio PC. Descarregar o código exato deste build em `https://github.com/P2D2627/P2D/archive/8194d3c.zip`. Abrir o `Projeto/project.godot` no Godot, com os export templates da mesma versão instalados. Depois, Project > Export > Windows Desktop > Export Project, com «Export With Debug» desligado, para `jogo\P2D.exe` dentro do kit. Num PC de teste, o Smart App Control deixou correr o executável escrito pelo Godot e bloqueou as cópias dele.
 - **O jogo ocupa o ecrã inteiro:** o lançador fica à espera por trás e retoma quando o jogo fecha.
-- **«Codigo fora da gama deste PC»:** o código pertence a outro PC. Para mudar o PC do kit, apaga-se o `posto.txt`.
+- **«Codigo de outro PC»:** a letra do código pertence a outro PC. Para mudar o PC do kit, apaga-se o `posto.txt`.
