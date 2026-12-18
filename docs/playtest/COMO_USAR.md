@@ -7,12 +7,12 @@ Guia para quem conduz sessões de playtest do Game QA Pitch de CDJ (21 dez 2026)
 | PC | Códigos |
 |---|---|
 | Joka | J1, J2, J3… |
-| von Hafe | H1, H2, H3… |
-| Veríssimo | V1, V2, V3… |
-| Cisco | C1, C2, C3… |
+| von Hafe | A1, A2, A3… |
+| Veríssimo | D1, D2, D3… |
+| Cisco | F1, F2, F3… |
 | Sofia | S1, S2, S3… |
 
-Cada PC usa apenas a sua letra, sem limite de jogadores, para que dois jogadores nunca partilhem o mesmo código. Quem joga pela página do itch.io usa o código `ITCH`, que o link desse sítio já preenche. O primeiro jogador, a 18 dez, ficou com o código `P1`, do esquema anterior.
+A letra é a inicial do primeiro nome de quem conduz as sessões. Cada PC usa apenas a sua letra, sem limite de jogadores, para que dois jogadores nunca partilhem o mesmo código. Quem joga pela página do itch.io usa o código `ITCH`, que o link desse sítio já preenche. O primeiro jogador, a 18 dez, ficou com o código `P1`, do esquema anterior.
 
 ## Instalação (10 min, uma vez por PC)
 

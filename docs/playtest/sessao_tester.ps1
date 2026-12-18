@@ -18,9 +18,9 @@ $GameLog = 'logs\godot.log'
 $Receiver = 'Joka'
 $Stations = [ordered]@{
     'Joka'      = 'J'
-    'von Hafe'  = 'H'
-    'Verissimo' = 'V'
-    'Cisco'     = 'C'
+    'von Hafe'  = 'A'
+    'Verissimo' = 'D'
+    'Cisco'     = 'F'
     'Sofia'     = 'S'
 }
 $script:BeforeDir = ''
