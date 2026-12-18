@@ -1,6 +1,10 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scenes/screens/soul_hud/soul_hud.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/sprites/hud/power_stomach.png" id="30_stomach_icon"]
+[ext_resource type="Texture2D" path="res://assets/sprites/hud/power_stomach_waiting.png" id="31_stomach_waiting"]
+[ext_resource type="Texture2D" path="res://assets/sprites/hud/power_charm.png" id="32_charm_icon"]
+[ext_resource type="Texture2D" path="res://assets/sprites/hud/power_charm_waiting.png" id="33_charm_waiting"]
 [ext_resource type="Texture2D" path="res://assets/sprites/hud/soul_frame.png" id="2_frame"]
 [ext_resource type="Texture2D" path="res://assets/sprites/hud/soul_aura_1.png" id="3_aura1"]
 [ext_resource type="Texture2D" path="res://assets/sprites/hud/soul_aura_2.png" id="3_aura2"]
@@ -21,6 +25,7 @@
 [ext_resource type="Shader" path="res://scenes/others/shaders/cross_light.gdshader" id="13_light_shader"]
 [ext_resource type="Script" path="res://scenes/screens/soul_hud/extra_bar.gd" id="10_extra"]
 [ext_resource type="PackedScene" path="res://scenes/levels/prompt_glyph.tscn" id="11_glyph"]
+[ext_resource type="Texture2D" path="res://assets/sprites/hud/extra_bar_frame.png" id="34_extra_frame"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_grey"]
 resource_local_to_scene = true
@@ -28,6 +33,10 @@ shader = ExtResource("8_desaturate")
 shader_parameter/saturation = 1.0
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_ink"]
+resource_local_to_scene = true
+shader = ExtResource("11_ink_shader")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_extra_ink"]
 resource_local_to_scene = true
 shader = ExtResource("11_ink_shader")
 
@@ -69,6 +78,10 @@ layer = 5
 script = ExtResource("1_script")
 aura_frames = Array[Texture2D]([ExtResource("3_aura1"), ExtResource("3_aura2"), ExtResource("3_aura3"), ExtResource("3_aura4"), ExtResource("3_aura5"), ExtResource("3_aura6"), ExtResource("3_aura7"), ExtResource("3_aura8")])
 cross_ready = ExtResource("4_ready")
+stomach_icon = ExtResource("30_stomach_icon")
+stomach_waiting_icon = ExtResource("31_stomach_waiting")
+charm_icon = ExtResource("32_charm_icon")
+charm_waiting_icon = ExtResource("33_charm_waiting")
 
 [node name="Art" type="Control" parent="."]
 unique_name_in_owner = true
@@ -223,22 +236,6 @@ pivot_offset = Vector2(150, 150)
 mouse_filter = 2
 texture = ExtResource("4_ready")
 
-[node name="Cooldown" type="Label" parent="Art"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 0
-offset_left = 590.0
-offset_top = 314.0
-offset_right = 710.0
-offset_bottom = 380.0
-theme_override_colors/font_color = Color(0.9, 0.05, 0.05, 1)
-theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
-theme_override_constants/outline_size = 8
-theme_override_font_sizes/font_size = 52
-text = "15"
-horizontal_alignment = 1
-vertical_alignment = 1
-
 [node name="Placeholder" type="Control" parent="Art"]
 unique_name_in_owner = true
 visible = false
@@ -272,6 +269,34 @@ text = "?"
 horizontal_alignment = 1
 vertical_alignment = 1
 
+[node name="Icon" type="TextureRect" parent="Art/Placeholder"]
+visible = false
+editor_description = "The active power's drawing, 300 x 300 like the cross's, at the cross's scale and centred on the slot; the code picks it."
+layout_mode = 0
+offset_left = -85.0
+offset_top = -85.0
+offset_right = 215.0
+offset_bottom = 215.0
+scale = Vector2(0.56, 0.56)
+pivot_offset = Vector2(150, 150)
+mouse_filter = 2
+
+[node name="Cooldown" type="Label" parent="Art"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_left = 590.0
+offset_top = 314.0
+offset_right = 710.0
+offset_bottom = 380.0
+theme_override_colors/font_color = Color(0.9, 0.05, 0.05, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 52
+text = "15"
+horizontal_alignment = 1
+vertical_alignment = 1
+
 [node name="ExtraBar" type="Control" parent="Art"]
 unique_name_in_owner = true
 editor_description = "The extra SP from eating a demon, a piece of its own past the end of the soul bar: the code sets its width, Extra Max at the bar's scale."
@@ -290,10 +315,31 @@ offset_bottom = 27.0
 mouse_filter = 2
 
 [node name="Fill" type="ColorRect" parent="Art/ExtraBar"]
+material = SubResource("ShaderMaterial_extra_ink")
 layout_mode = 0
 offset_right = 129.0
 offset_bottom = 27.0
 mouse_filter = 2
+
+[node name="Frame" type="NinePatchRect" parent="Art/ExtraBar"]
+editor_description = "The extra bar's frame (extra_bar_frame.png, drawn on the soul frame's canvas): its opening follows the bar's width, the curls keep their size."
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -44.0
+offset_top = -27.0
+offset_right = 45.0
+offset_bottom = 25.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("34_extra_frame")
+region_rect = Rect2(700, 170, 240, 80)
+patch_margin_left = 44
+patch_margin_top = 27
+patch_margin_right = 45
+patch_margin_bottom = 25
 
 [node name="TipSparks" type="CPUParticles2D" parent="Art"]
 unique_name_in_owner = true

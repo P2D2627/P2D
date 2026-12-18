@@ -1,7 +1,7 @@
 class_name StomachLook
 extends Node2D
 
-## The demon's stomach seen: orange shards burst where it ate, and a vortex on the man's belly that fades with his extra SP.
+## The demon's stomach seen: a still copy of the meal stays until his mouth shuts on it, then orange shards burst.
 
 const SETTINGS_PATH: NodePath = ^"/root/Settings"
 ## The shard's shrink over its life, as the Charm's shards.
@@ -22,18 +22,8 @@ class Shard:
 
 
 @export var stomach: Stomach
-
-@export_group("Vortex")
-@export var vortex_size: Vector2 = Vector2(60.0, 52.0)
-## Turns per second, inward; still with Reduce motion.
-@export_range(0.0, 3.0, 0.05, "suffix:turns/s") var spin_speed: float = 0.5
-@export_range(1, 6, 1) var arms: int = 3
-## How tightly the arms coil toward the middle.
-@export_range(0.0, 20.0, 0.5) var twist: float = 7.0
-## Its size at almost no extra SP, as a share of Vortex Size.
-@export_range(0.0, 1.0, 0.05) var smallest: float = 0.55
-## The vortex's strength left with Flashes at 0, as the Charm's Still Brightness.
-@export_range(0.0, 1.0, 0.05) var still_brightness: float = 0.5
+## The eat frame where his mouth shuts on the meal: the copy goes and the shards fly.
+@export_range(0, 5, 1) var mouth_shut_frame: int = 4
 
 @export_group("Shards")
 @export var shard_material: ShaderMaterial
@@ -49,40 +39,37 @@ class Shard:
 @export_range(1.0, 60.0, 1.0, "suffix:fps") var ink_fps: float = 20.0
 
 var _settings: GameSettings
-## The man's, through the Stomach: their extra SP size the vortex, full right after a meal, gone with the last of them.
-var _soul_points: SoulPoints
-var _vortex_material: ShaderMaterial
 var _shards: Array[Shard] = []
+## The man's sprite, whose eat frames time the swallow.
+var _mouth: AnimatedSprite2D
+## The still copy of the meal's %Art, or null.
+var _meal: Node2D
+var _meal_at: Vector2 = Vector2.ZERO
+var _swallow_waiting: bool = false
+## What the meal left, shown at the swallow.
+var _leftovers: Array[Node2D] = []
 
-@onready var _vortex: Sprite2D = %Vortex
 ## Left in the world where the meal was, not carried with the man.
 @onready var _shard_layer: Node2D = %Shards
 
 
 func _ready() -> void:
 	assert(stomach != null, "StomachLook: assign the Stomach it shows.")
-	assert(stomach.player != null, "StomachLook: its Stomach needs the Player, whose extra SP the vortex shows.")
 	assert(shard_material != null, "StomachLook: assign the shards' ShaderMaterial to Shard Material.")
 	_settings = get_node_or_null(SETTINGS_PATH) as GameSettings
-	_vortex_material = _vortex.material as ShaderMaterial
-	_vortex.texture = _make_quad(Vector2i(2, 2))
-	_vortex.scale = vortex_size / 2.0
-	_vortex_material.set_shader_parameter(&"arms", arms)
-	_vortex_material.set_shader_parameter(&"twist", twist)
-	_vortex_material.set_shader_parameter(&"smallest", smallest)
 	_shard_layer.top_level = true
 	_shard_layer.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	var shard_texture: Texture2D = _make_quad(shard_quad)
 	for k: int in shard_amount:
 		_shards.append(_make_shard(shard_texture))
 	stomach.bit.connect(_on_bit)
-	_soul_points = stomach.player.soul_points
-	_soul_points.extra_changed.connect(_on_extra_changed)
-	_on_extra_changed(_soul_points.get_extra(), _soul_points.stats.extra_max)
+	_mouth = stomach.player.get_node(^"Sprite") as AnimatedSprite2D
+	_mouth.frame_changed.connect(_on_mouth_moved)
+	_mouth.animation_changed.connect(_on_mouth_moved)
 	set_process(false)
 
 
-## Only while shards fly: the vortex turns in its shader.
+## Only while shards fly.
 func _process(delta: float) -> void:
 	var shards_out: bool = false
 	for shard: Shard in _shards:
@@ -93,41 +80,53 @@ func _process(delta: float) -> void:
 		set_process(false)
 
 
-func is_vortex_shown() -> bool:
-	return _vortex.visible
-
-
-## The extra SP left as a share, 0 to 1, while it shows; 0 when hidden.
-func get_vortex_amount() -> float:
-	return _vortex_material.get_shader_parameter(&"amount") if _vortex.visible else 0.0
-
-
-func get_vortex_spin() -> float:
-	return _vortex_material.get_shader_parameter(&"spin")
-
-
 func count_shards_out() -> int:
 	return _shards.filter(func(shard: Shard) -> bool: return shard.age >= 0.0).size()
 
 
-## A meal: the vortex takes the options as they are now, and shards fly unless motion is reduced.
+func get_meal_copy() -> Node2D:
+	return _meal
+
+
+## A meal: its look stays, still, where it was eaten until his mouth shuts.
 func _on_bit(target: Node2D) -> void:
-	var calm: bool = _settings != null and _settings.is_reduce_motion_on()
-	var flashes: float = _settings.get_flashes() if _settings != null else 1.0
-	_vortex_material.set_shader_parameter(&"spin", 0.0 if calm else spin_speed)
-	_vortex_material.set_shader_parameter(&"brightness", lerpf(still_brightness, 1.0, flashes))
-	if calm:
-		return
+	_swallow()
 	var demon: DemonBase = target as DemonBase
-	_burst(demon.get_box_center() if demon != null else target.global_position)
+	_meal_at = demon.get_box_center() if demon != null else target.global_position
+	_swallow_waiting = true
+	var devourable: Devourable = target.get_node_or_null(^"%Devourable") as Devourable
+	_leftovers = devourable.leftovers.duplicate() if devourable != null else []
+	var art: Node2D = target.get_node_or_null(^"%Art") as Node2D
+	if art != null:
+		_meal = art.duplicate(0) as Node2D
+		_shard_layer.add_child(_meal)
+		_shard_layer.move_child(_meal, 0)
+		_meal.global_transform = art.global_transform
+
+
+## Swallows on the mouth-shut frame, or when eat stops short (grabbed, dead).
+func _on_mouth_moved() -> void:
+	if _swallow_waiting and (_mouth.animation != PlayerAnimation.EAT or _mouth.frame >= mouth_shut_frame):
+		_swallow()
+
+
+## The copy goes, what it left shows and, unless motion is reduced, shards fly.
+func _swallow() -> void:
+	if not _swallow_waiting:
+		return
+	_swallow_waiting = false
+	if _meal != null:
+		_meal.queue_free()
+		_meal = null
+	for left: Node2D in _leftovers:
+		if is_instance_valid(left):
+			left.visible = true
+			left.process_mode = Node.PROCESS_MODE_INHERIT
+	_leftovers.clear()
+	if _settings != null and _settings.is_reduce_motion_on():
+		return
+	_burst(_meal_at)
 	set_process(true)
-
-
-## Fades with the extra SP, as they wear off or a hit takes them first.
-func _on_extra_changed(current: float, maximum: float) -> void:
-	var share: float = current / maximum if maximum > 0.0 else 0.0
-	_vortex.visible = share > 0.0
-	_vortex_material.set_shader_parameter(&"amount", share)
 
 
 func _burst(at: Vector2) -> void:

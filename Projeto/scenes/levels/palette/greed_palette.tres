@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="LevelPalette" format=3]
+
+[ext_resource type="Script" path="res://scenes/levels/palette/level_palette.gd" id="1_palette"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ramps/ramp_orange_gold.png" id="2_ramp"]
+
+[resource]
+script = ExtResource("1_palette")
+ramp = ExtResource("2_ramp")
+background_at = Vector3(0.944, 0.5, 0.07)
+outline_at = Vector3(0.944, 1, 0.02)
+haze_at = Vector3(0.928, 0.5, 0.25)
+depth_at = Vector3(0.904, 1, 0.44)
+wine_at = Vector3(0.885, 0, 0.38)
+deep_at = Vector3(0.873, 0.5, 0.14)
+fire_at = Vector3(0.665, 1, 0.12)
+background_fire_at = Vector3(0.881, 1, 0.75)
+lightning_at = Vector3(0.646, 1, 0.25)
+fill_at = Vector3(0.857, 1, 0.65)
+dust_at = Vector3(0.842, 1, 0.85)
+puff_at = Vector3(0.908, 1, 0.57)
+debris_at = Vector3(0.881, 0.5, 0.76)
+smoke_at = Vector3(0.889, 0.5, 0.31)

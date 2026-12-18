@@ -615,7 +615,8 @@ func _gather_zones() -> void:
 		if _is_leaving(node):
 			continue
 		if level.is_ancestor_of(node):
-			_zones.append(node as CameraZone)
+			if (node as CameraZone).camera:
+				_zones.append(node as CameraZone)
 		else:
 			elsewhere += 1
 	for node: Node in get_tree().get_nodes_in_group(CameraLookout.GROUP):

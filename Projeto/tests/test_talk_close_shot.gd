@@ -33,7 +33,7 @@ const NO_LIMIT: int = 10000000
 const LATE_ENDING_FIRST: float = 0.8
 const LATE_ENDING_SIDE_TO_SIDE: float = 0.75
 const LATE_ANSWERS: float = 0.95
-const MAN_AND_HER_UNDER_ANSWERS_AT: Dictionary[float, Array] = {1.25: [0.47, 0.17], 1.4: [0.52, 0.40]}
+const MAN_AND_HER_UNDER_ANSWERS_AT: Dictionary[float, Array] = {1.25: [0.21, 0.04], 1.4: [0.29, 0.09]}
 const UNDER_ANSWERS_TOLERANCE: float = 0.02
 
 var _camera: GameCamera
@@ -169,12 +169,12 @@ func _her_answers_wait_for_room_and_never_cover_them(player: Player) -> bool:
 					touches.append("frame %d: %s on %s" % [frames - shown_at, figure, answer])
 	var wait: int = shown_at - due_at
 	await _end_talk(asmodeus)
-	return report(shown_at > 0 and due_at > 0 and wait <= _frames(_framing.lean_time) and touches.is_empty(),
+	return report(shown_at > 0 and due_at > 0 and wait <= _answers_wait() and touches.is_empty(),
 			("Her answers: due at frame %d, shown at %d (%d frames later, at most %d); figures on an answer"
-			+ " on show: %s") % [due_at, shown_at, wait, _frames(_framing.lean_time), touches])
+			+ " on show: %s") % [due_at, shown_at, wait, _answers_wait(), touches])
 
 
-## Answers that come due after seconds of her talk wait at most one Lean Time.
+## Answers that come due after seconds of her talk wait at most a Lean Time and a Pull Back Time.
 func _answers_due_wait_one_lean_at_most(player: Player, seconds: float, moment: String, moving: bool,
 		away_from_her: bool) -> bool:
 	var asmodeus: Asmodeus = _add_asmodeus(player, player.global_position.x + ASMODEUS_AT)
@@ -208,10 +208,10 @@ func _answers_due_wait_one_lean_at_most(player: Player, seconds: float, moment: 
 	await _end_talk(asmodeus)
 	var reach: float = BRAKING_REACH * _framing.lean_share * SCREEN.x / zoom_at_due
 	var no_swing: bool = not away_from_her or swing <= reach
-	return report(due_at > 0 and moving_at_due == moving and shown_at > 0 and wait <= _frames(_framing.lean_time)
+	return report(due_at > 0 and moving_at_due == moving and shown_at > 0 and wait <= _answers_wait()
 			and no_swing, ("Answers due %s (the camera moving %s, %s): due at frame %d, shown %d frames later"
 			+ " (at most %d); on towards her by %.1f px%s") % [moment, moving_at_due, moving, due_at, wait,
-			_frames(_framing.lean_time), swing, " (at most %.1f)" % reach if away_from_her else ""])
+			_answers_wait(), swing, " (at most %.1f)" % reach if away_from_her else ""])
 
 
 ## After seconds of her talk, with the camera mid-move, a new move starts.
@@ -583,13 +583,13 @@ func _her_answers_with_larger_text(player: Player, size: float, accepted: Array)
 		most.append(share + UNDER_ANSWERS_TOLERANCE)
 	await _end_talk(asmodeus)
 	settings.set_text_size(GameSettings.DEFAULT_TEXT_SIZE)
-	return report(shown_at > 0 and due_at > 0 and wait <= _frames(_framing.lean_time)
+	return report(shown_at > 0 and due_at > 0 and wait <= _answers_wait()
 			and absf(zoom - expected) < TOLERANCE and heads >= top - SCREEN_TOLERANCE
 			and absf(feet - bottom) <= SCREEN_TOLERANCE and covered[0] <= most[0] and covered[1] <= most[1],
 			("Her answers at text size %.2f: zoom %.3f (the close shot's %.3f), the heads from y %.1f (from %.1f),"
 			+ " the feet at y %.1f (%.1f); shown %d frames after due (at most %d); under the answers %.3f of the"
 			+ " man (at most %.2f) and %.3f of her (at most %.2f)") % [size, zoom, expected, heads, top, feet,
-			bottom, wait, _frames(_framing.lean_time), covered[0], most[0], covered[1], most[1]])
+			bottom, wait, _answers_wait(), covered[0], most[0], covered[1], most[1]])
 
 
 func _her_other_talks_with_larger_text(player: Player, size: float) -> bool:
@@ -708,6 +708,11 @@ func _balloon_of(talker: Node) -> DialogueBalloon:
 		if child is DialogueBalloon:
 			return child as DialogueBalloon
 	return null
+
+
+## The most a close talk's answers wait: the lean to the man, then the pull back clear of them.
+func _answers_wait() -> int:
+	return _frames(_framing.lean_time + _framing.pull_back_time)
 
 
 func _frames(seconds: float) -> int:

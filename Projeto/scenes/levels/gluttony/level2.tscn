@@ -8,7 +8,7 @@
 [ext_resource type="PackedScene" path="res://scenes/objects/wind/wind_vent.tscn" id="6_x2bfa"]
 [ext_resource type="TileSet" uid="uid://drm8v88csh0jd" path="res://scenes/others/tilesets/cave_placeholder_tiles.tres" id="7_lwbbj"]
 [ext_resource type="PackedScene" path="res://scenes/objects/platforms/collapsing_platform.tscn" id="8_0gash"]
-[ext_resource type="PackedScene" path="res://scenes/objects/gates/gate_unlocker.tscn" id="9_wp8es"]
+[ext_resource type="PackedScene" path="res://scenes/objects/gates/gate_unlocker_gluttony.tscn" id="9_wp8es"]
 [ext_resource type="Script" uid="uid://jatmkn5rjuk2" path="res://scenes/others/camera/camera_zone.gd" id="10_48grv"]
 [ext_resource type="Script" uid="uid://o6oxwfn4t80a" path="res://scenes/levels/phase_exit.gd" id="11_c3sqn"]
 [ext_resource type="PackedScene" path="res://scenes/others/debug/debug_overlay.tscn" id="12_02jac"]
@@ -41,6 +41,7 @@
 [ext_resource type="Script" uid="uid://tnipuu7vfcc7" path="res://scenes/characters/components/contact_dust/contact_dust.gd" id="contact_dust_script"]
 [ext_resource type="Resource" path="res://scenes/characters/components/contact_dust/lust_contact_dust_stats.tres" id="contact_dust_stats"]
 [ext_resource type="PackedScene" path="res://scenes/screens/soul_hud/soul_hud.tscn" id="hud_soul"]
+[ext_resource type="Script" path="res://scenes/levels/cave_backdrop.gd" id="cave_backdrop"]
 
 [sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_art_shade"]
 blend_mode = 3
@@ -365,6 +366,7 @@ color = Color(0.144, 0.075, 0.039, 1)
 polygon = PackedVector2Array(0, 0, 13008, 0, 13008, 14496, 0, 14496)
 
 [node name="Backdrop" type="Node2D" parent="." unique_id=1053393784]
+script = ExtResource("cave_backdrop")
 
 [node name="Shade" type="Sprite2D" parent="Backdrop" unique_id=43994170]
 material = SubResource("CanvasItemMaterial_art_shade")

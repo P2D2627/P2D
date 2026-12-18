@@ -7,6 +7,9 @@ uniform sampler2D screen : hint_screen_texture, filter_linear, repeat_disable;
 uniform float outside = 0.35;
 // What he does not see, out of focus by this radius in screen px; 0 leaves it sharp.
 uniform float unseen_blur_px = 0.0;
+// The eyes, in screen UV, and screen UV per world px across.
+uniform vec2 eye_uv = vec2(0.5);
+uniform float uv_per_world = 0.0005;
 
 // Two rings of eight taps around the centre: the blurs' pattern.
 const int RING_TAPS = 8;

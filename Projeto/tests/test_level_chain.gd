@@ -25,7 +25,7 @@ const LEVEL_NAMES: Array[StringName] = [&"ChainLevelA", &"ChainLevelB", &"ChainL
 const RUN_PATHS: PackedStringArray = [
 	"res://scenes/levels/lust/level1_lit.tscn",
 	"res://scenes/levels/gluttony/level2_lit.tscn",
-	"res://scenes/levels/greed/level3.tscn",
+	"res://scenes/levels/greed/level3_lit.tscn",
 ]
 const RUN_TITLES: PackedStringArray = ["Level 1: Lust", "Level 2: Gluttony", "Level 3: Greed"]
 const DIRECTOR_PATH: String = "res://scenes/characters/demon/asmodeus_director.gd"

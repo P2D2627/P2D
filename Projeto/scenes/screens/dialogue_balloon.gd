@@ -26,7 +26,8 @@ const SETTINGS_PATH: NodePath = ^"/root/Settings"
 ## The actions that still reach the rest of the game while the balloon shows: the pause.
 @export var lets_through: Array[StringName] = [&"pause", &"toggle_debug_overlay", &"debug_damage",
 		&"debug_god_mode", &"debug_noclip", &"debug_accept_offer", &"debug_refuse_offer",
-		&"debug_reset_run", &"debug_phase_1", &"debug_phase_2", &"debug_phase_3", &"debug_camera_next"]
+		&"debug_reset_run", &"debug_phase_1", &"debug_phase_2", &"debug_phase_3", &"debug_camera_next",
+		&"debug_set_checkpoint"]
 ## Advances the lines; held, skips them.
 @export var next_action: StringName = &"ui_accept"
 ## Shows a line whole at once while it is still being typed.
@@ -320,6 +321,13 @@ func show_answers() -> void:
 ## Where the answers show on the screen: all the wheel's slots, whether or not any shows now.
 func get_answers_rect() -> Rect2:
 	return _wheel.get_slots_rect()
+
+
+## Where the line's answers show on the screen, one rect each, whether or not they show now.
+func get_answer_rects() -> Array[Rect2]:
+	var rects: Array[Rect2] = _wheel.get_slot_rects()
+	var count: int = dialogue_line.responses.size() if is_instance_valid(dialogue_line) else 0
+	return rects.slice(0, mini(maxi(count, 0), rects.size()))
 
 
 ## Whether an answer is what the man means or does, not his words: wholly in parentheses.

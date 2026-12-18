@@ -467,4 +467,4 @@ func _on_devoured() -> void:
 		coin.value = mini(stats.snatch_value, total - i * stats.snatch_value)
 		coin.stolen = true
 		coin.position = position + Vector2((i - (count - 1) / 2.0) * stats.drop_gap, -COIN_LIFT)
-		get_parent().add_child.call_deferred(coin)
+		_devourable.leave(coin, get_parent())

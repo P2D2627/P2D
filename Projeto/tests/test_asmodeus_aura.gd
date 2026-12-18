@@ -7,6 +7,14 @@ const WATCH_FRAMES: int = 180
 ## Her aura is her own pink; level 1's fire, from its ramp (LevelPalette), is within 16 of 255 of it.
 const COLOR_TOLERANCE: float = 16.0 / 255.0
 const LEAST_SWING: float = 0.1
+## Each demon's aura as drawn (its gradient's centre under its modulate): the hue range, in degrees, of its level.
+const AURA_HUES: Dictionary[String, Vector2] = {
+	"res://scenes/characters/demon/asmodeus.tscn": Vector2(300.0, 340.0),
+	"res://scenes/characters/demon/beelzebub/beelzebub.tscn": Vector2(15.0, 35.0),
+	"res://scenes/characters/demon/mammon/mammon.tscn": Vector2(45.0, 60.0),
+}
+## How saturated a drawn aura is at least: a colour, not a grey.
+const LEAST_SATURATION: float = 0.6
 
 var _man: Player
 
@@ -19,6 +27,8 @@ func _initialize() -> void:
 	settings.set_reduce_motion(false)
 	var results: Array[bool] = []
 	results.append(await _a_glow_in_the_level_colour_behind_her())
+	for path: String in AURA_HUES:
+		results.append(await _each_demon_glows_in_its_level_colour(path))
 	results.append(await _it_breathes(settings))
 	settings.set_reduce_motion(was_reduced)
 	finish(results)
@@ -48,6 +58,24 @@ func _a_glow_in_the_level_colour_behind_her() -> bool:
 	return report(hue_matches and glows and behind and wider,
 			"Aura: centre %s (level colour %s), additive and unlit %s, behind her %s, wider than her %s"
 			% [centre, LevelPalette.lust().pick(&"fire"), glows, behind, wider])
+
+
+## Pink for lust, orange for gluttony, yellow for greed: a tint over another demon's gradient mixes them.
+func _each_demon_glows_in_its_level_colour(path: String) -> bool:
+	var demon: Node2D = (load(path) as PackedScene).instantiate() as Node2D
+	demon.set(&"player", _man)
+	root.add_child(demon)
+	await process_frame
+	var aura: Sprite2D = demon.get_node(^"Aura") as Sprite2D
+	var gradient: Gradient = (aura.texture as GradientTexture2D).gradient
+	var drawn: Color = gradient.sample(0.0) * aura.modulate
+	var hue: float = drawn.h * 360.0
+	var range_: Vector2 = AURA_HUES[path]
+	demon.queue_free()
+	await process_frame
+	return report(hue >= range_.x and hue <= range_.y and drawn.s >= LEAST_SATURATION,
+			"%s's aura as drawn: %s, hue %.0f (%.0f to %.0f), saturation %.2f (at least %.2f)"
+			% [path.get_file(), drawn, hue, range_.x, range_.y, drawn.s, LEAST_SATURATION])
 
 
 func _it_breathes(settings: GameSettings) -> bool:

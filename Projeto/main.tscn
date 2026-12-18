@@ -12,7 +12,7 @@
 [ext_resource type="Script" path="res://scenes/screens/menu_music.gd" id="10_menu_music"]
 [ext_resource type="AudioStream" path="res://assets/audio/music/main_menu_theme.ogg" id="11_menu_theme"]
 [ext_resource type="PackedScene" path="res://scenes/levels/gluttony/level2_lit.tscn" id="12_level2"]
-[ext_resource type="PackedScene" path="res://scenes/levels/greed/level3.tscn" id="13_level3"]
+[ext_resource type="PackedScene" path="res://scenes/levels/greed/level3_lit.tscn" id="13_level3"]
 [ext_resource type="Theme" path="res://themes/ui_theme.tres" id="14_ui_theme"]
 [ext_resource type="Script" path="res://scenes/screens/dots_label.gd" id="15_dots"]
 [ext_resource type="Script" path="res://scenes/others/text_size/text_scaler.gd" id="16_text_scaler"]
@@ -58,6 +58,7 @@ script = ExtResource("2_level_entry")
 title = "Level 3: Greed"
 scene = ExtResource("13_level3")
 continues_run = true
+done_event = &"greed_done"
 in_menu = false
 
 [node name="Main" type="Node" unique_id=790412383]

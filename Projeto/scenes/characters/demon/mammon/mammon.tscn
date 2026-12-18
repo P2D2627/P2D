@@ -1,0 +1,37 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/characters/demon/asmodeus.tscn" id="1_asmodeus"]
+[ext_resource type="Resource" path="res://dialogue/greed.dialogue" id="2_greed"]
+[ext_resource type="Texture2D" path="res://assets/sprites/mammon/mammon.png" id="3_art"]
+
+[sub_resource type="Gradient" id="Gradient_aura_gold"]
+offsets = PackedFloat32Array(0, 0.5, 1)
+colors = PackedColorArray(1, 0.85, 0.2, 0.5, 1, 0.85, 0.2, 0.2, 1, 0.85, 0.2, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_aura_gold"]
+gradient = SubResource("Gradient_aura_gold")
+width = 128
+height = 128
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.5, 0)
+
+[node name="Mammon" instance=ExtResource("1_asmodeus")]
+editor_description = "Mammon, who talks as Asmodeus does, from greed.dialogue. Level 3 has him with mammon_director.tscn."
+dialogue_resource = ExtResource("2_greed")
+appear_distance = 220.0
+min_appear_distance = 150.0
+body_size = Vector2(110, 204)
+close_cues = Array[String](["gate_1"])
+close_zoom = 2.7
+
+[node name="Aura" parent="." index="0"]
+texture = SubResource("GradientTexture2D_aura_gold")
+position = Vector2(0, -108)
+scale = Vector2(1.9, 2.6)
+
+[node name="Sprite" parent="." index="1"]
+editor_description = "mammon.png: his figure cut from its page, 468 x 680. Scale 0.3 makes him 140 x 204 px, a head over Asmodeus; Offset puts his feet on y = 0."
+scale = Vector2(0.3, 0.3)
+texture = ExtResource("3_art")
+offset = Vector2(0, -340)

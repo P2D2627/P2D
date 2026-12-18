@@ -36,11 +36,12 @@ func _initialize() -> void:
 func _the_charm_shows_ready_with_no_arrows(hud: SoulHud) -> bool:
 	var arrows: bool = _arrows_shown(hud)
 	var pink: bool = _diamond(hud).color == hud.charm_ready_color
+	var drawing: bool = hud.charm_icon != null and hud.get_power_icon() == hud.charm_icon
 	var mark: bool = (hud.get_node(^"Art/Placeholder/Mark") as CanvasItem).visible
-	return report(hud.is_placeholder_shown() and pink and not mark and not arrows
+	return report(hud.is_placeholder_shown() and pink and drawing and not mark and not arrows
 			and hud.get_cooldown_text().is_empty(),
-			"Only the charm: slot shown %s, in its colour %s, '?' shown %s, arrows shown %s"
-			% [hud.is_placeholder_shown(), pink, mark, arrows])
+			"Only the charm: slot shown %s, in its colour %s, its drawing %s, '?' shown %s, arrows shown %s"
+			% [hud.is_placeholder_shown(), pink, drawing, mark, arrows])
 
 
 func _the_slot_counts_the_charm_s_recharge_down(hud: SoulHud, player: Player, stand_in: StandInInput) -> bool:
@@ -49,8 +50,9 @@ func _the_slot_counts_the_charm_s_recharge_down(hud: SoulHud, player: Player, st
 	var counting: String = hud.get_cooldown_text()
 	var want: String = str(ceili(charm.get_recharge_left()))
 	var grey: bool = _diamond(hud).color != hud.charm_ready_color
-	return report(not counting.is_empty() and counting == want and grey,
-			"Charmed: slot says '%s' (%s s left) and grey %s" % [counting, want, grey])
+	var cyan: bool = hud.charm_waiting_icon != null and hud.get_power_icon() == hud.charm_waiting_icon
+	return report(not counting.is_empty() and counting == want and grey and cyan,
+			"Charmed: slot says '%s' (%s s left), grey %s, cyan drawing %s" % [counting, want, grey, cyan])
 
 
 ## The stomach comes active: arrows show; Next brings the charm back with its recharge, Previous the stomach.

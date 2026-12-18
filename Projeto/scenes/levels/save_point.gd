@@ -31,7 +31,8 @@ func _ready() -> void:
 	assert(respawn != null, "SavePoint: assign a Marker2D to Respawn.")
 	body_entered.connect(_on_body_entered)
 	# Brought in at an ArrivalPoint, as by Lust's shortcut, he starts there, not at Respawn.
-	if _progress.has_event(event) and _progress.arrival_point.is_empty():
+	if (_progress.has_event(event) and _progress.arrival_point.is_empty()
+			and not Level.has_debug_checkpoint()):
 		player.global_position = respawn.global_position
 
 

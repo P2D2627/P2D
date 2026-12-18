@@ -103,6 +103,10 @@ bg_color = Color(0.93, 0.89, 0.84, 0.3)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_prompt_bar_fill"]
 bg_color = Color(0.93, 0.89, 0.84, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_prompt_key_world"]
 content_margin_left = 12.0

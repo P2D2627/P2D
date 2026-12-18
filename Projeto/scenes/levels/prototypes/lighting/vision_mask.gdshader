@@ -10,10 +10,7 @@ render_mode unshaded;
 
 #include "res://scenes/levels/prototypes/lighting/vision_common.gdshaderinc"
 
-// The eyes, in screen UV, and screen UV per world px; the disc's radius and how deep into rock a
-// face still counts, in world px.
-uniform vec2 eye_uv = vec2(0.5);
-uniform float uv_per_world = 0.0005;
+// The disc's radius and how deep into rock a face still counts, in world px (the eyes: the include).
 uniform float eye_radius = 40.0;
 uniform float wall_depth = 24.0;
 

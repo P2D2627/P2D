@@ -11,9 +11,13 @@ const DAMAGE_ACTION: StringName = &"debug_damage"
 const GOD_MODE_ACTION: StringName = &"debug_god_mode"
 const NOCLIP_ACTION: StringName = &"debug_noclip"
 const CAMERA_NEXT_ACTION: StringName = &"debug_camera_next"
+const CHECKPOINT_ACTION: StringName = &"debug_set_checkpoint"
 ## What the cheats' label says for each, and between the two when both are on.
 const GOD_MODE_TEXT: String = "GOD MODE"
 const NOCLIP_TEXT: String = "NOCLIP"
+## What the same label says for a while after Debug Set Checkpoint (F11), and for how long.
+const CHECKPOINT_TEXT: String = "CHECKPOINT SET"
+const CHECKPOINT_TEXT_TIME: float = 1.5
 const CHEAT_SEPARATOR: String = "   "
 # TEMPORARY, debug only: Debug Accept Offer (F7), Debug Refuse Offer (F8) and Debug Reset Run.
 const ACCEPT_OFFER_ACTION: StringName = &"debug_accept_offer"
@@ -128,6 +132,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		camera.cycle_framing()
 		camera_mode = camera.get_framing_name()
 		get_viewport().set_input_as_handled()
+	elif _is_pressed(event, CHECKPOINT_ACTION):
+		_set_checkpoint()
+		get_viewport().set_input_as_handled()
 	elif _is_pressed(event, ACCEPT_OFFER_ACTION):
 		_answer_offer(true)
 		get_viewport().set_input_as_handled()
@@ -136,6 +143,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif _is_pressed(event, RESET_RUN_ACTION) and _progress != null:
 		_progress.reset()
+		Level.forget_debug_checkpoint()
 		if _offers != null:
 			_offers.clear()
 		get_viewport().set_input_as_handled()
@@ -196,6 +204,15 @@ func _hurt_player() -> void:
 	if get_tree().paused or not is_instance_valid(player) or not is_instance_valid(player.soul_points):
 		return
 	player.soul_points.take_damage(debug_damage)
+
+
+## He comes back where he is now, in the level that runs, until he reaches a save point.
+func _set_checkpoint() -> void:
+	var level: Level = get_tree().get_first_node_in_group(Level.GROUP) as Level
+	if level == null or not level.set_debug_checkpoint():
+		return
+	_cheat_label.text = CHECKPOINT_TEXT
+	get_tree().create_timer(CHECKPOINT_TEXT_TIME).timeout.connect(_give_the_cheats)
 
 
 ## Gives God Mode and Noclip as they are to the man, with Noclip Speed.

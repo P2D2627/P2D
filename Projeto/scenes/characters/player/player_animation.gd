@@ -12,6 +12,8 @@ const FALL: StringName = &"fall"
 const WALL_SLIDE: StringName = &"wall_slide"
 const HURT: StringName = &"hurt"
 const ESCAPE: StringName = &"escape"
+## The demon's stomach biting, once through, over the bite's or the miss's seconds.
+const EAT: StringName = &"eat"
 ## The jump's frames, as main_character_jump draws them: crouched to push off.
 const TAKE_OFF_FRAME: int = 0
 const RISE_FRAME: int = 1
@@ -23,6 +25,8 @@ const FAST_FALL_FRAME: int = 4
 @export var sprite: AnimatedSprite2D
 ## The crucifix he holds up.
 @export var crucifix: Crucifix
+## The demon's stomach: each bite plays eat.
+@export var stomach: Stomach
 ## Least speed across on the floor for walk; below it, idle.
 @export_range(0.0, 200.0, 1.0, "suffix:px/s") var walk_min_speed: float = 20.0
 
@@ -50,6 +54,10 @@ const FAST_FALL_FRAME: int = 4
 var _take_off_left: float = 0.0
 ## True once he has gone up faster than apex_speed since he last stood on the floor.
 var _rose: bool = false
+## Seconds of eat left; 0 while he does not bite.
+var _eat_left: float = 0.0
+## The Sprite's speed_scale that plays eat once in the bite's seconds.
+var _eat_speed: float = 1.0
 
 
 func _ready() -> void:
@@ -60,10 +68,19 @@ func _ready() -> void:
 			"PlayerAnimation: escape's poses must start in order, once each, within its frames.")
 	# The signal also gives how late and how buffered the jump was, which the drawing does not need.
 	player.jumped.connect(_on_jumped.unbind(2))
+	if stomach != null and sprite.sprite_frames.has_animation(EAT):
+		stomach.bit.connect(_on_bit.unbind(1))
+		stomach.missed.connect(_on_missed)
 
 
 func _process(delta: float) -> void:
 	_take_off_left = maxf(_take_off_left - delta, 0.0)
+	_eat_left = maxf(_eat_left - delta, 0.0)
+	if _eat_left > 0.0 and player.get_state() != Player.State.GRABBED:
+		if sprite.animation != EAT:
+			sprite.play(EAT)
+		sprite.speed_scale = _eat_speed
+		return
 	if player.get_state() == Player.State.ON_FLOOR:
 		_rose = false
 	elif player.velocity.y < -apex_speed:
@@ -233,5 +250,29 @@ func struggle(pressed: bool = true) -> void:
 		sprite.frame = next_pose_frame(sprite.frame, escape_pose_frames)
 
 
+func is_eating() -> bool:
+	return _eat_left > 0.0
+
+
 func _on_jumped() -> void:
 	_take_off_left = take_off_time
+
+
+func _on_bit() -> void:
+	_start_eating(stomach.stats.bite_time)
+
+
+func _on_missed() -> void:
+	_start_eating(stomach.stats.miss_time)
+
+
+## Plays eat from its first frame, once through in seconds.
+func _start_eating(seconds: float) -> void:
+	if seconds <= 0.0:
+		return
+	var frames: SpriteFrames = sprite.sprite_frames
+	_eat_left = seconds
+	_eat_speed = frames.get_frame_count(EAT) / (frames.get_animation_speed(EAT) * seconds)
+	sprite.play(EAT)
+	sprite.frame = 0
+	sprite.speed_scale = _eat_speed

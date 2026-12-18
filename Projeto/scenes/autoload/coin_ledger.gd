@@ -14,6 +14,8 @@ const STOLEN: int = 2
 
 ## The phase he is in, 1 to 3: a phase toll paid moves him on.
 var phase: int = 1
+## What each phase's toll costs, phase 1's first, as the level sets them: Mammon's lines say them.
+var toll_prices: Array[int] = []
 
 var _balance: int = 0
 ## The level's coins he picked up, which stay gone.
@@ -22,6 +24,18 @@ var _picked: Dictionary[StringName, bool] = {}
 var _purses: Dictionary[StringName, int] = {}
 ## By phase, how he got the money he took there.
 var _taken: Dictionary[int, int] = {}
+
+
+## For the lines: the price of phase's toll in words, "twelve thousand", with a capital to start a line.
+func price_words(of_phase: int, opening: bool = false) -> String:
+	if of_phase < 1 or of_phase > toll_prices.size():
+		return "?"
+	var price: int = toll_prices[of_phase - 1]
+	var thousands: int = floori(price / 1000.0)
+	var words: String = NumberWords.spell(price)
+	if price >= 1000 and price % 1000 == 0 and thousands <= NumberWords.MOST_IN_WORDS:
+		words = NumberWords.spell(thousands) + " thousand"
+	return words.left(1).to_upper() + words.substr(1) if opening else words
 
 
 ## He picks up the level's coin id, worth value, once; stolen when an imp dropped it.
@@ -94,6 +108,19 @@ func pay(price: int, keep_change: bool) -> bool:
 	_balance = _balance - price if keep_change else 0
 	changed.emit(_balance)
 	return true
+
+
+## He loses all he holds; the coins and purses whose names start with one of names are as at first.
+func start_over(names: PackedStringArray) -> void:
+	for starts_with: String in names:
+		for id: StringName in _picked.keys():
+			if String(id).begins_with(starts_with):
+				_picked.erase(id)
+		for imp: StringName in _purses.keys():
+			if String(imp).begins_with(starts_with):
+				_purses.erase(imp)
+	_balance = 0
+	changed.emit(_balance)
 
 
 func reset() -> void:

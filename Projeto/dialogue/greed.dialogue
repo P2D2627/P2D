@@ -70,7 +70,7 @@ else
 	Mammon: No cross. Nothing to pawn, nothing to hold on to. I like that, but you won't.
 {{GameState.player_name}}: What do you want from me?
 Mammon: What I want from everyone: that you stay, and pay. Forever, ideally. Your other dues are with God.
-Mammon: But if you insist on leaving, there are three gates between you and the stairs, and every one has a toll. This one is ten thousand.
+Mammon: But if you insist on leaving, there are three gates between you and the stairs, and every one has a toll. This one is {{GameState.ledger.price_words(1)}}.
 {{GameState.player_name}}: With what? I am dead.
 Mammon: Two ways to pay. Beside every gate there is a vault, and up in it, old coins nobody has found. Climb for them, if you have the legs. It's a long way up, and a longer way down.
 Mammon: Or take them from my imps. There are always a couple by the gate, counting what they skimmed. Much quicker. Both pay the same.
@@ -112,7 +112,7 @@ Mammon: Toll one: paid.
 
 ~ gate_2
 Mammon: Every door on this floor is the same door, {{GameState.player_name}}. Only the price changes.
-Mammon: Did I mention interest? You of all people know about interest. Ten thousand becomes twenty-five.
+Mammon: Did I mention interest? You of all people know about interest. {{GameState.ledger.price_words(1, true)}} becomes {{GameState.ledger.price_words(2)}}.
 {{GameState.player_name}}: You never said—
 Mammon: It was in the small letters. You scrolled past those too.
 if Moral.has_taken(&"greed_toll_1")
@@ -163,12 +163,12 @@ Mammon: You left it. At seventy-one thousand, you couldn't leave anything.
 => END
 
 ~ toll_2_paid
-Mammon: Twenty-five. Paid in full. Most customers pay once, and ask to bet the rest.
+Mammon: {{GameState.ledger.price_words(2, true)}}. Paid in full. Most customers pay once, and ask to bet the rest.
 => END
 
 ~ gate_3
-Mammon: One more gate. The last one, I promise. And interest, of course. Twenty-five becomes sixty.
-{{GameState.player_name}}: [i](sinking to his knees)[/i] Sixty... I have nothing left. I cannot even stand.
+Mammon: One more gate. The last one, I promise. And interest, of course. {{GameState.ledger.price_words(2, true)}} becomes {{GameState.ledger.price_words(3)}}.
+{{GameState.player_name}}: [i](sinking to his knees)[/i] {{GameState.ledger.price_words(3, true)}}... I have nothing left. I cannot even stand.
 Mammon: Then stay down there. Sit, count, pay. It's a quiet life. It never ends.
 - Then I will take it from your imps. All of it.
 	$> Moral.record_tone(&"arrogant")
@@ -210,14 +210,35 @@ else
 => END
 
 ~ toll_3_paid
-{{GameState.player_name}}: [i](on his knees)[/i] Sixty. Count it. Count it and let me go.
+{{GameState.player_name}}: [i](on his knees)[/i] {{GameState.ledger.price_words(3, true)}}. Count it. Count it and let me go.
 if Moral.has_taken(&"greed_toll_1") and Moral.has_taken(&"greed_toll_2") and Moral.has_taken(&"greed_toll_3")
 	Mammon: Three for three. A natural thief. You'd do well here. Stay.
 elif not Moral.has_taken(&"greed_toll_1") and not Moral.has_taken(&"greed_toll_2") and not Moral.has_taken(&"greed_toll_3")
 	Mammon: Three climbs on your own two feet. I almost don't recognize you. Pity.
 else
 	Mammon: Some roads dirty, some clean. A man who can't decide who he is. Charming.
-Mammon: Sixty. Paid in full. The gate is yours.
+Mammon: {{GameState.ledger.price_words(3, true)}}. Paid in full. The gate is yours.
+=> END
+
+~ mammon_deaths
+if RunStats.offer_zone_minutes() >= 5
+	Mammon: {{RunStats.opening_words(RunStats.offer_zone_minutes())}} minutes on the same stretch of my floor. I charge rent, you know.
+elif RunStats.offer_zone_deaths() >= 3
+	Mammon: {{RunStats.opening_words(RunStats.offer_zone_deaths())}} times in the same place. I have it all in the books. In red ink.
+else
+	Mammon: [i](making a note)[/i] That fall cost you. Everything costs you, down here.
+if RunStats.death_offers_made() <= 1
+	Mammon: Why climb at all? Gates, tolls, vaults... a man of means simply buys his way past them.
+else
+	Mammon: My offer still stands. Prices go up, of course. Not this one. Not yet.
+$> Offers.present(&"greed_shortcut")
+Mammon: A piece of your soul, and I walk you past every gate to the stairs. No tolls. No more falling.
+- Done. Take it, and get me out of here. [#confirm]
+	Mammon: [i](already writing the receipt)[/i] A pleasure doing business. The stairs are this way.
+	$> Offers.accept(&"greed_shortcut")
+- No. I will pay my own way.
+	$> Offers.refuse(&"greed_shortcut")
+	Mammon: Your own way. With what, exactly? Never mind. The offer stays open. So do the books.
 => END
 
 ~ mammon_gift
@@ -266,4 +287,28 @@ Mammon: [i](unmoved)[/i] Then stay and prove it. You'll have all the time in the
 {{GameState.player_name}}: [speed=0.5][i]And forgive us our debts, as we forgive our debtors...[/i]
 {{GameState.player_name}}: He does not know. He cannot know.
 {{GameState.player_name}}: [speed=0.3]Because if He knows...
+=> END
+
+~ beelzebub_return
+if RunStats.death_offers_made(&"stomach") <= 1
+	Beelzebub: [i](chewing on something)[/i] Still hungry? You fall so often, I could smell you from my floor.
+else
+	Beelzebub: Me again. Every fall makes you lighter. You need feeding.
+if RunStats.offer_zone_deaths() >= 3
+	Beelzebub: {{RunStats.opening_words(RunStats.offer_zone_deaths())}} times in the same place... Mammon's floor is eating you alive.
+Beelzebub: This is not my floor; I cannot carry you anywhere. But my gift is still warm.
+$> Offers.present(&"stomach")
+Beelzebub: A demon's stomach. Swallow one of Mammon's imps whole, and everything it was carrying is yours.
+if GameState.has_crucifix
+	Beelzebub: The price has not changed. That crucifix or my stomach.
+- (Refuse the gift again)
+	$> Offers.refuse(&"stomach")
+	Beelzebub: [i](licking his fingers)[/i] Starve, then. I will be back when you are thinner.
+- (Accept the gift) [#confirm]
+	$> locals.had_crucifix = GameState.has_crucifix
+	$> Offers.accept(&"stomach")
+	Beelzebub: There. Now you will never be full again.
+	if locals.had_crucifix
+		{{GameState.player_name}}: [i](looking at his empty hand)[/i] My crucifix...
+		Beelzebub: Swallowed with the rest. Everything has a price.
 => END

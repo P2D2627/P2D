@@ -16,6 +16,8 @@
 [ext_resource type="Texture2D" path="res://assets/ui/dialogue/portraits/asmodeus_portrait.tres" id="14_asmodeus"]
 [ext_resource type="Texture2D" path="res://assets/ui/dialogue/portraits/velvet_portrait.tres" id="15_velvet"]
 [ext_resource type="Texture2D" path="res://assets/ui/dialogue/portraits/player_portrait.tres" id="16_player"]
+[ext_resource type="Texture2D" path="res://assets/ui/dialogue/portraits/mammon_portrait.tres" id="17_mammon"]
+[ext_resource type="Texture2D" path="res://assets/ui/dialogue/portraits/beelzebub_portrait.tres" id="18_beelzebub"]
 [ext_resource type="PackedScene" path="res://scenes/screens/menu_feedback.tscn" id="17_feedback"]
 [ext_resource type="FontFile" path="res://assets/fonts/AtkinsonHyperlegibleNext-Variable.ttf" id="18_atkinson"]
 [ext_resource type="Shader" path="res://scenes/others/shaders/soft_shadow.gdshader" id="19_soft_shadow"]
@@ -87,10 +89,13 @@ layer = 8
 script = ExtResource("1_36de5")
 portraits = Dictionary[String, Texture2D]({
 "Asmodeus": ExtResource("14_asmodeus"),
-"Velvet": ExtResource("15_velvet")
+"Velvet": ExtResource("15_velvet"),
+"Mammon": ExtResource("17_mammon"),
+"Beelzebub": ExtResource("18_beelzebub")
 })
 pop_out_areas = Dictionary[String, Rect2]({
-"Velvet": Rect2(-60, -115, 210, 230)
+"Velvet": Rect2(-60, -115, 210, 230),
+"Asmodeus": Rect2(-44, -115, 314, 320)
 })
 player_portrait = ExtResource("16_player")
 max_text_size = 40

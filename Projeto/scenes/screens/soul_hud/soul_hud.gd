@@ -76,6 +76,11 @@ const ExtraBar = preload("res://scenes/screens/soul_hud/extra_bar.gd")
 @export var stomach_ready_color: Color = Color(0.59, 0.16, 0.16, 0.92)
 ## The empty slot's diamond once Asmodeus's charm is charged, until it has a drawing of its own.
 @export var charm_ready_color: Color = Color(0.85, 0.32, 0.62, 0.92)
+## Each power's drawing in the slot: in its colour when ready, cyan while it digests or recharges.
+@export var stomach_icon: Texture2D
+@export var stomach_waiting_icon: Texture2D
+@export var charm_icon: Texture2D
+@export var charm_waiting_icon: Texture2D
 ## The tint an arrow flashes when its key swaps the power, back to white over Swap Flash Time.
 @export var swap_flash_color: Color = Color(1.0, 0.84, 0.45)
 @export_range(0.05, 1.0, 0.01, "suffix:s") var swap_flash_time: float = 0.3
@@ -133,6 +138,7 @@ var _arrow_flash: Tween
 @onready var _extra_bar: ExtraBar = %ExtraBar
 @onready var _diamond: ColorRect = $Art/Placeholder/Diamond
 @onready var _mark: Label = $Art/Placeholder/Mark
+@onready var _icon: TextureRect = $Art/Placeholder/Icon
 
 
 func _ready() -> void:
@@ -201,6 +207,11 @@ func get_cooldown_text() -> String:
 
 func is_placeholder_shown() -> bool:
 	return _placeholder.visible
+
+
+## The power's drawing in the slot, or null while it shows the diamond.
+func get_power_icon() -> Texture2D:
+	return _icon.texture if _icon.visible else null
 
 
 ## How much of the bar shows, from 0 to 1: none while hidden, as in a talk, else its art's opacity.
@@ -281,6 +292,14 @@ func _update_power() -> void:
 		_diamond.color = stomach_ready_color if shows_stomach else charm_ready_color
 	else:
 		_diamond.color = _diamond_color
+	var icon: Texture2D = null
+	if shows_stomach:
+		icon = stomach_waiting_icon if waiting else stomach_icon
+	elif shows_charm:
+		icon = charm_waiting_icon if waiting else charm_icon
+	_icon.texture = icon
+	_icon.visible = icon != null
+	_diamond.visible = icon == null
 	_cross.visible = _revealed and has_crucifix
 	_cooling = has_crucifix and crucifix.get_phase() == Crucifix.Phase.COOLDOWN
 	_kept_down = has_crucifix and crucifix.is_blocked()
