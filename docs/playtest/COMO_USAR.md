@@ -16,7 +16,7 @@ Cada PC usa apenas a sua gama, para que dois jogadores nunca partilhem o mesmo c
 
 ## Instalação (10 min, uma vez por PC)
 
-1. Descarregar o `kit_playtest_P2D.zip` da pasta do Google Drive que o Joka partilha com o grupo.
+1. Aceitar o convite do GitHub, que chega por email, e descarregar o `kit_playtest_P2D.zip` em Releases do repositório privado `JOKAsLAB/P2D-playtest-kit`.
 2. Antes de extrair: botão direito no zip > Propriedades > marcar **Desbloquear** > OK. Evita os avisos do Windows em cada ficheiro extraído.
 3. Extrair para uma pasta própria, por exemplo `Documentos\playtest`. A pasta `jogo\` não se copia nem se move depois de extraída (ver Problemas).
 4. Duplo clique em `sessao_tester.bat`. Na primeira execução, o lançador pergunta de quem é o PC e guarda a resposta em `posto.txt`.
