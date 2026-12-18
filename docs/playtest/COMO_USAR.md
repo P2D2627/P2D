@@ -16,7 +16,7 @@ Cada PC usa apenas a sua gama, para que dois jogadores nunca partilhem o mesmo c
 
 ## Instalação (10 min, uma vez por PC)
 
-1. Descarregar o `kit_playtest_P2D.zip` do Release `playtest-nivel1-2026-12-18` do repositório.
+1. Descarregar o `kit_playtest_P2D.zip` da pasta do Google Drive que o Joka partilha com o grupo.
 2. Antes de extrair: botão direito no zip > Propriedades > marcar **Desbloquear** > OK. Evita os avisos do Windows em cada ficheiro extraído.
 3. Extrair para uma pasta própria, por exemplo `Documentos\playtest`. A pasta `jogo\` não se copia nem se move depois de extraída (ver Problemas).
 4. Duplo clique em `sessao_tester.bat`. Na primeira execução, o lançador pergunta de quem é o PC e guarda a resposta em `posto.txt`.
@@ -52,6 +52,6 @@ Se a janela do lançador fechar durante uma sessão, a execução seguinte recup
 ## Problemas
 
 - **«O Windows protegeu o computador»:** Mais informações > Executar mesmo assim.
-- **O Windows bloqueia o `P2D.exe` sem opção de o executar (Smart App Control):** neste caso é preciso exportar o jogo no próprio PC. No Release, descarregar o «Source code (zip)», que é o código exato deste build. Abrir o `Projeto/project.godot` no Godot, com os export templates da mesma versão instalados. Depois, Project > Export > Windows Desktop > Export Project, com «Export With Debug» desligado, para `jogo\P2D.exe` dentro do kit. Num PC de teste, o Smart App Control deixou correr o executável escrito pelo Godot e bloqueou as cópias dele.
+- **O Windows bloqueia o `P2D.exe` sem opção de o executar (Smart App Control):** neste caso é preciso exportar o jogo no próprio PC. Descarregar o código exato deste build em `https://github.com/P2D2627/P2D/archive/8194d3c.zip`. Abrir o `Projeto/project.godot` no Godot, com os export templates da mesma versão instalados. Depois, Project > Export > Windows Desktop > Export Project, com «Export With Debug» desligado, para `jogo\P2D.exe` dentro do kit. Num PC de teste, o Smart App Control deixou correr o executável escrito pelo Godot e bloqueou as cópias dele.
 - **O jogo ocupa o ecrã inteiro:** o lançador fica à espera por trás e retoma quando o jogo fecha.
 - **«Codigo fora da gama deste PC»:** o código pertence a outro PC. Para mudar o PC do kit, apaga-se o `posto.txt`.

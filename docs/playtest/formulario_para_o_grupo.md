@@ -17,7 +17,7 @@ Resumo para o grupo. O formulário do Google Forms é a fonte das perguntas e n�
 - **Respostas no telemóvel do jogador**, por código QR. O browser do PC fica como alternativa.
 - **Aviso das luzes corrigido** em inglês e em português: a opção está em Settings > Accessibility > Flashes.
 - **Página final «Your notes (optional)»**, com as perguntas 45 a 49, abertas e opcionais. O primeiro jogador pediu espaço para críticas livres.
-- **Build das sessões:** o mesmo que o P1 jogou (`dev` 92fddee com o registo de eventos, commit 8194d3c), para que todos os jogadores sejam comparáveis. O código-fonte exato está no Release.
+- **Build das sessões:** o mesmo que o P1 jogou (`dev` 92fddee com o registo de eventos, commit 8194d3c), para que todos os jogadores sejam comparáveis. O código exato é o desse commit.
 
 O formulário passa a ter 58 perguntas em 10 páginas: as perguntas 1 a 44 sem a 19, as 10 do SUS e as 5 notas opcionais.
 
