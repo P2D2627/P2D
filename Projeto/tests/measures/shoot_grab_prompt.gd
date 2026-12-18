@@ -89,7 +89,7 @@ func _shoot_the_grab(player: Player, settings: GameSettings, place: String, out_
 	await wait_frames(DIED_FRAMES)
 	image = await _shot()
 	_save_crop(image, _area(prompt, player), to_image, "%s/grab_%s_died.png" % [out_dir, place])
-	_report_look(prompt, image, to_image, "%s died" % place)
+	_report_head(bare, image, head)
 	escape.broke_free.emit()
 	settings.set_hold_to_escape(false)
 

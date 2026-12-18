@@ -67,7 +67,7 @@ var _new_game_difficulty: GameProgress.Difficulty = GameProgress.Difficulty.NORM
 @onready var _main_menu: MainMenu = %MainMenu
 @onready var _pause_menu: PauseMenu = %PauseMenu
 @onready var _fade: ColorRect = %Fade
-@onready var _loading: Label = %Loading
+@onready var _loading: DotsLabel = %Loading
 @onready var _run_over: Label = %RunOver
 @onready var _save_indicator: SaveIndicator = %SaveIndicator
 @onready var _level_map: LevelMap = %LevelMap
@@ -188,7 +188,7 @@ func _on_new_game_slot_chosen(index: int, slot: int) -> void:
 	if not _can_start_a_level():
 		return
 	if SaveSlots.summary_of(slot).state == SaveSlots.State.EMPTY:
-		_play_level(index, slot)
+		_main_menu.ask_difficulty(slot)
 	else:
 		_main_menu.ask_to_replace_save(slot)
 
@@ -213,9 +213,7 @@ func _play_level(index: int, slot: int) -> void:
 	_progress.arrival_point = &""
 	await _enter_level(entry.scene)
 	_in_the_run = entry.starts_game
-	if _save(entry.scene.resource_path, _current_phase()):
-		_save_indicator.show_saved()
-	await _come_into_the_level()
+	await _come_into_the_level(_save(entry.scene.resource_path, _current_phase()))
 
 
 func _on_continue_requested() -> void:
@@ -248,9 +246,7 @@ func _continue_slot(slot: int) -> void:
 		scene_path = next.scene.resource_path
 		_progress.arrival_point = &""
 	await _enter_level(load(scene_path) as PackedScene)
-	if next != null and _save(scene_path, _current_phase()):
-		_save_indicator.show_saved()
-	await _come_into_the_level()
+	await _come_into_the_level(next != null and _save(scene_path, _current_phase()))
 
 
 func _leave_the_menu() -> bool:
@@ -265,8 +261,11 @@ func _leave_the_menu() -> bool:
 	return true
 
 
-func _come_into_the_level() -> void:
+func _come_into_the_level(saved: bool) -> void:
 	await _wake_the_level(menu_hold_time)
+	_loading.hide()
+	if saved:
+		_save_indicator.show_saved()
 	await _come_in(menu_fade_time)
 
 
@@ -405,6 +404,8 @@ func _enter_level(scene: PackedScene) -> void:
 	_main_menu.hide()
 	_level_slot.process_mode = Node.PROCESS_MODE_DISABLED
 	_black_since = clock.call()
+	if _loading.visible:
+		_loading.count_through_a_build()
 	_start_level(scene)
 
 
@@ -415,6 +416,9 @@ func _go_black(time: float = fade_time) -> void:
 
 
 func _wake_the_level(hold: float = 0.0) -> void:
+	if _loading.is_counting_through_a_build():
+		await get_tree().process_frame
+		_loading.end_the_build()
 	await _warm_up()
 	if not drawn_frame.is_null():
 		await drawn_frame

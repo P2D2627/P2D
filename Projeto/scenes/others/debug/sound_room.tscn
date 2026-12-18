@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scenes/others/debug/sound_room.gd" id="1_script"]
-[ext_resource type="SystemFont" path="res://themes/main_font.tres" id="2_font"]
+[ext_resource type="FontVariation" path="res://themes/main_font.tres" id="2_font"]
 
 [sub_resource type="Theme" id="Theme_room"]
 default_font = ExtResource("2_font")

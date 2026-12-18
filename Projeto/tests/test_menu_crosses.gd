@@ -17,6 +17,7 @@ const FIRST_FRAME_MOST_ALPHA: float = 0.5
 const OPAQUE: float = 0.999
 const FADE_MARGIN: int = 1
 const QUICK_RETURN_FRAMES: int = 4
+const MOST_KEY_FRAMES: int = 2
 const ALPHA_SLACK: float = 0.01
 
 var _mouse_at: Vector2 = Vector2.ZERO
@@ -234,10 +235,14 @@ func _a_quick_return_in_a_question_never_dims_the_cross() -> bool:
 	var left_home: bool = dialog.gui_get_focus_owner() != home
 	await wait_frames(QUICK_RETURN_FRAMES)
 	var lights: Array[float] = [_light_at(crosses, home_spot)]
+	var back_at: int = -1
+	var fade_step: float = 1.0 / _fade_frames(crosses)
 	Input.parse_input_event(_key_event(back, true))
 	for _frame: int in WATCH_FRAMES:
 		await process_frame
 		lights.append(_light_at(crosses, home_spot))
+		if back_at < 0 and dialog.gui_get_focus_owner() == home:
+			back_at = lights.size() - 1
 	Input.parse_input_event(_key_event(back, false))
 	await process_frame
 	var returned: bool = dialog.gui_get_focus_owner() == home
@@ -245,10 +250,12 @@ func _a_quick_return_in_a_question_never_dims_the_cross() -> bool:
 	await remove_main(main)
 	var dimmed_at: int = -1
 	for index: int in range(1, lights.size()):
-		if lights[index] < lights[index - 1] - ALPHA_SLACK:
+		var fading: float = fade_step if back_at < 0 or index <= back_at else 0.0
+		if lights[index] < lights[index - 1] - fading - ALPHA_SLACK:
 			dimmed_at = index
 			break
-	return report(left_home and returned and lights[0] > 0.0 and dimmed_at < 0,
+	return report(left_home and returned and lights[0] > 0.0 and dimmed_at < 0
+			and back_at >= 0 and back_at <= MOST_KEY_FRAMES,
 			("In a question, to the answer beside and back within %d frames: left %s, back %s; the light by "
 			+ "the first answer, from the frame before the return, %s%s")
 			% [QUICK_RETURN_FRAMES, left_home, returned, _first_alphas(lights),

@@ -5,7 +5,7 @@ o que se pode experimentar, as medidas, as decisões de arquitetura, os testes e
 
 Aventura de plataformas 2D desenvolvida em Godot 4 para a unidade curricular de
 **Projeto de Jogo 2D** (Mestrado em Desenvolvimento de Jogos Digitais, Universidade de Aveiro).
-Tema: *Destroy Yourself*. Título por decidir.
+Tema: *Destroy Yourself*. Título: *O Deus!*
 
 Uma alma sem passado acorda no inferno apenas com o nome e tem de subir sete níveis, um por pecado
 capital, sem poder atacar. Cada demónio oferece-lhe um atalho, e o jogo regista o que o jogador
@@ -490,10 +490,9 @@ toque troca a mão que a personagem tem levantada, para que cada toque se veja. 
 pode juntar-se a meio, e pede mais 6. Com dois, o agarrão fica cheio: nenhuma pancada entra, e os
 outros demónios esperam a cerca de 130 px. Se o jogador parar de premir, o progresso desce: ao fim de 0,25 s sem premir, perde metade
 da barra por segundo, pelo que quem prime 4 vezes por segundo não perde nada. Se não se soltar em
-3 s, a personagem morre, aparece "Another fall.", o ecrã escurece e o nível recomeça 0,7 s depois. Se morrer por outra
-causa enquanto está agarrada, como nos picos letais, o agarrão acaba da mesma forma: os toques
-deixam de contar e aparece "Another fall." (os demónios contam as mortes como quedas, como nas falas
-da Asmodeu).
+3 s, a personagem morre, o aviso sai com a névoa, o ecrã escurece e o nível recomeça 0,7 s depois. Se
+morrer por outra causa enquanto está agarrada, como nos picos letais, o agarrão acaba da mesma forma:
+os toques deixam de contar e o aviso sai. A morte não leva texto: a animação e o escurecer dizem-no.
 
 Durante o agarrão, a personagem e os demónios que a agarram afundam-se no chão, até 96 px, ao ritmo
 do tempo que passa: o jogador vê quanto tempo lhe resta sem olhar para um número. O afundar é só
@@ -520,7 +519,7 @@ Para quem não consegue premir depressa, a opção Hold to escape (separador Con
 Crucifix) troca os toques por manter o salto premido: 1,2 s com um demónio, mais 0,9 s com o
 segundo, o que cabe nos 3 s do agarrão. Só conta a partir de um toque dado já durante o agarrão,
 para que um salto que vinha premido de antes não solte a personagem sozinho, e o texto passa de
-"Break free!" a "Hold to break free". O aviso tem as medidas de antes da #380 (texto de 42 px com
+"Break free" a "Hold to break free". O aviso tem as medidas de antes da #380 (texto de 42 px com
 contorno preto de 8 px, tecla de 56 px e barra de 16 px), nas cores atuais da interface (creme), sem
 caixa e sobre a névoa da faixa do tutorial (MistPlate, com os mesmos valores e as mesmas margens;
 #395, `test_prompt_look.gd`). A #380 tinha posto o aviso em maiúsculas, numa caixa, com
@@ -537,13 +536,23 @@ de 0,072 a 0,078 ms para 0,077 a 0,082 ms (0,062 a 0,065 ms sem aviso) e na GPU 
 para 0,053 a 0,062 ms. O texto não escreve o nome da ação: ao lado aparece a tecla do
 salto no aparelho usado por último, como na faixa do tutorial (`PromptGlyph`, #284,
 `test_grab_prompt_glyph.gd`). O texto desenha-se por cima da rocha (z 10), embora a
-personagem fique atrás dela, para se ver sempre (#284, `test_grab_prompt_over_rock.gd`). Largar o salto esvazia a barra como parar de premir: ao fim de 0,25 s,
-metade da barra por segundo. Com a opção ligada, os toques deixam de contar; aceitar as duas formas
-faria da opção um atalho para todos, porque cada toque somaria também o tempo premido. A opção vem
-desligada, porque os toques são o agarrão tal como foi desenhado, e guarda-se com as outras. O
-agarrão lê-a em cada frame: ligada ou desligada na pausa a meio de um agarrão, vale assim que o jogo
-continua, e o texto muda com ela, como acontece com as opções do tremor e da vibração. Mudar de modo
-a meio não perde o progresso, porque os toques e o tempo premido enchem a mesma barra.
+personagem fique atrás dela, para se ver sempre (#284, `test_grab_prompt_over_rock.gd`). Junto a uma
+borda do ecrã, o aviso desvia-se do homem o suficiente para se ver inteiro, com 16 px de folga (Screen
+Margin, no `GrabPrompt`; `test_grab_prompt_in_screen.gd`). Calcula o lugar depois de a câmara se mover
+(Process Priority 100), para não tremer com ela. Sem o desvio, saía pelos lados em 8 dos 3229 sítios do
+nível 1 em que o homem pode estar de pé, e em 16 dos 1892 do nível 2; com o texto a 140 % e a opção
+«Hold to escape» ligada, em 22 e em 49 (contagem com a câmara `Fixed`, a que os dois níveis usam, a
+1920 × 1080). Por cima, nunca saía com o homem de pé, mas sairia cerca de 90 px numa queda longa, em que
+a câmara põe o homem 30 % acima do centro. Aí o aviso desce e pode tapar-lhe a cabeça: preferiu-se
+tapá-la a esconder a tecla que o liberta. O desvio não conta com a barra da alma: a 140 % e com a mesma
+opção, a névoa do aviso fica por baixo dela em 43 sítios do nível 1 e em 195 do nível 2. Largar o salto
+esvazia a barra como parar de premir: ao fim de 0,25 s, metade da barra por segundo. Com a opção ligada,
+os toques deixam de contar; aceitar as duas formas faria da opção um atalho para todos, porque cada
+toque somaria também o tempo premido. A opção vem desligada, porque os toques são o agarrão tal como
+foi desenhado, e guarda-se com as outras. O agarrão lê-a em cada frame:
+ligada ou desligada na pausa a meio de um agarrão, vale assim que o jogo continua, e o texto muda com
+ela, como acontece com as opções do tremor e da vibração. Mudar de modo a meio não perde o progresso,
+porque os toques e o tempo premido enchem a mesma barra.
 
 ### Portões, picos letais e plataformas que desabam
 
@@ -1542,7 +1551,7 @@ Remote; os restantes valores são lidos sempre que são usados.
     ├── addons/        plugins de terceiros: o Dialogue Manager, que dá as falas
     ├── assets/        arte e som
     │   ├── audio/       som, por tipo: os efeitos sonoros em sfx/ e os ambientes em ambience/
-    │   ├── fonts/       tipos de letra: a Tinos, de reserva para a Times New Roman dos menus, e a Atkinson Hyperlegible Next, das respostas das falas
+    │   ├── fonts/       tipos de letra: a Cinzel (menus e avisos), a Cinzel Decorative (título), a IM FELL English (falas), a Atkinson Hyperlegible Next (respostas das falas) e a Tinos (reserva), com as suas licenças
     │   ├── sprites/     uma pasta por grupo: player/, demon_lust/, environment/, backgrounds/, ramps/ e menu/ (a arte dos menus)
     │   └── ui/          imagens da interface: os ícones dos botões do comando nos avisos (prompts/)
     ├── dialogue/      as falas, um ficheiro .dialogue por nível
@@ -1772,7 +1781,7 @@ para `export/windows/`; o zip publicado leva o `P2D.exe`, o `P2D.pck` e o `LICEN
 "Testes e medidas").
 
 - **Versão.** A versão do jogo (`application/config/version`, hoje 0.1.0) aparece no canto do menu
-  principal e no registo de cada execução, logo no arranque (`P2D 0.1.0`), para que um registo
+  principal e no registo de cada execução, logo no arranque (`O Deus! 0.1.0`), para que um registo
   enviado por um jogador diga de que versão é.
 - **Pasta dos dados.** As opções, os saves e os registos ficam em `%APPDATA%\P2D\`, uma pasta de
   nome fixo (ver "Menus, pausa e opções"). Os saves feitos antes desta mudança, em
@@ -1892,6 +1901,7 @@ godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_run_rec
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_deaths_log.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_level_run_stats.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_dialogue_skip.gd
+godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_asmodeus_portrait.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_dialogue_imported.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_wheel_overflow.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_death_offer_pacer.gd
@@ -4586,17 +4596,28 @@ o ecrã fica preto durante 0,8 s (Main › Menu Hold Time), ou enquanto durarem 
 o pré-aquecimento dos shaders, se for mais, e o nível clareia em 1 s. Vale para todas as
 entradas a partir do menu: o New Game, o Play de um nível, o Continue e o Load. Durante o preto, o
 nível já está carregado, mas congelado. Enquanto o ecrã está preto, lê-se «Loading...» no canto
-inferior direito, uma linha acima do sítio do «Saving...», para o jogador saber que está a carregar. Usa
+inferior direito, no sítio do «Saving...», para o jogador saber que está a carregar. Num New Game, o
+«Saving...» só aparece quando o «Loading...» sai, pelo que os dois nunca se veem ao mesmo tempo. Usa
 o mesmo rótulo do «Saving...» (`DotsLabel`): a palavra fica parada e os pontos contam de um a três à
 direita dela, recomeçando a cada vez que o texto aparece (playtest de 5/12). Os dois rótulos reservam a
 largura de «Loading...», a palavra mais comprida (DotsLabel › Room For), e por isso começam no mesmo
 x; antes, cada um reservava a sua e as palavras começavam a 22 px uma da outra
-(`test_loading_saving_edge.gd`). Durante a montagem do
-nível, que ocupa um único frame de cerca de 2 s na máquina de teste, os pontos param, porque nesse
-frame nada se anima (ver a descrição da entrada nos níveis, em "Estrutura"). Aparece no primeiro frame preto, antes de o
-nível ser criado, e sai quando o ecrã começa a clarear. Desliga-se no Inspector do Main (Show
-Loading). O `test_loading_label.gd` verifica-o no Play, no Continue e num New Game, em que também
-aparece o «Saving...» sem os dois se sobreporem, e verifica que o texto não aparece no regresso ao
+(`test_loading_saving_edge.gd`). Aparece no primeiro frame preto, antes de o nível ser criado, e sai
+quando o ecrã começa a clarear. Desliga-se no Inspector do Main (Show Loading).
+
+A montagem do nível 1 ocupa um único frame do jogo, de cerca de 2,2 s na máquina de teste. Antes, o
+«Loading.» ficava parado durante esse tempo: com ele à vista só se desenhavam 4 frames, todos com um
+ponto (#390). Agora, cada nó que entra na árvore durante a montagem dá ao rótulo a oportunidade de
+avançar: passados 0,4 s do último passo, acende o ponto seguinte e pede ao motor um frame só para o
+mostrar (`count_through_a_build()`, em `dots_label.gd`). A ordem da montagem não muda, e nenhum nível
+precisa de saber que isto acontece. No nível 1 veem-se cinco passos seguidos, e o tempo mais longo
+sem mudança desce de 2,2 a 2,4 s para 0,6 a 0,8 s (um troço da montagem não cria nós durante quase
+0,5 s). Os frames a mais custam, em média, 0,19 s numa espera de 2,35 s (quatro entradas com e quatro
+sem, `tests/measures/measure_loading.gd`, 2026-12-16). Dividir a montagem por vários frames ficou de
+lado, porque obrigava a mudar a ordem por que o nível se prepara.
+
+O `test_loading_label.gd` verifica o texto no Play, no Continue e num New Game, que os pontos contam
+por ordem durante a montagem de um nível lento, e que o texto não aparece no regresso ao
 menu, numa mudança de fase nem na passagem para o nível seguinte. Até ao fim da passagem, as teclas não chegam aos menus e o Esc não
 pausa, para um Enter a mais não escolher nada no menu que se está a apagar; o mesmo vale para o
 regresso ao menu no fim de um nível. Antes, o menu desaparecia no frame do Enter. O
@@ -4612,7 +4633,7 @@ Continue avançar para o início do nível seguinte, que fica gravado. Uma vers�
 a do itch.io, obtém-se com a feature tag `first_level_only` no preset de exportação, que liga Main ›
 First Level Only, sem alterar a cena. O preset «Windows Desktop» do repositório tem essa tag: o jogo
 exportado acaba no nível 1 e volta ao menu, e o editor continua a jogar a subida toda. No jogo
-exportado, um save com o nível 1 acabado fica concluído: o slot mostra «Complete» no lugar da fase,
+exportado, um save com o nível 1 acabado fica concluído: o slot mostra «Complete» a seguir ao nível,
 e nem o Continue nem o Load o abrem (ver "Gravação do jogo"). O `test_finished_save.gd` verifica-o,
 e também que, sem a tag, o mesmo save continua a avançar. O `test_level_chain.gd` verifica a subida com três níveis
 vazios, incluindo a duração de cada passagem, o Continue no nível alcançado e depois de um nível
@@ -4824,13 +4845,16 @@ quando entram, como acontece com as opções lidas do ficheiro.
 
 #### Tamanho do texto e brilho
 
-Mínimo legível (#341). Todo o texto do jogo tem pelo menos 26 px de altura de tinta num ecrã de
-1080 linhas e um contraste de 4,5:1 com o fundo, com uma exceção aceite: os títulos das licenças, no
-ecrã dos créditos, ficam entre 3,4:1 e 4,6:1, como texto grande (ver "Ecrã dos créditos e licenças"). A altura de tinta vai do topo das hastes (b, d, h)
-ao fundo das descendentes (g, p, y). É a medida das diretrizes de acessibilidade da Xbox (XAG 101).
-Os 26 px são o valor que essas diretrizes indicam para consolas; para PC indicam 18 px. Escolheu-se
-o valor de consola porque o jogo se joga também com comando, a uma distância maior do ecrã. A tinta
-mede-se nas próprias fontes: ocupa 91 % do tamanho de letra. Para chegar aos 26 px, subiram:
+Mínimo legível (#341), fixado com a Times New Roman e revisto para a Cinzel na #390 (ver abaixo).
+Todo o texto do jogo tem pelo menos 26 px de altura de tinta num ecrã de 1080 linhas e um contraste
+de 4,5:1 com o fundo, com uma exceção aceite: os títulos das licenças, no ecrã dos créditos, ficam
+entre 3,4:1 e 4,6:1, como texto grande (ver "Ecrã dos créditos e licenças"). A altura de tinta vai do
+topo da letra mais alta ao fundo da mais baixa. As diretrizes de acessibilidade da Xbox (XAG 101)
+medem-na do topo das hastes (b, d, h) ao fundo das descendentes (g, p, y), o que na Times New Roman dá
+o mesmo. Os 26 px são o valor que essas diretrizes indicam para consolas; para PC indicam 18 px.
+Escolheu-se o valor de consola porque o jogo se joga também com comando, a uma distância maior do
+ecrã. A tinta mede-se nas próprias fontes: na Times New Roman, a letra dos menus até à #390, ocupava
+91 % do tamanho de letra. Para chegar aos 26 px, subiram:
 
 - a descrição das opções, de 28 para 30 px;
 - o nome das teclas nos avisos, de 39 para 40 px;
@@ -4839,9 +4863,25 @@ mede-se nas próprias fontes: ocupa 91 % do tamanho de letra. Para chegar aos 26
 - o mínimo das respostas da roda, de 34 para 36 px (26,2 px de tinta no ecrã). As caixas das
   respostas passaram de 280 para 290 px, para todas as respostas do nível 1 caberem em duas linhas.
 
+Com a troca de letra da #390, esta medida deixou de chegar para os menus. Na Cinzel, as minúsculas
+são versaletes, sem hastes nem descendentes: só o «f», o «j» e o «q» passam do corpo da letra. Só com
+b, d, h, g, p e y, as opções, a 29 px, têm cerca de 19 px de tinta, abaixo do que a XAG 101 indica para
+consolas e acima do que indica para PC. O que se lê numa letra destas é a altura da minúscula. Por
+isso, o mínimo passou a ter duas medidas, e todo o texto cumpre ambas:
+
+- 26 px do topo da letra mais alta ao fundo da mais baixa, com todas as letras incluídas, como antes;
+- 13 px de altura da minúscula, medida no «x». É a altura que a Times New Roman tinha nos textos mais
+  pequenos que se aceitavam, os de 26 px de tinta.
+
+Pela segunda medida, as opções melhoraram: a minúscula tem cerca de 19 px, contra 14 px na Times New
+Roman a 32 px. As falas, em IM FELL English, têm hastes e descendentes: no tamanho mínimo do balão, têm
+30 px de tinta e 13,6 px de minúscula (13,2 px em itálico). Cumprem por pouco, e por isso não podem
+encolher. A alternativa era subir as opções para cerca de 39 px, o que o ecrã não comporta: já ocupa
+1019 das 1080 linhas. Medido nas próprias fontes, letra a letra, a 16/12.
+
 Os nomes dos separadores não escolhidos das opções passaram a uma cor mais clara, para chegarem
 aos 4,5:1. Testes:
-`test_text_floor.gd`, sem janela (alturas de tinta, as 22 respostas do nível 1, as legendas no zoom
+`test_text_floor.gd`, sem janela (alturas de tinta e da minúscula, as 22 respostas do nível 1, as legendas no zoom
 mais afastado), e `tests/measures/measure_text.gd`, com janela (contraste medido nas capturas).
 
 Tamanho do texto. A opção amplia só os textos lidos durante o jogo: o balão das falas, a roda das
@@ -5072,21 +5112,21 @@ repetição rápida soar a uma catraca e não a um zumbido (`test_menu_feedback.
 aberta por cima, a repetição para. Antes, os passos eram de 5 % nos volumes e de 10 % nos outros
 sliders (`test_slider_hold.gd`).
 Dentro de cada aba, as opções agrupam-se em secções, cada uma com um cabeçalho em maiúsculas, mais
-pequeno e na cor da linha de descrição (tema › OptionsSection, 30 px: a tinta ocupa 91 % da letra, e
-o mínimo de 26 px de tinta pede 29 px). AUDIO tem VOLUME e SOUND; DISPLAY tem WINDOW (modo, tamanho e
+pequeno e na cor da linha de descrição (tema › OptionsSection, 29 px, o tamanho das outras linhas das opções). AUDIO tem VOLUME e SOUND; DISPLAY tem WINDOW (modo, tamanho e
 Pause when unfocused), FRAMES (V-Sync e limite) e PICTURE (Brightness, Motion blur e Fewer
 particles); CONTROLS tem PLAYING, VIBRATION e KEYS; ACCESSIBILITY tem MOTION, SCREEN e HELP. Os
 cabeçalhos são linhas da própria grelha, sem foco nem rato, para as colunas continuarem alinhadas e
 as setas passarem por cima deles; a ordem de cada grelha está numa lista só, no `options_menu.gd`
-(`_arrange`). Medido a 1080 px, o ecrã das opções passou de 951 px para 1045 px. Para caber, o KEYS
+(`_arrange`). Medido a 1080 px, o ecrã das opções passou de 951 px para 1045 px, e tem 1019 px desde a troca de letra da #390. Para caber, o KEYS
 ocupa a linha da lista dos perfis, no lugar da palavra Profile: com uma linha própria, o ecrã
 chegava aos 1101 px (`test_options_sections.gd`). Os títulos das linhas, incluindo os nomes das ações
 na tabela das teclas e a linha Gamepad buttons, recuam 32 px em relação ao cabeçalho da sua secção
 (tema › OptionsRowTitle, com 32 px de margem à esquerda), para a hierarquia se ler sem depender só da
 cor (#395). Como a coluna dos títulos tem a largura do título mais largo de todas as abas, o recuo
-alarga o ecrã das opções de 1052 px para 1084 px, medidos a 1920 × 1080; a coluna central do menu,
-de 960 px, já era ultrapassada antes da mudança, pela tabela das teclas. Mesmo assim, a faixa da
-opção selecionada começa em x = 700 px e a arte da personagem acaba em x = 639 px
+alargou o ecrã das opções de 1052 px para 1084 px, medidos a 1920 × 1080; a coluna central do menu,
+de 960 px, já era ultrapassada antes da mudança, pela tabela das teclas. Com a Cinzel, mais larga, o
+ecrã tem 1156 px. Mesmo assim, a faixa da
+opção selecionada começa em x = 664 px e a arte da personagem acaba em x = 639 px
 (`test_options_indent.gd`, que mede também o recuo nas quatro abas). Por
 baixo das páginas, uma linha explica a opção selecionada. O Reset, o Apply e o Back ficam numa
 barra à parte, em baixo e em letra mais pequena, o Reset à esquerda e o Apply e o Back à direita,
@@ -5292,16 +5332,36 @@ grave as opções (`test_options_apply.gd`, `test_settings_draft.gd`).
   linha (ver «Aspeto dos menus»); o rato por cima de um botão dá-lhe o foco, salvo no ecrã das
   opções, que escolhe sozinho a linha debaixo do ponteiro (grupo `menu_no_hover_focus`). Ficam só
   nos botões: um slider mostra a sua própria seleção.
-- **Letra:** Times New Roman em todo o jogo (menus, tutorial, falas, indicador de gravação e overlay),
-  como fonte por omissão do projeto (`gui/theme/custom_font`, `themes/main_font.tres`), pedida ao
-  sistema (no Windows existe sempre). A sua licença não
-  permite incluí-la no jogo, por isso, onde não existir, entra a Tinos, com as mesmas medidas. As
-  exceções são os avisos do tutorial (secção Avisos do tutorial) e as respostas das falas, em
-  Atkinson Hyperlegible Next (Answer Font, no nó `Wheel` do balão); as respostas de intenção usam a
-  mesma letra, inclinada (Intent Font).
+- **Letra:** desde a #390, cada função tem a sua letra, e todas vão dentro do jogo, com licença aberta
+  (SIL OFL 1.1). Até aí, o jogo pedia a Times New Roman ao sistema, porque a licença dela não permite
+  incluí-la, e o aspeto dependia do computador.
+  - Cinzel, com peso 500, nos menus, no ecrã do nome, nos avisos e nas legendas do nível. Tem dois
+    cortes. O `themes/menu_font.tres` é a letra ao natural, para o texto grande (por omissão do
+    `ui_theme.tres`). O `themes/main_font.tres` tem os desenhos 8,5 % maiores no mesmo espaço, para o
+    texto pequeno (linhas das opções, teclas e avisos), e é a fonte por omissão do projeto
+    (`gui/theme/custom_font`).
+  - IM FELL English nas falas do balão e no nome de quem fala, com o itálico próprio
+    (`themes/dialogue_font.tres` e `dialogue_italic_font.tres`).
+  - Cinzel Decorative no título do menu principal (`themes/title_font.tres`), «O Deus!», em maiúsculas
+    e em creme. O texto é o nome do projeto (`config/name`), que é também o da janela; a pasta dos
+    saves tem nome próprio e continua a ser `P2D`.
+  - Atkinson Hyperlegible Next nas respostas das falas (Answer Font, no nó `Wheel` do balão); as
+    respostas de intenção usam a mesma letra, inclinada (Intent Font).
+  - Tinos de reserva em todas as outras, para os caracteres que lhes faltem.
+
+  Os dois cortes existem por causa da largura. A Cinzel é bem mais larga do que a Times: a 32 px,
+  «Reset controls» mede 267 px, contra 182 px. Pela medida do
+  `test_text_floor.gd`, a tinta ocupa 84 % do tamanho de letra, contra 91 %. Para chegar aos 26 px
+  dessa medida (o que ela vale na Cinzel está em "Tamanho do texto e brilho"), a letra ao natural pediria
+  31 px. Com o corte compacto bastam 29 px, e as opções continuam a caber no ecrã. Aplicado a tudo,
+  esse corte apertava as palavras grandes do menu. A Cinzel é também mais alta por linha; os dois
+  cortes tiram 4 px em cima e 4 px em baixo, e a linha fica com os 36 px que tinha (a 32 px).
 - **Tamanhos:** a primeira opção visível é sempre a maior (110 px, a variação MenuFirstOption do
   tema): Continue quando há gravação por acabar, New Game quando não há, Resume na pausa. As outras têm 64 px
-  (MenuOption). Os tamanhos vêm todos do tema, nunca de um nó, e os testes dos menus confirmam-no.
+  (MenuOption), e o título tem 170 px (MenuTitle): a 120 px, era mais estreito do que a primeira opção
+  e lia-se como mais uma. Com as seis opções à vista, o menu ocupa 886 das 1080 linhas
+  (`test_menu_title.gd`). Os tamanhos vêm todos do tema, nunca de um nó, e os testes dos menus
+  confirmam-no.
 
 #### Ecrã dos créditos e licenças
 
@@ -5325,8 +5385,8 @@ separador. Como nas opções, a personagem recua enquanto o ecrã está aberto.
   deslocação continua a partir daí. O ecrã fica com o foco, para as setas nunca o levarem para os
   botões.
 - **Aspeto.** O ecrã não tem painel e usa as variações do tema das opções: OptionsLabel nos nomes e
-  nos títulos, OptionsDescription no autor, na licença e na fonte, e OptionsSection (30 px) nas
-  secções e nos títulos das licenças; o corpo das licenças tem 28 px (LicensesText). O texto das licenças mostra-se tal como
+  nos títulos, OptionsDescription no autor, na licença e na fonte, e OptionsSection (29 px) nas
+  secções e nos títulos das licenças; o corpo das licenças tem 29 px (LicensesText). O texto das licenças mostra-se tal como
   está escrito, sem formatação, porque a licença Apache contém `[yyyy]`, que um texto formatado leria
   como etiqueta. As ligações ficam escritas por inteiro, porque a licença CC BY do logótipo do Godot
   pede a ligação. O separador escolhido só tem sublinhado quando as opções o mostram (OptionsMenu ›
@@ -5364,9 +5424,9 @@ separador. Como nas opções, a personagem recua enquanto o ecrã está aberto.
   repetir nas outras cinco na mesma posição: 4,13:1 no THIRD PARTY e 1,90:1 e 2,88:1 nos títulos.
   Por não se repetirem, atribuem-se às brasas que atravessam a zona medida. Os títulos aceitaram-se
   com este contraste: no percentil 90, nenhuma zona fica abaixo de 3:1, o mínimo que a WCAG pede ao
-  texto grande, e, num ecrã de 1080 linhas ou mais, os títulos têm pelo menos 30 px, acima dos 24 px
+  texto grande, e, num ecrã de 1080 linhas ou mais, os títulos têm pelo menos 29 px, acima dos 24 px
   (18 pontos) a partir dos quais o critério 1.4.3 considera o texto grande. Numa janela de 720
-  linhas ficam com 20 px e já não contam como texto grande. O texto está parado, quem lê controla a
+  linhas ficam com 19 px e já não contam como texto grande. O texto está parado, quem lê controla a
   deslocação, a medida conta toda a área do texto, e não só as letras, e o pior caso só aparece
   quando um título atravessa a faixa do fundo. Para o THIRD PARTY,
   ficaram de lado três alternativas ao recuo do raio: uma sombra ou um contorno nas letras, que fecham o interior das letras serifadas; um véu escuro atrás
@@ -5377,22 +5437,22 @@ separador. Como nas opções, a personagem recua enquanto o ecrã está aberto.
 - **Linhas das licenças.** Os ficheiros das licenças trazem quebras de linha fixas, a cerca de 72
   colunas. No ecrã, as linhas de cada parágrafo juntam-se numa só, que o ecrã quebra à sua largura.
   Os itens de lista, as linhas de copyright e as réguas mantêm linha própria.
-  Só mudam os espaços: um teste confirma que as palavras dos 23 textos ficam todas, pela mesma
-  ordem. As licenças passam de 2462 para 1473 linhas.
+  Só mudam os espaços: um teste confirma que as palavras dos 27 textos ficam todas, pela mesma
+  ordem. As licenças passam de 2864 para 1684 linhas.
 - **Quando se monta.** As licenças montam-se na primeira vez que se abrem, e não com o menu, e ficam
-  guardadas para as seguintes. A disposição do texto (cerca de 97 200 caracteres) faz-se num thread
+  guardadas para as seguintes. A disposição do texto (cerca de 115 300 caracteres) faz-se num thread
   próprio do campo de texto (propriedade `threaded` do `RichTextLabel`). Sem ele, a primeira abertura
-  leva 55 a 57 ms, quase toda num só frame, de 52 a 54 ms, e o jogo para três frames; com ele, leva
-  58 a 62 ms, sem nenhum frame acima de 12 ms. A montagem do texto leva 6 a 8 ms, e o resto é a
-  disposição. Medido a 6/12 com o `measure_credits.gd`, com o ecrã de separadores: quatro execuções
+  leva 61 a 62 ms, quase toda num só frame, de 58 a 59 ms, e o jogo para três frames; com ele, leva
+  64 a 67 ms, sem nenhum frame acima de 14 ms. A montagem do texto leva 7 a 9 ms, e o resto é a
+  disposição. Medido a 16/12 com o `measure_credits.gd`, já com as letras da #390: quatro execuções
   com o thread e duas sem ele (`-- --unthreaded`).
-- **Exportação.** Os três textos de licença que não são recursos do Godot entram no pacote pelo
+- **Exportação.** Os sete textos de licença que não são recursos do Godot entram no pacote pelo
   filtro de inclusão da exportação (`addons/dialogue_manager/LICENSE` e `assets/fonts/*-OFL.txt`).
   Sem ele, ficavam de fora (0 ocorrências no `.pck`); um teste confirma que cada texto de licença
   que os créditos leem está no filtro. Fora do jogo, o zip publicado leva o mesmo
   texto num `LICENSES.txt`, com os mesmos títulos dos separadores TEAM e THIRD PARTY e o autor
   escrito da mesma forma (constantes do `credits_text.gd`, que o ecrã também usa), e com as linhas
-  originais das licenças (2535 linhas, feito pelo
+  originais das licenças (2957 linhas, feito pelo
   `tests/tools/make_licenses.gd`; ver "Testes e medidas").
 - **FreeType.** O Godot desenha o texto com o FreeType, cuja licença pede que a documentação de quem
   o distribui reconheça o seu uso e sugere uma frase para isso. A página «Complying with licenses»
@@ -5471,10 +5531,12 @@ e remapeamento por captura da tecla ou do botão seguinte.
   comandos ligados que já estão empurrados contam como carregados, para um stick em repouso fora do
   centro não ficar logo atribuído. O RT do crucifixo é um eixo e grava-se como tal.
 - As células do comando mostram o nome da peça na família de botões escolhida (A, Cross, B; RT, R2,
-  ZR), em texto e não em ícone, para acompanharem o tamanho do texto da #341. Cada célula tem 160 px
-  (ControlsMenu › `CELL_WIDTH`); o nome mais largo das teclas predefinidas e das peças do comando
-  nas quatro famílias mede 120 px, e o `test_controls.gd` verifica que todos cabem sem reticências.
-  Os nomes dos botões do rato («Right mouse button») não cabem e são cortados com reticências.
+  ZR), em texto e não em ícone, para acompanharem o tamanho do texto da #341. Cada célula tem 166 px
+  (ControlsMenu › `CELL_WIDTH`), 142 px sem as margens; o nome mais largo das teclas predefinidas e
+  das peças do comando nas quatro famílias mede 140 px, e o `test_controls.gd` verifica que todos cabem sem reticências.
+  Os nomes dos botões do rato («Right mouse button») não cabem e são cortados com reticências. Com a
+  Cinzel, o mesmo acontece às teclas de nome comprido que o jogador escolha, como CapsLock (150 px),
+  BackSlash (160 px) e PageDown (165 px).
 - A espera apanha a tecla antes de qualquer outro nó, pelo que o Esc não fecha a pausa.
 - Conflitos: se a tecla ou o botão escolhido pertencia a outra ação, na mesma coluna, essa ação
   recebe no seu lugar o que a célula tinha (troca). Se a célula estava vazia, a outra ação fica com
@@ -5558,7 +5620,7 @@ capturas das quatro zonas do tutorial no nível com luz.
   de altura de letra (`test_text_floor.gd`). Com esta letra, o nome da tecla passou de 40 para 42 px:
   a 40 px, no zoom mais afastado (0,70), as teclas do cenário ficavam com 25,5 px. O contorno estava
   a 30 % e dava 2,2:1; subiu para 55 %, também na aba Controls, onde o desenho é o mesmo. Medido numa
-  captura do início do nível 1, a 12/12, já com a placa de fumo (`tests/measures/shoot_prompt_band.gd`):
+  captura do início do nível 1, a 12/12, já com a placa de fumo e ainda com a Times New Roman (`tests/measures/shoot_prompt_band.gd`):
   a legenda e o nome da tecla dão 16,6:1 contra a placa, e o contorno 5,1:1 (com a caixa de 6/12,
   16,2:1 e 5,1:1). Com um ecrã branco atrás da placa, que é semitransparente, a legenda dá 7,7:1 na
   captura e 6,7:1 no pior caso calculado, com a névoa no mínimo de 70 %; o contorno, calculado, dá
@@ -5731,6 +5793,11 @@ exemplo já fazia (as falas a escrever-se, as respostas e o toque que mostra a f
 balão mostra o retrato de quem fala. Até a arte chegar (S3), o retrato é provisório: um quadrado
 com a cor da personagem e a inicial do nome. Os retratos finais entram no Inspector (Portraits), um
 por personagem, sem mudar código.
+
+O retrato da Asmodeus é um recorte de 190 × 230 da imagem dela, a proporção do retrato no balão, e
+começa em (74, 6), para a cara ficar ao centro; o primeiro, a partir de (0, 0), apanhava o braço e
+cortava a cara. O `test_asmodeus_portrait.gd` mede na imagem onde estão a cabeça e os cornos e
+falha se a cabeça sair do meio da moldura ou se um corno ficar de fora.
 
 Manter o Espaço premido durante 0,6 s (Skip Hold Time) salta as falas até à próxima com respostas,
 ou até ao fim da conversa. Uma barra fina enche-se enquanto se mantém a tecla. O salto nunca escolhe
@@ -5976,8 +6043,7 @@ seus caracteres são permitidos. O Done sem nada é aceite, e é a Velvet quem v
 O ecrã segue o aspeto do balão das falas: uma placa preta com linha dupla clara e os ornamentos do
 `dialogue_box.png`, e teclas que são placas pequenas. A tecla em foco inverte-se, com a placa clara e
 a letra escura: distingue-se das outras pela claridade e não pela cor, o que também serve a quem não
-distingue cores. O Shift ligado ganha um contorno de 6 px. A letra é a do projeto (Times New Roman, com a Tinos de reserva), a mesma dos
-menus e das falas. Medido no teste: contraste de 16,6:1 entre a letra e a placa, também na tecla em
+distingue cores. O Shift ligado ganha um contorno de 6 px. A letra é a dos menus (Cinzel, com a Tinos de reserva). Medido no teste: contraste de 16,6:1 entre a letra e a placa, também na tecla em
 foco com o Shift ligado; letra mais pequena com 36 px, num ecrã de 1080 px; os 456 caracteres que as
 regras aceitam estão todos desenhados. Os tamanhos das teclas ajustam-se no Inspector (grupo Keys).
 
@@ -6694,7 +6760,7 @@ e dali em diante a fase 1 começa nessa sala. O fluxo está no `main.gd`; cada s
 | Guarda-se | Porquê |
 |---|---|
 | A cena da fase | É o ponto para onde o Continue regressa. |
-| O número da fase e a hora da gravação | O menu mostra-os no slot, e a hora decide qual foi o último slot jogado. |
+| O número da fase e a hora da gravação | O menu mostra a hora no slot, e ela decide qual foi o último slot jogado. O número da fase já não aparece no slot. |
 | O registo moral | O julgamento final depende de tudo o que o homem fez. |
 | Se ainda tem o crucifixo | Perdê-lo é definitivo. |
 | Os upgrades aceites | Os dons dos demónios ficam para os níveis seguintes. |
@@ -6749,15 +6815,19 @@ deixar desatualizada, e um índice danificado esconderia os três slots.
   A partir daí, tudo o que o jogo grava vai para esse slot. Na versão só com o nível 1, um slot com
   o nível acabado não conta: o Continue abre o último dos outros e, sem nenhum, desaparece com o
   Load, e o New Game passa a ser a primeira opção.
-- **Load:** aparece por baixo do Continue e lista os três slots, cada um com o nível, a fase, o
-  tempo de jogo, as mortes e a data, escrita como 2026-11-19 17:40 para se ler da mesma forma em
-  qualquer país. Abre com o último slot jogado selecionado (na versão só com o nível 1, o último por
-  acabar). Um slot vazio, ou com um ficheiro que não
-  se lê ("Unreadable save": estragado, de uma versão mais recente ou de uma cena que já não existe), aparece na lista, mas não se pode escolher; o mesmo vale para uma partida Hardcore perdida, que mostra «Fallen» no lugar da fase, e, na versão só com o nível 1, para um slot com o nível acabado, que mostra «Complete». No caso mais comprido medido
-  (nível 2, Hardcore, fase 3, 10h 33m e 127 mortes), a linha mais comprida ocupa 603 dos 640 px do botão.
-- **New Game:** pergunta primeiro a dificuldade (ver abaixo). Depois, sem nenhum ficheiro de
-  gravação, começa logo no slot 1; caso contrário, mostra os slots com o primeiro vazio selecionado. Um slot ocupado, ou com um ficheiro que não se lê, pede
-  confirmação antes de ser substituído, com a opção de o manter já selecionada.
+- **Load:** aparece por baixo do Continue e lista os três slots, cada um com o título do nível, a
+  data e a hora em que foi jogado e o tempo de jogo. A data escreve-se como 2026-11-19 17:40, para se
+  ler da mesma forma em qualquer país. Abre com o último slot jogado selecionado (na versão só com o
+  nível 1, o último por acabar). Além disso, um slot só diz o estado que muda o que se pode fazer com
+  ele: «Empty», sem gravação; «Unreadable save», com um ficheiro que não se lê, por estar estragado,
+  por ser de uma versão mais recente ou por a cena já não existir; «Fallen», a seguir ao título, numa
+  partida Hardcore perdida; e «Complete», na versão só com o nível 1, quando o nível está acabado.
+  Nestes quatro casos, o Load mostra o slot, mas não o deixa escolher. O número do slot, a fase, a
+  dificuldade e as mortes ficaram de fora, para a lista se ler de relance.
+- **New Game:** mostra os slots, com o primeiro vazio selecionado, e pergunta a dificuldade (ver
+  abaixo) depois de escolhido o slot. Um slot ocupado, ou com um ficheiro que não se lê, pede
+  confirmação entre os dois passos, com a opção de o manter já selecionada. Sem nenhum ficheiro de
+  gravação não há slot a escolher: pergunta logo a dificuldade e começa no slot 1.
 
 **Versões.** O ficheiro guarda a versão do formato. A versão 2 é a dos slots e acrescenta a fase e
 a hora. Uma gravação da versão 1, de antes dos slots, continua a abrir como slot 1: sem fase, e com a
@@ -6766,10 +6836,13 @@ substituiu no menu. A gravação seguinte passa-a à versão 2. A data mostra a 
 com o desfasamento de hoje em relação ao UTC, pelo que uma gravação feita do outro lado de uma
 mudança de hora aparece com uma hora de diferença.
 
-**Dificuldade.** O New Game pergunta a dificuldade num painel próprio, com o Normal selecionado,
-antes dos slots, para que a pergunta de substituir uma gravação continue a ser o último passo. O
-Back e o Esc voltam ao New Game. A escolha fica na gravação e não muda até ao fim da partida; a
-possibilidade de a baixar a meio fica como proposta ao grupo.
+**Dificuldade.** É o último passo do New Game, numa janela com o aspeto das outras perguntas dos
+menus (`difficulty_dialog.tscn`, uma variante do `menu_dialog.tscn`), com o Normal selecionado. A
+confirmação de substituir uma gravação vem antes, junto à escolha do slot a que diz respeito, e a
+gravação antiga só é substituída depois de escolhida a dificuldade: até lá, voltar atrás não perde
+nada. O Back, o Esc e o B do comando voltam ao slot escolhido ou, sem slots, ao New Game. A escolha
+fica na gravação e não muda até ao fim da partida; a possibilidade de a baixar a meio fica como
+proposta ao grupo.
 
 - **Easy:** passar um portão aberto grava. O jogo espera que o homem fique 0,3 s vivo e no chão do
   outro lado e grava esse sítio: depois de uma porta, é logo a seguir a ela; depois de um alçapão,
@@ -6798,12 +6871,10 @@ possibilidade de a baixar a meio fica como proposta ao grupo.
   Depois da morte, o ecrã fica preto com «The climb ends here.» durante 2,5 s, e o jogo volta ao
   menu. Um reinício com o homem vivo, como o salto de fase da depuração, não acaba a partida.
 
-O slot diz o modo, exceto o Normal, para que os slots anteriores fiquem iguais. As gravações de
-antes da dificuldade abrem como Normal, e a versão do formato continua a 2, porque as chaves novas
-(`difficulty`, `arrival_spot` e `fallen`) só acrescentam. Medido no `test_difficulty_menu.gd`, com
-as margens do botão e os três níveis que gravam: com o modo, a linha mais comprida de um slot
-passava os 600 px dos painéis do menu, que passaram a 640 px (a medida está acima, no Load), e a
-descrição mais comprida de um modo ocupa 561. Os testes são o `test_difficulty_save.gd`, o
+As gravações de antes da dificuldade abrem como Normal, e a versão do formato continua a 2, porque as
+chaves novas (`difficulty`, `arrival_spot` e `fallen`) só acrescentam. O `test_difficulty_menu.gd`
+mede as linhas mais compridas dos slots, com os três níveis que gravam, e as das descrições dos
+modos, e falha se alguma não couber. Os testes são o `test_difficulty_save.gd`, o
 `test_difficulty_menu.gd` e o `test_difficulty_runs.gd`; o último passa o portão B do nível 1 no
 Easy e no Normal, cai pelo alçapão da fase 3 e prova que atravessar a linha longe do vão, com o
 portão a fechar ou para voltar para trás, não grava, e que o homem renasce encostado ao portão sem
@@ -7632,8 +7703,17 @@ da equipa sem dizer quem fez cada peça (decisão do grupo, 3 de dezembro de 202
 
   Os sons do Freesound vêm das pré-visualizações (OGG); os originais em WAV pedem uma conta no site
   e substituem-nas na versão final.
-- Tinos, de The Tinos Project Authors. SIL Open Font License 1.1. Letra de reserva dos menus, com as
-  medidas da Times New Roman, em `Projeto/assets/fonts/` (com a licença em `Tinos-OFL.txt`).
+- Cinzel, de The Cinzel Project Authors. SIL Open Font License 1.1. Letra dos menus, dos avisos e das
+  legendas, em `Projeto/assets/fonts/` (com a licença em `Cinzel-OFL.txt`).
+  https://github.com/NDISCOVER/Cinzel
+- Cinzel Decorative, de Natanael Gama. SIL Open Font License 1.1. Letra do título do menu principal,
+  em `Projeto/assets/fonts/` (com a licença em `CinzelDecorative-OFL.txt`).
+  https://github.com/google/fonts/tree/main/ofl/cinzeldecorative
+- IM FELL English, de Igino Marini. SIL Open Font License 1.1. Letra das falas, direita e itálica, em
+  `Projeto/assets/fonts/` (com a licença em `IMFellEnglish-OFL.txt`).
+  https://github.com/google/fonts/tree/main/ofl/imfellenglish
+- Tinos, de The Tinos Project Authors. SIL Open Font License 1.1. Letra de reserva, para os
+  caracteres que faltem às outras, em `Projeto/assets/fonts/` (com a licença em `Tinos-OFL.txt`).
   https://github.com/googlefonts/tinos
 - Atkinson Hyperlegible Next, de The Atkinson Hyperlegible Next Project Authors. SIL Open Font
   License 1.1. Letra das respostas das falas, em `Projeto/assets/fonts/` (com a licença em

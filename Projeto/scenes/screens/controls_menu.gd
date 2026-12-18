@@ -45,7 +45,8 @@ const PAD_CANCEL_ACTION: StringName = &"pause"
 const AXIS_RELEASE: float = 0.3
 const AXIS_PRESS: float = 0.5
 ## The width of a cell, in px, so the rows do not jump as the texts change.
-const CELL_WIDTH: float = 160.0
+const CELL_WIDTH: float = 166.0
+const CELL_GAP: int = 16
 ## The theme's looks for an action's name and its cells: the size of the other tabs' rows.
 const ROW_TITLE: StringName = &"OptionsRowTitle"
 const ROW_TEXT: StringName = &"OptionsLabel"
@@ -255,6 +256,7 @@ func _add_binding_row(action: StringName) -> void:
 		var kind: String = "Key" if column == InputProfiles.Column.KEYBOARD else "Pad"
 		var row: HBoxContainer = HBoxContainer.new()
 		row.name = "%s%ss" % [pascal, kind]
+		row.add_theme_constant_override(&"separation", CELL_GAP)
 		var cells: Array[Button] = []
 		for slot: int in InputProfiles.SLOTS:
 			var each: Button = Button.new()

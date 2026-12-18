@@ -24,12 +24,16 @@
 [ext_resource type="FontVariation" path="res://assets/fonts/answer_intent_font.tres" id="20_intent"]
 [ext_resource type="PackedScene" path="res://scenes/screens/menu_dialog.tscn" id="21_dialog"]
 [ext_resource type="Shader" path="res://scenes/others/shaders/screen_blur.gdshader" id="22_blur"]
+[ext_resource type="FontVariation" path="res://themes/dialogue_font.tres" id="23_line"]
+[ext_resource type="FontVariation" path="res://themes/dialogue_italic_font.tres" id="24_line_italic"]
 
 [sub_resource type="Theme" id="Theme_qq3yp"]
 default_font_size = 37
 Label/colors/font_color = Color(1, 1, 1, 1)
 Label/colors/font_outline_color = Color(0, 0, 0, 1)
 Label/constants/outline_size = 8
+RichTextLabel/fonts/italics_font = ExtResource("24_line_italic")
+RichTextLabel/fonts/normal_font = ExtResource("23_line")
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_blur"]
 shader = ExtResource("22_blur")

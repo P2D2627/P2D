@@ -81,7 +81,7 @@ func _the_demo_opens_on_new_game_with_only_a_finished_save() -> bool:
 	_progress().reset()
 	return report(hidden and on_new_game and marked and second_line_kept,
 			("Demo opened with only a finished save: Continue and Load hidden %s, New Game "
-			+ "selected %s, slot 1 marked Complete %s, its time, deaths and date kept %s")
+			+ "selected %s, slot 1 marked Complete %s, its date and time kept %s")
 			% [hidden, on_new_game, marked, second_line_kept])
 
 

@@ -143,6 +143,10 @@ func _warm_up() -> void:
 		shard.sprite.global_position = global_position
 		shard.sprite.set_instance_shader_parameter(&"life_share", WARM_UP_LIFE_SHARE)
 		shard.sprite.visible = true
+	get_tree().process_frame.connect(_end_warm_up_once_drawn, CONNECT_ONE_SHOT)
+
+
+func _end_warm_up_once_drawn() -> void:
 	RenderingServer.frame_post_draw.connect(_end_warm_up, CONNECT_ONE_SHOT)
 
 
