@@ -9,7 +9,7 @@ signal raised
 signal lowered
 ## The charge ran out, also on a frame that lets go or leaves the floor.
 signal ran_out
-## A press of Crucifix came during the cooldown.
+## A press of Crucifix came during the cooldown, or while a block that is not silent held it down.
 signal refused
 ## The charge ran out: the crucifix is locked for duration seconds, until the charge is full again.
 signal cooldown_started(duration: float)
@@ -57,6 +57,7 @@ var _raise_buffer_frames_left: int = 0
 var _blockers: Array[StringName] = []
 ## Those of the blockers that keep it down silently, such as a talk: while any does.
 var _silent_blockers: Array[StringName] = []
+var _refusal: StringName = &""
 ## The crucifix's change to the player's movement while it is up: slower, and no jumping.
 var _modifier: MovementModifier = MovementModifier.new(1.0, 1.0, true)
 ## The light's brightness in the scene, which the warning dips from and goes back to.
@@ -105,12 +106,12 @@ func _physics_process(delta: float) -> void:
 	if pressed and not lowers:
 		if is_blocked():
 			if _silent_blockers.is_empty():
-				refused.emit()
+				_refuse(&"blocked")
 		else:
 			# One frame for the press itself, then Raise Buffer Time's frames.
 			_raise_buffer_frames_left = stats.get_raise_buffer_frames() + 1
 			if _phase == Phase.COOLDOWN and _cooldown_outlasts_a_press():
-				refused.emit()
+				_refuse(&"cooldown")
 	var held: bool = not lowers if toggles else player.input.is_crucifix_held()
 	match _phase:
 		Phase.READY:
@@ -343,8 +344,12 @@ func _log_events_to(run_stats: GameRunStats) -> void:
 		return
 	raised.connect(run_stats.record_event.bind(&"crucifix_raised", ""))
 	ran_out.connect(run_stats.record_event.bind(&"crucifix_ran_out", ""))
-	refused.connect(run_stats.record_event.bind(&"crucifix_refused", ""))
-	lost.connect(run_stats.record_event.bind(&"crucifix_lost", ""))
+	refused.connect(func() -> void: run_stats.record_event(&"crucifix_refused", _refusal))
+
+
+func _refuse(reason: StringName) -> void:
+	_refusal = reason
+	refused.emit()
 
 
 ## The repel area senses all the time, and the physics engine says when something comes in.

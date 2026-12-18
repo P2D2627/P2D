@@ -7,6 +7,7 @@ func _init() -> void:
 	SaveFile.default_path = ""
 	GameOffers.default_log_path = ""
 	GameRunStats.default_log_path = ""
+	GameRunStats.default_events_path = ""
 
 
 ## Whether the player's settings file exists and, if it does.

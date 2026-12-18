@@ -143,7 +143,8 @@ func _unhandled_input(event: InputEvent) -> void:
 ## player sees do nothing in a phase change, is not kept.
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
-		_record_event(&"game_closed")
+		if not _quitting:
+			_record_event(&"game_closed")
 		_save_the_run()
 	if what == NOTIFICATION_APPLICATION_FOCUS_IN:
 		_unfocused_on_the_way = false

@@ -84,8 +84,8 @@ func _ready() -> void:
 	_restart_timer.timeout.connect(_restart)
 	add_child(_restart_timer)
 	player.died.connect(_on_player_died)
-	_follow_the_crucifix()
 	_run_stats = get_node(^"/root/RunStats") as GameRunStats
+	_follow_the_crucifix()
 	_follow_the_phases()
 	for save_point: SavePoint in _get_save_points():
 		save_point.reached.connect(forget_debug_checkpoint)
@@ -304,6 +304,7 @@ func _follow_the_crucifix() -> void:
 		return
 	if progress.has_crucifix:
 		crucifix.lost.connect(progress.lose_crucifix)
+		crucifix.lost.connect(_run_stats.record_event.bind(&"crucifix_lost", ""))
 		crucifix.raised.connect(progress.mark_event.bind(GameProgress.CRUCIFIX_RAISED))
 		progress.upgrade_granted.connect(_on_upgrade_granted.bind(crucifix))
 	else:
