@@ -5,9 +5,10 @@ const GRAB_PROMPT_PATH: String = "res://scenes/characters/player/grab_prompt.tsc
 const KEY_PROMPT_PATH: String = "res://scenes/levels/key_prompt.tscn"
 const BAND_PATH: String = "res://scenes/levels/prompt_band.tscn"
 const MistPlateScript = preload("res://scenes/others/mist_plate/mist_plate.gd")
+const SMALL_FONT: Font = preload("res://themes/main_font.tres")
 const CREAM: Color = Color(0.93, 0.89, 0.84, 1.0)
 const MIN_FRAME_CONTRAST: float = 3.0
-const FIRST_TEXTS: Array[String] = ["Break free!", "Hold to break free"]
+const FIRST_TEXTS: Array[String] = ["Break free", "Hold to break free"]
 const FIRST_FONT_SIZE: int = 42
 const FIRST_OUTLINE: int = 8
 const FIRST_KEY: Vector2 = Vector2(56.0, 56.0)
@@ -55,9 +56,15 @@ func _a_world_key_fills_the_same_frame(theme: Theme, key_prompt: Node) -> bool:
 func _the_prompts_use_the_menu_serif(theme: Theme) -> bool:
 	var own: Array[StringName] = []
 	for type: StringName in [&"PromptKeyName", &"PromptCaption"]:
-		if theme.get_font(&"font", type) != theme.default_font:
+		var font: Font = theme.get_font(&"font", type)
+		if font != SMALL_FONT or _typeface(font) != _typeface(theme.default_font):
 			own.append(type)
-	return report(own.is_empty(), "The key's name and the caption use the menus' serif (own font: %s)" % [own])
+	return report(own.is_empty(), "The key's name and the caption use the menus' serif, at its weight (own font: %s)" % [own])
+
+
+func _typeface(font: Font) -> Array:
+	var cut: FontVariation = font as FontVariation
+	return [cut.base_font, cut.variation_opentype] if cut != null else [font]
 
 
 func _break_free_keeps_its_first_measures(theme: Theme, prompt: Node) -> bool:
@@ -114,6 +121,7 @@ func _the_mist_clears_the_man_s_head_at_every_text_size() -> bool:
 		await remove_player(player)
 		floor_body.queue_free()
 		return report(false, "The grab's mist clears the man's head (no mist plate)")
+	root.canvas_transform = Transform2D(0.0, root.get_visible_rect().get_center() - player.global_position)
 	(player.get_node(^"GrabEscape") as GrabEscape).grabbed.emit()
 	var gaps: Array[float] = []
 	for text_size: float in GameSettings.TEXT_SIZES:
@@ -124,6 +132,7 @@ func _the_mist_clears_the_man_s_head_at_every_text_size() -> bool:
 		var bottom: float = (plate.get_global_transform() * Vector2(0.0, plate.size.y)).y
 		var reach: float = float(plate.get(&"feather")) * plate.get_global_transform().get_scale().y
 		gaps.append(head_top - (bottom + reach * MIST_HALF_REACH))
+	root.canvas_transform = Transform2D.IDENTITY
 	settings.set_text_size(GameSettings.DEFAULT_TEXT_SIZE)
 	await remove_player(player)
 	floor_body.queue_free()

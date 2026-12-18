@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://scenes/others/mist_plate/mist_plate.tscn" id="4_mist_plate"]
 
 [node name="GrabPrompt" type="CenterContainer"]
+process_priority = 100
 visible = false
 z_index = 10
 offset_top = -150.0
@@ -49,7 +50,7 @@ theme_type_variation = &"PromptCaption"
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 8
 theme_override_font_sizes/font_size = 42
-text = "Break free!"
+text = "Break free"
 horizontal_alignment = 1
 
 [node name="Bar" type="ProgressBar" parent="Plate/Content"]

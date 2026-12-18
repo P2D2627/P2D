@@ -7,6 +7,7 @@
 [ext_resource type="Resource" path="res://dialogue/greed.dialogue" id="5_greed"]
 [ext_resource type="Texture2D" path="res://assets/ui/dialogue/dialogue_box.png" id="6_box"]
 [ext_resource type="PackedScene" path="res://scenes/screens/menu_feedback.tscn" id="7_feedback"]
+[ext_resource type="FontVariation" path="res://themes/menu_font.tres" id="8_font"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
 content_margin_left = 12.0
@@ -94,6 +95,7 @@ corner_radius_bottom_right = 2
 corner_radius_bottom_left = 2
 
 [sub_resource type="Theme" id="Theme_name_entry"]
+default_font = ExtResource("8_font")
 default_font_size = 44
 Button/colors/font_color = Color(0.93, 0.89, 0.84, 1)
 Button/colors/font_focus_color = Color(0, 0, 0, 1)

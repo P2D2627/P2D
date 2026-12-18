@@ -187,6 +187,9 @@ func _the_menu_takes_nothing_while_the_screen_goes_black() -> Array[bool]:
 	var asked_first: bool = dialog.visible
 	dialog.get_ok_button().pressed.emit()
 	await process_frame
+	var nothing_before_the_difficulty: bool = (not main.get(&"_changing_phase")
+			and (main_menu_node(main, ^"%DifficultyDialog") as Window).visible)
+	await tap(KEY_ENTER)
 	var picked: Control = root.gui_get_focus_owner()
 	var focus_seen: PackedStringArray = [_focus_name()]
 	await click(MOUSE_BUTTON_LEFT, _on_screen(_slot_button(main, 2)))
@@ -208,6 +211,7 @@ func _the_menu_takes_nothing_while_the_screen_goes_black() -> Array[bool]:
 	var settled: bool = await _settled(main)
 	var results: Array[bool] = [
 		report(asked_first, "a slot with a file asks before the new game"),
+		report(nothing_before_the_difficulty, "after that, nothing starts before the difficulty"),
 		report(still_going_black, "the presses below land while the screen goes black (alpha %.2f)"
 				% fade.color.a),
 		report(click_reached_nothing,

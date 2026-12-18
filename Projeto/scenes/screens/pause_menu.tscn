@@ -67,7 +67,8 @@ layout_mode = 2
 unique_name_in_owner = true
 title = "MAIN MENU"
 ok_button_text = "LEAVE"
-dialog_text = "Going back to the main menu loses what you did since the last save."
+dialog_text = "Going back to the main menu loses
+what you did since the last save."
 cancel_button_text = "KEEP PLAYING"
 blur = NodePath("../Blur")
 

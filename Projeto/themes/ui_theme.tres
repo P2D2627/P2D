@@ -1,6 +1,8 @@
 [gd_resource type="Theme" format=3 uid="uid://3eomvr5xiahg"]
 
-[ext_resource type="SystemFont" path="res://themes/main_font.tres" id="1_font"]
+[ext_resource type="FontVariation" path="res://themes/menu_font.tres" id="1_font"]
+[ext_resource type="FontVariation" path="res://themes/title_font.tres" id="2_title_font"]
+[ext_resource type="FontVariation" path="res://themes/main_font.tres" id="3_small_font"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_none"]
 
@@ -147,43 +149,56 @@ HBoxContainer/constants/separation = 24
 LicensesText/base_type = &"RichTextLabel"
 LicensesText/colors/default_color = Color(0.93, 0.89, 0.84, 1)
 LicensesText/constants/line_separation = 6
-LicensesText/font_sizes/normal_font_size = 28
+LicensesText/font_sizes/normal_font_size = 29
+LicensesText/fonts/normal_font = ExtResource("3_small_font")
 LicensesText/styles/normal = SubResource("StyleBoxEmpty_scroll_gap")
 MapLegendName/base_type = &"Label"
 MapLegendName/colors/font_color = Color(0.93, 0.89, 0.84, 1)
 MapLegendName/font_sizes/font_size = 30
+MapLegendName/fonts/font = ExtResource("3_small_font")
 MenuFirstOption/base_type = &"Button"
 MenuFirstOption/font_sizes/font_size = 110
 MenuOption/base_type = &"Button"
 MenuOption/font_sizes/font_size = 64
 MenuSlot/base_type = &"Button"
 MenuSlot/font_sizes/font_size = 32
+MenuTitle/base_type = &"Label"
+MenuTitle/colors/font_color = Color(0.972, 0.933, 0.863, 1)
+MenuTitle/font_sizes/font_size = 170
+MenuTitle/fonts/font = ExtResource("2_title_font")
 OptionsBinding/base_type = &"Button"
-OptionsBinding/font_sizes/font_size = 32
+OptionsBinding/font_sizes/font_size = 29
+OptionsBinding/fonts/font = ExtResource("3_small_font")
 OptionsBinding/styles/focus = SubResource("StyleBoxFlat_binding_focus")
 OptionsBinding/styles/hover = SubResource("StyleBoxFlat_binding_focus")
 OptionsBinding/styles/hover_pressed = SubResource("StyleBoxFlat_binding_focus")
 OptionsBinding/styles/normal = SubResource("StyleBoxFlat_binding")
 OptionsBinding/styles/pressed = SubResource("StyleBoxFlat_binding")
 OptionsChoice/base_type = &"OptionButton"
-OptionsChoice/font_sizes/font_size = 32
+OptionsChoice/font_sizes/font_size = 29
+OptionsChoice/fonts/font = ExtResource("3_small_font")
 OptionsDescription/base_type = &"Label"
 OptionsDescription/colors/font_color = Color(0.66, 0.6, 0.54, 1)
-OptionsDescription/font_sizes/font_size = 30
+OptionsDescription/font_sizes/font_size = 29
+OptionsDescription/fonts/font = ExtResource("3_small_font")
 OptionsGrid/base_type = &"GridContainer"
 OptionsGrid/constants/v_separation = 8
 OptionsLabel/base_type = &"Label"
-OptionsLabel/font_sizes/font_size = 32
+OptionsLabel/font_sizes/font_size = 29
+OptionsLabel/fonts/font = ExtResource("3_small_font")
 OptionsList/base_type = &"VBoxContainer"
 OptionsList/constants/separation = 12
 OptionsPrompt/base_type = &"Button"
-OptionsPrompt/font_sizes/font_size = 30
+OptionsPrompt/font_sizes/font_size = 29
+OptionsPrompt/fonts/font = ExtResource("3_small_font")
 OptionsRowTitle/base_type = &"Label"
-OptionsRowTitle/font_sizes/font_size = 32
+OptionsRowTitle/font_sizes/font_size = 29
+OptionsRowTitle/fonts/font = ExtResource("3_small_font")
 OptionsRowTitle/styles/normal = SubResource("StyleBoxEmpty_row_title")
 OptionsSection/base_type = &"Label"
 OptionsSection/colors/font_color = Color(0.66, 0.6, 0.54, 1)
-OptionsSection/font_sizes/font_size = 30
+OptionsSection/font_sizes/font_size = 29
+OptionsSection/fonts/font = ExtResource("3_small_font")
 OptionsSection/styles/normal = SubResource("StyleBoxEmpty_section")
 OptionsTab/base_type = &"Button"
 OptionsTab/colors/font_color = Color(0.6, 0.57, 0.54, 1)
@@ -207,11 +222,13 @@ PromptBar/styles/fill = SubResource("StyleBoxFlat_prompt_bar_fill")
 PromptCaption/base_type = &"Label"
 PromptCaption/colors/font_color = Color(0.93, 0.89, 0.84, 1)
 PromptCaption/font_sizes/font_size = 36
+PromptCaption/fonts/font = ExtResource("3_small_font")
 PromptKey/base_type = &"PanelContainer"
 PromptKey/styles/panel = SubResource("StyleBoxFlat_binding")
 PromptKeyName/base_type = &"Label"
 PromptKeyName/colors/font_color = Color(0.93, 0.89, 0.84, 1)
 PromptKeyName/font_sizes/font_size = 42
+PromptKeyName/fonts/font = ExtResource("3_small_font")
 PromptKeyWorld/base_type = &"PanelContainer"
 PromptKeyWorld/styles/panel = SubResource("StyleBoxFlat_prompt_key_world")
 PromptRow/base_type = &"HBoxContainer"

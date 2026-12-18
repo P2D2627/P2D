@@ -335,7 +335,6 @@ func _a_new_game_over_a_save_asks_first() -> bool:
 	await tap(KEY_DOWN)
 	await tap(KEY_DOWN)
 	await tap(KEY_ENTER)
-	await tap(KEY_ENTER)
 	await tap(KEY_UP)
 	await tap(KEY_ENTER)
 	var asked: bool = (dialog.visible and level_in(main) == null
@@ -349,6 +348,8 @@ func _a_new_game_over_a_save_asks_first() -> bool:
 	await tap(KEY_ENTER)
 	var asked_again: bool = dialog.visible
 	dialog.get_ok_button().pressed.emit()
+	await process_frame
+	await tap(KEY_ENTER)
 	await wait_for_the_change(main)
 	await process_frame
 	await process_frame

@@ -4,7 +4,7 @@
 
 Aventura de plataformas 2D, sem combate, feita em Godot 4 para a unidade curricular de Projeto de Jogo 2D
 (Mestrado em Desenvolvimento de Jogos Digitais, Universidade de Aveiro, 2026/27). Tema: *Destroy Yourself*.
-Título por decidir; P2D é o nome de trabalho.
+Título: *O Deus!*; P2D é o nome do repositório.
 
 ## O jogo
 
@@ -61,4 +61,7 @@ dizer que passou (comandos na documentação técnica, em "Para quem programa").
 
 Arte, som e código do grupo, exceto o que a secção
 [Créditos da documentação técnica](docs/documentacao_tecnica.md#créditos) lista com a sua fonte e licença.
+Os tipos de letra são todos de terceiros, com a SIL Open Font License 1.1: Cinzel e Cinzel Decorative
+(menus e avisos), IM FELL English (falas), Atkinson Hyperlegible Next (respostas das falas) e Tinos
+(reserva).
 Licença: ver [LICENSE](LICENSE).

@@ -2,12 +2,15 @@ extends "res://tests/support/menu_test.gd"
 
 const SAVE_PATH: String = "user://test_loading_label.cfg"
 const ROOM_PATH: String = "res://scenes/levels/test_room/test_room.tscn"
+const SLOW_LEVEL := preload("res://tests/support/slow_level.gd")
 const LOADING_PATH: NodePath = ^"%Loading"
 const LOADING_PATTERN: String = "^Loading\\.{1,3}$"
 const MISSING: String = "main.tscn has no %Loading label"
 const FADE_TIME: float = 0.5
 const HOLD_TIME: float = 0.4
 const FRAME_SLACK: int = 4
+const STEPS: PackedStringArray = ["Loading.", "Loading..", "Loading..."]
+const PLACE_SLACK: float = 0.5
 
 
 class DrawnLog extends RefCounted:
@@ -15,28 +18,26 @@ class DrawnLog extends RefCounted:
 	var fade: ColorRect
 	var slot: Node
 	var saving: SaveIndicator
-	var saving_label: Label
 	var shown: Array[bool] = []
 	var alphas: Array[float] = []
 	var levels: Array[int] = []
 	var with_saving: int = 0
-	var over_saving: int = 0
+	var saving_frames: int = 0
 
 	func _init(main: Node, loading: Label) -> void:
 		label = loading
 		fade = main.get_node(^"%Fade") as ColorRect
 		slot = main.get_node(^"%LevelSlot")
 		saving = main.get_node(^"%SaveIndicator") as SaveIndicator
-		saving_label = saving.get_node(^"%Label") as Label
 
 	func sample() -> void:
 		shown.append(label.is_visible_in_tree())
 		alphas.append(fade.color.a)
 		levels.append(slot.get_child_count())
-		if label.is_visible_in_tree() and saving.is_showing():
-			with_saving += 1
-			if label.get_global_rect().intersects(saving_label.get_global_rect()):
-				over_saving += 1
+		if saving.is_showing():
+			saving_frames += 1
+			if label.is_visible_in_tree():
+				with_saving += 1
 
 	func went_black() -> bool:
 		return alphas.any(func(alpha: float) -> bool: return alpha >= 1.0)
@@ -66,12 +67,13 @@ func _initialize() -> void:
 	var results: Array[bool] = []
 	results.append_array(await _a_level_from_the_menu_shows_loading_on_the_black())
 	results.append_array(await _continue_shows_loading_on_the_black_too())
-	results.append_array(await _a_new_game_shows_loading_clear_of_saving())
+	results.append_array(await _a_new_game_shows_loading_then_saving())
+	results.append_array(await _loading_counts_while_the_level_is_built())
 	results.append_array(await _going_back_to_the_menu_never_shows_loading())
 	results.append_array(await _a_phase_change_never_shows_loading())
 	results.append_array(await _the_next_level_never_shows_loading())
 	results.append_array(await _switched_off_it_never_shows())
-	results.append_array(await _loading_sits_over_the_black_clear_of_saving())
+	results.append_array(await _loading_sits_over_the_black_where_saving_does())
 	_delete_slots()
 	(root.get_node(^"GameState") as GameProgress).reset()
 	(root.get_node(^"RunStats") as GameRunStats).reset()
@@ -127,7 +129,7 @@ func _continue_shows_loading_on_the_black_too() -> Array[bool]:
 	return results
 
 
-func _a_new_game_shows_loading_clear_of_saving() -> Array[bool]:
+func _a_new_game_shows_loading_then_saving() -> Array[bool]:
 	_delete_slots()
 	var main: Node = await _new_main_drawn(true)
 	var loading: Label = _loading_in(main)
@@ -145,10 +147,47 @@ func _a_new_game_shows_loading_clear_of_saving() -> Array[bool]:
 				% [ended and levels_in(main) == 1, saved]),
 		report(drawn.shown_on_black_before_the_level() and drawn.shown_only_on_black(),
 				"New Game: a frame is drawn black with Loading on it before the level is in"),
-		report(drawn.with_saving > 0, "New Game: Saving shows on the black with Loading (%d frames)"
+		report(drawn.saving_frames > 0, "New Game: Saving shows once Loading goes (%d frames)"
+				% drawn.saving_frames),
+		report(drawn.with_saving == 0, "New Game: Loading and Saving are never up together (%d frames)"
 				% drawn.with_saving),
-		report(drawn.over_saving == 0, "New Game: Loading never overlaps Saving (%d of %d frames)"
-				% [drawn.over_saving, drawn.with_saving]),
+	]
+	await remove_main(main)
+	return results
+
+
+func _loading_counts_while_the_level_is_built() -> Array[bool]:
+	var main: Node = await _new_main_drawn(false, false, _slow_scene())
+	var loading: Label = _loading_in(main)
+	if loading == null:
+		await remove_main(main)
+		return [report(false, MISSING)]
+	var steps: PackedStringArray = []
+	var log_step: Callable = func() -> void:
+		if loading.is_visible_in_tree() and (steps.is_empty() or steps[steps.size() - 1] != loading.text):
+			steps.append(loading.text)
+	RenderingServer.frame_post_draw.connect(log_step)
+	process_frame.connect(log_step)
+	var listeners: int = node_added.get_connections().size()
+	var building: Array[int] = [0]
+	var count_builds: Callable = func() -> void: building[0] += 1
+	(main.get_node(^"%MainMenu") as MainMenu).level_chosen.emit(0)
+	await wait_until(func() -> bool: return loading.visible, _hold_frames() * 4)
+	RenderingServer.frame_post_draw.connect(count_builds)
+	var ended: bool = await wait_for_the_change(main)
+	RenderingServer.frame_post_draw.disconnect(count_builds)
+	RenderingServer.frame_post_draw.disconnect(log_step)
+	process_frame.disconnect(log_step)
+	var in_order: bool = steps.size() >= STEPS.size()
+	for index: int in steps.size():
+		in_order = in_order and steps[index] == STEPS[index % STEPS.size()]
+	var left: int = node_added.get_connections().size() - listeners
+	var results: Array[bool] = [
+		report(ended and levels_in(main) == 1, "a level slow to build goes in (%s)" % ended),
+		report(building[0] >= 2, "frames are drawn while it is built: %d (expected 2 or more)" % building[0]),
+		report(in_order, "Loading counts its dots in order meanwhile: %s" % ", ".join(steps)),
+		report(not loading.is_visible_in_tree() and left == 0,
+				"and nothing is drawn out of turn after it (%d listeners left)" % left),
 	]
 	await remove_main(main)
 	return results
@@ -248,7 +287,7 @@ func _switched_off_it_never_shows() -> Array[bool]:
 	return results
 
 
-func _loading_sits_over_the_black_clear_of_saving() -> Array[bool]:
+func _loading_sits_over_the_black_where_saving_does() -> Array[bool]:
 	var main: Node = await _new_main_drawn(false)
 	var loading: Label = _loading_in(main)
 	if loading == null:
@@ -269,17 +308,27 @@ func _loading_sits_over_the_black_clear_of_saving() -> Array[bool]:
 		report(loading.mouse_filter == Control.MOUSE_FILTER_IGNORE, "it lets the mouse through"),
 		report(off.is_empty(), "its text is the theme's size (off: %s)" % ", ".join(off)),
 		report(rect.has_area() and screen.encloses(rect), "it is inside the screen: %s in %s" % [rect, screen]),
-		report(not rect.intersects(saving.get_global_rect()), "it is clear of Saving: %s and %s"
-				% [rect, saving.get_global_rect()]),
+		report(rect.position.distance_to(saving.get_global_rect().position) <= PLACE_SLACK
+				and absf(rect.end.y - saving.get_global_rect().end.y) <= PLACE_SLACK
+				and loading.vertical_alignment == saving.vertical_alignment,
+				"its word is where Saving's is: %s and %s" % [rect, saving.get_global_rect()]),
 	]
 	await remove_main(main)
 	return results
 
 
-func _new_main_drawn(starts_game: bool, next_level: bool = false) -> Node:
+func _slow_scene() -> PackedScene:
+	var level: Node2D = SLOW_LEVEL.new()
+	var scene: PackedScene = PackedScene.new()
+	scene.pack(level)
+	level.free()
+	return scene
+
+
+func _new_main_drawn(starts_game: bool, next_level: bool = false, scene: PackedScene = null) -> Node:
 	var entry: LevelEntry = LevelEntry.new()
 	entry.title = "Test room"
-	entry.scene = load(ROOM_PATH) as PackedScene
+	entry.scene = scene if scene != null else load(ROOM_PATH) as PackedScene
 	entry.starts_game = starts_game
 	var entries: Array[LevelEntry] = [entry]
 	if next_level:

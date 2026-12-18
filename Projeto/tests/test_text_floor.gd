@@ -7,8 +7,10 @@ const BALLOON_SCENE: PackedScene = preload("res://scenes/screens/dialogue_balloo
 const LEVEL_SCENE_PATH: String = "res://scenes/levels/lust/level1.tscn"
 const CAMERA_STATS: CameraStats = preload("res://scenes/others/camera/camera_stats.tres")
 const FLOOR_PX: float = 26.0
+const LOWER_CASE_FLOOR_PX: float = 13.0
 const SAMPLE_SIZE: int = 800
 const SAMPLE_TEXT: String = "bdfhklgjpqy"
+const LOWER_CASE_TEXT: String = "x"
 const MENU_TYPES: Dictionary[StringName, String] = {
 	&"MenuFirstOption": "Button", &"MenuOption": "Button", &"MenuSlot": "Button",
 	&"OptionsLabel": "Label", &"OptionsChoice": "Label", &"OptionsBinding": "Button",
@@ -30,9 +32,11 @@ func _initialize() -> void:
 
 
 func _ink_is_read_from_the_glyphs() -> bool:
-	var share: float = ink_share(UI_THEME.default_font)
-	return report(share > 0.5 and share < 1.5, "the theme font's ink, ascender to descender, is %.3f of its size"
-			% share)
+	var share: float = ink_share(UI_THEME.default_font, SAMPLE_TEXT)
+	var lower_case: float = ink_share(UI_THEME.default_font, LOWER_CASE_TEXT)
+	return report(share > 0.5 and share < 1.5 and lower_case > 0.3 and lower_case < share,
+			"the theme font's ink, tallest letter to lowest, is %.3f of its size, and its lower case %.3f"
+			% [share, lower_case])
 
 
 func _menu_texts_reach_the_floor() -> bool:
@@ -42,13 +46,13 @@ func _menu_texts_reach_the_floor() -> bool:
 		text.theme = UI_THEME
 		text.theme_type_variation = type
 		root.add_child(text)
-		var ink: float = text.get_theme_font_size(&"font_size") * ink_share(text.get_theme_font(&"font"))
-		if ink < FLOOR_PX:
-			low.append("%s %.1f px" % [type, ink])
+		var short: String = shortfall(text.get_theme_font_size(&"font_size"), text.get_theme_font(&"font"))
+		if not short.is_empty():
+			low.append("%s %s" % [type, short])
 		text.queue_free()
 	await process_frame
-	return report(low.is_empty(), "every menu text is at least %.0f px from ascender to descender at 1080p; below: %s"
-			% [FLOOR_PX, low])
+	return report(low.is_empty(), ("every menu text is at least %.0f px from its tallest letter to its lowest, and its "
+			+ "lower case %.0f px, at 1080p; below: %s") % [FLOOR_PX, LOWER_CASE_FLOOR_PX, low])
 
 
 func _balloon_lines_reach_the_floor_at_their_smallest() -> bool:
@@ -59,21 +63,22 @@ func _balloon_lines_reach_the_floor_at_their_smallest() -> bool:
 	var speaker: RichTextLabel = balloon.get_node(^"%CharacterLabel") as RichTextLabel
 	var wheel: DialogueWheel = balloon.get_node(^"%Wheel") as DialogueWheel
 	var stage: float = talk.get_global_transform_with_canvas().get_scale().y
-	var inks: Dictionary[String, float] = {
-		"line": balloon.min_text_size * stage * ink_share(talk.get_theme_font(&"normal_font")),
-		"speaker": speaker.get_theme_font_size(&"normal_font_size") * stage
-				* ink_share(speaker.get_theme_font(&"normal_font")),
-		"answer": wheel.min_font_size * stage * ink_share(wheel.answer_font),
-		"intent": wheel.min_font_size * stage * ink_share(wheel.intent_font),
+	var shorts: Dictionary[String, String] = {
+		"line": shortfall(balloon.min_text_size * stage, talk.get_theme_font(&"normal_font")),
+		"italic": shortfall(balloon.min_text_size * stage, talk.get_theme_font(&"italics_font")),
+		"speaker": shortfall(speaker.get_theme_font_size(&"normal_font_size") * stage,
+				speaker.get_theme_font(&"normal_font")),
+		"answer": shortfall(wheel.min_font_size * stage, wheel.answer_font),
+		"intent": shortfall(wheel.min_font_size * stage, wheel.intent_font),
 	}
 	balloon.queue_free()
 	await process_frame
 	var low: Array[String] = []
-	for part: String in inks:
-		if inks[part] < FLOOR_PX:
-			low.append("%s %.1f px" % [part, inks[part]])
-	return report(low.is_empty(), "the balloon's line, speaker and answers at their smallest are at least %.0f px; below: %s"
-			% [FLOOR_PX, low])
+	for part: String in shorts:
+		if not shorts[part].is_empty():
+			low.append("%s %s" % [part, shorts[part]])
+	return report(low.is_empty(), ("the balloon's line, italic, speaker and answers at their smallest are at least %.0f px, and "
+			+ "their lower case %.0f px; below: %s") % [FLOOR_PX, LOWER_CASE_FLOOR_PX, low])
 
 
 func _every_level_1_answer_shows_whole_at_the_floor() -> bool:
@@ -123,25 +128,34 @@ func _world_texts_reach_the_floor_zoomed_out() -> bool:
 		var settings: LabelSettings = label.label_settings
 		var font: Font = settings.font if settings != null and settings.font != null else label.get_theme_font(&"font")
 		var size: int = settings.font_size if settings != null else label.get_theme_font_size(&"font_size")
-		var ink: float = size * label.get_global_transform().get_scale().y * zoom * ink_share(font)
-		if ink < FLOOR_PX:
-			low["\"%s\" %.1f px" % [label.text, ink]] = true
+		var short: String = shortfall(size * label.get_global_transform().get_scale().y * zoom, font)
+		if not short.is_empty():
+			low["\"%s\" %s" % [label.text, short]] = true
 	level.queue_free()
 	await process_frame
-	return report(seen > 0 and low.is_empty(), "level 1's %d world texts are at least %.0f px at the farthest zoom (%.2f); below: %s"
-			% [seen, FLOOR_PX, zoom, low.keys()])
+	return report(seen > 0 and low.is_empty(), ("level 1's %d world texts are at least %.0f px, and their lower case "
+			+ "%.0f px, at the farthest zoom (%.2f); below: %s")
+			% [seen, FLOOR_PX, LOWER_CASE_FLOOR_PX, zoom, low.keys()])
 
 
-func ink_share(font: Font) -> float:
-	return (_ink_height(font, SAMPLE_SIZE) - _ink_height(font, SAMPLE_SIZE / 2)) / (SAMPLE_SIZE / 2.0)
+func shortfall(size: float, font: Font) -> String:
+	var ink: float = size * ink_share(font, SAMPLE_TEXT)
+	var lower_case: float = size * ink_share(font, LOWER_CASE_TEXT)
+	if ink >= FLOOR_PX and lower_case >= LOWER_CASE_FLOOR_PX:
+		return ""
+	return "%.1f px, lower case %.1f px" % [ink, lower_case]
 
 
-func _ink_height(font: Font, font_size: int) -> float:
+func ink_share(font: Font, letters: String) -> float:
+	return (_ink_height(font, letters, SAMPLE_SIZE) - _ink_height(font, letters, SAMPLE_SIZE / 2)) / (SAMPLE_SIZE / 2.0)
+
+
+func _ink_height(font: Font, letters: String, font_size: int) -> float:
 	var server: TextServer = TextServerManager.get_primary_interface()
 	var size: Vector2i = Vector2i(font_size, 0)
 	var top: float = 0.0
 	var bottom: float = 0.0
-	for character: String in SAMPLE_TEXT:
+	for character: String in letters:
 		for rid: RID in font.get_rids():
 			var glyph: int = server.font_get_glyph_index(rid, font_size, character.unicode_at(0), 0)
 			if glyph == 0:
