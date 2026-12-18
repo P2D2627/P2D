@@ -29,6 +29,7 @@ const MODIFIER_SOURCE: StringName = &"crucifix"
 const NO_FRAME: int = -1
 ## Where the project loads the autoload Settings.
 const SETTINGS_PATH: NodePath = ^"/root/Settings"
+const RUN_STATS_PATH: NodePath = ^"/root/RunStats"
 
 ## Movement, timing and repel values.
 @export var stats: CrucifixStats:
@@ -75,6 +76,7 @@ func _ready() -> void:
 	assert(player != null, "Crucifix: assign the player that holds it to Player.")
 	_light_energy = _light.energy
 	_settings = get_node_or_null(SETTINGS_PATH) as GameSettings
+	_log_events_to(get_node_or_null(RUN_STATS_PATH) as GameRunStats)
 	_repel_area.area_entered.connect(_on_repel_area_entered)
 	_spent_per_frame = _spend_per_frame()
 	_charge = _full_charge()
@@ -334,6 +336,15 @@ func _repel(delta: float) -> void:
 		var repellable: Repellable = area as Repellable
 		if repellable != null:
 			repellable.push_away_from(global_position, distance, stats.repel_radius)
+
+
+func _log_events_to(run_stats: GameRunStats) -> void:
+	if run_stats == null:
+		return
+	raised.connect(run_stats.record_event.bind(&"crucifix_raised", ""))
+	ran_out.connect(run_stats.record_event.bind(&"crucifix_ran_out", ""))
+	refused.connect(run_stats.record_event.bind(&"crucifix_refused", ""))
+	lost.connect(run_stats.record_event.bind(&"crucifix_lost", ""))
 
 
 ## The repel area senses all the time, and the physics engine says when something comes in.

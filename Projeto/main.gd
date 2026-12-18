@@ -143,6 +143,7 @@ func _unhandled_input(event: InputEvent) -> void:
 ## player sees do nothing in a phase change, is not kept.
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		_record_event(&"game_closed")
 		_save_the_run()
 	if what == NOTIFICATION_APPLICATION_FOCUS_IN:
 		_unfocused_on_the_way = false
@@ -570,6 +571,7 @@ func _finish_level() -> void:
 		await get_tree().process_frame
 	if not is_instance_valid(level) or level.get_parent() != _level_slot:
 		return
+	_record_event(&"level_finished")
 	var current: LevelEntry = _run_level_at(level.scene_file_path)
 	if _in_the_run and current == null:
 		push_warning(("Main: %s ends the level, but is not one of the run's levels in Levels, so "
@@ -674,6 +676,7 @@ func _on_quit_requested() -> void:
 	if _quitting:
 		return
 	_quitting = true
+	_record_event(&"game_closed")
 	_save_the_run()
 	get_viewport().gui_release_focus()
 	_fade.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -685,9 +688,15 @@ func _end_the_game() -> void:
 	get_tree().quit()
 
 
+func _record_event(event: StringName) -> void:
+	if _run_stats != null:
+		_run_stats.record_event(event)
+
+
 func _on_main_menu_requested() -> void:
 	if _changing_phase:
 		return
+	_record_event(&"menu_requested")
 	_changing_phase = true
 	_holding_input = true
 	_level_slot.set_deferred(&"process_mode", Node.PROCESS_MODE_DISABLED)
