@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/others/ambience/bramble_rattle.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://scenes/others/ambience/sound_emitter.tscn" id="2_emitter"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/spikes/rattle.wav" id="3_rattle"]
+
+[node name="BrambleRattle" type="Node" node_paths=PackedStringArray("emitter")]
+script = ExtResource("1_script")
+emitter = NodePath("Emitter")
+
+[node name="Emitter" parent="." instance=ExtResource("2_emitter")]
+one_shots = ExtResource("3_rattle")
+plays_on_its_own = false
+near_distance = 200.0
+hearing_distance = 1000.0
+one_shot_volume_db = -12.0
+pan_spread = 0.0
+
+[node name="OneShotPlayer" parent="Emitter" index="1"]
+bus = &"SFX"
+
+[editable path="Emitter"]

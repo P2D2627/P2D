@@ -7613,6 +7613,10 @@ da equipa sem dizer quem fez cada peça (decisão do grupo, 3 de dezembro de 202
   `demon_dog_cruci_hit_2.wav`): o alerta, o ataque depois do alerta e o golpe do crucifixo, feitos
   por Diogo Veríssimo, do grupo, por edição e mistura de sons com licença CC0 (domínio público), que não pede
   atribuição e permite qualquer uso, incluindo o vídeo, as apresentações e o portefólio.
+- Os quatro sons dos espinhos, em `Projeto/assets/audio/sfx/spikes/` (`spikes_hit.wav`,
+  `spikes_hit_2.wav`, `spikes_hit_3.wav` e `rattle.wav`): o toque nos espinhos e o restolhar das
+  silvas quando passa uma rajada, com licença CC0 (domínio público), que não pede atribuição e
+  permite qualquer uso, incluindo o vídeo, as apresentações e o portefólio.
 - `level1_cave_map.png` e `level1_cave_shade.png`, em `Projeto/assets/sprites/backgrounds/`:
   imagens provisórias feitas a partir do mapa do nível 1, sem material de
   terceiros. A primeira dá a cor de cada área do fundo e a segunda escurece o fundo junto à rocha.
