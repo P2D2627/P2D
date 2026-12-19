@@ -20,6 +20,7 @@ func _initialize() -> void:
 	results.append(await _its_squeal_turns_the_imps_near_it())
 	results.append(await _an_empty_bag_cannot_be_robbed_again())
 	results.append(await _behind_it_the_steal_key_shows())
+	results.append(await _robbing_it_plays_the_steal_sound())
 	finish(results)
 
 
@@ -145,6 +146,20 @@ func _an_empty_bag_cannot_be_robbed_again() -> bool:
 	imp.queue_free()
 	return report(passed, "Robbed, counting again %s, Use behind it once more: %s, he holds %d (had %d), bag shown %s"
 			% [counting, Imp.State.keys()[imp.get_state()], _ledger.man_total(), held, imp.get_node(^"%Bag").visible])
+
+
+func _robbing_it_plays_the_steal_sound() -> bool:
+	_ledger.reset()
+	var imp: Imp = await _add_imp(10.0)
+	var sound: AudioStreamPlayer2D = imp.get_node_or_null(^"%StealSound") as AudioStreamPlayer2D
+	var player: Player = await spawn_on_floor(Vector2(BEHIND_X, FLOOR_Y))
+	var quiet_before: bool = sound != null and not sound.playing
+	await _press_use()
+	var playing: bool = sound != null and sound.playing
+	await remove_player(player)
+	imp.queue_free()
+	return report(quiet_before and playing, "Robbed: steal sound found %s, quiet before %s, playing after %s"
+			% [sound != null, quiet_before, playing])
 
 
 func _press_use() -> void:

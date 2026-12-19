@@ -5,6 +5,7 @@ const COIN_SCENE: PackedScene = preload("res://scenes/objects/coins/coin.tscn")
 const FLOOR_Y: float = 500.0
 ## Where the coin floats: half a tile over the floor, where his body passes.
 const COIN_HEIGHT: float = 24.0
+const PICKUP_SOUND: AudioStream = preload("res://assets/audio/sfx/coins/coin_pickup.wav")
 
 var _ledger: CoinLedger
 
@@ -16,6 +17,7 @@ func _initialize() -> void:
 	results.append(await _walking_over_a_coin_takes_it_once())
 	results.append(await _a_coin_already_picked_is_not_there())
 	results.append(await _a_dropped_coin_comes_in_stolen())
+	results.append(await _taking_a_coin_plays_its_sound_to_the_end())
 	finish(results)
 
 
@@ -47,6 +49,36 @@ func _a_dropped_coin_comes_in_stolen() -> bool:
 	await remove_player(player)
 	return report(_ledger.sources(1) == CoinLedger.STOLEN,
 			"A coin an imp dropped, taken: sources %d" % _ledger.sources(1))
+
+
+# Headless audio does not advance, so its end is sent by hand: what is checked is that it outlives the coin.
+func _taking_a_coin_plays_its_sound_to_the_end() -> bool:
+	_ledger.reset()
+	for sound: AudioStreamPlayer2D in _pickup_sounds():
+		sound.free()
+	var player: Player = await spawn_on_floor(Vector2(1000.0, FLOOR_Y))
+	var coin: Coin = _add_coin(&"sounding_coin", Vector2(1000.0, FLOOR_Y - COIN_HEIGHT), 1000, false)
+	await wait_frames(5)
+	var coin_gone: bool = not is_instance_valid(coin)
+	var sounds: Array[AudioStreamPlayer2D] = _pickup_sounds()
+	var playing: bool = sounds.size() == 1 and sounds[0].playing
+	if playing:
+		sounds[0].finished.emit()
+	await wait_frames(2)
+	var left: int = _pickup_sounds().size()
+	await remove_player(player)
+	return report(coin_gone and playing and left == 0,
+			"Taking a coin: coin gone %s, its sound playing on %s, left after it ends %d" % [coin_gone, playing, left])
+
+
+## The pickup sound players in the tree.
+func _pickup_sounds() -> Array[AudioStreamPlayer2D]:
+	var found: Array[AudioStreamPlayer2D] = []
+	for node: Node in root.find_children("*", "AudioStreamPlayer2D", true, false):
+		var sound: AudioStreamPlayer2D = node as AudioStreamPlayer2D
+		if sound.stream == PICKUP_SOUND:
+			found.append(sound)
+	return found
 
 
 func _add_coin(id: StringName, at: Vector2, value: int, stolen: bool) -> Coin:

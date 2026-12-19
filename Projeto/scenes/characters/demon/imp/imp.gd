@@ -74,6 +74,8 @@ var _fury_frames_left: int = 0
 @onready var _devourable: Devourable = %Devourable
 ## The Use key over it, shown while the man can take its bag.
 @onready var _steal_key: KeyPrompt = %StealKey
+## Played when the man takes its bag.
+@onready var _steal_sound: AudioStreamPlayer2D = %StealSound
 
 
 func _enter_tree() -> void:
@@ -166,6 +168,7 @@ func steal() -> void:
 	_robber = _man_behind if is_instance_valid(_man_behind) else _charmed_by as Player
 	_fury_frames_left = stats.get_fury_frames()
 	change_state(State.ROBBED)
+	_steal_sound.play()
 	robbed.emit(value)
 	var thief_at: Vector2 = _robber.global_position if is_instance_valid(_robber) else global_position
 	for node: Node in get_tree().get_nodes_in_group(GROUP):

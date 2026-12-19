@@ -35,6 +35,8 @@ const LATE_ENDING_SIDE_TO_SIDE: float = 0.75
 const LATE_ANSWERS: float = 0.95
 const MAN_AND_HER_UNDER_ANSWERS_AT: Dictionary[float, Array] = {1.25: [0.21, 0.04], 1.4: [0.29, 0.09]}
 const UNDER_ANSWERS_TOLERANCE: float = 0.02
+## The most the zoom may grow or shrink, as a ratio, from one physics frame to the next.
+const MOST_ZOOM_STEP: float = 1.05
 
 var _camera: GameCamera
 var _framing: TalkFraming
@@ -67,6 +69,7 @@ func _initialize() -> void:
 	put_a_stand_in(player)
 	results.append(await _her_first_meeting_shows_both_whole_between_the_bars(player))
 	results.append(await _her_answers_wait_for_room_and_never_cover_them(player))
+	results.append(await _an_answer_picked_eases_back_close(player))
 	results.append(await _answers_due_wait_one_lean_at_most(player, _framing.enter_time / 3.0,
 			"on the way in", true, false))
 	results.append(await _answers_due_wait_one_lean_at_most(player,
@@ -172,6 +175,38 @@ func _her_answers_wait_for_room_and_never_cover_them(player: Player) -> bool:
 	return report(shown_at > 0 and due_at > 0 and wait <= _answers_wait() and touches.is_empty(),
 			("Her answers: due at frame %d, shown at %d (%d frames later, at most %d); figures on an answer"
 			+ " on show: %s") % [due_at, shown_at, wait, _answers_wait(), touches])
+
+
+## Her first answers, picked: the camera eases back to the close shot, never past it nor in one frame.
+func _an_answer_picked_eases_back_close(player: Player) -> bool:
+	var asmodeus: Asmodeus = _add_asmodeus(player, player.global_position.x + ASMODEUS_AT)
+	asmodeus.talk(FIRST_CUE)
+	var balloon: DialogueBalloon = _balloon_of(asmodeus)
+	var wheel: DialogueWheel = balloon.get_node(^"%Wheel") as DialogueWheel
+	await wait_frames(_frames(_framing.enter_time + _framing.hold_time + _framing.lean_time))
+	await _skip_to_the_answers_typed(balloon)
+	var waited: int = 0
+	while not wheel.visible and waited < _answers_wait() * 2:
+		await physics_frame
+		waited += 1
+	if not wheel.visible:
+		await _end_talk(asmodeus)
+		return report(false, "Her first answers never showed")
+	var close_zoom: float = asmodeus.close_zoom
+	wheel.response_selected.emit(balloon.dialogue_line.responses[0])
+	var before: float = _camera.zoom.x
+	var most: float = before
+	var largest_step: float = 1.0
+	for frame: int in _frames(_framing.pull_back_time) * 2:
+		await physics_frame
+		var zoom: float = _camera.zoom.x
+		most = maxf(most, zoom)
+		largest_step = maxf(largest_step, maxf(zoom / before, before / zoom))
+		before = zoom
+	await _end_talk(asmodeus)
+	return report(most <= close_zoom + TOLERANCE and largest_step <= MOST_ZOOM_STEP,
+			"An answer picked: the zoom up to %.3f (at most %.3f), at most x%.3f a frame (at most x%.3f)" % [
+			most, close_zoom, largest_step, MOST_ZOOM_STEP])
 
 
 ## Answers that come due after seconds of her talk wait at most a Lean Time and a Pull Back Time.
