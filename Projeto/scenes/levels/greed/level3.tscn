@@ -989,6 +989,7 @@ script = ExtResource("cave_backdrop")
 
 [node name="Shade" type="Sprite2D" parent="Backdrop" unique_id=891846476]
 material = SubResource("CanvasItemMaterial_art_shade")
+position = Vector2(-4, 23)
 scale = Vector2(8, 8)
 texture = ExtResource("art_shade")
 centered = false
@@ -23100,6 +23101,41 @@ player = NodePath("../../Player")
 width = 288.0
 start_offset = 4.5
 
+[node name="Vent7" parent="Vents" unique_id=296517484 node_paths=PackedStringArray("player") instance=ExtResource("4_lmcoo")]
+position = Vector2(30821, 5647)
+rotation = 6.2831855
+player = NodePath("../../Player")
+width = 129.0
+start_offset = 4.5
+
+[node name="Vent10" parent="Vents" unique_id=293364640 node_paths=PackedStringArray("player") instance=ExtResource("4_lmcoo")]
+position = Vector2(36288, 3643)
+rotation = 4.712389
+player = NodePath("../../Player")
+width = 129.0
+start_offset = 4.5
+
+[node name="Vent11" parent="Vents" unique_id=1531009759 node_paths=PackedStringArray("player") instance=ExtResource("4_lmcoo")]
+position = Vector2(34405, 6099)
+rotation = 4.712389
+player = NodePath("../../Player")
+width = 129.0
+start_offset = 4.5
+
+[node name="Vent8" parent="Vents" unique_id=1181709500 node_paths=PackedStringArray("player") instance=ExtResource("4_lmcoo")]
+position = Vector2(27690, 6234)
+rotation = 6.2831855
+player = NodePath("../../Player")
+width = 129.0
+start_offset = 4.5
+
+[node name="Vent9" parent="Vents" unique_id=962380088 node_paths=PackedStringArray("player") instance=ExtResource("4_lmcoo")]
+position = Vector2(27105, 4175)
+rotation = 6.2831855
+player = NodePath("../../Player")
+width = 129.0
+start_offset = 4.5
+
 [node name="Spikes" type="Node2D" parent="." unique_id=1444873415]
 
 [node name="Floor1" parent="Spikes" unique_id=846044194 instance=ExtResource("5_60v2y")]
@@ -23299,6 +23335,14 @@ width_tiles = 6
 [node name="Floor51" parent="Spikes" unique_id=30929291 instance=ExtResource("5_60v2y")]
 position = Vector2(34296, 6240)
 width_tiles = 5
+
+[node name="Floor86" parent="Spikes" unique_id=161065676 instance=ExtResource("5_60v2y")]
+position = Vector2(32971, 6244)
+width_tiles = 4
+
+[node name="Floor87" parent="Spikes" unique_id=1329298886 instance=ExtResource("5_60v2y")]
+position = Vector2(33407, 6242)
+width_tiles = 4
 
 [node name="Floor52" parent="Spikes" unique_id=540270209 instance=ExtResource("5_60v2y")]
 position = Vector2(10080, 6288)
@@ -23525,21 +23569,6 @@ position = Vector2(36482, 5304)
 rotation = 1.5707964
 width_tiles = 4
 
-[node name="Wall119" parent="Spikes" unique_id=1408368172 instance=ExtResource("5_60v2y")]
-position = Vector2(37967, 1352)
-rotation = 1.5707964
-width_tiles = 4
-
-[node name="Wall120" parent="Spikes" unique_id=2119058211 instance=ExtResource("5_60v2y")]
-position = Vector2(38255, 2060)
-rotation = 4.712389
-width_tiles = 4
-
-[node name="Wall121" parent="Spikes" unique_id=667357973 instance=ExtResource("5_60v2y")]
-position = Vector2(37969, 2744)
-rotation = 1.5707964
-width_tiles = 4
-
 [node name="Wall108" parent="Spikes" unique_id=1238738289 instance=ExtResource("5_60v2y")]
 position = Vector2(31971, 2625)
 rotation = 1.5707964
@@ -23550,18 +23579,6 @@ rotation = 1.5707964
 
 [node name="Wall111" parent="Spikes" unique_id=1850773540 instance=ExtResource("5_60v2y")]
 position = Vector2(32255, 2433)
-rotation = -1.5707964
-
-[node name="Wall114" parent="Spikes" unique_id=2091340634 instance=ExtResource("5_60v2y")]
-position = Vector2(33163, 885)
-rotation = 1.5707964
-
-[node name="Wall117" parent="Spikes" unique_id=246439334 instance=ExtResource("5_60v2y")]
-position = Vector2(33163, 463)
-rotation = 1.5707964
-
-[node name="Wall118" parent="Spikes" unique_id=395431513 instance=ExtResource("5_60v2y")]
-position = Vector2(33447, 693)
 rotation = -1.5707964
 
 [node name="Wall113" parent="Spikes" unique_id=1589483426 instance=ExtResource("5_60v2y")]
