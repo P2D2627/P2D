@@ -9,7 +9,7 @@ signal raised
 signal lowered
 ## The charge ran out, also on a frame that lets go or leaves the floor.
 signal ran_out
-## A press of Crucifix came during the cooldown.
+## A press of Crucifix came during the cooldown, or while a block that is not silent held it down.
 signal refused
 ## The charge ran out: the crucifix is locked for duration seconds, until the charge is full again.
 signal cooldown_started(duration: float)
@@ -29,6 +29,7 @@ const MODIFIER_SOURCE: StringName = &"crucifix"
 const NO_FRAME: int = -1
 ## Where the project loads the autoload Settings.
 const SETTINGS_PATH: NodePath = ^"/root/Settings"
+const RUN_STATS_PATH: NodePath = ^"/root/RunStats"
 
 ## Movement, timing and repel values.
 @export var stats: CrucifixStats:
@@ -56,6 +57,7 @@ var _raise_buffer_frames_left: int = 0
 var _blockers: Array[StringName] = []
 ## Those of the blockers that keep it down silently, such as a talk: while any does.
 var _silent_blockers: Array[StringName] = []
+var _refusal: StringName = &""
 ## The crucifix's change to the player's movement while it is up: slower, and no jumping.
 var _modifier: MovementModifier = MovementModifier.new(1.0, 1.0, true)
 ## The light's brightness in the scene, which the warning dips from and goes back to.
@@ -75,6 +77,7 @@ func _ready() -> void:
 	assert(player != null, "Crucifix: assign the player that holds it to Player.")
 	_light_energy = _light.energy
 	_settings = get_node_or_null(SETTINGS_PATH) as GameSettings
+	_log_events_to(get_node_or_null(RUN_STATS_PATH) as GameRunStats)
 	_repel_area.area_entered.connect(_on_repel_area_entered)
 	_spent_per_frame = _spend_per_frame()
 	_charge = _full_charge()
@@ -103,12 +106,12 @@ func _physics_process(delta: float) -> void:
 	if pressed and not lowers:
 		if is_blocked():
 			if _silent_blockers.is_empty():
-				refused.emit()
+				_refuse(&"blocked")
 		else:
 			# One frame for the press itself, then Raise Buffer Time's frames.
 			_raise_buffer_frames_left = stats.get_raise_buffer_frames() + 1
 			if _phase == Phase.COOLDOWN and _cooldown_outlasts_a_press():
-				refused.emit()
+				_refuse(&"cooldown")
 	var held: bool = not lowers if toggles else player.input.is_crucifix_held()
 	match _phase:
 		Phase.READY:
@@ -334,6 +337,19 @@ func _repel(delta: float) -> void:
 		var repellable: Repellable = area as Repellable
 		if repellable != null:
 			repellable.push_away_from(global_position, distance, stats.repel_radius)
+
+
+func _log_events_to(run_stats: GameRunStats) -> void:
+	if run_stats == null:
+		return
+	raised.connect(run_stats.record_event.bind(&"crucifix_raised", ""))
+	ran_out.connect(run_stats.record_event.bind(&"crucifix_ran_out", ""))
+	refused.connect(func() -> void: run_stats.record_event(&"crucifix_refused", _refusal))
+
+
+func _refuse(reason: StringName) -> void:
+	_refusal = reason
+	refused.emit()
 
 
 ## The repel area senses all the time, and the physics engine says when something comes in.
