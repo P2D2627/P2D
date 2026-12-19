@@ -7,6 +7,8 @@ extends Area2D
 const BrambleMotion := preload("res://scenes/objects/traps/bramble_motion.gd")
 const BrambleMotionStats := preload("res://scenes/objects/traps/bramble_motion_stats.gd")
 const DEFAULT_MOTION: BrambleMotionStats = preload("res://scenes/objects/traps/bramble_motion_stats.tres")
+## The three hits, one picked at random each touch, with a small pitch change of its own.
+const DEFAULT_HIT_SOUNDS: AudioStream = preload("res://scenes/objects/traps/spike_hits.tres")
 const TILE: float = 48.0
 ## What a death on spikes is put down to, in the run's numbers.
 const CAUSE: StringName = &"spikes"
@@ -71,6 +73,10 @@ const MAN_BODY_PATH: NodePath = ^"CollisionShape2D"
 ## How the brambles move; one resource for every strip.
 @export var motion_stats: BrambleMotionStats = DEFAULT_MOTION
 @export_flags_2d_physics var man_body_layers: int = 2
+## Played where the man touches the strip; none, silent.
+@export var hit_sounds: AudioStream = DEFAULT_HIT_SOUNDS
+@export_range(-40.0, 12.0, 0.5, "suffix:dB") var hit_volume_db: float = 0.0
+@export var hit_bus: StringName = &"SFX"
 ## The Z Index a strip turned off the floor, onto a wall or a ceiling, takes when it starts.
 @export var turned_z_index: int = 2
 
@@ -79,6 +85,10 @@ var _brambles: Array[Bramble] = []
 var _motion: BrambleMotion
 ## The strip's own clock, in s: it stops while the game is paused.
 var _clock: float = 0.0
+## The sway's clock, in s: as the strip's, but faster while a gust shakes it.
+var _sway_clock: float = 0.0
+## How long since a gust began to shake it, in s; below 0, none does.
+var _gust_age: float = -1.0
 ## The frame of the effects the brambles last moved on, -1 before the first.
 var _moved_frame: int = -1
 ## The man while he is within the brambles' reach, and his body; null otherwise.
@@ -92,6 +102,8 @@ var _death_clock: float = 0.0
 var _sense: Area2D
 var _sense_shape: RectangleShape2D
 var _on_screen: VisibleOnScreenNotifier2D
+## Plays the hits; made on the first, as a level has many strips.
+var _hit_player: AudioStreamPlayer2D
 
 @onready var _shape: CollisionShape2D = %Shape
 
@@ -114,6 +126,11 @@ func _ready() -> void:
 ## On each new frame of the effects, the brambles move, and are drawn again if they are seen.
 func _process(delta: float) -> void:
 	_clock += delta
+	_sway_clock += delta * lerpf(1.0, motion_stats.gust_speed, get_gust_share())
+	if _gust_age >= 0.0:
+		_gust_age += delta
+		if _gust_age >= motion_stats.gust_time:
+			_gust_age = -1.0
 	var frame: int = _motion.frame_of(_clock)
 	if frame == _moved_frame:
 		return
@@ -186,6 +203,9 @@ func _on_area_entered(area: Area2D) -> void:
 	_man_areas_in += 1
 	if _man_areas_in > 1:
 		return
+	# A man already dead, who falls in, makes no new hit.
+	if not player.is_dead():
+		_play_hit(player.global_position)
 	# Each strip counts as its own spot: one jump is harder than another.
 	if catches and player.snag != null:
 		player.snag.catch(self, CAUSE)
@@ -207,6 +227,59 @@ func _on_area_exited(area: Area2D) -> void:
 	# Always: Catches turned off while he is in them must still let him go.
 	if _man_areas_in == 0 and player.snag != null:
 		player.snag.release(self)
+
+
+## Plays one of Hit Sounds on the strip, at the point nearest to at, in the world.
+func _play_hit(at: Vector2) -> void:
+	if hit_sounds == null:
+		return
+	if _hit_player == null:
+		_hit_player = AudioStreamPlayer2D.new()
+		_hit_player.name = "HitPlayer"
+		_hit_player.stream = hit_sounds
+		_hit_player.bus = hit_bus
+		add_child(_hit_player, false, INTERNAL_MODE_BACK)
+	_hit_player.volume_db = hit_volume_db
+	_hit_player.global_position = get_nearest_point(at)
+	_hit_player.play()
+
+
+## A gust shakes the brambles: their sway runs faster and wider, at full after Gust Rise, then
+## dying down until Gust Time.
+func gust() -> void:
+	if _brambles.is_empty():
+		return
+	_gust_age = 0.0
+
+
+## Whether a gust shakes them now.
+func is_gusting() -> bool:
+	return _gust_age >= 0.0
+
+
+## How strongly a gust shakes them now, from 0 to 1: 0 with none.
+func get_gust_share() -> float:
+	if _gust_age < 0.0 or motion_stats.gust_time <= 0.0:
+		return 0.0
+	var rise: float = minf(motion_stats.gust_rise, motion_stats.gust_time)
+	var risen: float = smoothstep(0.0, rise, _gust_age) if rise > 0.0 else 1.0
+	return risen * (1.0 - smoothstep(rise, motion_stats.gust_time, _gust_age))
+
+
+## The sway's clock, in s: it runs faster while a gust shakes them.
+func get_sway_time() -> float:
+	return _sway_clock
+
+
+## The hit player, or null before the first hit.
+func get_hit_player() -> AudioStreamPlayer2D:
+	return _hit_player
+
+
+## The point of the strip's base nearest to at, in the world, where it is heard from.
+func get_nearest_point(at: Vector2) -> Vector2:
+	var half_width: float = width_tiles * TILE / 2.0
+	return to_global(Vector2(clampf(to_local(at).x, -half_width, half_width), 0.0))
 
 
 func _man_of(area: Area2D) -> Player:
@@ -270,12 +343,13 @@ func _move_brambles(step: float) -> void:
 	var to_world: Transform2D = get_global_transform()
 	var died: bool = not is_nan(_death_at.x)
 	var since: float = _clock - _death_clock
+	var swell: float = lerpf(1.0, motion_stats.gust_amplitude, get_gust_share())
 	for index: int in _brambles.size():
 		var bramble: Bramble = _brambles[index]
 		var target: float = _motion.stir_target(to_world * bramble.get_top(), body, velocity) \
 				if man_here else 0.0
 		bramble.stir = _motion.stir_after(bramble.stir, target, step)
-		var offset: float = _motion.sway(_clock, bramble.sway_period, bramble.sway_start) \
+		var offset: float = _motion.sway(_sway_clock, bramble.sway_period, bramble.sway_start) * swell \
 				+ _motion.shiver(bramble.stir, index, _clock)
 		if died:
 			var foot := Vector2(bramble.rect.get_center().x, 0.0)

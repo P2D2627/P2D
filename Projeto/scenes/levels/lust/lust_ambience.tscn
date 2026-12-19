@@ -5,6 +5,7 @@
 [ext_resource type="AudioStream" uid="uid://dijjkhelh4sba" path="res://assets/audio/ambience/amb_layer_2.ogg" id="3_layer_2"]
 [ext_resource type="PackedScene" path="res://scenes/others/ambience/ambience_layer.tscn" id="4_layer"]
 [ext_resource type="PackedScene" path="res://scenes/others/ambience/wind_embers.tscn" id="5_embers"]
+[ext_resource type="PackedScene" path="res://scenes/others/ambience/bramble_rattle.tscn" id="30_rattle"]
 [ext_resource type="AudioStream" path="res://assets/audio/ambience/wind/passing/one_shot_wind_1_bakedpan.wav" id="6_wind_1"]
 [ext_resource type="AudioStream" path="res://assets/audio/ambience/wind/passing/one_shot_wind_2.wav" id="7_wind_2"]
 [ext_resource type="AudioStream" path="res://assets/audio/ambience/wind/passing/one_shot_wind_5.wav" id="8_wind_5"]
@@ -104,6 +105,9 @@ heat_colours = Array[StringName]([&"wine", &"wine", &"deep", &"deep", &"fire", &
 heat_offsets = PackedFloat32Array(0, 0.1, 0.25, 0.45, 0.65, 0.85, 1)
 heat_alphas = PackedFloat32Array(0, 0.08, 0.22, 0.45, 0.7, 0.9, 1)
 brightness = 2.2
+
+[node name="BrambleRattle" parent="." node_paths=PackedStringArray("wind_layer") instance=ExtResource("30_rattle")]
+wind_layer = NodePath("../PassingWind")
 
 [node name="ThunderBacklayer" parent="." instance=ExtResource("4_layer")]
 unpanned_sounds = SubResource("AudioStreamRandomizer_backlayer")
