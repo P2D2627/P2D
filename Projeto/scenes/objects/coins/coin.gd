@@ -11,6 +11,9 @@ extends Area2D
 
 var _ledger: CoinLedger
 
+## Played on pickup; it leaves the coin then, so it is heard to the end.
+@onready var _pickup_sound: AudioStreamPlayer2D = %PickupSound
+
 
 func _ready() -> void:
 	if id.is_empty():
@@ -26,4 +29,12 @@ func _ready() -> void:
 func _on_body_entered(body: Node2D) -> void:
 	if body is Player:
 		_ledger.pick(id, value, stolen)
+		_play_pickup_sound()
 		queue_free()
+
+
+## Moves the pickup sound to the coin's parent where it is, plays it, and frees it when it ends.
+func _play_pickup_sound() -> void:
+	_pickup_sound.reparent(get_parent())
+	_pickup_sound.finished.connect(_pickup_sound.queue_free)
+	_pickup_sound.play()

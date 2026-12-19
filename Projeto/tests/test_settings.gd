@@ -14,12 +14,12 @@ const SUB_BUSES: Dictionary[StringName, StringName] = {&"Alerts": &"SFX", &"Beds
 		&"DemonJump": &"Demon", &"DemonAttack": &"Demon", &"DemonCrucifixHit": &"Demon",
 		&"DemonAlert": &"Alerts", &"CrucifixCue": &"Alerts", &"CrucifixHold": &"Alerts",
 		&"PlayerLowSP": &"Alerts", &"Bed1": &"Beds", &"Bed2": &"Beds", &"LowRumble": &"Ambience",
-		&"Fire": &"Ambience"}
+		&"Fire": &"Ambience", &"Coins": &"SFX", &"CoinPickup": &"Coins", &"ImpCoinSteal": &"Coins"}
 ## The buses of a single sound or source (the groups Player and Demon among them): only for mixing.
 const MIX_ONLY_BUSES: Array[StringName] = [&"Player", &"Demon", &"PlayerJump", &"PlayerLand",
 		&"PlayerWallSlide", &"PlayerFootsteps", &"DemonLatch", &"DemonJump", &"DemonAttack",
 		&"DemonCrucifixHit", &"DemonAlert", &"CrucifixCue", &"CrucifixHold", &"PlayerLowSP",
-		&"Bed1", &"Bed2", &"LowRumble", &"Fire"]
+		&"Bed1", &"Bed2", &"LowRumble", &"Fire", &"Coins", &"CoinPickup", &"ImpCoinSteal"]
 const BusRoute = preload("res://tests/support/bus_route.gd")
 const BUS_LAYOUT_PATH: String = "res://default_bus_layout.tres"
 ## A volume option at half, 6.02 dB under the mix, and how far a bus's dB may be from the expected.
