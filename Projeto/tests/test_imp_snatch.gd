@@ -1,4 +1,5 @@
-# Checks a robbed greed imp: it chases the man while he has money, snatches a coin and SP, never grabs, and goes back.
+# Checks a robbed greed imp: it chases the man while he has money, snatches a coin and SP, never grabs (a snatch that
+# leaves him no SP kills him), and goes back.
 extends "res://tests/test_imp_steal.gd"
 
 
@@ -7,7 +8,7 @@ func _initialize() -> void:
 	make_platform(0.0, 1900.0, FLOOR_Y)
 	var results: Array[bool] = []
 	results.append(await _robbed_it_chases_and_snatches_a_coin())
-	results.append(await _it_never_grabs_a_man_low_on_sp())
+	results.append(await _it_never_grabs_but_kills_a_man_low_on_sp())
 	results.append(await _out_of_its_leash_it_gives_up_and_goes_back())
 	results.append(await _a_man_with_no_money_is_not_chased())
 	results.append(await _the_thief_who_ran_off_is_still_chased())
@@ -33,7 +34,7 @@ func _robbed_it_chases_and_snatches_a_coin() -> bool:
 			% [chased, snatched, held, purse, sp_lost])
 
 
-func _it_never_grabs_a_man_low_on_sp() -> bool:
+func _it_never_grabs_but_kills_a_man_low_on_sp() -> bool:
 	_ledger.reset()
 	var imp: Imp = await _add_imp(10.0)
 	var player: Player = await spawn_on_floor(Vector2(BEHIND_X, FLOOR_Y))
@@ -42,10 +43,11 @@ func _it_never_grabs_a_man_low_on_sp() -> bool:
 	var snatched: bool = await wait_until(func() -> bool: return imp.get_state() == Imp.State.SNATCH)
 	var grabbed: bool = player.is_grabbed()
 	var sp: float = player.soul_points.get_sp()
+	var dead: bool = player.is_dead()
 	await remove_player(player)
 	imp.queue_free()
-	return report(snatched and not grabbed and sp == 0.0,
-			"Man at 2 SP: snatched %s, grabbed %s, SP left %.0f" % [snatched, grabbed, sp])
+	return report(snatched and not grabbed and sp == 0.0 and dead,
+			"Man at 2 SP: snatched %s, grabbed %s, SP left %.0f, dead %s" % [snatched, grabbed, sp, dead])
 
 
 func _out_of_its_leash_it_gives_up_and_goes_back() -> bool:

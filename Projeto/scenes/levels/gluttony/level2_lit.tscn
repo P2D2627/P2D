@@ -2,9 +2,15 @@
 
 [ext_resource type="PackedScene" path="res://scenes/levels/gluttony/level2.tscn" id="1_level2"]
 [ext_resource type="Script" path="res://scenes/levels/prototypes/lighting/lighting_rig.gd" id="2_rig"]
+[ext_resource type="Script" path="res://scenes/others/backdrop_fires/backdrop_fires.gd" id="3_backdrop"]
+[ext_resource type="Resource" path="res://scenes/others/backdrop_fires/gluttony_backdrop_fires_stats.tres" id="4_backdrop_stats"]
 
 [node name="Level2" instance=ExtResource("1_level2")]
 id = &"level2"
 
 [node name="LightingRig" type="Node2D" parent="."]
 script = ExtResource("2_rig")
+
+[node name="LivingBackdrop" type="Node2D" parent="."]
+script = ExtResource("3_backdrop")
+stats = ExtResource("4_backdrop_stats")

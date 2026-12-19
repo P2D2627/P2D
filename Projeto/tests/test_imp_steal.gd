@@ -19,7 +19,34 @@ func _initialize() -> void:
 	results.append(await _too_far_behind_nothing_is_taken())
 	results.append(await _its_squeal_turns_the_imps_near_it())
 	results.append(await _an_empty_bag_cannot_be_robbed_again())
+	results.append(await _behind_it_the_steal_key_shows())
 	finish(results)
+
+
+func _behind_it_the_steal_key_shows() -> bool:
+	_ledger.reset()
+	var imp: Imp = await _add_imp(10.0)
+	var key: CanvasItem = imp.get_node_or_null(^"%StealKey") as CanvasItem
+	if key == null:
+		imp.queue_free()
+		return report(false, "The imp has no StealKey to show over it")
+	var alone: bool = key.visible
+	var player: Player = await spawn_on_floor(Vector2(BEHIND_X, FLOOR_Y))
+	await wait_frames(SPARE_FRAMES)
+	var behind: bool = key.visible
+	player.global_position.x = IMP_X - 400.0
+	await wait_frames(SPARE_FRAMES)
+	var far: bool = key.visible
+	player.global_position.x = BEHIND_X
+	await wait_frames(SPARE_FRAMES)
+	await _press_use()
+	var robbed: bool = imp.get_state() == Imp.State.ROBBED
+	var after: bool = key.visible
+	await remove_player(player)
+	imp.queue_free()
+	return report(not alone and behind and not far and robbed and not after,
+			"Steal key: alone %s, behind it %s, 400 px off %s, after the theft %s (robbed %s)"
+			% [alone, behind, far, after, robbed])
 
 
 func _behind_it_the_use_key_takes_the_bag() -> bool:

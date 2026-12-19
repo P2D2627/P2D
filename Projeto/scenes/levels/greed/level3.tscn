@@ -23122,18 +23122,27 @@ lies_flat = true
 position = Vector2(10416, 7968)
 player = NodePath("../../Player")
 width = 288.0
+base_pressure = 2700.0
+blow_time = 5.5
+blocking_layers = 5
 
 [node name="Vent2" parent="Vents" unique_id=32759716 node_paths=PackedStringArray("player") instance=ExtResource("4_lmcoo")]
 position = Vector2(25104, 7536)
 player = NodePath("../../Player")
 width = 288.0
+base_pressure = 2700.0
+blow_time = 5.5
 start_offset = 0.9
+blocking_layers = 5
 
 [node name="Vent3" parent="Vents" unique_id=1328237971 node_paths=PackedStringArray("player") instance=ExtResource("4_lmcoo")]
 position = Vector2(38496, 7680)
 player = NodePath("../../Player")
 width = 288.0
+base_pressure = 2700.0
+blow_time = 5.5
 start_offset = 1.8
+blocking_layers = 5
 
 [node name="Vent4" parent="Vents" unique_id=269540942 node_paths=PackedStringArray("player") instance=ExtResource("4_lmcoo")]
 position = Vector2(12672, 3168)
@@ -47017,3 +47026,4 @@ limit_right = 41520
 limit_bottom = 12720
 player = NodePath("../Player")
 level_tiles = NodePath("../Tiles")
+start_framing = "Fixed"

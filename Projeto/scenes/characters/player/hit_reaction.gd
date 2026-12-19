@@ -32,6 +32,10 @@ func _on_hurtbox_hit_received(hitbox: Hitbox) -> void:
 		grab_hit.emit(hitbox)
 		return
 	player.lose_sp(hitbox.damage)
+	# A hit that never grabs (the imp's snatch) kills him itself once his SP run out.
+	if soul_points.is_depleted():
+		player.die(hitbox.get_cause())
+		return
 	player.knock_back(_throw_side(hitbox), hitbox.knockback_distance, hitbox.knockback_height)
 	hurtbox.start_invulnerability(invulnerable_time, true)
 

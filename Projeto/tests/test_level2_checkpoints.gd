@@ -10,13 +10,13 @@ const SEE_FRAMES: int = 10
 ## Two seconds: long enough for a glutton or a bush in reach of the spot to kill him.
 const SAFE_FRAMES: int = 120
 const RESTART_FRAMES: int = 300
-## Where he comes into phases 2 and 3, in tiles: up the shaft's mouth, and along the top corridor.
+## Where he comes into phases 2 and 3, in tiles: up the new chimney into its room (add_level2_rooms.gd), and along the top corridor.
 const WAYS_IN: Dictionary[int, Array] = {
-	2: [Vector2i(198, 217), Vector2i(200, 217), Vector2i(202, 217), Vector2i(196, 218)],
+	2: [Vector2i(222, 217), Vector2i(224, 217), Vector2i(226, 217), Vector2i(218, 218)],
 	3: [Vector2i(90, 16), Vector2i(90, 14)],
 }
 ## Short of them, where the next phase must not count as reached yet.
-const SHORT_OF: Dictionary[int, Vector2i] = {2: Vector2i(200, 224), 3: Vector2i(100, 16)}
+const SHORT_OF: Dictionary[int, Vector2i] = {2: Vector2i(224, 224), 3: Vector2i(100, 16)}
 
 
 func _initialize() -> void:
