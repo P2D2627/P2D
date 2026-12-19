@@ -66,7 +66,7 @@ license_text_path = "res://assets/fonts/AtkinsonHyperlegibleNext-OFL.txt"
 [sub_resource type="Resource" id="Resource_godot_logo"]
 script = ExtResource("2_entry")
 section = "ART"
-title = "Godot Engine logo (window and executable icon)"
+title = "Godot Engine logo"
 author = "Andrea Calabró"
 license = "CC BY 4.0, https://creativecommons.org/licenses/by/4.0/"
 source = "https://github.com/godotengine/godot/blob/master/COPYRIGHT.txt"
