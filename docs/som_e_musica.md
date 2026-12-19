@@ -13,8 +13,8 @@ LUFS mede o volume percebido.
 
 | Área | Responsável | Entrega |
 |---|---|---|
-| Música | Joaquim | as camadas e as variações de cada nível, em OGG |
-| Efeitos sonoros e ambiente | Veríssimo | os efeitos da secção 5, em WAV, e o ambiente de cada nível, em OGG |
+| Música | Joaquim Martins | as camadas e as variações de cada nível, em OGG |
+| Efeitos sonoros e ambiente | Diogo Veríssimo | os efeitos da secção 5, em WAV, e o ambiente de cada nível, em OGG |
 | Integração no Godot | por atribuir | a música adaptativa da secção 3 e a ligação de cada efeito ao seu evento |
 
 ## 2. Direção
@@ -258,7 +258,7 @@ Ambiente, interface e música:
 Ficheiros sem evento:
 
 - `hit.wav`: está fora do jogo e não corresponde a nenhum evento da lista. Pode servir para Perder SP;
-  decide-se com o Veríssimo.
+  decide-se com Diogo Veríssimo.
 - `crucifix_hold.wav`: está fora do jogo e parece uma versão anterior do `crucifix_hold_loopable.wav`.
 
 ## 6. Revisão dos ficheiros existentes
@@ -320,7 +320,7 @@ O que a medição mostra:
 - Os efeitos estão em `assets/audio/sfx/` desde a reorganização das pastas (PR #242). A música entra
   em `assets/audio/music/` (secção 3.5).
 
-O que se refaz combina-se com o Veríssimo, a partir desta revisão e da audição no jogo.
+O que se refaz combina-se com Diogo Veríssimo, a partir desta revisão e da audição no jogo.
 
 ## 7. Referências
 
