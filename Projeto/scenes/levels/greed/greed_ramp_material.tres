@@ -1,7 +1,7 @@
 [gd_resource type="ShaderMaterial" format=3]
 
 [ext_resource type="Shader" path="res://scenes/others/shaders/color_ramp.gdshader" id="1_ramp"]
-[ext_resource type="Texture2D" path="res://assets/sprites/ramps/ramp_orange_gold.png" id="2_gold"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ramps/ramp_yellow_gold.png" id="2_gold"]
 
 [resource]
 shader = ExtResource("1_ramp")

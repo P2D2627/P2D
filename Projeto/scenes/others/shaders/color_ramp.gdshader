@@ -10,6 +10,9 @@ shader_type canvas_item;
 uniform sampler2D ramp : source_color, filter_linear, repeat_disable;
 // On for a ramp painted the other way, black on the left and light on the right.
 uniform bool reverse = false;
+// Brightens the grays before the ramp reads them (1 leaves them as they are): art drawn in a few dark grays
+// then reaches the ramp's middle and light colours too, not only its deep end.
+uniform float gain : hint_range(0.5, 3.0) = 1.0;
 
 // The vertex color, which carries the node's Modulate and Self Modulate.
 varying vec4 tint;
@@ -21,7 +24,7 @@ void vertex() {
 void fragment() {
 	// Read the texture itself, not COLOR, so a node's Modulate does not shift the gray.
 	vec4 gray = texture(TEXTURE, UV);
-	float luminance = dot(gray.rgb, vec3(0.299, 0.587, 0.114));
+	float luminance = clamp(dot(gray.rgb, vec3(0.299, 0.587, 0.114)) * gain, 0.0, 1.0);
 	float along = reverse ? luminance : 1.0 - luminance;
 	// The ramp's color, tinted by Modulate as any sprite is; the alpha keeps the PNG's transparency
 	// and Modulate's alpha.

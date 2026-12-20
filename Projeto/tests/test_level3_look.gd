@@ -6,7 +6,7 @@ const SCENE_PATH: String = "res://scenes/levels/greed/level3.tscn"
 const LIT_PATH: String = "res://scenes/levels/greed/level3_lit.tscn"
 const PALETTE_PATH: String = "res://scenes/levels/palette/greed_palette.tres"
 const GLUTTONY_PALETTE_PATH: String = "res://scenes/levels/palette/gluttony_palette.tres"
-const RAMP_PATH: String = "res://assets/sprites/ramps/ramp_orange_gold.png"
+const RAMP_PATH: String = "res://assets/sprites/ramps/ramp_yellow_gold.png"
 const LAYERS: Array[NodePath] = [^"Backdrop/Far", ^"Backdrop/Mid", ^"Backdrop/Near"]
 
 
