@@ -84,6 +84,7 @@ func _initialize() -> void:
 	results.append(await _a_spit_on_the_floor_leaves_a_puddle_that_drains_and_goes())
 	results.append(await _the_puddle_spreads_over_its_surface_only())
 	results.append(await _what_is_left_past_an_edge_falls_and_puddles_below())
+	results.append(await _a_puddle_falls_when_its_floor_goes())
 	results.append(_the_stream_runs_along_its_foot_and_then_falls())
 	results.append(await _the_pour_falls_and_takes_its_sp_on_the_way())
 	results.append(await _it_stops_on_him_and_falls_on_once_he_steps_out())
@@ -228,6 +229,29 @@ func _what_is_left_past_an_edge_falls_and_puddles_below() -> bool:
 	return report(fell,
 			"Past an edge at x %d: puddles made %s; on the ledge %s, %.0f px of %.0f, and below it %s, %.0f px past the edge %s"
 			% [EDGE_X, both, top, top.size.x, stats.puddle_width, below, left_over, fell])
+
+
+## A puddle on a floor that goes away (a platform that breaks) falls to the floor below.
+func _a_puddle_falls_when_its_floor_goes() -> bool:
+	var stats: GluttonStats = load(STATS_PATH) as GluttonStats
+	var ground: StaticBody2D = make_platform(-FLOOR_HALF_WIDTH, FLOOR_HALF_WIDTH)
+	var lower: StaticBody2D = make_platform(-FLOOR_HALF_WIDTH, FLOOR_HALF_WIDTH, LOWER_Y)
+	_fling(stats, Vector2(TARGET_X, 0.0))
+	var made: bool = await wait_until(func() -> bool: return not _puddles().is_empty(), WAIT_FRAMES)
+	ground.queue_free()
+	var fell: bool = await wait_until(func() -> bool:
+			for puddle: VomitPuddle in _puddles():
+				if absf(puddle.get_world_rect().end.y - LOWER_Y) <= 1.0:
+					return true
+			return false, WAIT_FRAMES)
+	var left_up: bool = false
+	for puddle: VomitPuddle in _puddles():
+		if absf(puddle.get_world_rect().end.y) <= 1.0:
+			left_up = true
+	await _clear([lower])
+	return report(made and fell and not left_up,
+			"Floor gone under a puddle: made %s, a puddle on the floor below %s, none left in the air %s"
+			% [made, fell, not left_up])
 
 
 ## The puddle a spit flung at target leaves, where it lies in the world.

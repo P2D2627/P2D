@@ -11,6 +11,8 @@ const PROBE_STEP: float = 4.0
 const PROBE_DEPTH: float = 4.0
 ## The least width, in px, of what is left past an edge for it to spill: less is too little to see.
 const MIN_SPILL: float = 8.0
+## Physics frames between looks for its floor still being there: it is no hurry, and cheap.
+const FLOOR_CHECK_FRAMES: int = 6
 ## The physics layers a puddle spreads on and is stopped by, by their names in the README.
 const SURFACE_LAYERS: Array[String] = ["world", "one_way_platform"]
 ## How many physics layers have a name to look through.
@@ -54,6 +56,9 @@ func _ready() -> void:
 ## Takes the SP, then counts its life: it fades out over its last frames, and is gone after them.
 func _physics_process(delta: float) -> void:
 	super(delta)
+	if _frames % FLOOR_CHECK_FRAMES == 0 and _floor_is_gone():
+		_fall()
+		return
 	if held:
 		return
 	_frames += 1
@@ -65,6 +70,24 @@ func _physics_process(delta: float) -> void:
 	var fade: int = stats.get_puddle_fade_frames()
 	var left: int = total - _frames
 	modulate.a = 1.0 if fade == 0 or left >= fade else float(left) / fade
+
+
+## True when what a floor puddle lay on, as a platform that broke, is no longer under its middle.
+func _floor_is_gone() -> bool:
+	if not is_on_a_floor():
+		return false
+	var middle: Vector2 = get_world_rect().get_center()
+	var below: Vector2 = Vector2(middle.x, global_position.y)
+	return _ray(get_world_2d().direct_space_state, below - Vector2(0.0, PROBE_DEPTH),
+			below + Vector2(0.0, PROBE_DEPTH)).is_empty()
+
+
+## Falls with the floor: it is gone here, and spills down from its middle as a drop of its width.
+func _fall() -> void:
+	set_physics_process(false)
+	var middle: Vector2 = get_world_rect().get_center()
+	_spill.call_deferred(Vector2(middle.x, global_position.y), Vector2.ZERO, _rect.size.x)
+	queue_free()
 
 
 ## True when it lies on a floor; false when it clings to a wall.
