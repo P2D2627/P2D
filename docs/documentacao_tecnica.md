@@ -1791,6 +1791,15 @@ para `export/windows/`; o zip publicado leva o `P2D.exe`, o `P2D.pck` e o `LICEN
   `test_build_settings.gd` confirma que continua ligada e o caminho.
 - **O que fica de fora.** Os testes, os construtores e os assets com `_prototype` no nome (ver
   "Estrutura"). O jogo exportado acaba no nível 1 (ver "Menus, pausa e opções").
+- **Ícone.** O `.exe`, a janela e a barra de tarefas usam o ícone do grupo, `assets/icon/o_deus.ico`:
+  o demónio e o homem frente a frente, recortados da capa e do banner da página do itch.io, em 7
+  tamanhos (16, 24, 32, 48, 64, 128 e 256 px). Cada tamanho tem o seu recorte: até 32 px o recorte
+  é mais apertado e os meios-tons mais escuros, para que os dois olhos se leiam a 16 px. A janela
+  lê-o de `application/config/windows_native_icon`; o `.exe` também, porque o `application/icon`
+  do preset fica vazio e o Godot recorre a essa definição. O `application/config/icon`
+  (`o_deus_256.png`) serve o gestor de projetos e as outras plataformas. O Godot só grava no `.exe`
+  os seus 6 tamanhos (o de 24 px fica de fora). O `test_windows_icon.gd` confirma os ficheiros e
+  os tamanhos; o `test_credits.gd`, que cada ícone é do grupo ou tem crédito.
 
 ### Testes e medidas
 
@@ -7584,11 +7593,10 @@ da equipa sem dizer quem fez cada peça (decisão do grupo, 3 de dezembro de 202
 
 - Dialogue Manager 4.1.0, de Nathan Hoad. Licença MIT. Plugin de diálogo, em
   `Projeto/addons/dialogue_manager/`. https://github.com/nathanhoad/godot_dialogue_manager
-- `icon.svg`, em `Projeto/`: o ícone da janela e do executável, o que o Godot cria em cada projeto
-  novo a partir do logótipo do Godot, de Andrea Calabró (2017). Licença CC BY 4.0. Fonte: a entrada
-  `misc/logo/*` do `COPYRIGHT.txt` do Godot
-  (https://github.com/godotengine/godot/blob/master/COPYRIGHT.txt). Provisório, até haver um ícone
-  do grupo.
+- `icon.svg`, em `Projeto/`: o ícone que o Godot cria em cada projeto novo, a partir do logótipo do
+  Godot, de Andrea Calabró (2017). Licença CC BY 4.0. Fonte: a entrada `misc/logo/*` do
+  `COPYRIGHT.txt` do Godot (https://github.com/godotengine/godot/blob/master/COPYRIGHT.txt). Já não
+  é o ícone do jogo (ver "Exportação para Windows"), mas continua no projeto e na exportação.
 - `demon_alert.wav`, `demon_search.wav`, `demon_take_off.wav` e `demon_land.wav`, em
   `Projeto/assets/audio/sfx/`: bips provisórios gerados por síntese de ondas sinusoidais, sem
   material de terceiros. Saem quando chegarem os sons definitivos.
