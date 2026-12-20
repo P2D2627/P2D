@@ -19,6 +19,7 @@ const ARRIVE_REACH: float = 4.0
 ## What it drops when eaten, its middle this high, in px, over its feet: a coin's radius.
 const COIN_SCENE: PackedScene = preload("res://scenes/objects/coins/coin.tscn")
 const COIN_LIFT: float = 24.0
+const Scaler = preload("res://scenes/others/text_size/text_scaler.gd")
 
 @export var stats: ImpStats
 ## The man's key to take its bag, from behind its back.
@@ -71,6 +72,10 @@ var _fury_frames_left: int = 0
 @onready var _repellable: Repellable = %Repellable
 ## What the demon's stomach eats.
 @onready var _devourable: Devourable = %Devourable
+## The Use key over it, shown while the man can take its bag.
+@onready var _steal_key: KeyPrompt = %StealKey
+## Played when the man takes its bag.
+@onready var _steal_sound: AudioStreamPlayer2D = %StealSound
 
 
 func _enter_tree() -> void:
@@ -82,6 +87,7 @@ func _ready() -> void:
 	assert(stats.count_time_min <= stats.count_time_max,
 			"Imp: Count Time Min must be no more than Count Time Max.")
 	_rng.seed = randi()
+	_steal_key.add_child(Scaler.new(_steal_key))
 	_id = StringName("%s/%s" % [owner.name, owner.get_path_to(self)]) if owner != null \
 			else StringName(str(get_path()))
 	_ledger = (get_node(^"/root/GameState") as GameProgress).ledger
@@ -109,6 +115,9 @@ func _physics_process(delta: float) -> void:
 		velocity += _current.get_gravity() * delta
 	_current.physics_update(delta)
 	move_and_slide()
+	# Charmed, its reach is a distance to the man, not an area that says when he comes in.
+	if _state == State.CHARMED:
+		_show_steal_key()
 	if Input.is_action_just_pressed(use_action) and _a_thief_is_in_reach() and not _a_toll_takes_the_press():
 		steal()
 
@@ -159,6 +168,7 @@ func steal() -> void:
 	_robber = _man_behind if is_instance_valid(_man_behind) else _charmed_by as Player
 	_fury_frames_left = stats.get_fury_frames()
 	change_state(State.ROBBED)
+	_steal_sound.play()
 	robbed.emit(value)
 	var thief_at: Vector2 = _robber.global_position if is_instance_valid(_robber) else global_position
 	for node: Node in get_tree().get_nodes_in_group(GROUP):
@@ -393,6 +403,14 @@ func _is_minding_its_bag() -> bool:
 func _show_state() -> void:
 	_bag.visible = can_be_robbed()
 	_art.modulate = charmed_tint if _state == State.CHARMED else Color.WHITE
+	_show_steal_key()
+
+
+## The Use key shows while the man is in reach of a bag he can take.
+func _show_steal_key() -> void:
+	var shown: bool = can_be_robbed() and _a_thief_is_in_reach()
+	if _steal_key.visible != shown:
+		_steal_key.visible = shown
 
 
 ## The Charm's hook: it stares at the man, whatever it was doing.
@@ -432,11 +450,13 @@ func _on_steal_area_body_entered(body: Node2D) -> void:
 	var man: Player = body as Player
 	if man != null:
 		_man_behind = man
+		_show_steal_key()
 
 
 func _on_steal_area_body_exited(body: Node2D) -> void:
 	if body == _man_behind:
 		_man_behind = null
+		_show_steal_key()
 
 
 ## The crucifix at origin touched it: thrown off away from it, unless already flying.

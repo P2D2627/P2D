@@ -1,7 +1,7 @@
-[gd_resource type="Resource" format=3]
+[gd_resource type="Resource" format=3 uid="uid://ibtui8fvwsut"]
 
-[ext_resource type="Script" path="res://scenes/screens/credits/credits_data.gd" id="1_data"]
-[ext_resource type="Script" path="res://scenes/screens/credits/credit_entry.gd" id="2_entry"]
+[ext_resource type="Script" uid="uid://b0jdqfdhqswio" path="res://scenes/screens/credits/credits_data.gd" id="1_data"]
+[ext_resource type="Script" uid="uid://eukyttfpl7ot" path="res://scenes/screens/credits/credit_entry.gd" id="2_entry"]
 
 [sub_resource type="Resource" id="Resource_dialogue_manager"]
 script = ExtResource("2_entry")

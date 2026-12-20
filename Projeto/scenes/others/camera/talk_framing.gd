@@ -165,7 +165,7 @@ func _physics_process(delta: float) -> void:
 			_moving = false
 			_time = 0.0
 		return
-	_place(centre, level, delta)
+	# Both before the camera is placed: the shot jumps as the answers go, and a jump placed carries on as speed.
 	# A close talk's answers: once leaned to the man, the camera pulls back under the wheel, then they show.
 	if _close_shot and answers_due and _lean_side == side:
 		_close_shot = false
@@ -176,6 +176,7 @@ func _physics_process(delta: float) -> void:
 		_close_shot = true
 		_start_move(pull_back_time)
 		return
+	_place(centre, level, delta)
 	# Answers held back for room show once the camera has leaned to the man.
 	if answers_due and _lean_side == side:
 		_balloon.show_answers()

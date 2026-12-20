@@ -1,5 +1,5 @@
 Greed room: the test room for level 3's pieces. One character is one 48 px tile; the first grid line
-is the top row. Build the scene with scenes/levels/greed_room/build_greed_room.gd.
+is the top row.
 # rock, . air, P start, - platform, = collapsing platform, ^ spikes. A coin line is a coin in the tile
 at column, row (0 first), worth value: one on each ledge's edge, one in the chimney, two on the floor.
 A toll line is a paid gate: name, phase or cheap, its gate's first column, row, last column, row, the

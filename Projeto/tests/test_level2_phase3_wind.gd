@@ -155,16 +155,18 @@ func _side_cannons_blow_longer_than_they_wait(sides: Array[WindVent]) -> bool:
 	return report(wrong.is_empty(), "each side cannon blows longer than it rests and inhales %s" % [wrong])
 
 
-## Every phase 3 cannon's wind is drawn see-through: it is felt, not seen.
+## The floor wind is felt, not seen; in each side gust's warning its dust runs the way it will blow, in the dark,
+## with no heat column, so it can be read from the middle of the shaft (19/12).
 func _no_wind_is_seen(cannon: FloorWindCannon, sides: Array[WindVent]) -> bool:
 	var wrong: Array[String] = []
-	var all: Array[WindVent] = sides.duplicate()
-	all.append(cannon)
-	for vent: WindVent in all:
+	if (cannon.get_node("Look") as WindVentLook).streak_colour.a > 0.0:
+		wrong.append("%s drawn" % cannon.name)
+	for vent: WindVent in sides:
 		var look: WindVentLook = vent.get_node("Look") as WindVentLook
-		if look.streak_colour.a > 0.0:
+		if not look.warn_flows_out or look.draw_column:
 			wrong.append(String(vent.name))
-	return report(wrong.is_empty(), "none of phase 3's %d cannons draws its wind %s" % [all.size(), wrong])
+	return report(wrong.is_empty(), "the floor wind unseen, and each of the %d side gusts runs its dust out in the warning %s"
+			% [sides.size(), wrong])
 
 
 ## Dropped at top speed in open air, his fall settles at his top fall speed less Wind Speed, and no slower.

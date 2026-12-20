@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://scenes/characters/components/repellable.tscn" id="4_repellable"]
 [ext_resource type="Script" uid="uid://bib8asbfdwnnp" path="res://scenes/characters/demon/glutton/bounce_pad.gd" id="5_bounce"]
 [ext_resource type="Texture2D" uid="uid://dwca1bnjhhs2j" path="res://assets/sprites/demon_gluttony/glutton_walk_sheet.png" id="6_walk"]
+[ext_resource type="Script" path="res://scenes/characters/demon/glutton/glutton_squash.gd" id="glutton_squash"]
 [ext_resource type="PackedScene" path="res://scenes/characters/charm/charmed_look.tscn" id="7_charmed_look"]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_g4v7s"]
@@ -145,6 +146,11 @@ script = ExtResource("5_bounce")
 editor_description = "The body's capsule, 8 px wider each side and 24 px taller, its bottom on the glutton's feet."
 position = Vector2(0, -56)
 shape = SubResource("CapsuleShape2D_yf5fn")
+
+[node name="GluttonSquash" type="Node" parent="." node_paths=PackedStringArray("bounce_pad", "sprite")]
+script = ExtResource("glutton_squash")
+bounce_pad = NodePath("../BouncePad")
+sprite = NodePath("../Sprite")
 
 [node name="Mouth" type="Marker2D" parent="." unique_id=1149654915]
 unique_name_in_owner = true

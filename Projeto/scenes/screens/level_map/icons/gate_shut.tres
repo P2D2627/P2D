@@ -1,7 +1,7 @@
-[gd_resource type="Resource" format=3]
+[gd_resource type="Resource" format=3 uid="uid://c3xow1y2wwrxi"]
 
-[ext_resource type="Script" path="res://scenes/screens/level_map/map_icon.gd" id="1_icon"]
-[ext_resource type="Script" path="res://scenes/screens/level_map/map_icon_layer.gd" id="2_layer"]
+[ext_resource type="Script" uid="uid://ru7h3sus1qiv" path="res://scenes/screens/level_map/map_icon.gd" id="1_icon"]
+[ext_resource type="Script" uid="uid://cl4kvobvrorxc" path="res://scenes/screens/level_map/map_icon_layer.gd" id="2_layer"]
 
 [sub_resource type="Resource" id="edge"]
 script = ExtResource("2_layer")

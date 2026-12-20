@@ -37,6 +37,14 @@ const ROUTE_COLORS: Dictionary[String, RouteGate.RouteColor] = {
 const FORCE_ARGUMENT: String = "--force"
 ## Seconds between one vent's loop and the next's, so they do not blow together.
 const VENT_STAGGER: float = 0.9
+## A vent that blows up takes him from its floor to the top of its column in one gust (tests/test_level3_vents.gd):
+## 1200 px/s at 288 px wide, against his 400 px/s of weight, for long enough to climb the tallest column, 78 tiles.
+const UP_VENT_PRESSURE: float = 2700.0
+const UP_VENT_BLOW_TIME: float = 5.5
+## Its wind goes through the one-way platforms, as he does: only the walls and the demons stop it.
+const UP_VENT_BLOCKING: int = 1 | 4
+## The camera frames him as in level 1: the fixed framing, game_camera.tscn's Fixed.
+const FIXED_FRAMING: String = "Fixed"
 
 
 func _init() -> void:
@@ -103,6 +111,7 @@ func _build() -> Error:
 	camera.limit_top = 0
 	camera.limit_right = int(size.x)
 	camera.limit_bottom = int(size.y)
+	camera.start_framing = FIXED_FRAMING
 	_add_screens(root, player, camera, imps, rotation)
 	root.add_child(camera)
 
@@ -184,6 +193,10 @@ func _add_vents(to: Node2D, player: Player) -> void:
 		vent.rotation = way.angle() + PI / 2.0
 		vent.width = length
 		vent.player = player
+		if way == Vector2.UP:
+			vent.base_pressure = UP_VENT_PRESSURE
+			vent.blow_time = UP_VENT_BLOW_TIME
+			vent.blocking_layers = UP_VENT_BLOCKING
 		vent.start_offset = fmod(to.get_child_count() * VENT_STAGGER,
 				vent.rest_time + vent.warn_time + vent.blow_time)
 		to.add_child(vent)

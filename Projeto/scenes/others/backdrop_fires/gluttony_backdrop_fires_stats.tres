@@ -1,0 +1,10 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scenes/others/backdrop_fires/backdrop_fires_stats.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+glow_color = Color(0.700, 0.415, 0.268, 1)
+smoke_lit = Color(0.597, 0.437, 0.365, 1)
+ember_color = Color(0.917, 0.732, 0.631, 0.35)
+ember_hot_color = Color(0.962, 0.880, 0.835, 0.5)

@@ -10,10 +10,17 @@ enum RouteColor { GREEN, BLUE, YELLOW }
 ## The group every gate joins, where the RouteRotation finds its level's gates.
 const GROUP: StringName = &"route_gates"
 const TILE: float = 48.0
+## The turns' colours in the HUD: a point of each one's ramp (0.2 along), the ramp that paints its gates.
 const COLORS: Dictionary[RouteColor, Color] = {
-	RouteColor.GREEN: Color("0f8a35"),
-	RouteColor.BLUE: Color("1690e8"),
-	RouteColor.YELLOW: Color("f0b02c"),
+	RouteColor.GREEN: Color("dd7033"),
+	RouteColor.BLUE: Color("fe026f"),
+	RouteColor.YELLOW: Color("e9b81e"),
+}
+## The ramp material that paints each turn's gates (the level file still says green, blue and yellow).
+const MATERIALS: Dictionary[RouteColor, Material] = {
+	RouteColor.GREEN: preload("res://scenes/objects/gates/route_gate_green_material.tres"),
+	RouteColor.BLUE: preload("res://scenes/objects/gates/route_gate_blue_material.tres"),
+	RouteColor.YELLOW: preload("res://scenes/objects/gates/route_gate_yellow_material.tres"),
 }
 ## How far inside the gate's box the man must be to keep it from closing, in px.
 const SENSOR_INSET: float = 2.0
@@ -21,7 +28,8 @@ const SENSOR_INSET: float = 2.0
 @export var route_color: RouteColor = RouteColor.GREEN:
 	set(value):
 		route_color = value
-		queue_redraw()
+		if is_node_ready():
+			_dress()
 ## The passage's height it bars, in tiles, or its width when it Lies Flat.
 @export_range(1, 32) var length_tiles: int = 6:
 	set(value):
@@ -46,6 +54,7 @@ var _waits_for_him: bool = false
 var _fade: Tween
 
 @onready var _shape: CollisionShape2D = %Shape
+@onready var _art: GateArt = %Art
 @onready var _sensor: Area2D = %Sensor
 @onready var _sensor_shape: CollisionShape2D = %SensorShape
 
@@ -67,10 +76,24 @@ func _physics_process(_delta: float) -> void:
 		_bar()
 
 
-## A plain rectangle in its colour: for now it only has to tell the gates apart.
-func _draw() -> void:
+## Fits the stone door, stretched to the gate, and paints it with its turn's ramp.
+func _dress() -> void:
+	if Engine.is_editor_hint():
+		return
 	var size: Vector2 = _size()
-	draw_rect(Rect2(-size / 2.0, size), COLORS[route_color])
+	_art.build(size, lies_flat)
+	_art.position = Vector2(0.0, size.y / 2.0)
+	var stretch: Vector2 = Vector2(TILE / _art.door_width_in_cell, length_tiles * TILE / _art.door_height_in_cell)
+	for layer: Sprite2D in _layers():
+		layer.scale = stretch
+		layer.material = MATERIALS[route_color]
+
+
+## The door and its two frame layers.
+func _layers() -> Array[Sprite2D]:
+	var layers: Array[Sprite2D] = [_art.get_door()]
+	layers.append_array(_art.get_frame_layers())
+	return layers
 
 
 ## The colour's own sign, so the colours can be told apart without seeing them: a circle, a square, a triangle.
@@ -133,11 +156,11 @@ func _show(time: float) -> void:
 	var alpha: float = open_alpha if _is_open else 1.0
 	if _fade != null and _fade.is_valid():
 		_fade.kill()
-	if time <= 0.0:
-		modulate.a = alpha
+	if time <= 0.0 or Engine.is_editor_hint():
+		_set_alpha(alpha)
 		return
 	_fade = create_tween()
-	_fade.tween_property(self, ^"modulate:a", alpha, time)
+	_fade.tween_method(_set_alpha, _layers()[0].modulate.a, alpha, time)
 
 
 func _size() -> Vector2:
@@ -150,4 +173,10 @@ func _apply_size() -> void:
 		return
 	(_shape.shape as RectangleShape2D).size = _size()
 	(_sensor_shape.shape as RectangleShape2D).size = _size() - Vector2.ONE * SENSOR_INSET * 2.0
-	queue_redraw()
+	_dress()
+
+
+## Its look's opacity: the door and frames are drawn apart from the gate once the level takes them to its fronts.
+func _set_alpha(alpha: float) -> void:
+	for layer: Sprite2D in _layers():
+		layer.modulate.a = alpha

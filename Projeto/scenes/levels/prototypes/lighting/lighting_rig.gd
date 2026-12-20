@@ -7,6 +7,8 @@ const ProtoFire := preload("res://scenes/levels/prototypes/lighting/proto_fire.g
 const ContactDustScript := preload("res://scenes/characters/components/contact_dust/contact_dust.gd")
 const FireScatterScript := preload("res://scenes/others/fire_scatter/fire_scatter.gd")
 const FIRE_SCATTER_RULES := preload("res://scenes/others/fire_scatter/lust_fire_scatter_rules.tres")
+## The floor fires' rules; a level may bring its own.
+@export var fire_rules: Resource = FIRE_SCATTER_RULES
 const ProtoDepth := preload("res://scenes/levels/prototypes/lighting/proto_depth.gd")
 const ProtoForeground := preload("res://scenes/levels/prototypes/lighting/proto_foreground.gd")
 const ProtoManLook := preload("res://scenes/levels/prototypes/lighting/proto_man_look.gd")
@@ -847,7 +849,7 @@ func _find_fire_spots() -> Array[FireScatterScript.Spot]:
 	var sinks := PackedFloat64Array()
 	for kind: Dictionary in FIRE_KINDS:
 		sinks.append(float(kind["thin"]) * float(kind["scale"]))
-	var scatter := FireScatterScript.new(FIRE_SCATTER_RULES, TILE, sinks)
+	var scatter := FireScatterScript.new(fire_rules, TILE, sinks)
 	for node: Node in _level.find_children("*", "Area2D", true, false):
 		var spikes := node as LethalSpikes
 		if spikes != null:
