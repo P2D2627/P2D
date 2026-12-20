@@ -51,6 +51,12 @@ const MAX_GAP: float = 200.0
 ## How much faster than the wind the particles run.
 @export_range(0.5, 4.0, 0.05) var streak_speed_share: float = 1.6
 
+@export_group("Read from afar")
+## In the warning the dust runs out the way it will blow, not in to the mouth, and shows in the dark.
+@export var warn_flows_out: bool = false
+## Off, the heat column is not drawn: for long lanes, where it fills the screen.
+@export var draw_column: bool = true
+
 @export_group("Column")
 ## The palette's colours of the strands' light cores and of their bodies.
 @export var light_from: StringName = &"lightning"
@@ -102,8 +108,13 @@ func _ready() -> void:
 		vent = get_parent() as WindVent
 	if vent != null:
 		_make_base()
-	if not Engine.is_editor_hint():
+	if not Engine.is_editor_hint() and draw_column:
 		_make_column()
+	if warn_flows_out:
+		# Its dust reads in the dark, like a light.
+		var unshaded: CanvasItemMaterial = CanvasItemMaterial.new()
+		unshaded.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+		material = unshaded
 
 
 func _process(delta: float) -> void:
@@ -134,8 +145,9 @@ func _draw() -> void:
 	var warning: float = vent.get_phase_progress() if phase == WindVent.Phase.WARN else 0.0
 	if phase == WindVent.Phase.WARN:
 		_draw_pebbles(warning)
-		# Sucked in, the trail is on the far side, where each mote comes from.
-		_draw_motes(dust_colour, 0.35 + 0.65 * warning, dust_size, -dust_trail * (0.4 + warning))
+		# The trail is behind each mote: toward the mouth when it flows out, else on the far side.
+		var trail: float = dust_trail * (0.4 + warning)
+		_draw_motes(dust_colour, 0.35 + 0.65 * warning, dust_size, trail if warn_flows_out else -trail)
 	elif phase == WindVent.Phase.BLOW:
 		_draw_motes(streak_colour, vent.get_blow_share(), particle_size, streak_length)
 
@@ -253,9 +265,13 @@ func _move_motes(phase: WindVent.Phase, delta: float) -> void:
 	if phase == WindVent.Phase.WARN:
 		var speed: float = lerpf(suck_speed_start, suck_speed_end, vent.get_phase_progress())
 		for i: int in _along.size():
+			var length: float = minf(vent.get_lane_length(_lanes[i]), _far_enough())
+			if warn_flows_out:
+				_along[i] = fposmod(_along[i] + speed * _pace[i] * delta, maxf(length, 1.0))
+				continue
 			_along[i] -= speed * _pace[i] * delta
 			if _along[i] < 0.0:
-				_along[i] += minf(vent.get_lane_length(_lanes[i]), _far_enough())
+				_along[i] += length
 	elif phase == WindVent.Phase.BLOW:
 		var speed: float = vent.get_strength() * streak_speed_share
 		for i: int in _along.size():
