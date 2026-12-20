@@ -13,6 +13,16 @@ extends Resource
 @export_range(0.5, 10.0, 0.1, "suffix:s") var sway_period_min: float = 2.5
 @export_range(0.5, 10.0, 0.1, "suffix:s") var sway_period_max: float = 4.0
 
+@export_group("Gust")
+## How many times faster the sway runs at the height of a gust, as the rattle plays.
+@export_range(1.0, 12.0, 0.1, "suffix:x") var gust_speed: float = 5.0
+## How many times wider the sway is at the height of a gust: 4 makes the 2 px at rest 8 px.
+@export_range(1.0, 10.0, 0.1, "suffix:x") var gust_amplitude: float = 4.0
+## How long a gust takes to shake them at full: quickly, as it hits.
+@export_range(0.0, 2.0, 0.05, "suffix:s") var gust_rise: float = 0.3
+## How long a gust shakes them in all, dying down after the rise: as long as the embers cross.
+@export_range(0.1, 6.0, 0.05, "suffix:s") var gust_time: float = 2.5
+
 @export_group("Stir")
 ## How near the man has to come to a bramble's top to stir it: a tile.
 @export_range(0.0, 192.0, 1.0, "suffix:px") var stir_radius: float = 48.0

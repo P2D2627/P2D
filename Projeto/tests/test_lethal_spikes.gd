@@ -1,4 +1,4 @@
-# Checks the spikes that kill: a touch kills the man at once with his SP full, and says so once.
+# Checks the spikes that kill: a touch kills the man at once with his SP full, says so once, and sounds.
 extends "res://tests/support/player_test.gd"
 
 const SPIKES_SCENE: PackedScene = preload("res://scenes/objects/traps/lethal_spikes.tscn")
@@ -17,6 +17,9 @@ const RUN_FRAMES: int = 60
 const AFTER_DEATH_FRAMES: int = 30
 ## How far he may slide after dying, in px.
 const STOPPED_TOLERANCE: float = 1.0
+## The hits a touch picks from, and the pitch change each may take: small, above 1.
+const HIT_COUNT: int = 3
+const MAX_HIT_PITCH: float = 1.1
 ## Physics layer of the player's BrambleHurtbox, on the spikes' mask.
 const PLAYER_HURTBOX_LAYER: int = 32
 
@@ -53,11 +56,28 @@ func _a_touch_kills_at_once_with_full_sp() -> bool:
 	var inside_strip: bool = stopped_at < WIDTH_TILES * TILE / 2.0
 	var cause: StringName = player.get_death_cause()
 	var source: StringName = player.get_death_source()
+	var heard: bool = _a_hit_sounded_on_the_strip(root.get_node(NodePath(SPIKES_NAME)) as LethalSpikes)
 	await remove_player(player)
-	return report(died and deaths[0] == 1 and is_equal_approx(sp_before, player_full_sp()) and moved <= STOPPED_TOLERANCE
+	return report(heard and died and deaths[0] == 1 and is_equal_approx(sp_before, player_full_sp()) and moved <= STOPPED_TOLERANCE
 			and closed and inside_strip and cause == LethalSpikes.CAUSE and source == SPIKES_NAME,
 			"Touch: died %s, %d death(s), SP was %.0f, moved %.1f px after, hits closed %s, stopped at x %.1f, died of %s on %s"
 			% [died, deaths[0], sp_before, moved, closed, stopped_at, cause, source])
+
+
+## One of the hits, at random with a small pitch change, from the strip's base where he touched it.
+func _a_hit_sounded_on_the_strip(spikes: LethalSpikes) -> bool:
+	var hit: AudioStreamPlayer2D = spikes.get_hit_player()
+	if hit == null:
+		return report(false, "Hit: no hit player after the touch")
+	var sounds: AudioStreamRandomizer = hit.stream as AudioStreamRandomizer
+	var picks: int = sounds.streams_count if sounds != null else 0
+	var pitch: float = sounds.random_pitch if sounds != null else 0.0
+	var at: Vector2 = spikes.to_local(hit.global_position)
+	var on_base: bool = is_zero_approx(at.y) and absf(at.x) <= WIDTH_TILES * TILE / 2.0
+	return report(hit.playing and picks == HIT_COUNT and pitch > 1.0 and pitch <= MAX_HIT_PITCH
+			and on_base and hit.bus == &"SFX",
+			"Hit: playing %s, %d sounds, pitch up to x%.2f, at %s on the strip, bus %s"
+			% [hit.playing, picks, pitch, at, hit.bus])
 
 
 func _a_jump_over_them_does_nothing() -> bool:
