@@ -1,9 +1,22 @@
-# Checks level 2's rooms (add_level2_rooms.gd): phase 2's on the path, reached across from the old chimney's middle and
+# Checks level 2's rooms: phase 2's on the path, reached across from the old chimney's middle and
 # up the new one, phase 3's round its save, and Beelzebub's alone at the end, through the pit's left wall over a floor
 # all spikes.
 extends "res://tests/support/base_test.gd"
 
-const Rooms = preload("res://scenes/levels/gluttony/builders/add_level2_rooms.gd")
+## Where the rooms were opened, in tiles.
+class Rooms:
+	const TILE: float = 48.0
+	## Phase 2: the room over the hall, the way across from the old chimney's middle, and the new chimney up into it.
+	const PHASE_2_ROOM: Rect2i = Rect2i(203, 210, 24, 9)
+	const PHASE_2_WAY: Rect2i = Rect2i(203, 226, 24, 5)
+	const PHASE_2_CHIMNEY: Rect2i = Rect2i(222, 219, 5, 7)
+	## Phase 3: the top corridor widened into a room round its save point.
+	const PHASE_3_ROOM: Rect2i = Rect2i(79, 9, 24, 5)
+	## The end: Beelzebub's room and the opening to it, left of the old edge.
+	const END_ROOM: Rect2i = Rect2i(-30, 214, 22, 12)
+	const END_OPENING: Rect2i = Rect2i(-8, 221, 9, 5)
+	## The pit's floor at the end, all spikes: its top row of rock.
+	const END_FLOOR_ROW: int = 226
 const LEVEL: PackedScene = preload("res://scenes/levels/gluttony/level2.tscn")
 ## The old chimney's top half, where it was air.
 const OLD_CHIMNEY_TOP: Rect2i = Rect2i(198, 219, 5, 7)

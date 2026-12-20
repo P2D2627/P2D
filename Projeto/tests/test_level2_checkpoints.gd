@@ -10,7 +10,7 @@ const SEE_FRAMES: int = 10
 ## Two seconds: long enough for a glutton or a bush in reach of the spot to kill him.
 const SAFE_FRAMES: int = 120
 const RESTART_FRAMES: int = 300
-## Where he comes into phases 2 and 3, in tiles: up the new chimney into its room (add_level2_rooms.gd), and along the top corridor.
+## Where he comes into phases 2 and 3, in tiles: up the new chimney into its room, and along the top corridor.
 const WAYS_IN: Dictionary[int, Array] = {
 	2: [Vector2i(222, 217), Vector2i(224, 217), Vector2i(226, 217), Vector2i(218, 218)],
 	3: [Vector2i(90, 16), Vector2i(90, 14)],

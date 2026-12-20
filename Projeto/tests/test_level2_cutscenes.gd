@@ -4,7 +4,7 @@ extends "res://tests/support/player_test.gd"
 const SCENE_PATH: String = "res://scenes/levels/gluttony/level2.tscn"
 const LEVEL1_PATH: String = "res://scenes/levels/lust/level1.tscn"
 const TILE: float = 48.0
-## On the floor of the room where phase 2 starts, and in the air over the new chimney's mouth next to it (add_level2_rooms.gd).
+## On the floor of the room where phase 2 starts, and in the air over the new chimney's mouth next to it.
 const ON_THE_LEDGE: Vector2i = Vector2i(218, 218)
 const IN_THE_MOUTH: Vector2i = Vector2i(224, 216)
 const AIR_FRAMES: int = 5
