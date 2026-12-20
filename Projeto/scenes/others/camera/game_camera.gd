@@ -21,6 +21,12 @@ const PLACED_DISTANCE: float = 200.0
 const HOME_KEPT_FRAMES: int = 2
 ## Where the autoload Settings is in the tree.
 const SETTINGS_PATH: NodePath = ^"/root/Settings"
+## How fast the camera goes to the look and back, per second (higher is snappier).
+const PEEK_SHARPNESS: float = 8.0
+## The layer of the level's rock, which the look rays hit.
+const LOOK_MASK: int = 1
+## A drop this shallow or less is just the floor: no look, in px.
+const LOOK_MARGIN: float = 16.0
 
 ## The player the camera follows.
 @export var player: Player
@@ -30,6 +36,17 @@ const SETTINGS_PATH: NodePath = ^"/root/Settings"
 @export var level_tiles: TileMapLayer
 ## How it frames the player from the start, as use_framing() takes it: its own way (Zones).
 @export var start_framing: String = OWN_FRAMING_NAME
+@export_group("Look with the right stick")
+## How far ahead and behind the man the two look columns are, in px.
+@export_range(40.0, 600.0, 10.0, "suffix:px") var look_reach: float = 160.0
+## How far inside the screen's edge the landing is shown, in px.
+@export_range(0.0, 500.0, 10.0, "suffix:px") var look_landing_margin: float = 200.0
+## The longest drop the stick shows, in px; a longer one (a chimney) stays hidden.
+@export_range(0.0, 3000.0, 10.0, "suffix:px") var look_down_limit: float = 700.0
+## How high above his feet an up look searches for a platform he can reach, in px.
+@export_range(0.0, 1500.0, 10.0, "suffix:px") var look_up_reach: float = 500.0
+## The most the stick can push the camera, in px.
+@export_range(0.0, 1500.0, 10.0, "suffix:px") var look_max: float = 600.0
 
 ## The point the camera heads for.
 var _focus: Vector2 = Vector2.ZERO
@@ -43,6 +60,8 @@ var _turn_reference_x: float = 0.0
 ## The last floor the player stood on, for the look down.
 var _ground_y: float = INF
 var _zones: Array[CameraZone] = []
+## How far the right stick has pushed the camera up (negative) or down, in px.
+var _peek: float = 0.0
 var _zone: CameraZone = null
 var _lookouts: Array[CameraLookout] = []
 ## The lookout the camera shows, or null.
@@ -135,7 +154,7 @@ func _physics_process(delta: float) -> void:
 	if _brain != null:
 		_follow_brain(delta)
 		return
-	var followed: Vector2 = global_position - _lead
+	var followed: Vector2 = global_position - _lead - Vector2(0.0, _peek)
 	var placed: bool = absf(player.global_position.x - _last_player_x) > PLACED_DISTANCE
 	_last_player_x = player.global_position.x
 	_focus = _focus_in_window(player.global_position)
@@ -157,8 +176,10 @@ func _physics_process(delta: float) -> void:
 	if _changing_zone:
 		_hold_lead_to_zone_change_speed(followed, delta)
 	var at: Vector2 = _push_off_the_edges(followed + _lead, centres)
+	_update_peek(delta)
 	global_position = at + _push_to_keep_body_on_screen(at,
-			_changing_zone and _player_on_screen_across and not placed and not _is_live(_lookout))
+			_changing_zone and _player_on_screen_across and not placed and not _is_live(_lookout)) \
+			+ Vector2(0.0, _peek)
 	_player_on_screen_across = (absf(player.global_position.x - global_position.x)
 			<= get_viewport_rect().size.x / (2.0 * zoom.x))
 
@@ -337,7 +358,8 @@ func _follow_brain(delta: float) -> void:
 	_zone = _zone_of(player.global_position)
 	_lookout = _next_lookout(player.global_position)
 	_brain.advance(delta)
-	global_position = _brain.get_centre()
+	_update_peek(delta)
+	global_position = _brain.get_centre() + Vector2(0.0, _peek)
 	zoom = Vector2.ONE * _brain.get_zoom()
 	if _brain.has_cut():
 		reset_physics_interpolation()
@@ -605,6 +627,55 @@ func _keep_in_range(followed: Vector2, centres: CentreRange) -> void:
 	if at.y < low.y or at.y > high.y:
 		_lead.y = clampf(at.y, low.y, high.y) - followed.y
 		_lead_speed.y = 0.0
+
+
+## The right stick pushes the camera up or down where the way is open, with the man on the floor.
+func _update_peek(delta: float) -> void:
+	var target: float = 0.0
+	var push: float = Input.get_axis(&"look_up", &"look_down")
+	if push != 0.0 and player.is_on_floor():
+		target = push * _open_depth(push > 0.0)
+	_peek = lerpf(_peek, target, 1.0 - exp(-PEEK_SHARPNESS * delta))
+	if absf(_peek) < 0.1 and target == 0.0:
+		_peek = 0.0
+
+
+## How far the camera may look down or up: the deepest open drop (or climb) in the two columns
+## Look Reach ahead of and behind the man, leaving out a column behind a wall.
+func _open_depth(down: bool) -> float:
+	var space: PhysicsDirectSpaceState2D = player.get_world_2d().direct_space_state
+	var feet: Vector2 = player.global_position
+	var middle: Vector2 = feet + _body.get_center()
+	var edge_y: float = feet.y + (_body.end.y - 1.0 if down else _body.position.y + 1.0)
+	var deepest: float = 0.0
+	for side: float in [-1.0, 1.0]:
+		var column_x: float = feet.x + side * look_reach
+		if _ray(space, middle, Vector2(column_x, middle.y)).has("position"):
+			continue
+		var depth: float = 0.0
+		if down:
+			var start: Vector2 = Vector2(column_x, edge_y)
+			var hit: Dictionary = _ray(space, start, start + Vector2(0.0, look_down_limit))
+			# A long drop (a chimney) is not shown: he could slide down it by the walls.
+			depth = 0.0 if hit.is_empty() else hit["position"].y - start.y
+			if depth > look_down_limit:
+				depth = 0.0
+		else:
+			# Up, only a platform he can reach: the highest top within Look Up Reach of his feet.
+			var from: Vector2 = Vector2(column_x, feet.y - look_up_reach)
+			var top: Dictionary = _ray(space, from, Vector2(column_x, feet.y - LOOK_MARGIN))
+			depth = 0.0 if top.is_empty() else feet.y - top["position"].y
+		deepest = maxf(deepest, depth)
+	if deepest <= LOOK_MARGIN:
+		return 0.0
+	# Just far enough for the landing to show look_landing_margin inside the screen's edge.
+	var half_screen: float = _screen_size().y / (2.0 * zoom.y)
+	return clampf(deepest - half_screen + look_landing_margin, 0.0, look_max)
+
+
+func _ray(space: PhysicsDirectSpaceState2D, from: Vector2, to: Vector2) -> Dictionary:
+	var query: PhysicsRayQueryParameters2D = PhysicsRayQueryParameters2D.create(from, to, LOOK_MASK)
+	return space.intersect_ray(query)
 
 
 ## The zones and lookouts inside the camera's level, leaving out those of a level being freed.
