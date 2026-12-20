@@ -1,0 +1,12 @@
+[gd_resource type="AudioStreamRandomizer" format=3]
+
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/spikes/spikes_hit.wav" id="1_hit"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/spikes/spikes_hit_2.wav" id="2_hit"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/spikes/spikes_hit_3.wav" id="3_hit"]
+
+[resource]
+random_pitch = 1.06
+streams_count = 3
+stream_0/stream = ExtResource("1_hit")
+stream_1/stream = ExtResource("2_hit")
+stream_2/stream = ExtResource("3_hit")

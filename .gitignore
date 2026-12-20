@@ -26,5 +26,11 @@ export/
 # Ambiente virtual do Python dos scripts em tools/, criado na raiz (ver tools/audio/).
 .venv/
 
+# Kit de playtest: o build vem no Release e os dados dos jogadores nunca entram no repositorio.
+docs/playtest/jogo/
+docs/playtest/dados/
+docs/playtest/posto.txt
+docs/playtest/*.zip
+
 # NAO ignorar: *.import e *.uid versionam-se sempre.
 # Sem eles, quem clonar reimporta tudo e as referencias entre recursos partem.

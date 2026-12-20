@@ -14,9 +14,11 @@ const DEATH_OFFER_STATS: DeathOfferStats = preload("res://scenes/autoload/offers
 ## The count of the level's own shortcut offers, the one used when no other is named.
 const SHORTCUT_TRACK: StringName = &"shortcut"
 const LOG_HEADER: String = "time,level,phase,zone,cause,spot,x,y,spot_deaths,offer_due"
+const EVENTS_HEADER: String = "time,level,phase,event,detail"
 
 ## The log every new RunStats writes the deaths to, for playtests; empty keeps none.
 static var default_log_path: String = "user://deaths_log.csv"
+static var default_events_path: String = "user://events_log.csv"
 
 var _record: RunRecord = RunRecord.new()
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -28,6 +30,7 @@ var _level: StringName = &""
 ## The phase of that level he is in, from 1.
 var _phase: int = 1
 var _log_path: String = default_log_path
+var _events_path: String = default_events_path
 ## The zone of the offer for his deaths being made, which the lines ask about; empty before one.
 var _offer_zone: StringName = &""
 
@@ -46,6 +49,7 @@ func enter(level: StringName, phase: int) -> void:
 	_level = level
 	_phase = maxi(phase, 1)
 	if changed:
+		record_event(&"phase_started")
 		phase_changed.emit(_phase)
 
 
@@ -80,6 +84,15 @@ func record_death(zone: StringName, point: Vector2 = Vector2.ZERO,
 ## Where the deaths are logged, as CSV; empty keeps none.
 func set_log_path(path: String) -> void:
 	_log_path = path
+
+
+func record_event(event: StringName, detail: String = "") -> void:
+	CsvLog.append(_events_path, EVENTS_HEADER, "%s,%s,%d,%s,%s" % [
+			Time.get_datetime_string_from_system(), _level, _phase, event, detail.replace(",", ";")])
+
+
+func set_events_path(path: String) -> void:
+	_events_path = path
 
 
 ## The deaths in track count with stats from now on (null: the default ones); a new track starts empty.

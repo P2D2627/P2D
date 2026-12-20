@@ -8,6 +8,10 @@ const ADDONS_DIR: String = "res://addons"
 const FONT_EXTENSIONS: PackedStringArray = ["ttf", "otf", "woff", "woff2"]
 const LICENSES_THAT_SHIP_THEIR_TEXT: PackedStringArray = ["MIT", "Open Font License"]
 const SKIPPED_DIRS: PackedStringArray = ["res://.godot", "res://tests"]
+const ICON_SETTINGS: PackedStringArray = ["application/config/icon",
+		"application/config/windows_native_icon"]
+const TEAM_ICONS: PackedStringArray = ["res://assets/icon/o_deus_256.png",
+		"res://assets/icon/o_deus.ico"]
 const PRESETS_PATH: String = "res://export_presets.cfg"
 const PRESET_NAME: String = "Windows Desktop"
 const FREETYPE_COMPONENT: String = "The FreeType Project"
@@ -32,7 +36,7 @@ func _initialize() -> void:
 	_every_license_text_is_packed_by_the_export(data, results)
 	_every_font_is_credited(data, results)
 	_every_addon_is_credited_with_its_license_text(data, results)
-	_the_project_icon_is_credited(data, results)
+	_the_project_icons_are_credited(data, results)
 	finish(results)
 
 
@@ -147,10 +151,12 @@ func _every_addon_is_credited_with_its_license_text(data: CreditsData,
 				"%s is credited with its license text" % addon_dir))
 
 
-func _the_project_icon_is_credited(data: CreditsData, results: Array[bool]) -> void:
-	var icon: String = str(ProjectSettings.get_setting("application/config/icon", ""))
-	results.append(report(icon.is_empty() or _covering_entry(data, icon) != null,
-			"the project icon (%s) is credited" % icon))
+func _the_project_icons_are_credited(data: CreditsData, results: Array[bool]) -> void:
+	for setting: String in ICON_SETTINGS:
+		var icon: String = str(ProjectSettings.get_setting(setting, ""))
+		results.append(report(icon.is_empty() or icon in TEAM_ICONS
+				or _covering_entry(data, icon) != null,
+				"%s (%s) is the team's own art or is credited" % [setting, icon]))
 
 
 func _covering_entry(data: CreditsData, path: String) -> CreditEntry:
