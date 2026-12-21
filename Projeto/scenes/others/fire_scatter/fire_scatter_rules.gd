@@ -12,7 +12,7 @@ extends Resource
 
 @export_group("Groups")
 @export var group_gap: Vector2 = Vector2(3.0, 8.0)
-@export var group_weights: PackedFloat32Array = [0.55, 0.3, 0.15]
+@export var group_weights: PackedFloat32Array = PackedFloat32Array([0.55, 0.3, 0.15])
 @export var size_range: Vector2 = Vector2(0.12, 0.32)
 @export var companion_size: Vector2 = Vector2(0.6, 0.85)
 @export var companion_reach: Vector2 = Vector2(0.5, 1.5)

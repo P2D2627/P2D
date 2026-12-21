@@ -1931,6 +1931,7 @@ godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_activit
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_demon_activity.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_parallax_activity.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_resources_load.gd
+godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_packed_array_defaults.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_soul_hud.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_soul_hud_reveal.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_soul_hud_reactions.gd
@@ -5468,6 +5469,15 @@ separador. Como nas opções, a personagem recua enquanto o ecrã está aberto.
   escrito da mesma forma (constantes do `credits_text.gd`, que o ecrã também usa), e com as linhas
   originais das licenças (2957 linhas, feito pelo
   `tests/tools/make_licenses.gd`; ver "Testes e medidas").
+- **Listas que o editor apagava.** Cada vez que o editor do Godot 4.7.2 guardava o `credits.tres`,
+  desapareciam a lista da equipa e o que cada licença cobre (Covers, nas 15 obras). A causa é a forma
+  como o script declara a lista: num script sem `@tool`, uma variável exportada do tipo
+  `PackedStringArray` com o valor inicial `[]` perde o que está no ficheiro ao guardar; com
+  `PackedStringArray()`, mantém-no. Medido em cópias dos ficheiros, guardadas pelo editor: antes, 15
+  listas passavam a 0; agora, ficam as 15. O mesmo acontecia aos pesos dos fogos dos níveis 1 e 2
+  (`fire_scatter_rules.gd`). O `test_packed_array_defaults.gd` falha se algum script em `scenes/`
+  voltar a declarar uma lista assim. Ficou de lado repor só o ficheiro, como antes, porque se perdia
+  outra vez na vez seguinte em que o editor o guardasse.
 - **FreeType.** O Godot desenha o texto com o FreeType, cuja licença pede que a documentação de quem
   o distribui reconheça o seu uso e sugere uma frase para isso. A página «Complying with licenses»
   do Godot exigia essa frase até à versão 3.6
