@@ -90,6 +90,8 @@ func _initialize() -> void:
 	results.append(await _a_cutscene_after_a_talk_comes_back_to_the_man(player))
 	results.append(await _a_cutscene_during_a_talk_keeps_the_hurtbox_closed(player))
 	results.append(await _a_hurtbox_closed_before_the_talk_stays_closed(player))
+	results.append(await _after_a_talk_the_man_waits_for_the_camera(player))
+	results.append(await _a_cutscene_after_a_talk_holds_the_man_itself(player))
 	results.append(await _a_cutscene_during_the_return_takes_the_camera_from_there(player))
 	results.append(await _a_talk_during_the_return_comes_back_to_where_the_man_went(player))
 	for size: float in LARGER_TEXT_SIZES:
@@ -417,7 +419,7 @@ func _a_cutscene_after_a_talk_comes_back_to_the_man(player: Player) -> bool:
 	await wait_frames(60)
 	var back: bool = (played and not end_pose.is_empty() and (end_pose[0] as Vector2).distance_to(home) < TOLERANCE
 			and absf((end_pose[1] as float) - home_zoom) < TOLERANCE)
-	return report(back and talk_zoom > home_zoom + 0.1,
+	return report(back and absf(talk_zoom - home_zoom) > TOLERANCE,
 			"A cutscene after a talk: played %s; zoom %.3f before the talk, %.3f in it; the cutscene ended at %s, zoom %s (%s, %.3f)"
 			% [played, home_zoom, talk_zoom, end_pose[0] if not end_pose.is_empty() else "-",
 			end_pose[1] if not end_pose.is_empty() else "-", home, home_zoom])
@@ -460,6 +462,52 @@ func _a_hurtbox_closed_before_the_talk_stays_closed(player: Player) -> bool:
 	return report(still_closed, "A hurtbox closed before the talk is still closed after it %s" % still_closed)
 
 
+## From the talk's end to the camera being back, he can neither run nor be hit; then he can.
+func _after_a_talk_the_man_waits_for_the_camera(player: Player) -> bool:
+	var hurtbox: Hurtbox = player.get_node(^"Hurtbox") as Hurtbox
+	var asmodeus: Asmodeus = _add_asmodeus(player, player.global_position.x + ASMODEUS_AT)
+	asmodeus.talk(ASMODEUS_CUE)
+	await wait_frames(_frames(_framing.enter_time))
+	_balloon_of(asmodeus).queue_free()
+	await wait_frames(ceili(_framing.return_time * 0.5 * Engine.physics_ticks_per_second))
+	var returning: bool = _framing.is_returning()
+	var held: bool = _is_held(player) and not hurtbox.takes_hits()
+	await wait_frames(ceili(_framing.return_time * Engine.physics_ticks_per_second))
+	var freed: bool = not _framing.is_returning() and not _is_held(player) and hurtbox.takes_hits()
+	asmodeus.queue_free()
+	await wait_frames(SLACK_FRAMES)
+	return report(returning and held and freed,
+			"After a talk: half way back returning %s and held %s; once back he is free %s"
+			% [returning, held, freed])
+
+
+## A cutscene that takes the camera on the way back holds the man; the talk lets go of him.
+func _a_cutscene_after_a_talk_holds_the_man_itself(player: Player) -> bool:
+	var hurtbox: Hurtbox = player.get_node(^"Hurtbox") as Hurtbox
+	var asmodeus: Asmodeus = _add_asmodeus(player, player.global_position.x + ASMODEUS_AT)
+	var cutscene: CameraCutscene = _make_look(player)
+	asmodeus.talk(ASMODEUS_CUE)
+	await wait_frames(_frames(_framing.enter_time))
+	_balloon_of(asmodeus).queue_free()
+	await wait_frames(ceili(_framing.return_time * 0.5 * Engine.physics_ticks_per_second))
+	var played: bool = cutscene.play()
+	await wait_frames(2)
+	var by_the_cutscene: bool = not _is_held(player) and not hurtbox.takes_hits()
+	await wait_until(func() -> bool: return not cutscene.is_playing())
+	await wait_frames(SLACK_FRAMES)
+	var free_after: bool = hurtbox.takes_hits() and not _is_held(player)
+	asmodeus.queue_free()
+	cutscene.queue_free()
+	await wait_frames(SLACK_FRAMES)
+	return report(played and by_the_cutscene and free_after,
+			"A cutscene on the way back: played %s, the talk's hold gone and the hurtbox closed by the cutscene %s, free after it %s"
+			% [played, by_the_cutscene, free_after])
+
+
+func _is_held(player: Player) -> bool:
+	return (player.get(&"_movement_modifiers") as Dictionary).has(TalkFraming.HOLD_SOURCE)
+
+
 ## Half way back to the man, a cutscene takes the camera: the way back stops there.
 func _a_cutscene_during_the_return_takes_the_camera_from_there(player: Player) -> bool:
 	await wait_frames(120)
@@ -484,7 +532,7 @@ func _a_cutscene_during_the_return_takes_the_camera_from_there(player: Player) -
 	await wait_frames(60)
 	var back: bool = (not end_pose.is_empty() and (end_pose[0] as Vector2).distance_to(home) < TOLERANCE
 			and absf((end_pose[1] as float) - home_zoom) < TOLERANCE)
-	return report(returning and played and stopped and back and taken_at > home_zoom + TOLERANCE,
+	return report(returning and played and stopped and back and absf(taken_at - home_zoom) > TOLERANCE,
 			"A cutscene half way back: returning %s, played %s, the way back stopped %s; taken at zoom %.3f; ended at %s, zoom %s (%s, %.3f)"
 			% [returning, played, stopped, taken_at, end_pose[0] if not end_pose.is_empty() else "-",
 			end_pose[1] if not end_pose.is_empty() else "-", home, home_zoom])

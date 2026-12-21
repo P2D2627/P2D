@@ -59,6 +59,9 @@ func _initialize() -> void:
 	results.append(await _the_gamepad_presses_the_key_in_focus())
 	results.append(await _holding_repeats_on_the_gamepad_only())
 	results.append(await _shift_works_once())
+	results.append(await _l2_is_shift_and_r2_is_done())
+	results.append(await _a_trigger_held_as_it_opens_does_nothing_until_let_go())
+	results.append(await _the_pad_keys_show_their_buttons())
 	results.append(await _pause_goes_through())
 	results.append(await _after_the_pause_it_waits_and_refocuses())
 	results.append(await _it_waits_without_a_limit())
@@ -273,6 +276,56 @@ func _shift_works_once() -> bool:
 	await _drop(entry)
 	return report(passed, ("Shift works once: on at open %s, off after a letter %s, on when pressed %s,"
 			+ " \"%s\", on when empty %s") % [on_at_open, off_after, on_again, typed, on_when_empty])
+
+
+## L2 is Shift and R2 is Done, once for each squeeze however long it is held.
+func _l2_is_shift_and_r2_is_done() -> bool:
+	var entry: Entry = await _open_new()
+	var shift: Button = _key(entry, "Shift")
+	var on_at_open: bool = shift.button_pressed
+	await _squeeze(JOY_AXIS_TRIGGER_LEFT, LONG_HOLD_FRAMES)
+	var off_after_one: bool = not shift.button_pressed
+	await _squeeze(JOY_AXIS_TRIGGER_LEFT, TAP_FRAMES)
+	var on_after_two: bool = shift.button_pressed
+	await _type("Jo")
+	var typed: String = _field(entry)
+	await _squeeze(JOY_AXIS_TRIGGER_RIGHT, LONG_HOLD_FRAMES)
+	var closed: bool = not entry.is_open()
+	var passed: bool = (on_at_open and off_after_one and on_after_two and typed == "Jo"
+			and _chosen.size() == 1 and _chosen[0] == "Jo" and closed)
+	await _drop(entry)
+	return report(passed, ("L2 is Shift: on at open %s, off after one long squeeze %s, on after two %s; R2 is Done"
+			+ " once: typed \"%s\" gave %s, closed %s") % [on_at_open, off_after_one, on_after_two, typed,
+			_chosen, closed])
+
+
+## A trigger down since before the screen opened counts only after it has been let go.
+func _a_trigger_held_as_it_opens_does_nothing_until_let_go() -> bool:
+	var entry: Entry = await _make_entry()
+	await _set_axis(JOY_AXIS_TRIGGER_RIGHT, 1.0)
+	await _open(entry)
+	await _idle(LONG_HOLD_FRAMES)
+	var waited: bool = entry.is_open() and _chosen.is_empty()
+	await _set_axis(JOY_AXIS_TRIGGER_RIGHT, 0.0)
+	await _squeeze(JOY_AXIS_TRIGGER_RIGHT, TAP_FRAMES)
+	var then_works: bool = not entry.is_open() and _chosen.size() == 1 and _chosen[0] == ""
+	await _drop(entry)
+	return report(waited and then_works, "R2 held as the screen opens: waits %s; let go and squeezed again, it is Done %s"
+			% [waited, then_works])
+
+
+## On a pad, Shift, Delete and Done wear the pad's buttons: L2, Circle and R2 on a PlayStation pad.
+func _the_pad_keys_show_their_buttons() -> bool:
+	var entry: Entry = await _open_new()
+	var last_device: GameLastDevice = root.get_node(^"LastDevice") as GameLastDevice
+	await _tap_button(JOY_BUTTON_A)
+	var shown: Array[bool] = []
+	for text: String in ["Shift", "Delete", "Done"]:
+		shown.append(_key(entry, text).icon != null)
+	var pad_used: bool = last_device.is_pad()
+	await _drop(entry)
+	return report(pad_used and not shown.has(false), "On a pad (%s), Shift, Delete and Done show a button picture: %s"
+			% [pad_used, shown])
 
 
 func _pause_goes_through() -> bool:
@@ -625,6 +678,21 @@ func _hold_button(button: JoyButton, frames: int) -> void:
 	await _press_button(button, true)
 	await _idle(frames)
 	await _press_button(button, false)
+
+
+## Squeezes a trigger all the way for frames, and lets it go.
+func _squeeze(axis: JoyAxis, frames: int) -> void:
+	await _set_axis(axis, 1.0)
+	await _idle(frames)
+	await _set_axis(axis, 0.0)
+
+
+func _set_axis(axis: JoyAxis, value: float) -> void:
+	var event: InputEventJoypadMotion = InputEventJoypadMotion.new()
+	event.axis = axis
+	event.axis_value = value
+	Input.parse_input_event(event)
+	await _idle(TAP_FRAMES)
 
 
 func _press_button(button: JoyButton, pressed: bool) -> void:

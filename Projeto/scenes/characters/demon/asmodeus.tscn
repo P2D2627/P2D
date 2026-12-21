@@ -26,7 +26,6 @@ light_mode = 1
 script = ExtResource("1_script")
 dialogue_resource = ExtResource("2_lust")
 balloon_scene = ExtResource("3_balloon")
-close_zoom = 3.0
 body_size = Vector2(70, 180)
 
 [node name="Aura" type="Sprite2D" parent="."]

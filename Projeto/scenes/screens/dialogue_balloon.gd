@@ -72,8 +72,6 @@ var temporary_game_states: Array = []
 var is_waiting_for_input: bool = false
 ## A long mutation hides the balloon until the next line.
 var will_hide_balloon: bool = false
-## Whether the answers, once their line is typed.
-var answers_wait: bool = false
 ## The line on screen; null closes the balloon.
 var dialogue_line: DialogueLine:
 	set(value):
@@ -109,8 +107,6 @@ var _scene_pop_out: Rect2 = Rect2()
 ## How far the arrow that asks for the next line sits from the text's right end.
 var _next_inset: float = 0.0
 var _on_left: bool = false
-## Whether the line's answers are due but held back by Answers Wait.
-var _answers_due: bool = false
 ## True from telling the Talk Watchers the talk began until telling them it finished.
 var _watched: bool = false
 var _guard_left: float = 0.0
@@ -302,32 +298,12 @@ func is_on_left() -> bool:
 
 ## Whether the man has the turn: the answers show for him to choose, or wait to.
 func is_mans_turn() -> bool:
-	return _wheel.visible or _answers_due or _on_left or _asked != null
-
-
-## Whether the line's answers are due and wait, with Answers Wait on, for show_answers().
-func are_answers_due() -> bool:
-	return _answers_due
-
-
-## Shows the answers that are due; with none due, it does nothing.
-func show_answers() -> void:
-	if not _answers_due:
-		return
-	_answers_due = false
-	_wheel.show()
+	return _wheel.visible or _on_left or _asked != null
 
 
 ## Where the answers show on the screen: all the wheel's slots, whether or not any shows now.
 func get_answers_rect() -> Rect2:
 	return _wheel.get_slots_rect()
-
-
-## Where the line's answers show on the screen, one rect each, whether or not they show now.
-func get_answer_rects() -> Array[Rect2]:
-	var rects: Array[Rect2] = _wheel.get_slot_rects()
-	var count: int = dialogue_line.responses.size() if is_instance_valid(dialogue_line) else 0
-	return rects.slice(0, mini(maxi(count, 0), rects.size()))
 
 
 ## Whether an answer is what the man means or does, not his words: wholly in parentheses.
@@ -467,7 +443,6 @@ func _apply_dialogue_line() -> void:
 		_fit_text()
 		_dialogue_label.dialogue_line = dialogue_line
 	_wheel.hide()
-	_answers_due = false
 	_wheel.responses = dialogue_line.responses
 	_balloon.show()
 	will_hide_balloon = false
@@ -482,9 +457,7 @@ func _apply_dialogue_line() -> void:
 		next(dialogue_line.next_id)
 	elif not dialogue_line.responses.is_empty():
 		_balloon.focus_mode = Control.FOCUS_NONE
-		_answers_due = true
-		if not answers_wait:
-			show_answers()
+		_wheel.show()
 	elif dialogue_line.time != "":
 		var time: float = (dialogue_line.text.length() * 0.02 if dialogue_line.time == "auto"
 				else dialogue_line.time.to_float())

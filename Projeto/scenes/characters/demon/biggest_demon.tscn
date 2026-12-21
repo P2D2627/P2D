@@ -4,12 +4,16 @@
 [ext_resource type="Script" path="res://scenes/characters/demon/biggest_demon.gd" id="2_script"]
 [ext_resource type="PackedScene" path="res://scenes/objects/gates/proximity_unlocker.tscn" id="3_ring"]
 [ext_resource type="Resource" path="res://scenes/characters/demon/biggest_demon_stats.tres" id="4_stats"]
+[ext_resource type="PackedScene" path="res://scenes/characters/components/hitbox.tscn" id="5_hitbox"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
 size = Vector2(168, 84)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_hit"]
 size = Vector2(240, 84)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_touch"]
+size = Vector2(184, 84)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_back"]
 size = Vector2(168, 72)
@@ -75,6 +79,13 @@ shape = SubResource("RectangleShape2D_back")
 [node name="BackBiteHitboxShape" parent="BackBite/BackBiteHitbox"]
 position = Vector2(0, -120)
 shape = SubResource("RectangleShape2D_back")
+
+[node name="BodyHitbox" parent="." instance=ExtResource("5_hitbox")]
+unique_name_in_owner = true
+
+[node name="BodyHitboxShape" type="CollisionShape2D" parent="BodyHitbox"]
+position = Vector2(0, -42)
+shape = SubResource("RectangleShape2D_touch")
 
 [node name="GateRing" parent="." instance=ExtResource("3_ring")]
 unique_name_in_owner = true

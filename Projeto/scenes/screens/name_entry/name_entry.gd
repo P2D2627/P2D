@@ -21,6 +21,14 @@ const TOO_LONG_MESSAGE: String = "%d characters at most."
 ## The actions that move the focus between keys, which go on to the keys.
 const NAVIGATION_ACTIONS: Array[StringName] = [&"ui_left", &"ui_right", &"ui_up", &"ui_down",
 		&"ui_focus_next", &"ui_focus_prev"]
+## The triggers: L2 is Shift and R2 is Done, each once for every squeeze.
+const SHIFT_TRIGGER: JoyAxis = JOY_AXIS_TRIGGER_LEFT
+const DONE_TRIGGER: JoyAxis = JOY_AXIS_TRIGGER_RIGHT
+## How far a trigger goes down to count as squeezed, and how far it comes back to count as let go.
+const SQUEEZE_AT: float = 0.6
+const LET_GO_AT: float = 0.3
+## The widest a pad button's picture on a key goes, in px.
+const PAD_ICON_WIDTH: int = 48
 ## The first character a key types: below it are the control characters, as Tab.
 const FIRST_PRINTABLE: int = 0x20
 ## The delete control character, which some keyboards send.
@@ -68,6 +76,11 @@ var _held_action: StringName = &""
 var _repeat_left: float = 0.0
 ## The process frame of the player's last press of a navigation action.
 var _navigation_frame: int = -1
+## The triggers that are squeezed now, by axis: one squeeze counts once.
+var _squeezed: Dictionary[int, bool] = {}
+## The pad's part each key shows on a pad, by key.
+var _pad_parts: Dictionary[Button, String] = {}
+@onready var _last_device: GameLastDevice = get_node_or_null(^"/root/LastDevice") as GameLastDevice
 
 @onready var _screen: Control = %Screen
 @onready var _field: Label = %Typed
@@ -79,6 +92,10 @@ var _navigation_frame: int = -1
 func _ready() -> void:
 	_rules = Rules.new(Rules.speakers_of(dialogues))
 	_build_keys()
+	_pad_parts = {_shift_key: "lt", _delete_key: "b", _done_key: "rt"}
+	if _last_device != null:
+		_last_device.device_changed.connect(func(_device: GameLastDevice.Device) -> void: _paint_pad_symbols())
+		_last_device.pad_changed.connect(_paint_pad_symbols)
 	_close()
 	_open_if_alone.call_deferred()
 
@@ -93,6 +110,9 @@ func _notification(what: int) -> void:
 
 func _input(event: InputEvent) -> void:
 	if event.is_action(&"pause"):
+		return
+	if event is InputEventJoypadMotion:
+		_on_axis(event as InputEventJoypadMotion)
 		return
 	if not _listening:
 		_listen_if_up()
@@ -132,6 +152,10 @@ func open() -> void:
 	_let_go()
 	_listening = false
 	_listen_if_up()
+	_squeezed.clear()
+	for axis: int in [SHIFT_TRIGGER, DONE_TRIGGER]:
+		_squeezed[axis] = _is_squeezed_now(axis)
+	_paint_pad_symbols()
 	_screen.show()
 	_keys[0].grab_focus()
 	set_process(true)
@@ -238,6 +262,39 @@ func _on_button(event: InputEventJoypadButton) -> void:
 		_hold(_delete_key, &"ui_cancel")
 	elif _held_key != null and event.is_action_released(_held_action):
 		_let_go()
+
+
+## L2 and R2 are axes: each press counts once, and not before the screen is listening.
+func _on_axis(event: InputEventJoypadMotion) -> void:
+	if event.axis not in [SHIFT_TRIGGER, DONE_TRIGGER]:
+		return
+	var down: bool = _squeezed.get(event.axis, false)
+	if down and event.axis_value < LET_GO_AT:
+		_squeezed[event.axis] = false
+	elif not down and event.axis_value > SQUEEZE_AT:
+		_squeezed[event.axis] = true
+		if _listening:
+			get_viewport().set_input_as_handled()
+			_press(_shift_key if event.axis == SHIFT_TRIGGER else _done_key)
+
+
+func _is_squeezed_now(axis: int) -> bool:
+	for pad: int in Input.get_connected_joypads():
+		if Input.get_joy_axis(pad, axis as JoyAxis) > SQUEEZE_AT:
+			return true
+	return false
+
+
+## On a pad, Shift, Delete and Done show the button that does them; on the keyboard, only their names.
+func _paint_pad_symbols() -> void:
+	var on_pad: bool = _last_device != null and _last_device.is_pad()
+	for key: Button in _pad_parts:
+		var icon: Texture2D = null
+		if on_pad:
+			icon = PromptGlyph.part_icon(_pad_parts[key], _last_device.get_pad_family())
+		key.icon = icon
+		key.expand_icon = icon != null
+		key.add_theme_constant_override(&"icon_max_width", PAD_ICON_WIDTH)
 
 
 func _focused_key() -> Button:

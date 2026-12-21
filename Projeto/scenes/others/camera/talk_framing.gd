@@ -9,12 +9,8 @@ const BARS_LAYER: int = 4
 const SETTINGS_PATH: NodePath = ^"/root/Settings"
 ## The player's options, in the Effects section, that change the bars already in.
 const BARS_OPTIONS: Array[String] = ["cinematic_bars", "reduce_motion"]
-## How much a close talk's shot pulls back at a time, looking for a zoom its answers leave free.
-const ANSWERS_ZOOM_STEP: float = 0.05
-## Less than this share of a figure more under the answers is no better: the closer zoom stays.
-const COVER_TOLERANCE: float = 0.01
-## Room kept round each answer, in px of the screen: its plate grows as it is pointed at.
-const ANSWERS_MARGIN: float = 8.0
+## Name of the hold that keeps the man still from the talk's end until the camera is back.
+const HOLD_SOURCE: StringName = &"talk_framing"
 
 ## The camera it moves; its player is the man.
 @export var camera: GameCamera
@@ -48,10 +44,8 @@ const ANSWERS_MARGIN: float = 8.0
 @export_range(0.0, 600.0, 1.0, "suffix:px") var side_gap: float = 96.0
 ## Seconds the camera takes to the shot as a talk starts: it settles before the first line is read.
 @export_range(0.1, 5.0, 0.05, "suffix:s") var enter_time: float = 1.4
-## Seconds a close talk's camera takes to pull back for its answers, after its lean, and in again after.
-@export_range(0.1, 5.0, 0.05, "suffix:s") var pull_back_time: float = 1.0
-## Seconds the camera takes back to the man as a talk ends.
-@export_range(0.1, 5.0, 0.05, "suffix:s") var return_time: float = 1.2
+## Seconds the camera takes back to the man as a talk ends, with him held still.
+@export_range(0.1, 5.0, 0.05, "suffix:s") var return_time: float = 0.6
 
 @export_group("Lean")
 ## How far the camera leans to whoever has the turn, as a share of the screen's width.
@@ -69,10 +63,6 @@ var _talker: Node2D = null
 ## What draws the man and the talker, found once as the talk starts; null where there is none.
 var _man_figure: Node2D = null
 var _talker_figure: Node2D = null
-## The zoom the talker asked for this talk; 0 for the shot that fits both.
-var _asked_zoom: float = 0.0
-## True while a close talk is in its close shot; its answers pull back under the wheel, after the lean.
-var _close_shot: bool = false
 ## True while it has the camera for a talk, and while it eases it back to the man after one.
 var _framing: bool = false
 var _returning: bool = false
@@ -82,6 +72,10 @@ var _home_zoom: float = 1.0
 var _man_at_home: Vector2 = Vector2.ZERO
 ## The man's hurtbox while this talk keeps it closed: only when it was open as the talk started.
 var _hurtbox: Hurtbox = null
+## No run and no jump from the talk's end until the camera is back with him.
+var _hold: MovementModifier = MovementModifier.new(0.0, 1.0, true)
+## The man held still on the way back; null when none.
+var _held_man: Player = null
 ## True while the camera goes to a new shot; then _time counts the move.
 var _moving: bool = false
 var _time: float = 0.0
@@ -125,6 +119,10 @@ func _enter_tree() -> void:
 		_bottom_bar = _make_bar(Control.PRESET_BOTTOM_WIDE)
 
 
+func _exit_tree() -> void:
+	_stop_holding_the_man()
+
+
 func _ready() -> void:
 	set_physics_process(false)
 	# A window resized mid-talk keeps the bars at their share of the new height.
@@ -141,22 +139,12 @@ func _physics_process(delta: float) -> void:
 		_end_talk()
 		return
 	var side: float = _turn_side()
-	var answers_due: bool = _balloon.are_answers_due()
-	# Answers that come due mid-move do not wait for it to end.
-	if _moving and answers_due and side != _lean_side:
-		_lean_side = side
-		_start_move(lean_time)
 	_time += delta
 	var figures: Rect2 = _figures()
 	var screen: Vector2 = _screen()
 	var lean: float = _lean_side * lean_share * screen.x
-	# A close talk at its answers keeps the room between the bars, as close as the answers leave free.
-	var room: Rect2 = _room(_close_shot or _asked_zoom > 0.0)
-	var level: float = TalkShot.zoom_to_fit(figures, room, _asked_zoom if _asked_zoom > 0.0 else max_zoom, min_zoom)
-	if _asked_zoom > 0.0 and not _close_shot:
-		# Never further than the shot under the wheel that the other talks have.
-		var under: float = TalkShot.zoom_to_fit(figures, _room(false), max_zoom, min_zoom)
-		level = maxf(_clear_of_answers(room, screen, level, lean, under), minf(under, level))
+	var room: Rect2 = _room()
+	var level: float = TalkShot.zoom_to_fit(figures, room, max_zoom, min_zoom)
 	var centre: Vector2 = TalkShot.centre_for(figures, room, screen, level, lean)
 	centre = camera.centre_to_show(Rect2(centre - screen / (2.0 * level), screen / level), level)
 	if _moving:
@@ -165,23 +153,9 @@ func _physics_process(delta: float) -> void:
 			_moving = false
 			_time = 0.0
 		return
-	# Both before the camera is placed: the shot jumps as the answers go, and a jump placed carries on as speed.
-	# A close talk's answers: once leaned to the man, the camera pulls back under the wheel, then they show.
-	if _close_shot and answers_due and _lean_side == side:
-		_close_shot = false
-		_start_move(pull_back_time)
-		return
-	# Its next lines bring it close again.
-	if _asked_zoom > 0.0 and not _close_shot and not answers_due and not _balloon.is_at_a_choice():
-		_close_shot = true
-		_start_move(pull_back_time)
-		return
 	_place(centre, level, delta)
-	# Answers held back for room show once the camera has leaned to the man.
-	if answers_due and _lean_side == side:
-		_balloon.show_answers()
 	# The first shot, with both in the middle, holds Hold Time; then each side Min Side Time.
-	var held: float = 0.0 if answers_due else (hold_time if _lean_side == 0.0 else min_side_time)
+	var held: float = hold_time if _lean_side == 0.0 else min_side_time
 	if side != _lean_side and _time >= held:
 		_lean_side = side
 		_start_move(lean_time)
@@ -201,6 +175,7 @@ func talk_began(balloon: DialogueBalloon, talker: Node) -> void:
 	# A talk that starts while the last one's camera eases back takes it on from there.
 	var was_returning: bool = _returning
 	_returning = false
+	_stop_holding_the_man()
 	if camera.is_directed():
 		return
 	_close_hurtbox()
@@ -211,10 +186,6 @@ func talk_began(balloon: DialogueBalloon, talker: Node) -> void:
 		return
 	_man_figure = camera.player.get_node_or_null(^"Sprite") as Node2D
 	_talker_figure = _talker.call(&"get_figure") as Node2D if _talker.has_method(&"get_figure") else null
-	_asked_zoom = float(_talker.call(&"get_talk_zoom")) if _talker.has_method(&"get_talk_zoom") else 0.0
-	_close_shot = _asked_zoom > 0.0
-	# A close shot's answers wait for the camera to pull back under the wheel.
-	balloon.answers_wait = _close_shot
 	# Taken on from a way back, the camera's home is still the one from before the last talk.
 	if not was_returning:
 		_home_centre = camera.get_home_centre()
@@ -301,15 +272,10 @@ func _has_man() -> bool:
 
 ## Starts the camera's way back to the man, letting a cutscene take it meanwhile.
 func _end_talk() -> void:
-	if is_instance_valid(_balloon):
-		_balloon.answers_wait = false
-		_balloon.show_answers()
 	_balloon = null
 	_talker = null
 	_man_figure = null
 	_talker_figure = null
-	_asked_zoom = 0.0
-	_close_shot = false
 	_moving = false
 	set_physics_process(false)
 	if _framing and _has_man():
@@ -317,10 +283,10 @@ func _end_talk() -> void:
 		camera.let_be_taken()
 		_start_move(return_time)
 		set_physics_process(true)
+		_hold_the_man()
+	else:
+		_let_the_man_go()
 	_framing = false
-	if is_instance_valid(_hurtbox) and not (is_instance_valid(camera) and camera.is_directed()):
-		_hurtbox.set_closed(false)
-	_hurtbox = null
 	if is_inside_tree() and _bar_holders.is_empty():
 		_bars_go_out()
 
@@ -330,6 +296,7 @@ func _ease_back(delta: float) -> void:
 	if not _has_man():
 		_returning = false
 		set_physics_process(false)
+		_let_the_man_go()
 		return
 	_time += delta
 	var screen: Vector2 = _screen()
@@ -340,13 +307,35 @@ func _ease_back(delta: float) -> void:
 		_returning = false
 		set_physics_process(false)
 		camera.release()
+		_let_the_man_go()
 
 
-## A cutscene took the camera on the way back: it is the cutscene's now.
+## A cutscene took the camera on the way back: it is the cutscene's now, and holds the man itself.
 func _on_camera_taken() -> void:
 	if _returning:
 		_returning = false
 		set_physics_process(false)
+		_let_the_man_go()
+
+
+## On the way back the man stands still, with his hurtbox closed, until the camera is with him.
+func _hold_the_man() -> void:
+	_held_man = camera.player
+	_held_man.add_movement_modifier(HOLD_SOURCE, _hold)
+
+
+func _stop_holding_the_man() -> void:
+	if is_instance_valid(_held_man):
+		_held_man.remove_movement_modifier(HOLD_SOURCE)
+	_held_man = null
+
+
+## Lets the man move again and opens the hurtbox the talk closed, unless a cutscene has the camera.
+func _let_the_man_go() -> void:
+	_stop_holding_the_man()
+	if is_instance_valid(_hurtbox) and not (is_instance_valid(camera) and camera.is_directed()):
+		_hurtbox.set_closed(false)
+	_hurtbox = null
 
 
 ## Starts a move of time seconds from where the camera is, at the speed it has: from rest.
@@ -427,40 +416,11 @@ func _drawn_rect_of(figure: Node2D, stand_in: Node2D) -> Rect2:
 	return drawn_rect(figure) if is_instance_valid(figure) else Rect2(stand_in.global_position, Vector2.ZERO)
 
 
-## The closest zoom, from level down to floor_level, that leaves the answers' places the least on the figures.
-func _clear_of_answers(room: Rect2, screen: Vector2, level: float, lean: float, floor_level: float) -> float:
-	var answers: Array[Rect2] = _balloon.get_answer_rects()
-	var figures: Rect2 = _figures()
-	var each: Array[Rect2] = [_drawn_rect_of(_man_figure, camera.player), _drawn_rect_of(_talker_figure, _talker)]
-	var best: float = floor_level
-	var least: float = INF
-	var at: float = level
-	while at >= floor_level:
-		var centre: Vector2 = TalkShot.centre_for(figures, room, screen, at, lean)
-		var covered: float = 0.0
-		for figure: Rect2 in each:
-			var drawn: Rect2 = Rect2((figure.position - centre) * at + screen / 2.0, figure.size * at)
-			var under: float = 0.0
-			for answer: Rect2 in answers:
-				under += drawn.intersection(answer.grow(ANSWERS_MARGIN)).get_area()
-			# Any touch is worse than none, however small.
-			if under > 0.0:
-				covered = maxf(covered, maxf(under / maxf(drawn.get_area(), 1.0), 2.0 * COVER_TOLERANCE))
-		# The first, closest, zoom that covers the least wins; none covered ends the search.
-		if covered < least - COVER_TOLERANCE:
-			least = covered
-			best = at
-		if least <= 0.0:
-			break
-		at -= ANSWERS_ZOOM_STEP
-	return best
-
-
 ## The part of the screen the figures may take: under the wheel by Head Gap, but never under Min Room Height.
-func _room(close: bool) -> Rect2:
+func _room() -> Rect2:
 	var screen: Vector2 = _screen()
 	var bottom: float = screen.y * (1.0 - bar_share) - feet_gap
-	var top: float = (screen.y * bar_share if close else _balloon.get_answers_rect().end.y) + head_gap
+	var top: float = _balloon.get_answers_rect().end.y + head_gap
 	top = minf(top, bottom - min_room_height)
 	bottom = maxf(top + 1.0, bottom)
 	return Rect2(side_gap, top, screen.x - 2.0 * side_gap, bottom - top)

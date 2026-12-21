@@ -56,10 +56,6 @@ const BODY_LIFT: float = 2.0
 @export_range(0.0, 2.0, 0.05, "suffix:s") var centre_time: float = 0.5
 ## How far above their feet the middle of the screen goes: about the middle of their bodies.
 @export_range(0.0, 300.0, 5.0, "suffix:px") var centre_height: float = 80.0
-## The cues whose talks TalkFraming shows closer, up to Close Zoom: her first meeting with the man.
-@export var close_cues: Array[String] = ["asmodeus_offer"]
-## How close the camera comes for Close Cues; her art stays one texel or more to a pixel up to 4.0 at 1080p.
-@export_range(1.0, 4.0, 0.05) var close_zoom: float = 2.2
 
 var _talking_cue: String = ""
 ## The camera she holds while she talks, as a cutscene would; null when none.
@@ -100,11 +96,6 @@ func get_figure() -> Node2D:
 ## Whether her talks are shown by her own camera glide (Centres Camera) rather than by TalkFraming.
 func frames_its_own_talks() -> bool:
 	return centres_camera
-
-
-## The zoom TalkFraming shows her talk at: Close Zoom for Close Cues, 0 for the shot that fits both.
-func get_talk_zoom() -> float:
-	return close_zoom if _talking_cue in close_cues else 0.0
 
 
 ## Whether find_spot() has a spot for her next to the man whose feet are at point, as he faces now.

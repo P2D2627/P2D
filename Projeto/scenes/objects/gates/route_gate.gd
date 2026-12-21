@@ -156,6 +156,22 @@ func _show(time: float) -> void:
 	var alpha: float = open_alpha if _is_open else 1.0
 	if _fade != null and _fade.is_valid():
 		_fade.kill()
+	# A standing door opens as the other gates' doors do: it plays its opening and is gone, with no fading.
+	if _art.stays_in_place() and not Engine.is_editor_hint():
+		_set_alpha(1.0)
+		if time <= 0.0:
+			_art.show_open() if _is_open else _art.show_shut()
+			return
+		_fade = create_tween()
+		if _is_open:
+			_art.play_open(time)
+			_fade.tween_interval(time)
+			_fade.tween_callback(_art.show_open)
+		else:
+			_art.play_close(time)
+			_fade.tween_interval(time)
+			_fade.tween_callback(_art.show_shut)
+		return
 	if time <= 0.0 or Engine.is_editor_hint():
 		_set_alpha(alpha)
 		return

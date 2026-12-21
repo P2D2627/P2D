@@ -1,8 +1,8 @@
-[gd_scene format=4 uid="uid://cwj1bllo2sjx3"]
+[gd_scene format=3 uid="uid://cwj1bllo2sjx3"]
 
 [ext_resource type="PackedScene" uid="uid://bnsl38fvhn2m3" path="res://scenes/levels/greed/level3.tscn" id="1_level3"]
 [ext_resource type="Script" uid="uid://ynlpaiuiyghy" path="res://scenes/levels/prototypes/lighting/lighting_rig.gd" id="2_rig"]
-[ext_resource type="Script" path="res://scenes/others/backdrop_fires/backdrop_fires.gd" id="3_backdrop"]
+[ext_resource type="Script" uid="uid://bc3vvrq5c6p11" path="res://scenes/others/backdrop_fires/backdrop_fires.gd" id="3_backdrop"]
 [ext_resource type="Resource" path="res://scenes/others/backdrop_fires/greed_backdrop_fires_stats.tres" id="4_backdrop_stats"]
 
 [node name="Level3" unique_id=2082235019 instance=ExtResource("1_level3")]
@@ -11,6 +11,6 @@ id = &"level3"
 [node name="LightingRig" type="Node2D" parent="." index="32" unique_id=195868381]
 script = ExtResource("2_rig")
 
-[node name="LivingBackdrop" type="Node2D" parent="."]
+[node name="LivingBackdrop" type="Node2D" parent="." index="34" unique_id=1008877363]
 script = ExtResource("3_backdrop")
 stats = ExtResource("4_backdrop_stats")

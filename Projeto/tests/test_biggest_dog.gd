@@ -35,6 +35,9 @@ const KILLING_WARNING_TIME: float = 0.35
 ## How high above the biggest dog's back the man is dropped, in px.
 const BACK_DROP_HEIGHT: float = 24.0
 const BACK_BITE_FRAMES: int = 60
+## Half the man's width, so he stands against the dog's body, and the frames he has to die.
+const PLAYER_HALF_WIDTH: float = 24.0
+const TOUCH_FRAMES: int = 30
 ## The states of a dog that has given up on the man, or never was after him.
 const GIVEN_UP: Array[int] = [Demon.State.IDLE, Demon.State.PATROL, Demon.State.SEARCH,
 		Demon.State.RETURN]
@@ -87,6 +90,7 @@ func _initialize() -> void:
 	results.append(await _it_notices_the_man_as_far_beyond_its_face_as_the_dog())
 	results.append(await _it_bites_the_man_it_runs_into())
 	results.append(await _the_man_on_its_back_is_bitten())
+	results.append(await _touching_its_body_kills_even_when_it_never_noticed())
 	results.append(await _it_never_gives_up_on_the_man())
 	results.append(await _it_jumps_up_as_high_as_the_man_jumps())
 	results.append(await _it_drops_down_after_the_man())
@@ -273,6 +277,21 @@ func _it_bites_the_man_it_runs_into() -> bool:
 			% [BITE_FROM_BEYOND_FACE, BITE_FRAMES, bitten])
 
 
+## The man stands against the body of a biggest dog that does not notice him: he dies at once.
+func _touching_its_body_kills_even_when_it_never_noticed() -> bool:
+	var big: Demon = await _spawn_facing_left(BIGGEST_SCENE)
+	big.keep_from_noticing(&"test")
+	var player: Player = await spawn_on_floor(Vector2(DOG_X - _half_width_of(big) - PLAYER_HALF_WIDTH, -2.0))
+	if player == null:
+		big.queue_free()
+		return report(false, "Biggest dog's body: the man never landed")
+	var died: bool = await wait_until(player.is_dead, TOUCH_FRAMES)
+	big.queue_free()
+	await remove_player(player)
+	return report(died, "Biggest dog's body: the man against it, the dog unaware, dead within %d frames %s"
+			% [TOUCH_FRAMES, died])
+
+
 ## The man is dropped onto the biggest dog's back: it bites him, as a regular dog's back does.
 func _the_man_on_its_back_is_bitten() -> bool:
 	var big: Demon = await _spawn_facing_left(BIGGEST_SCENE)
@@ -284,10 +303,12 @@ func _the_man_on_its_back_is_bitten() -> bool:
 			if hitbox == back_bite:
 				bites[0] += 1)
 	var bitten: bool = await wait_until(func() -> bool: return bites[0] > 0, BACK_BITE_FRAMES)
+	await wait_frames(2)
+	var dead: bool = player.is_dead()
 	big.queue_free()
 	await remove_player(player)
-	return report(bitten, "Biggest dog's back: the man dropped onto it bitten within %d frames %s"
-			% [BACK_BITE_FRAMES, bitten])
+	return report(bitten and dead, "Biggest dog's back: the man dropped onto it bitten within %d frames %s, dead %s"
+			% [BACK_BITE_FRAMES, bitten, dead])
 
 
 ## A dog chases the man, standing BITE_FROM_BEYOND_FACE px beyond its face.

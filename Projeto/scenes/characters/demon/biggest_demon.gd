@@ -7,11 +7,17 @@ extends Demon
 @export var opens: Array[Gate] = []
 
 @onready var _ring: ProximityUnlocker = %GateRing
+@onready var _body_hitbox: Hitbox = %BodyHitbox
 
 
 func _ready() -> void:
 	super()
 	_ring.gates = opens
+	# Touching it kills, awake or not: this box stays on all the time.
+	_body_hitbox.kills = true
+	_body_hitbox.activate()
+	# Its back bite kills too: no touch of the biggest dog only hurts.
+	(get_node(^"BackBite") as DemonBackBite).hitbox.kills = true
 
 
 ## For the ActivityTracker: the regular dog's rect and its ring's whole reach.

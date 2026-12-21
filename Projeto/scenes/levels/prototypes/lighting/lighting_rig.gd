@@ -55,6 +55,8 @@ const MASK_MAN: int = 8
 const MASK_EVERYTHING: int = MASK_WORLD | MASK_ROCK | MASK_PARALLAX | MASK_MAN
 const LIGHTS_ON_EVERYTHING: Array[NodePath] = [^"Crucifix/Light", ^"Charm/Wave/Light"]
 const TILE: int = 48
+## How far into the rock his sight is blocked, so the face he looks at stays lit; under half a tile.
+const SKIN_PX: float = 18.0
 ## The fires, taken in turn along the level: sheet, frames.
 const FIRE_KINDS: Array[Dictionary] = [
 	{"path": "res://assets/sprites/fire/fire_bonfire_sheet.png", "frames": 17, "frame_time": 0.11,
@@ -274,6 +276,8 @@ var _lit_centers := PackedVector2Array()
 var _fire_field: FireFieldScript
 ## The gate statues' lights, children of their statues: on while the statue burns, in mode A.
 var _statue_lights: Array[PointLight2D] = []
+## The level's Backdrop, whose later flames are kept off mask 1.
+var _backdrop: Node
 var _parallax_fires: Array[Sprite2D] = []
 ## Seconds each frame of each background fire shows, by its index in Parallax Fires.
 var _parallax_frame_times: Array[float] = []
@@ -702,6 +706,9 @@ func _set_light_masks() -> void:
 	var backdrop: Node = _level.get_node_or_null("Backdrop")
 	if backdrop != null:
 		_set_mask_deep(backdrop, MASK_PARALLAX)
+		# The backdrop's fires make their flames later: they must not take mask 1, which his sight reaches through rock.
+		_backdrop = backdrop
+		get_tree().node_added.connect(_on_node_added)
 	# The plain background is furthest behind: the rock's shadows from his sight must not fall on it.
 	var background := _level.get_node_or_null("Background") as CanvasItem
 	if background != null:
@@ -713,6 +720,11 @@ func _set_light_masks() -> void:
 			push_error("LightingRig: no PointLight2D at %s under the man, so it lights only mask 1." % light_path)
 			continue
 		light.range_item_cull_mask = MASK_EVERYTHING
+
+
+func _on_node_added(node: Node) -> void:
+	if node is CanvasItem and is_instance_valid(_backdrop) and _backdrop.is_ancestor_of(node):
+		(node as CanvasItem).light_mask = MASK_PARALLAX
 
 
 func _set_mask_deep(node: Node, mask: int) -> void:
@@ -1419,7 +1431,9 @@ func _find_dark_zones() -> void:
 ## His sight as lights at his eyes, in the world: the rock's shadows fall on the world's things only, never on
 ## the far backdrop, which straight shadow edges cut when a screen cover drew them over everything.
 func _add_sight_lights() -> void:
-	var masks: Array[int] = [MASK_WORLD, MASK_ROCK | MASK_PARALLAX | MASK_MAN]
+	# Nothing goes through a wall: all but the man takes the shadowed light; the rock's skin is lit as the occluders
+	# leave it out.
+	var masks: Array[int] = [MASK_WORLD | MASK_ROCK | MASK_PARALLAX, MASK_MAN]
 	for k: int in masks.size():
 		var light := PointLight2D.new()
 		light.name = "SightLight" if k == 0 else "SightBackLight"
@@ -1497,6 +1511,7 @@ func _add_occluders() -> void:
 	var size: Vector2i = _grid_rect.size
 	var taken := PackedByteArray()
 	taken.resize(size.x * size.y)
+	# Every rock blocks his sight; a face open to the air sits SKIN_PX in, so the skin facing him stays lit.
 	for y: int in size.y:
 		var x: int = 0
 		while x < size.x:
@@ -1515,6 +1530,8 @@ func _add_occluders() -> void:
 					taken[(y + row) * size.x + x + column] = 1
 			var corner: Vector2 = _grid_origin + Vector2(x, y) * float(TILE)
 			var end: Vector2 = corner + Vector2(width, height) * float(TILE)
+			corner += Vector2(_skin(x - 1, y, 0, height), _skin(x, y - 1, width, 0))
+			end -= Vector2(_skin(x + width, y, 0, height), _skin(x, y + height, width, 0))
 			var shape := OccluderPolygon2D.new()
 			shape.polygon = PackedVector2Array([corner, Vector2(end.x, corner.y), end, Vector2(corner.x, end.y)])
 			var occluder := LightOccluder2D.new()
@@ -1861,3 +1878,13 @@ func _load_texture(path: String) -> Texture2D:
 		if imported != null:
 			return imported
 	return ImageTexture.create_from_image(Image.load_from_file(ProjectSettings.globalize_path(path)))
+
+
+## SKIN_PX when any of the tiles from (X, Y), Width across or Height down, is air; else 0.
+func _skin(x: int, y: int, width: int, height: int) -> float:
+	for step: int in maxi(width, height):
+		var nx: int = x + (step if width > 0 else 0)
+		var ny: int = y + (step if height > 0 else 0)
+		if not _is_grid_solid(nx, ny):
+			return SKIN_PX
+	return 0.0

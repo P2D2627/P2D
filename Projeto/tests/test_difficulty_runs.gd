@@ -15,6 +15,8 @@ const BY_THE_GATE: float = 192.0
 const CUTSCENE_FRAMES: int = 600
 const PASS_FRAMES: int = 180
 const FAR_ABOVE: float = 960.0
+## Frames at a spot, more than the checkpoint's settle time of 0.3 s.
+const SETTLE_FRAMES: int = 40
 
 
 func _initialize() -> void:
@@ -32,6 +34,7 @@ func _initialize() -> void:
 	results.append(await _in_easy_turning_back_through_the_gate_saves_nothing())
 	results.append(await _in_easy_falling_through_a_hatch_saves_where_he_lands())
 	results.append(await _in_easy_a_gate_no_longer_there_leaves_him_at_the_save_point())
+	results.append(await _in_easy_every_gate_of_the_level_saves_where_he_passes())
 	results.append(await _in_normal_passing_a_gate_saves_nothing())
 	_delete_slots()
 	_progress().reset()
@@ -417,6 +420,48 @@ func _in_easy_falling_through_a_hatch_saves_where_he_lands() -> bool:
 	return report(saved and where_he_lands,
 			"Easy, down through the hatch %s: saves %s at %s, where he lands below it %s"
 			% [id, saved, spot, where_he_lands])
+
+
+func _in_easy_every_gate_of_the_level_saves_where_he_passes() -> bool:
+	var main: Node = await _main_at_phase_2(GameProgress.Difficulty.EASY)
+	var level: Node = level_in(main)
+	level.get_node(^"Dogs").process_mode = Node.PROCESS_MODE_DISABLED
+	var wrong: PackedStringArray = []
+	var gates: Array[Node] = level.get_node(^"Gates").get_children()
+	for node: Node in gates:
+		var gate: Gate = node as Gate
+		var id: StringName = GateCheckpoint.id_of(gate, level)
+		var shut: Rect2 = gate.shut_rect()
+		gate.open_now()
+		var player: Player = (level as Level).player
+		if gate.slide_way == Gate.SlideWay.UP:
+			var away: float = shut.size.x / 2.0 + (gate.get_node(^"Checkpoint") as GateCheckpoint).reach / 2.0
+			for side: float in [-1.0, 1.0]:
+				_put_the_man(player, Vector2(shut.get_center().x + side * away, shut.end.y - 1.0))
+				# He may start on this side: then the first move across is the pass, and it saves here.
+				if await wait_until(func() -> bool: return _saved_state().get("arrival_point") == String(id),
+						SETTLE_FRAMES):
+					break
+		else:
+			_put_the_man(player, Vector2(shut.get_center().x, shut.position.y - 2.0 * Gate.TILE))
+		var saved: bool = await wait_until(func() -> bool:
+			return _saved_state().get("arrival_point") == String(id), PASS_FRAMES)
+		if not saved:
+			wrong.append("%s (man at %s, floor %s, dead %s, gate %s, open %s)" % [gate.name,
+					player.global_position, player.is_on_floor(), player.is_dead(), shut, gate.is_unlocked()])
+		else:
+			_progress().arrival_point = &""
+	await remove_main(main)
+	_delete_slots()
+	return report(not gates.is_empty() and wrong.is_empty(),
+			"Easy, every gate of level 1 (%d) saves where he passes it; those that did not: %s"
+			% [gates.size(), wrong])
+
+
+func _put_the_man(player: Player, feet: Vector2) -> void:
+	player.global_position = feet
+	player.velocity = Vector2.ZERO
+	player.reset_physics_interpolation()
 
 
 func _in_easy_a_gate_no_longer_there_leaves_him_at_the_save_point() -> bool:
