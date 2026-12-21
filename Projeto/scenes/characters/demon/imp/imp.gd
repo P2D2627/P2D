@@ -111,6 +111,8 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if _fury_frames_left > 0:
 		_fury_frames_left -= 1
+		if _fury_frames_left == 0:
+			_hand.damage = _hand_damage()
 	if not is_on_floor():
 		velocity += _current.get_gravity() * delta
 	_current.physics_update(delta)

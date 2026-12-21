@@ -8,6 +8,7 @@
 [ext_resource type="Texture2D" uid="uid://dwca1bnjhhs2j" path="res://assets/sprites/demon_gluttony/glutton_walk_sheet.png" id="6_walk"]
 [ext_resource type="Script" path="res://scenes/characters/demon/glutton/glutton_squash.gd" id="glutton_squash"]
 [ext_resource type="PackedScene" path="res://scenes/characters/charm/charmed_look.tscn" id="7_charmed_look"]
+[ext_resource type="Texture2D" path="res://assets/sprites/demon_gluttony/glutton_spit_sheet.png" id="8_spit"]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_g4v7s"]
 radius = 35.0
@@ -49,6 +50,50 @@ region = Rect2(1491, 0, 213, 276)
 atlas = ExtResource("6_walk")
 region = Rect2(1704, 0, 213, 276)
 
+[sub_resource type="AtlasTexture" id="AtlasTexture_spit0"]
+atlas = ExtResource("8_spit")
+region = Rect2(0, 0, 293, 276)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_spit1"]
+atlas = ExtResource("8_spit")
+region = Rect2(293, 0, 293, 276)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_spit2"]
+atlas = ExtResource("8_spit")
+region = Rect2(586, 0, 293, 276)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_spit3"]
+atlas = ExtResource("8_spit")
+region = Rect2(879, 0, 293, 276)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_spit4"]
+atlas = ExtResource("8_spit")
+region = Rect2(1172, 0, 293, 276)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_spit5"]
+atlas = ExtResource("8_spit")
+region = Rect2(1465, 0, 293, 276)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_spit6"]
+atlas = ExtResource("8_spit")
+region = Rect2(1758, 0, 293, 276)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_spit7"]
+atlas = ExtResource("8_spit")
+region = Rect2(2051, 0, 293, 276)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_spit8"]
+atlas = ExtResource("8_spit")
+region = Rect2(2344, 0, 293, 276)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_spit9"]
+atlas = ExtResource("8_spit")
+region = Rect2(2637, 0, 293, 276)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_spit10"]
+atlas = ExtResource("8_spit")
+region = Rect2(2930, 0, 293, 276)
+
 [sub_resource type="SpriteFrames" id="SpriteFrames_glutton"]
 animations = [{
 "frames": [{
@@ -82,6 +127,49 @@ animations = [{
 "loop": 1,
 "name": &"walk",
 "speed": 9.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_spit0")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_spit1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_spit2")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_spit3")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_spit4")
+}],
+"loop": false,
+"name": &"wind",
+"speed": 10.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_spit5")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_spit6")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_spit7")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_spit8")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_spit9")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_spit10")
+}],
+"loop": false,
+"name": &"spit",
+"speed": 15.0
 }]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_yf5fn"]
@@ -103,7 +191,7 @@ position = Vector2(0, -44)
 shape = SubResource("CapsuleShape2D_g4v7s")
 
 [node name="Sprite" type="AnimatedSprite2D" parent="." unique_id=742709363 node_paths=PackedStringArray("glutton")]
-editor_description = "glutton_walk_sheet.png: 213 x 276 cells, cut from the artist's sheet around each frame, the feet on the cell's bottom; drawn facing left, at twice the size for the zoom; Scale 0.375 is three quarters of that. Offset puts the feet on the glutton's y = 0. glutton_animation.gd plays the walk, stands on its third frame otherwise, and mirrors it facing right."
+editor_description = "glutton_walk_sheet.png: 213 x 276 cells, cut from the artist's sheet around each frame, the feet on the cell's bottom; drawn facing left, at twice the size for the zoom; Scale 0.375 is three quarters of that. Offset puts the feet on the glutton's y = 0. glutton_spit_sheet.png: 293 x 276 cells, the same drawing size, 40 px wider each side. glutton_animation.gd plays the walk, Wind while it warns, Spit as it spits, stands on the walk's third frame otherwise, and mirrors it facing right."
 scale = Vector2(0.375, 0.375)
 sprite_frames = SubResource("SpriteFrames_glutton")
 animation = &"walk"
