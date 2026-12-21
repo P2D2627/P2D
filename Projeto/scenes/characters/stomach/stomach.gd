@@ -37,6 +37,10 @@ var _moral: GameMoral
 
 ## Ahead of the man, on the side he faces: the code moves it when he turns.
 @onready var _shape: CollisionShape2D = %BiteShape
+## Played as a bite that eats starts: the file opens with his mouth opening, and shuts it on the meal.
+@onready var _chomp_sound: AudioStreamPlayer = %ChompSound
+## Played as a bite at nothing starts.
+@onready var _miss_sound: AudioStreamPlayer = %MissSound
 
 
 func _ready() -> void:
@@ -100,9 +104,11 @@ func _bite() -> void:
 	var meal: Devourable = _nearest_devourable()
 	if meal == null:
 		_hold_still(stats.get_miss_frames())
+		_miss_sound.play()
 		missed.emit()
 		return
 	_hold_still(stats.get_bite_frames())
+	_chomp_sound.play()
 	hurtbox.start_invulnerability(stats.bite_time)
 	_digest_frames_left = stats.get_digest_frames()
 	_full_frames_left = stats.get_full_frames()

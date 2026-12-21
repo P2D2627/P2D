@@ -87,5 +87,5 @@ extends Resource
 @export_range(0.0, 4.0, 0.05) var near_fire_light: float = 0.15
 @export_range(0.0, 8.0, 0.1) var near_fire_lift: float = 1.5
 @export_group("Thunder rooms")
-@export var thunder_rooms: PackedStringArray = []
+@export var thunder_rooms: PackedStringArray = PackedStringArray()
 @export_range(0.0, 2.0, 0.05, "suffix:screens") var thunder_margin: float = 0.5

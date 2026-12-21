@@ -3,6 +3,8 @@
 [ext_resource type="Script" path="res://scenes/characters/stomach/stomach.gd" id="1_script"]
 [ext_resource type="Resource" path="res://scenes/characters/stomach/stomach_stats.tres" id="2_stats"]
 [ext_resource type="PackedScene" path="res://scenes/characters/stomach/stomach_look.tscn" id="3_look"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/player/stomach_chomp.wav" id="4_chomp"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/player/stomach_chomp_miss.wav" id="5_miss"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_bite"]
 resource_local_to_scene = true
@@ -25,3 +27,15 @@ shape = SubResource("RectangleShape2D_bite")
 [node name="StomachLook" parent="." node_paths=PackedStringArray("stomach") instance=ExtResource("3_look")]
 position = Vector2(0, 12)
 stomach = NodePath("..")
+
+[node name="ChompSound" type="AudioStreamPlayer" parent="."]
+unique_name_in_owner = true
+stream = ExtResource("4_chomp")
+bus = &"PlayerChomp"
+
+[node name="MissSound" type="AudioStreamPlayer" parent="."]
+unique_name_in_owner = true
+editor_description = "Two at once: he can bite again 0.25 s after a miss, before the file's last clack, which the next bite must not cut."
+stream = ExtResource("5_miss")
+max_polyphony = 2
+bus = &"PlayerChompMiss"
