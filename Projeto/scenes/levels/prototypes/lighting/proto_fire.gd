@@ -1,6 +1,21 @@
+@tool
 extends Node2D
-## PROTOTYPE (#257): one of the level's fires.
+## One of the level's fires, a node of the lit scene (level_fire.tscn): the rig lights and plays it.
 
+## The flames to choose from: sheet, frames, seconds a frame, full scale, and each frame's brightness.
+const KINDS: Array[Dictionary] = [
+	{"path": "res://assets/sprites/fire/fire_bonfire_sheet.png", "frames": 17, "frame_time": 0.11,
+	"scale": 0.45, "curve": [0.985, 0.923, 1.003, 1.046, 1.060, 1.318, 1.127, 1.059, 0.922, 1.004,
+	0.823, 0.777, 1.057, 1.038, 0.872, 0.993, 0.993]},
+	{"path": "res://assets/sprites/fire/fire_low_sheet.png", "frames": 9, "frame_time": 0.13,
+	"scale": 0.4, "curve": [0.939, 0.698, 0.580, 0.783, 1.027, 1.214, 1.170, 1.325, 1.264]},
+	{"path": "res://assets/sprites/fire/fire_leaning_sheet.png", "frames": 12, "frame_time": 0.12,
+	"scale": 0.5, "curve": [1.058, 1.109, 1.177, 1.384, 0.818, 0.853, 0.922, 1.008, 0.919, 1.047,
+	0.830, 0.874]},
+	{"path": "res://assets/sprites/fire/fire_creeping_sheet.png", "frames": 16, "frame_time": 0.09,
+	"scale": 0.45, "curve": [0.595, 0.667, 0.660, 0.774, 1.090, 1.254, 1.087, 1.285, 1.172, 1.250,
+	1.606, 1.295, 1.213, 0.770, 0.658, 0.624]},
+]
 const RAMP_SHADER: Shader = preload("res://scenes/levels/prototypes/lighting/proto_fire_ramp.gdshader")
 ## The fire's ramp, by brightness: a deep wine near the cave's darkest colour, a deep magenta.
 const RAMP_OFFSETS: PackedFloat32Array = [0.0, 0.35, 0.65, 0.9, 1.0]
@@ -15,7 +30,6 @@ const FLICKER_SHARE: float = 0.35
 ## The halo's height, in flame heights.
 const HALO_SIZE: float = 4.5
 const HALO_STRENGTH: float = 0.32
-const ROCK_LIGHT_SHARE: float = 0.5
 ## The box the man's sight looks at: the flame's body, this share of the drawn cell's width and.
 const LOOK_WIDTH_SHARE: float = 0.5
 const LOOK_HEIGHT_SHARE: float = 0.8
@@ -35,6 +49,17 @@ const SPARK_DEEP: StringName = &"deep"
 static var _streak: GradientTexture2D
 static var _dot: GradientTexture2D
 
+## Which flame it is.
+@export_enum("Bonfire", "Low", "Leaning", "Creeping") var kind: int = 0:
+	set(value):
+		kind = value
+		_show_flame()
+## Its size, of the drawing's full one.
+@export_range(0.05, 1.0, 0.001) var share: float = 0.3:
+	set(value):
+		share = value
+		_show_flame()
+
 ## How bright the flame is now, 1 on average: the rig reads it.
 var flicker: float = 1.0
 
@@ -48,20 +73,32 @@ var _rate: float = 1.0
 var _plain: Material
 var _flame: Sprite2D
 var _halo: Sprite2D
-var _main_light: PointLight2D
-var _rock_light: PointLight2D
-var _light_energy: float = 1.0
+## Its big light, a child of the fire; null for a small fire, which the fire field lights.
+var _light: FireLight
 var _halo_color: Color
 var _flame_size := Vector2.ZERO
 var _particles: Node2D
 
 
-func setup(sheet: Texture2D, frames: int, frame_time: float, curve: PackedFloat32Array,
-		flame_scale: float, color: Color, unshaded: Material, additive: Material,
-		halo_texture: Texture2D, particle_parent: Node2D) -> void:
-	_curve = curve
-	_frames = frames
-	_frame_time = frame_time
+func _ready() -> void:
+	_show_flame()
+	set_process(false)
+
+
+func setup(color: Color, unshaded: Material, additive: Material, halo_texture: Texture2D,
+		particle_parent: Node2D) -> void:
+	var look: Dictionary = KINDS[kind]
+	_curve = PackedFloat32Array(look["curve"])
+	_frames = int(look["frames"])
+	_frame_time = float(look["frame_time"])
+	var frames: int = _frames
+	var frame_time: float = _frame_time
+	var flame_scale: float = float(look["scale"]) * share
+	_flame = %Flame
+	var sheet: Texture2D = _flame.texture
+	for child: Node in get_children():
+		if child is FireLight:
+			_light = child as FireLight
 	_time = randf() * frame_time * float(frames)
 	_speed = randf_range(1.0 - SPEED_SPREAD, 1.0 + SPEED_SPREAD)
 	_plain = unshaded
@@ -74,14 +111,10 @@ func setup(sheet: Texture2D, frames: int, frame_time: float, curve: PackedFloat3
 	_halo.scale = Vector2.ONE * (flame_height * HALO_SIZE / float(halo_texture.get_height()))
 	_halo.position = Vector2(0.0, -flame_height * 0.45)
 	add_child(_halo)
-	_flame = Sprite2D.new()
-	_flame.texture = sheet
-	_flame.hframes = frames
+	move_child(_halo, 0)
 	_flame.material = unshaded
-	_flame.scale = Vector2.ONE * flame_scale
-	_flame.offset = Vector2(0.0, -cell_height * 0.5)
-	add_child(_flame)
 	_flame_size = Vector2(float(sheet.get_width()) / float(frames) * flame_scale, flame_height)
+	set_process(true)
 	if not PARTICLES_ON:
 		return
 	if _streak == null:
@@ -94,8 +127,16 @@ func setup(sheet: Texture2D, frames: int, frame_time: float, curve: PackedFloat3
 	_particles.add_child(_make_embers(flame_height, _flame_size.x, color, additive))
 
 
-func mirror_flame() -> void:
-	_flame.flip_h = true
+## The flame Kind and Share give, in the editor too.
+func _show_flame() -> void:
+	if not is_node_ready() and not is_inside_tree():
+		return
+	var look: Dictionary = KINDS[kind]
+	var flame: Sprite2D = %Flame
+	flame.texture = load(String(look["path"])) as Texture2D
+	flame.hframes = int(look["frames"])
+	flame.scale = Vector2.ONE * float(look["scale"]) * share
+	flame.offset = Vector2(0.0, -float(flame.texture.get_height()) * 0.5)
 
 
 ## Drawn only while the man sees it, as the dogs are (#253).
@@ -113,22 +154,14 @@ func hide_when_unseen() -> void:
 	add_child(reveal)
 
 
-## Mode A: a light on the world's mask and a smaller one on the rock's.
-func add_lights(light_texture: Texture2D, color: Color, energy: float, radius: float,
-		height: float, world_mask: int, rock_mask: int) -> void:
-	_light_energy = energy
-	_main_light = _make_light(light_texture, color, energy, radius, world_mask)
-	_rock_light = _make_light(light_texture, color, energy * ROCK_LIGHT_SHARE, radius * ROCK_LIGHT_SHARE,
-			rock_mask)
-	for light: PointLight2D in [_main_light, _rock_light]:
-		light.position = Vector2(0.0, -height)
-		add_child(light)
+func is_lit() -> bool:
+	return _light != null
 
 
 func process_only_near_screen(margin: float, wakers: Node2D) -> void:
 	var reach: float = margin
-	if _main_light != null:
-		reach += _main_light.texture_scale * float(_main_light.texture.get_width()) * 0.5
+	if _light != null:
+		reach += _light.get_radius()
 	var enabler := VisibleOnScreenEnabler2D.new()
 	enabler.rect = Rect2(-_flame_size.x * 0.5, -_flame_size.y, _flame_size.x, _flame_size.y).grow(reach)
 	enabler.enable_node_path = NodePath("../" + String(wakers.get_path_to(self)))
@@ -137,9 +170,8 @@ func process_only_near_screen(margin: float, wakers: Node2D) -> void:
 
 
 func set_lights_enabled(on: bool) -> void:
-	if _main_light != null:
-		_main_light.enabled = on
-		_rock_light.enabled = on
+	if _light != null:
+		_light.set_on(on)
 
 
 ## The material every fire shares for its own look: proto_fire_ramp.gdshader with the fire's ramp.
@@ -179,7 +211,7 @@ func _process(delta: float) -> void:
 	_time += delta * _rate
 	if _particles != null:
 		_particles.modulate.a = modulate.a
-	if modulate.a <= 0.0 and _main_light == null:
+	if modulate.a <= 0.0 and _light == null:
 		return
 	var step: float = fposmod(_time / _frame_time, float(_frames))
 	var index: int = int(step)
@@ -187,19 +219,8 @@ func _process(delta: float) -> void:
 	var brightness: float = lerpf(_curve[index], _curve[(index + 1) % _frames], step - float(index))
 	flicker = 1.0 + FLICKER_SHARE * (brightness - 1.0)
 	_halo.modulate = Color(_halo_color, HALO_STRENGTH * flicker)
-	if _main_light != null:
-		_main_light.energy = _light_energy * flicker
-		_rock_light.energy = _light_energy * ROCK_LIGHT_SHARE * flicker
-
-
-func _make_light(texture: Texture2D, color: Color, energy: float, radius: float, mask: int) -> PointLight2D:
-	var light := PointLight2D.new()
-	light.texture = texture
-	light.texture_scale = radius / (float(texture.get_width()) * 0.5)
-	light.color = color
-	light.energy = energy
-	light.range_item_cull_mask = mask
-	return light
+	if _light != null:
+		_light.set_flicker(flicker)
 
 
 ## The streak's long side follows the velocity (Align Y), so each spark points where it flies.

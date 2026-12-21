@@ -1,5 +1,5 @@
 extends Node2D
-## PROTOTYPE (#257): runs level 1 as it is, with the lighting rig added at run time.
+## PROTOTYPE (#257): runs level 1 as it is, with its lighting rig.
 
 const LightingRig := preload("res://scenes/levels/prototypes/lighting/lighting_rig.gd")
 
@@ -20,9 +20,6 @@ func _load_level() -> void:
 	_level = level_scene.instantiate() as Level
 	add_child(_level)
 	_level.restart_requested.connect(_on_restart_requested)
-	var rig := LightingRig.new()
-	rig.name = "LightingRig"
-	_level.add_child(rig)
 
 
 func _on_restart_requested() -> void:

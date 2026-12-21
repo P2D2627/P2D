@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/levels/prototypes/lighting/proto_fire.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fire/fire_bonfire_sheet.png" id="2_sheet"]
+
+[node name="LevelFire" type="Node2D"]
+editor_description = "A fire of a level: Kind and Share set the flame. For a big light, add fire_light.tscn under it."
+script = ExtResource("1_script")
+
+[node name="Flame" type="Sprite2D" parent="."]
+unique_name_in_owner = true
+texture = ExtResource("2_sheet")
+hframes = 17

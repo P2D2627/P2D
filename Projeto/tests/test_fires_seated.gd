@@ -23,7 +23,7 @@ func _run() -> void:
 		await physics_frame
 	var tiles := level.get_node(^"Tiles") as TileMapLayer
 	var rim := level.get_node(^"Art/StoneRim") as StoneRim
-	var fires: Node = level.get_node_or_null(^"ProtoFires")
+	var fires: Node = level.get_node_or_null(^"Fires")
 	_check(fires != null and fires.get_child_count() > 0, "The lit level has fires: %s"
 			% [fires.get_child_count() if fires != null else 0])
 	if fires != null:

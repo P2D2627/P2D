@@ -2,7 +2,7 @@ extends "res://tests/support/base_test.gd"
 
 const LitLevel = preload("res://tests/support/lit_level.gd")
 const SceneSignature = preload("res://tests/support/scene_signature.gd")
-const FIRES_PATH: NodePath = ^"ProtoFires"
+const FIRES_PATH: NodePath = ^"Fires"
 const TILES_PATH: NodePath = ^"Tiles"
 const RIM_PATHS: Array[NodePath] = [^"Art/StoneRim", ^"ProtoDepth/Rim"]
 const SLABS_PATH: NodePath = ^"ProtoSlabs"

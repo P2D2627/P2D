@@ -9,3 +9,6 @@ editor_description = "Level 1's gate statue, lust (Asmodeus): Gate Unlocker with
 [node name="Statue" parent="." index="0"]
 texture = ExtResource("2_art")
 offset = Vector2(0, -194)
+
+[node name="FireLight" parent="." index="1"]
+color = Color(0.9948235, 0.37364706, 0.7644706, 1)

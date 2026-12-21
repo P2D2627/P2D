@@ -136,7 +136,7 @@ func _no_fire_burns_in_a_maze() -> bool:
 	var level: Level = _new_level()
 	var rig: LightingRig = level.get_node(^"LightingRig") as LightingRig
 	await wait_until(rig.is_ready, READY_FRAMES)
-	var fires: Array[Node] = level.get_node(^"ProtoFires").get_children()
+	var fires: Array[Node] = level.get_node(^"Fires").get_children()
 	var in_mazes: PackedStringArray = []
 	for fire: Node in fires:
 		var at: Vector2 = (fire as Node2D).global_position
