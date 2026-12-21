@@ -30,7 +30,41 @@ func _initialize() -> void:
 	results.append(await _it_eats_the_nearest_of_two())
 	results.append(await _with_the_charm_active_it_keeps_quiet_and_digests_on())
 	results.append(await _held_in_a_talk_it_does_not_bite())
+	results.append(await _a_bite_and_a_miss_each_play_their_own_sound())
+	await wait_for_the_sounds_to_stop()
 	finish(results)
+
+
+## Nothing ahead: the miss alone. An imp ahead: the chomp alone. A press while digesting: neither.
+func _a_bite_and_a_miss_each_play_their_own_sound() -> bool:
+	_progress.reset()
+	var man: Array = await _add_man(true)
+	var player: Player = man[0]
+	var stomach: Stomach = _stomach(player)
+	var chomp: AudioStreamPlayer = stomach.get_node_or_null(^"%ChompSound") as AudioStreamPlayer
+	var miss: AudioStreamPlayer = stomach.get_node_or_null(^"%MissSound") as AudioStreamPlayer
+	if chomp == null or miss == null or chomp.stream == null or miss.stream == null:
+		await _clean(player, [])
+		return report(false, "The stomach has no ChompSound and MissSound with sounds to play")
+	var quiet: bool = not chomp.playing and not miss.playing
+	await _press(man[1])
+	var missed: bool = miss.playing and not chomp.playing
+	await wait_frames(stomach.stats.get_miss_frames())
+	miss.stop()
+	await _add_imp(MAN_X + NEAR)
+	await _press(man[1])
+	var chomped: bool = chomp.playing and not miss.playing
+	await wait_frames(stomach.stats.get_bite_frames())
+	chomp.stop()
+	await _press(man[1])
+	var digesting: bool = stomach.get_digest_left() > 0.0 and not chomp.playing and not miss.playing
+	var set_up: Array[String] = [chomp.stream.resource_path.get_file(), chomp.bus,
+			miss.stream.resource_path.get_file(), miss.bus]
+	await _clean(player, [])
+	return report(quiet and missed and chomped and digesting
+			and set_up == ["stomach_chomp.wav", "PlayerChomp", "stomach_chomp_miss.wav", "PlayerChompMiss"],
+			"Bite sounds %s: quiet before %s, miss alone %s, chomp alone %s, neither while digesting %s"
+			% [set_up, quiet, missed, chomped, digesting])
 
 
 ## A demon holds him still to talk: the crucifix key bites nothing until the talk ends.

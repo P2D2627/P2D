@@ -1862,6 +1862,7 @@ godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_thunder
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_menu_music_fade.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_asmodeus_appears_in_the_open.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_collapsing_platform.gd
+godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_platform_sounds.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_lust_phase_2.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_lust_phase_2_route.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_level1.gd
@@ -3109,7 +3110,8 @@ erro; o `measure_charm_level1.gd` falha se as duas pressões não usarem o encan
 - **Estômago.** Cada dentada solta estilhaços laranja, com o shader dos do encanto, e acende um
   vórtice na barriga que encolhe com o SP extra: um golpe de 10 SP deixa-o a 60 %. O vórtice roda no
   próprio shader, sem trabalho por frame no script. Com Reduce Motion, não há estilhaços e o vórtice
-  fica parado.
+  fica parado. A dentada e a dentada em falso têm cada uma o seu som, que começa com a tecla (ver
+  "Sons no mundo: o guloso, os portões, os imps e as plataformas").
 - **Imps encantados.** O encanto deixa o imp parado a olhar para a personagem, com o saco à vista, e
   rouba-se de qualquer lado.
 - **Imps furiosos.** Um imp roubado fica furioso durante 8 s: persegue a personagem mesmo sem
@@ -7204,11 +7206,12 @@ ambiente respira com eles, sem oscilar a cada passo; como o Alerts envia para o 
 passam pelos dois compressores.
 
 Cada som tem ainda um bus próprio, sem efeitos, por baixo da sua categoria, só para se misturar no
-painel Audio do editor: SFX › Player (PlayerJump, PlayerLand, PlayerWallSlide, PlayerFootsteps),
+painel Audio do editor: SFX › Player (PlayerJump, PlayerLand, PlayerWallSlide, PlayerFootsteps,
+PlayerChomp, PlayerChompMiss), SFX › Platforms (PlatformCollapse, PlatformRegen),
 SFX › Demon (DemonLatch, DemonJump, DemonAttack, DemonCrucifixHit, ImpAttack), SFX › Demon › Glutton
 (GluttonBounce, GluttonPour, GluttonSplash, GluttonSpit, GluttonSpitSplash), SFX › Coins (CoinPickup,
 ImpCoinSteal), SFX › Gates (GateLever, GateMove), Alerts (DemonAlert, CrucifixCue, CrucifixHold,
-PlayerLowSP), Beds (Bed1, Bed2) e Ambience (LowRumble, Fire). São 31 buses, com os dos grupos. O volume de
+PlayerLowSP), Beds (Bed1, Bed2) e Ambience (LowRumble, Fire). São 36 buses, com os dos grupos. O volume de
 cada um é a mistura, acertada de ouvido nesse painel (hoje, o GateLever a −2,3 dB, o GateMove a
 −5,9 dB e os outros a 0 dB). Não mudam as opções: cada um segue o volume, os compressores e as
 opções da categoria para onde envia. O Godot mistura os buses do último para o primeiro, e um
@@ -7242,7 +7245,7 @@ personagem, lidos das cenas, e verifica que cada alerta baixa o ambiente entre 5
 da personagem 3 dB no máximo; demora cerca de 100 s. Se os alertas se ouvem bem por cima do
 ambiente confirma-se a jogar. O `test_settings.gd` confirma a lista de buses: os cinco com
 opção de volume, todos a enviar para o Master, o Alerts, a enviar para o SFX, o Beds, o Gusts e o
-Thunder, a enviar para o Ambience, os três buses dos trovões, a enviar para o Thunder, e os 31
+Thunder, a enviar para o Ambience, os três buses dos trovões, a enviar para o Thunder, e os 36
 buses de cada som, cada um a enviar para a sua categoria; e verifica que estes últimos não
 têm efeitos, chegam ao Master e ficam depois dos compressores que os escutam. O volume deles não se
 verifica.
@@ -7530,7 +7533,7 @@ cães que voltaram ao posto, foram procurar ou foram atirados; que cada som se c
 desligado; que os limites por passo se cumprem; e que fazer um cão e tocar todos os seus sons não
 tira números do gerador global. Se os sons dos cães soam bem, só se confirma a jogar.
 
-#### Sons no mundo: o guloso, os portões e os imps
+#### Sons no mundo: o guloso, os portões, os imps e as plataformas
 
 **O jorro.** O jorro do guloso tem um nó `Sound` (`vomit_pour_sound.gd`) que o lê em cada passo de
 física, como o desenho; por isso, o salpico ouve-se no passo em que o desenho do salpico aparece.
@@ -7617,6 +7620,38 @@ ficheiros estão em `Projeto/assets/audio/sfx/demons/imps/`:
 
 O `test_imp_snatch.gd` verifica que o AttackSound fica calado durante o roubo ao imp e a perseguição,
 e que toca no passo em que a moeda sai da personagem.
+
+**As plataformas que desabam.** O nó `Sounds` da plataforma (`collapsing_platform_sounds.gd`) tem um
+`SoundEmitter` por som, ouvido a partir da personagem e calado aos 1 200 px, no meio da plataforma. Os
+ficheiros estão em `Projeto/assets/audio/sfx/platforms/`:
+
+| Som | Quando toca | Ficheiro |
+|---|---|---|
+| Collapse | no passo em que a plataforma começa a rachar, 0,6 s antes de desaparecer | `platform_collapse.wav` (1,39 s), no bus PlatformCollapse |
+| Regen | no passo em que a plataforma volta | `platform_regen.wav` (1,00 s), no bus PlatformRegen |
+
+Os dois sons seguem os sinais da plataforma (`collapsing` e `came_back`), e não a aterragem. Quem
+salta logo ao pousar não a ativa: com 1 ou 2 passos de física em cima dela, não racha nem se ouve
+nada; a partir do terceiro, racha e ouve-se, mesmo que a personagem já tenha saltado. Tocar o som na
+aterragem ficou de lado porque se ouviria uma plataforma a partir que afinal aguentava.
+
+O `test_platform_sounds.gd` verifica, em 4 casos, que cada som toca uma vez, no passo do seu sinal e
+a partir do meio da plataforma; que um salto 1 passo depois de pousar não a parte nem se ouve, e um
+2 passos depois parte-a e ouve-se; e que uma plataforma que não volta nunca toca o Regen.
+
+**O estômago.** Os dois sons estão em `Projeto/assets/audio/sfx/player/` e tocam em leitores simples
+da cena do estômago, sem distância, porque são da personagem:
+
+| Som | Quando toca | Ficheiro |
+|---|---|---|
+| ChompSound | no início de uma dentada que come | `stomach_chomp.wav` (1,67 s), no bus PlayerChomp |
+| MissSound | no início de uma dentada em falso | `stomach_chomp_miss.wav` (1,04 s), no bus PlayerChompMiss |
+
+Os ficheiros começam com a boca a abrir, por isso partem com a tecla. No da dentada, o estalo dos
+dentes está aos 0,30 a 0,33 s, e a boca fecha-se no desenho aos 0,30 s. O MissSound toca até duas
+vezes ao mesmo tempo, porque a personagem pode voltar a morder 0,25 s depois e o ficheiro ainda se
+ouve até aos 0,4 s. O `test_stomach.gd` verifica que cada dentada toca só o seu som e que, durante a
+digestão, a tecla não toca nenhum.
 
 O `test_vomit_pour_sound.gd` verifica, em 3 casos, que o salpico chega no passo em que o jorro cai,
 no topo do chão, para as duas alturas; que volta a tocar quando a personagem entra no jorro (96 px
@@ -7744,6 +7779,12 @@ da equipa sem dizer quem fez cada peça (decisão do grupo, 3 de dezembro de 202
   Veríssimo, do grupo, por edição e mistura de sons do Freesound (https://freesound.org) com licença
   CC0 (domínio público), que não pede atribuição e permite qualquer uso, incluindo o vídeo, as
   apresentações e o portefólio.
+- Os dois sons das plataformas que desabam, em `Projeto/assets/audio/sfx/platforms/`
+  (`platform_collapse.wav` e `platform_regen.wav`), e os dois do estômago, em
+  `Projeto/assets/audio/sfx/player/` (`stomach_chomp.wav` e `stomach_chomp_miss.wav`): a plataforma a
+  partir-se e a voltar, a dentada e a dentada em falso, feitos por Diogo Veríssimo, do grupo, por
+  edição e mistura de sons do Freesound (https://freesound.org) com licença CC0 (domínio público),
+  que não pede atribuição e permite qualquer uso, incluindo o vídeo, as apresentações e o portefólio.
 - `level1_cave_map.png` e `level1_cave_shade.png`, em `Projeto/assets/sprites/backgrounds/`:
   imagens provisórias feitas a partir do mapa do nível 1, sem material de
   terceiros. A primeira dá a cor de cada área do fundo e a segunda escurece o fundo junto à rocha.

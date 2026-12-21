@@ -17,14 +17,17 @@ const SUB_BUSES: Dictionary[StringName, StringName] = {&"Alerts": &"SFX", &"Beds
 		&"Fire": &"Ambience", &"Coins": &"SFX", &"CoinPickup": &"Coins", &"ImpCoinSteal": &"Coins",
 		&"Gates": &"SFX", &"GateLever": &"Gates", &"GateMove": &"Gates", &"Glutton": &"Demon",
 		&"GluttonBounce": &"Glutton", &"GluttonPour": &"Glutton", &"GluttonSplash": &"Glutton",
-		&"GluttonSpit": &"Glutton", &"GluttonSpitSplash": &"Glutton", &"ImpAttack": &"Demon"}
+		&"GluttonSpit": &"Glutton", &"GluttonSpitSplash": &"Glutton", &"ImpAttack": &"Demon",
+		&"Platforms": &"SFX", &"PlatformCollapse": &"Platforms", &"PlatformRegen": &"Platforms",
+		&"PlayerChomp": &"Player", &"PlayerChompMiss": &"Player"}
 ## The buses of a single sound or source (the groups Player and Demon among them): only for mixing.
 const MIX_ONLY_BUSES: Array[StringName] = [&"Player", &"Demon", &"PlayerJump", &"PlayerLand",
 		&"PlayerWallSlide", &"PlayerFootsteps", &"DemonLatch", &"DemonJump", &"DemonAttack",
 		&"DemonCrucifixHit", &"DemonAlert", &"CrucifixCue", &"CrucifixHold", &"PlayerLowSP",
 		&"Bed1", &"Bed2", &"LowRumble", &"Fire", &"Coins", &"CoinPickup", &"ImpCoinSteal",
 		&"Gates", &"GateLever", &"GateMove", &"Glutton", &"GluttonBounce", &"GluttonPour",
-		&"GluttonSplash", &"GluttonSpit", &"GluttonSpitSplash", &"ImpAttack"]
+		&"GluttonSplash", &"GluttonSpit", &"GluttonSpitSplash", &"ImpAttack",
+		&"Platforms", &"PlatformCollapse", &"PlatformRegen", &"PlayerChomp", &"PlayerChompMiss"]
 const BusRoute = preload("res://tests/support/bus_route.gd")
 const BUS_LAYOUT_PATH: String = "res://default_bus_layout.tres"
 ## A volume option at half, 6.02 dB under the mix, and how far a bus's dB may be from the expected.
