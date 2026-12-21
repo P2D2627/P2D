@@ -8,6 +8,12 @@
 [ext_resource type="Texture2D" uid="uid://dwca1bnjhhs2j" path="res://assets/sprites/demon_gluttony/glutton_walk_sheet.png" id="6_walk"]
 [ext_resource type="Script" path="res://scenes/characters/demon/glutton/glutton_squash.gd" id="glutton_squash"]
 [ext_resource type="PackedScene" path="res://scenes/characters/charm/charmed_look.tscn" id="7_charmed_look"]
+[ext_resource type="Script" path="res://scenes/characters/demon/glutton/glutton_sounds.gd" id="8_sounds"]
+[ext_resource type="PackedScene" path="res://scenes/others/ambience/sound_emitter.tscn" id="9_emitter"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/demons/glutton/glutton_bounce.wav" id="10_bounce"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/demons/glutton/glutton_puke_pour.wav" id="11_pour"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/demons/glutton/glutton_spit.wav" id="12_spit"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/demons/glutton/glutton_spit_splash.wav" id="13_spit_splash"]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_g4v7s"]
 radius = 35.0
@@ -168,3 +174,54 @@ monitorable = false
 unique_name_in_owner = true
 editor_description = "Sight Distance round its middle; the code sets the radius from its Stats."
 shape = SubResource("CircleShape2D_sight")
+
+[node name="GluttonSounds" type="Node2D" parent="." node_paths=PackedStringArray("glutton", "bounce_pad", "bounce", "pour", "spit", "spit_splash")]
+editor_description = "The glutton heard, as the dogs' DemonSounds: each child is a SoundEmitter that plays only when told, heard from the man, on its own bus under Glutton. Bounce as the man bounces off its top; Pour once for each pour, Pour Lead (0.5 s) before the stream starts, because the file opens with the warning; Spit from the mouth as it flings one; SpitSplash, Top Level, where each spit lands. The pour's splash is in vomit_pour.tscn."
+script = ExtResource("8_sounds")
+glutton = NodePath("..")
+bounce_pad = NodePath("../BouncePad")
+bounce = NodePath("Bounce")
+pour = NodePath("Pour")
+spit = NodePath("Spit")
+spit_splash = NodePath("SpitSplash")
+
+[node name="Bounce" parent="GluttonSounds" instance=ExtResource("9_emitter")]
+position = Vector2(0, -88)
+one_shots = ExtResource("10_bounce")
+hearing_distance = 1200.0
+plays_on_its_own = false
+
+[node name="OneShotPlayer" parent="GluttonSounds/Bounce" index="1"]
+bus = &"GluttonBounce"
+
+[node name="Pour" parent="GluttonSounds" instance=ExtResource("9_emitter")]
+position = Vector2(32, -47)
+one_shots = ExtResource("11_pour")
+hearing_distance = 1200.0
+plays_on_its_own = false
+
+[node name="OneShotPlayer" parent="GluttonSounds/Pour" index="1"]
+bus = &"GluttonPour"
+
+[node name="Spit" parent="GluttonSounds" instance=ExtResource("9_emitter")]
+position = Vector2(32, -47)
+one_shots = ExtResource("12_spit")
+hearing_distance = 1200.0
+plays_on_its_own = false
+
+[node name="OneShotPlayer" parent="GluttonSounds/Spit" index="1"]
+bus = &"GluttonSpit"
+
+[node name="SpitSplash" parent="GluttonSounds" instance=ExtResource("9_emitter")]
+top_level = true
+one_shots = ExtResource("13_spit_splash")
+hearing_distance = 1200.0
+plays_on_its_own = false
+
+[node name="OneShotPlayer" parent="GluttonSounds/SpitSplash" index="1"]
+bus = &"GluttonSpitSplash"
+
+[editable path="GluttonSounds/Bounce"]
+[editable path="GluttonSounds/Pour"]
+[editable path="GluttonSounds/Spit"]
+[editable path="GluttonSounds/SpitSplash"]

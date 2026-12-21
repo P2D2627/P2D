@@ -3,12 +3,12 @@
 importer="wav"
 type="AudioStreamWAV"
 uid="uid://b02lpcenyvekj"
-path="res://.godot/imported/imp_coin_steal.wav-66448418d3f8cf26c0564376f1bad667.sample"
+path="res://.godot/imported/imp_coin_steal.wav-0cd96377b47f835e6e459974dc6c52d4.sample"
 
 [deps]
 
-source_file="res://assets/audio/sfx/coins/imp_coin_steal.wav"
-dest_files=["res://.godot/imported/imp_coin_steal.wav-66448418d3f8cf26c0564376f1bad667.sample"]
+source_file="res://assets/audio/sfx/demons/imps/imp_coin_steal.wav"
+dest_files=["res://.godot/imported/imp_coin_steal.wav-0cd96377b47f835e6e459974dc6c52d4.sample"]
 
 [params]
 

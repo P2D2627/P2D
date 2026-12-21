@@ -1,12 +1,12 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scenes/characters/demon/imp/imp.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://birnvbgue0jp2" path="res://scenes/characters/demon/imp/imp.gd" id="1_script"]
 [ext_resource type="Resource" path="res://scenes/characters/demon/imp/imp_stats_phase1.tres" id="2_stats"]
 [ext_resource type="PackedScene" path="res://scenes/characters/components/hitbox.tscn" id="3_hitbox"]
 [ext_resource type="PackedScene" path="res://scenes/characters/components/repellable.tscn" id="4_repellable"]
 [ext_resource type="PackedScene" path="res://scenes/characters/components/devourable.tscn" id="20_devourable"]
 [ext_resource type="PackedScene" path="res://scenes/levels/key_prompt.tscn" id="21_key_prompt"]
-[ext_resource type="AudioStream" path="res://assets/audio/sfx/coins/imp_coin_steal.wav" id="21_steal"]
+[ext_resource type="AudioStream" uid="uid://b02lpcenyvekj" path="res://assets/audio/sfx/demons/imps/imp_coin_steal.wav" id="21_steal"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
 size = Vector2(48, 56)

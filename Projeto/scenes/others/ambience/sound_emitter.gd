@@ -139,13 +139,14 @@ func _physics_process(delta: float) -> void:
 
 
 ## Plays one one-shot now, from side of the thing (-1 at the left edge of Pan Spread.
-func play_one_shot(side: float) -> void:
+## From skips its first seconds, for a sound that should have started that long ago.
+func play_one_shot(side: float, from: float = 0.0) -> void:
 	if not enabled or one_shot_player == null or one_shots == null:
 		return
 	var way: float = clampf(side, -1.0, 1.0)
 	one_shot_player.global_position = global_position + Vector2(_side_offset(way), 0.0)
 	_set_volumes(global_position.distance_to(get_ear_position()))
-	one_shot_player.play()
+	one_shot_player.play(maxf(from, 0.0))
 	one_shot_played.emit(global_position, way)
 	if _sleeps_between():
 		_start_frames_left = START_FRAMES

@@ -1891,6 +1891,9 @@ godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_ambienc
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_ambience_ducking.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_wind_embers.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_sound_emitter.gd
+godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_vomit_pour_sound.gd
+godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_gate_sounds.gd
+godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_glutton_sounds.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_rising_embers.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_hit_boxes.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_knockback.gd
@@ -7470,7 +7473,7 @@ dela, em modo aditivo, varia 76 % no primeiro segundo e cai de 0,135 para 0,047 
 
 #### Sons no mundo: os cães-demónio
 
-Os sons próprios dos cães, em `Projeto/assets/audio/sfx/demons/`, usam o mesmo emissor do fogo: o
+Os sons próprios dos cães, em `Projeto/assets/audio/sfx/demons/velvet/`, usam o mesmo emissor do fogo: o
 volume vem da distância entre o cão e a personagem, e o lado, do ponto do ecrã onde o cão aparece.
 Cada cão tem cinco, cada um num nó `SoundEmitter` próprio, filho do nó `DemonSounds`:
 
@@ -7522,6 +7525,94 @@ para 2,253 s com Latch Gap 0,5 s e 0,133 s para 0,146 s depois do bip antigo, e 
 cães que voltaram ao posto, foram procurar ou foram atirados; que cada som se cala com Enabled
 desligado; que os limites por passo se cumprem; e que fazer um cão e tocar todos os seus sons não
 tira números do gerador global. Se os sons dos cães soam bem, só se confirma a jogar.
+
+#### Sons no mundo: o guloso e os portões
+
+**O jorro.** O jorro do guloso tem um nó `Sound` (`vomit_pour_sound.gd`) que o lê em cada passo de
+física, como o desenho; por isso, o salpico ouve-se no passo em que o desenho do salpico aparece.
+Tem dois lugares para cenas de `SoundEmitter`, como a `fire_sound.tscn`; um lugar vazio não toca
+nada. O Splash Sound tem a `vomit_pour_splash_sound.tscn`, com um som solto e sem ciclo. O Pour
+Sound está vazio de propósito: o som da boca é um só ficheiro, com o aviso no princípio, e toca no
+guloso, que avisa antes de haver jorro (ver "Os sons do guloso", abaixo).
+
+| Lugar | Ciclo | Som solto |
+|---|---|---|
+| Pour Sound, na boca | enquanto a boca deita, a entrar em Fade In (0,05 s) e a sair em Fade Out (0,3 s) | uma vez, quando começa |
+| Splash Sound, onde o jorro cai | da primeira queda até a cauda chegar ao chão | sempre que o jorro bate no que tem por baixo |
+
+O ponto de queda vem do `ShapeCast2D` com que o jorro já procura onde parar, e o emissor do salpico
+segue-o. A altura da queda muda o momento do salpico sem contas à parte: 0,45 s depois de a boca
+começar, para 120 px de queda, e 0,83 s para 600 px, medidos no teste. O salpico volta a tocar
+quando muda o que está por baixo: o chão, a personagem, quando entra no jorro e ele lhe bate na
+cabeça, ou o alcance do crucifixo, que o segura no ar. O sinal `splashed` diz onde e em quê, para
+mais tarde haver um som para cada um. Dois salpicos ficam pelo menos Min Hit Gap (0,15 s)
+afastados, como quando a personagem salta dentro do jorro; um salpico retido toca quando o
+intervalo acaba, se o jorro ainda bater no mesmo sítio. O jorro apaga-se no passo em que a cauda
+chega ao chão. Para o salpico não se cortar aí, o nó sai do jorro quando ele começa e fica ao seu
+lado: desvanece os ciclos e apaga-se quando o último som solto acaba. Os emissores ouvem-se a
+partir da personagem, como o fogo e os cães, e é o jorro que decide quando tocam os sons soltos
+(Plays On Its Own desligado).
+
+Ficaram de lado sinais no próprio jorro (`landed`, `drained`): mexiam no script do jogo e podiam
+desencontrar-se do desenho, que lê o jorro da mesma forma que o nó do som.
+
+**Os sons do guloso.** O nó `GluttonSounds` (`glutton_sounds.gd`), filho do guloso, tem um
+`SoundEmitter` por som, como o `DemonSounds` dos cães. Cada um só toca quando o nó lho pede, ouve-se
+a partir da personagem (por inteiro até 150 px, calado aos 1 200 px) e tem o seu bus, filho do bus
+Glutton, que segue para o Demon. Os ficheiros estão em `Projeto/assets/audio/sfx/demons/glutton/`:
+
+| Som | Quando toca | Ficheiro |
+|---|---|---|
+| Bounce | cada vez que o guloso atira a personagem ao ar, no topo dele | `glutton_bounce.wav` (0,88 s) |
+| Pour | uma vez por jorro, Pour Lead (0,5 s) antes de o jorro começar, porque o ficheiro abre com o aviso | `glutton_puke_pour.wav` (3,40 s) |
+| Splash Sound, no jorro | sempre que o jorro bate no que tem por baixo | `glutton_puke_splash.wav` (0,92 s) |
+| Spit | quando cospe, na boca | `glutton_spit.wav` (0,40 s) |
+| SpitSplash | onde o cuspo bate: no chão, numa parede ou na personagem | `glutton_spit_splash.wav` (0,89 s) |
+
+O Pour conta a partir do aviso. Com o aviso de hoje (0,5 s), começa um passo de física depois dele;
+com um mais longo, espera; com um mais curto, começa com ele e salta o princípio do ficheiro. Em
+todos, o jorro começa 0,50 s dentro do som, medido com avisos de 0,25, 0,5 e 1,0 s. Se o encanto
+paralisa o guloso durante o jorro, o som desvanece em Cut Fade (0,15 s); durante o aviso, um som que
+ainda não começou já não toca. Quando o jorro acaba sozinho, o som segue até ao fim.
+
+O SpitSplash vem de dois sinais novos: o guloso anuncia cada cuspo que lança (`spat`) e o cuspo diz
+onde bateu e se foi na personagem (`landed`). O nó tem Top Level ligado, para o salpico ficar onde o
+cuspo caiu enquanto o guloso anda. As gotas que saltam do jorro e o que escorre das poças não tocam,
+porque são parte do jorro e da poça.
+
+Ficou de lado tocar o som da boca no nó `Sound` do jorro: o jorro só nasce depois do aviso, e o
+aviso e o jorro teriam de ser dois ficheiros.
+
+**Os portões.** Os sons estão em `Projeto/assets/audio/sfx/gates/` e tocam nos buses GateLever e
+GateMove, filhos do bus Gates, que segue para SFX:
+
+| Som | Quando toca | Ficheiro |
+|---|---|---|
+| LeverSound, no ativador | quando a personagem o usa (numa portagem, quando paga); não quando um ponto de gravação o repõe já usado | `lever_use.wav` (1,5 s) |
+| MoveSound, no portão | quando começa a abrir ou a fechar; não quando um ponto de gravação o põe aberto de uma vez | `gate_open_close.wav` (1,25 s) |
+| MoveSound, nos portões rotativos do nível 3 | quando abre ou fecha numa troca de cor; não quando o nível começa, nem quando a personagem volta depois de morrer | `gate_open_close.wav` |
+
+Ao contrário do fogo e dos cães, estes sons tocam em leitores simples do Godot, que se ouvem a partir
+do centro do ecrã. Numa cena de câmara, o portão abre quando a câmara chega a ele, longe da
+personagem: ouvido a partir da personagem, quase não se ouviria. O LeverSound ouve-se até 4 000 px
+(Max Distance), para não se perder enquanto a câmara viaja até ao portão.
+
+O nível 3 tem 141 portões rotativos, e cada troca de cor mexe dezenas ao mesmo tempo. Um som por
+portão somaria dezenas de cópias iguais no mesmo instante. Por isso, o `RouteRotation` junta,
+durante Sound Gather Time (0,05 s), os portões que se mexeram na troca (os que fecham começam um
+passo depois dos que abrem) e toca só os Sounds At Once (2) mais próximos do centro do ecrã. Um
+portão que esperou que a personagem saísse para fechar toca quando fecha.
+
+O `test_vomit_pour_sound.gd` verifica, em 3 casos, que o salpico chega no passo em que o jorro cai,
+no topo do chão, para as duas alturas; que volta a tocar quando a personagem entra no jorro (96 px
+acima do chão, na cabeça) e quando sai; e que os ciclos seguem o jorro, que o nó sai dele, ainda
+se ouve quando o jorro acaba e se apaga a seguir. O `test_glutton_sounds.gd` verifica, em 6 casos,
+que o jorro começa sempre 0,50 s dentro do som; que o encanto o corta e o fim do jorro não; que o
+cuspo se ouve na boca e o salpico onde ele bate, uma vez cada, no chão e na personagem; que cada
+ressalto toca uma vez (4 em 240 passos); que o salpico do jorro toca onde ele cai; e que cada som
+tem o seu ficheiro e o seu bus. O `test_gate_sounds.gd` verifica, em 3 casos, os
+momentos dos três sons, e que, numa troca de seis portões, só tocam os dois mais próximos do centro
+do ecrã. Se os sons soam bem, só se confirma a jogar.
 
 #### Sincronia dos sons da personagem e do crucifixo
 
@@ -7600,7 +7691,7 @@ da equipa sem dizer quem fez cada peça (decisão do grupo, 3 de dezembro de 202
 - `demon_alert.wav`, `demon_search.wav`, `demon_take_off.wav` e `demon_land.wav`, em
   `Projeto/assets/audio/sfx/`: bips provisórios gerados por síntese de ondas sinusoidais, sem
   material de terceiros. Saem quando chegarem os sons definitivos.
-- `demon_dog_jump.wav` e `demon_dog_attack.wav`, em `Projeto/assets/audio/sfx/demons/`: cópias
+- `demon_dog_jump.wav` e `demon_dog_attack.wav`, em `Projeto/assets/audio/sfx/demons/velvet/`: cópias
   provisórias de `player_jump.wav` e `hard_land.wav`, tocadas 1,3 vezes mais depressa e cortadas,
   feitas com o ffmpeg. Saem quando chegarem os sons definitivos.
 - `amb_layer_1.ogg` e `amb_layer_2.ogg`, em `Projeto/assets/audio/ambience/`, e os sons soltos do
@@ -7616,7 +7707,7 @@ da equipa sem dizer quem fez cada peça (decisão do grupo, 3 de dezembro de 202
   `thunder_spontaneous_backlayer_2.wav`): os trovões de ambiente do nível 1, feitos por Diogo Veríssimo, do
   grupo, por edição e mistura de sons com licença CC0 (domínio público), que não pede atribuição e
   permite qualquer uso, incluindo o vídeo, as apresentações e o portefólio.
-- Os cinco sons dos cães-demónio, em `Projeto/assets/audio/sfx/demons/` (`demon_dog_alert.wav`,
+- Os cinco sons dos cães-demónio, em `Projeto/assets/audio/sfx/demons/velvet/` (`demon_dog_alert.wav`,
   `demon_dog_latch_1.wav`, `demon_dog_latch_2.wav`, `demon_dog_cruci_hit_1.wav` e
   `demon_dog_cruci_hit_2.wav`): o alerta, o ataque depois do alerta e o golpe do crucifixo, feitos
   por Diogo Veríssimo, do grupo, por edição e mistura de sons com licença CC0 (domínio público), que não pede
@@ -7625,6 +7716,17 @@ da equipa sem dizer quem fez cada peça (decisão do grupo, 3 de dezembro de 202
   `spikes_hit_2.wav`, `spikes_hit_3.wav` e `rattle.wav`): o toque nos espinhos e o restolhar das
   silvas quando passa uma rajada, com licença CC0 (domínio público), que não pede atribuição e
   permite qualquer uso, incluindo o vídeo, as apresentações e o portefólio.
+- Os cinco sons do guloso, em `Projeto/assets/audio/sfx/demons/glutton/` (`glutton_bounce.wav`,
+  `glutton_puke_pour.wav`, `glutton_puke_splash.wav`, `glutton_spit.wav` e
+  `glutton_spit_splash.wav`): o ressalto, o jorro, o cuspo e os salpicos dos dois, feitos por Diogo
+  Veríssimo, do grupo, por edição e mistura de sons do Freesound (https://freesound.org) com licença
+  CC0 (domínio público), que não pede atribuição e permite qualquer uso, incluindo o vídeo, as
+  apresentações e o portefólio.
+- Os dois sons dos portões, em `Projeto/assets/audio/sfx/gates/` (`lever_use.wav` e
+  `gate_open_close.wav`): a alavanca dos ativadores e o portão a abrir e a fechar, feitos por Diogo
+  Veríssimo, do grupo, por edição e mistura de sons do Freesound (https://freesound.org) com licença
+  CC0 (domínio público), que não pede atribuição e permite qualquer uso, incluindo o vídeo, as
+  apresentações e o portefólio.
 - `level1_cave_map.png` e `level1_cave_shade.png`, em `Projeto/assets/sprites/backgrounds/`:
   imagens provisórias feitas a partir do mapa do nível 1, sem material de
   terceiros. A primeira dá a cor de cada área do fundo e a segunda escurece o fundo junto à rocha.
@@ -7690,7 +7792,7 @@ da equipa sem dizer quem fez cada peça (decisão do grupo, 3 de dezembro de 202
   `footstep_6.wav`, `footstep_d_1.wav` a `footstep_d_6.wav`, `player_jump.wav`, `soft_land.wav`,
   `hard_land.wav`, `hard_land_2.wav`, `wall_slide.wav`, `crucifix_raise.wav`, `crucifix_holster.wav`,
   `crucifix_hold_loopable.wav`, `crucifix_cd.wav`, `crucifix_avail.wav`, `upgrade_unavail.wav` e
-  `low_sp.ogg`), e `demon_dog_cruci_hit_3.wav`, em `Projeto/assets/audio/sfx/demons/`: os passos, o
+  `low_sp.ogg`), e `demon_dog_cruci_hit_3.wav`, em `Projeto/assets/audio/sfx/demons/velvet/`: os passos, o
   salto, as aterragens, o deslizar na parede, o crucifixo, o aviso de poder indisponível, o aviso de
   alma baixa e a terceira variação do golpe do crucifixo nos cães, feitos por Diogo Veríssimo, do grupo.
 - Sons dos menus, em `Projeto/assets/audio/ui/` (#267), todos de domínio público (CC0), cortados,
