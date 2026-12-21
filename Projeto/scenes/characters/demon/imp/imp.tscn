@@ -7,6 +7,7 @@
 [ext_resource type="PackedScene" path="res://scenes/characters/components/devourable.tscn" id="20_devourable"]
 [ext_resource type="PackedScene" path="res://scenes/levels/key_prompt.tscn" id="21_key_prompt"]
 [ext_resource type="AudioStream" uid="uid://b02lpcenyvekj" path="res://assets/audio/sfx/demons/imps/imp_coin_steal.wav" id="21_steal"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/demons/imps/imp_attack.wav" id="22_attack"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
 size = Vector2(48, 56)
@@ -115,6 +116,12 @@ shape = SubResource("RectangleShape2D_body")
 unique_name_in_owner = true
 stream = ExtResource("21_steal")
 bus = &"ImpCoinSteal"
+
+[node name="AttackSound" type="AudioStreamPlayer2D" parent="."]
+unique_name_in_owner = true
+editor_description = "Played when its hand hits the man and takes a coin of his. imp_attack.wav is a stand-in, a copy of coin_pickup.wav: replace the file to change it."
+stream = ExtResource("22_attack")
+bus = &"ImpAttack"
 
 [node name="OnScreen" type="VisibleOnScreenEnabler2D" parent="."]
 editor_description = "Stops the imp while it is off the screen, for slow PCs."

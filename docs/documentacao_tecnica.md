@@ -7203,11 +7203,14 @@ aterragens e o deslizar na parede) ficam no SFX e só passam esse limiar de rasp
 ambiente respira com eles, sem oscilar a cada passo; como o Alerts envia para o SFX, os alertas
 passam pelos dois compressores.
 
-Cada som tem ainda um bus próprio, a 0 dB e sem efeitos, por baixo da sua categoria, só para se
-misturar no painel Audio do editor: SFX › Player (PlayerJump, PlayerLand, PlayerWallSlide,
-PlayerFootsteps), SFX › Demon (DemonLatch, DemonJump, DemonAttack, DemonCrucifixHit), Alerts
-(DemonAlert, CrucifixCue, CrucifixHold, PlayerLowSP), Beds (Bed1, Bed2) e Ambience (LowRumble, Fire).
-São 18 buses, que não mudam a mistura nem as opções: cada um segue o volume, os compressores e as
+Cada som tem ainda um bus próprio, sem efeitos, por baixo da sua categoria, só para se misturar no
+painel Audio do editor: SFX › Player (PlayerJump, PlayerLand, PlayerWallSlide, PlayerFootsteps),
+SFX › Demon (DemonLatch, DemonJump, DemonAttack, DemonCrucifixHit, ImpAttack), SFX › Demon › Glutton
+(GluttonBounce, GluttonPour, GluttonSplash, GluttonSpit, GluttonSpitSplash), SFX › Coins (CoinPickup,
+ImpCoinSteal), SFX › Gates (GateLever, GateMove), Alerts (DemonAlert, CrucifixCue, CrucifixHold,
+PlayerLowSP), Beds (Bed1, Bed2) e Ambience (LowRumble, Fire). São 31 buses, com os dos grupos. O volume de
+cada um é a mistura, acertada de ouvido nesse painel (hoje, o GateLever a −2,3 dB, o GateMove a
+−5,9 dB e os outros a 0 dB). Não mudam as opções: cada um segue o volume, os compressores e as
 opções da categoria para onde envia. O Godot mistura os buses do último para o primeiro, e um
 compressor só ouve o que lhe chega antes de ele próprio ser misturado; por isso os buses novos
 ficam no fim da lista, depois de todos os compressores que escutam as suas categorias, e os buses
@@ -7239,9 +7242,10 @@ personagem, lidos das cenas, e verifica que cada alerta baixa o ambiente entre 5
 da personagem 3 dB no máximo; demora cerca de 100 s. Se os alertas se ouvem bem por cima do
 ambiente confirma-se a jogar. O `test_settings.gd` confirma a lista de buses: os cinco com
 opção de volume, todos a enviar para o Master, o Alerts, a enviar para o SFX, o Beds, o Gusts e o
-Thunder, a enviar para o Ambience, os três buses dos trovões, a enviar para o Thunder, e os 18
-buses de cada som, cada um a enviar para a sua categoria; e verifica que estes últimos estão a
-0 dB, sem efeitos, chegam ao Master e ficam depois dos compressores que os escutam.
+Thunder, a enviar para o Ambience, os três buses dos trovões, a enviar para o Thunder, e os 31
+buses de cada som, cada um a enviar para a sua categoria; e verifica que estes últimos não
+têm efeitos, chegam ao Master e ficam depois dos compressores que os escutam. O volume deles não se
+verifica.
 
 O `test_ambience_bed.gd` verifica, também com um som silencioso, que um fundo toca nos seus dois
 leitores, no bus Ambience; que entra a partir do silêncio, nunca passa de Loud dB e depois varia
@@ -7526,7 +7530,7 @@ cães que voltaram ao posto, foram procurar ou foram atirados; que cada som se c
 desligado; que os limites por passo se cumprem; e que fazer um cão e tocar todos os seus sons não
 tira números do gerador global. Se os sons dos cães soam bem, só se confirma a jogar.
 
-#### Sons no mundo: o guloso e os portões
+#### Sons no mundo: o guloso, os portões e os imps
 
 **O jorro.** O jorro do guloso tem um nó `Sound` (`vomit_pour_sound.gd`) que o lê em cada passo de
 física, como o desenho; por isso, o salpico ouve-se no passo em que o desenho do salpico aparece.
@@ -7602,6 +7606,17 @@ portão somaria dezenas de cópias iguais no mesmo instante. Por isso, o `RouteR
 durante Sound Gather Time (0,05 s), os portões que se mexeram na troca (os que fecham começam um
 passo depois dos que abrem) e toca só os Sounds At Once (2) mais próximos do centro do ecrã. Um
 portão que esperou que a personagem saísse para fechar toca quando fecha.
+
+**Os imps.** O roubo tem dois sentidos, e cada um tem o seu som, num leitor simples do imp. Os
+ficheiros estão em `Projeto/assets/audio/sfx/demons/imps/`:
+
+| Som | Quando toca | Ficheiro |
+|---|---|---|
+| StealSound | quando a personagem rouba o saco ao imp | `imp_coin_steal.wav`, no bus ImpCoinSteal |
+| AttackSound | quando a mão do imp acerta na personagem e lhe tira uma moeda, no mesmo passo de física | `imp_attack.wav` (0,21 s), provisório, no bus ImpAttack |
+
+O `test_imp_snatch.gd` verifica que o AttackSound fica calado durante o roubo ao imp e a perseguição,
+e que toca no passo em que a moeda sai da personagem.
 
 O `test_vomit_pour_sound.gd` verifica, em 3 casos, que o salpico chega no passo em que o jorro cai,
 no topo do chão, para as duas alturas; que volta a tocar quando a personagem entra no jorro (96 px
@@ -7694,6 +7709,8 @@ da equipa sem dizer quem fez cada peça (decisão do grupo, 3 de dezembro de 202
 - `demon_dog_jump.wav` e `demon_dog_attack.wav`, em `Projeto/assets/audio/sfx/demons/velvet/`: cópias
   provisórias de `player_jump.wav` e `hard_land.wav`, tocadas 1,3 vezes mais depressa e cortadas,
   feitas com o ffmpeg. Saem quando chegarem os sons definitivos.
+- `imp_attack.wav`, em `Projeto/assets/audio/sfx/demons/imps/`: cópia provisória de `coin_pickup.wav`.
+  Sai quando chegar o som definitivo.
 - `amb_layer_1.ogg` e `amb_layer_2.ogg`, em `Projeto/assets/audio/ambience/`, e os sons soltos do
   vento, em `Projeto/assets/audio/ambience/wind/`: os fundos e as rajadas de ambiente do nível 1,
   feitos por Diogo Veríssimo, do grupo, por edição e mistura de sons com licença CC0 (domínio público), que

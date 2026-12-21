@@ -14,12 +14,17 @@ const SUB_BUSES: Dictionary[StringName, StringName] = {&"Alerts": &"SFX", &"Beds
 		&"DemonJump": &"Demon", &"DemonAttack": &"Demon", &"DemonCrucifixHit": &"Demon",
 		&"DemonAlert": &"Alerts", &"CrucifixCue": &"Alerts", &"CrucifixHold": &"Alerts",
 		&"PlayerLowSP": &"Alerts", &"Bed1": &"Beds", &"Bed2": &"Beds", &"LowRumble": &"Ambience",
-		&"Fire": &"Ambience", &"Coins": &"SFX", &"CoinPickup": &"Coins", &"ImpCoinSteal": &"Coins"}
+		&"Fire": &"Ambience", &"Coins": &"SFX", &"CoinPickup": &"Coins", &"ImpCoinSteal": &"Coins",
+		&"Gates": &"SFX", &"GateLever": &"Gates", &"GateMove": &"Gates", &"Glutton": &"Demon",
+		&"GluttonBounce": &"Glutton", &"GluttonPour": &"Glutton", &"GluttonSplash": &"Glutton",
+		&"GluttonSpit": &"Glutton", &"GluttonSpitSplash": &"Glutton", &"ImpAttack": &"Demon"}
 ## The buses of a single sound or source (the groups Player and Demon among them): only for mixing.
 const MIX_ONLY_BUSES: Array[StringName] = [&"Player", &"Demon", &"PlayerJump", &"PlayerLand",
 		&"PlayerWallSlide", &"PlayerFootsteps", &"DemonLatch", &"DemonJump", &"DemonAttack",
 		&"DemonCrucifixHit", &"DemonAlert", &"CrucifixCue", &"CrucifixHold", &"PlayerLowSP",
-		&"Bed1", &"Bed2", &"LowRumble", &"Fire", &"Coins", &"CoinPickup", &"ImpCoinSteal"]
+		&"Bed1", &"Bed2", &"LowRumble", &"Fire", &"Coins", &"CoinPickup", &"ImpCoinSteal",
+		&"Gates", &"GateLever", &"GateMove", &"Glutton", &"GluttonBounce", &"GluttonPour",
+		&"GluttonSplash", &"GluttonSpit", &"GluttonSpitSplash", &"ImpAttack"]
 const BusRoute = preload("res://tests/support/bus_route.gd")
 const BUS_LAYOUT_PATH: String = "res://default_bus_layout.tres"
 ## A volume option at half, 6.02 dB under the mix, and how far a bus's dB may be from the expected.
@@ -35,7 +40,7 @@ func _initialize() -> void:
 	await process_frame
 	var results: Array[bool] = []
 	results.append(_the_project_has_the_buses_and_the_settings_autoload())
-	results.append(_the_mix_only_buses_leave_the_mix_as_it_is())
+	results.append(_the_mix_only_buses_only_carry_a_volume())
 	results.append(await _with_no_file_every_option_is_its_default_and_applied())
 	results.append(await _a_change_applies_at_once())
 	results.append(await _a_volume_option_scales_the_bus_layouts_mix())
@@ -84,18 +89,15 @@ func _the_project_has_the_buses_and_the_settings_autoload() -> bool:
 			+ "the Settings autoload in the tree %s" % is_settings)
 
 
-## Godot mixes the buses from the last to the first.
-func _the_mix_only_buses_leave_the_mix_as_it_is() -> bool:
-	var layout: AudioBusLayout = load(BUS_LAYOUT_PATH) as AudioBusLayout
+## Their volume is the mix, set by ear in the Audio panel, so it is not checked. Godot mixes the buses
+## from the last to the first.
+func _the_mix_only_buses_only_carry_a_volume() -> bool:
 	var off: Array[String] = []
 	for bus: StringName in MIX_ONLY_BUSES:
 		var index: int = AudioServer.get_bus_index(bus)
 		if index == -1:
 			off.append("%s missing" % bus)
 			continue
-		var stored: Variant = layout.get("bus/%d/volume_db" % index)
-		if stored is float and not is_zero_approx(stored):
-			off.append("%s at %.2f dB in the layout" % [bus, stored])
 		if AudioServer.get_bus_effect_count(index) > 0:
 			off.append("%s has effects" % bus)
 		if AudioServer.is_bus_mute(index) or AudioServer.is_bus_solo(index) 				or AudioServer.is_bus_bypassing_effects(index):
@@ -109,7 +111,7 @@ func _the_mix_only_buses_leave_the_mix_as_it_is() -> bool:
 				if compressor != null and compressor.sidechain in route and index <= listener:
 					off.append("%s comes before %s, whose compressor listens to %s"
 							% [bus, AudioServer.get_bus_name(listener), compressor.sidechain])
-	return report(off.is_empty(), "The %d mix-only buses are at 0 dB, with no effects, reach "
+	return report(off.is_empty(), "The %d mix-only buses have no effects, reach "
 			% MIX_ONLY_BUSES.size() + "Master and come after the compressors that listen to them "
 			+ "(off: %s)" % "; ".join(off))
 
