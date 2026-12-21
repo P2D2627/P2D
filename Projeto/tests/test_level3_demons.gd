@@ -1,4 +1,4 @@
-# Checks level 3's demons: Mammon at the start once, the tolls' prices in his lines, his words at a paid toll and the
+# Checks level 3's demons: Mammon at the first toll once, the tolls' prices in his lines, his words at a paid toll and the
 # gift at the exit; Beelzebub back in phase 1 for his deaths, with only the stomach, while he has not taken it; Mammon
 # for his deaths from phase 2, with the shortcut to the stairs.
 extends "res://tests/support/player_test.gd"
@@ -33,7 +33,7 @@ func _initialize() -> void:
 	results.append(_his_count_is_only_in_phase_1())
 	results.append(_the_menu_ends_the_level_with_greed_done())
 	results.append(await _the_lines_say_the_level_s_prices())
-	results.append(await _mammon_greets_him_once_at_the_start())
+	results.append(await _mammon_greets_him_once_at_the_first_toll())
 	results.append(await _a_paid_toll_has_him_say_how_it_was_paid())
 	results.append(await _beelzebub_comes_back_in_phase_1_for_the_stomach())
 	results.append(await _with_the_stomach_he_never_comes())
@@ -84,10 +84,13 @@ func _the_lines_say_the_level_s_prices() -> bool:
 			% [prices, ledger.toll_prices, words, expected, opening])
 
 
-## Mammon says gate_1 as he stands at the start; the talk had, a new start has none.
-func _mammon_greets_him_once_at_the_start() -> bool:
+## Mammon is not there as the level starts: he says gate_1 at the first toll, once; the talk had, a new start has none.
+func _mammon_greets_him_once_at_the_first_toll() -> bool:
 	var level: Level = await _new_level()
 	var mammon: Asmodeus = level.get_node(^"Mammon") as Asmodeus
+	await wait_until_on_floor(level.player)
+	var early: bool = await wait_until(mammon.is_talking, QUIET_FRAMES)
+	(level.get_node(^"Tolls/Toll1") as TollGate).approached.emit()
 	var talked: bool = await _talk(mammon, "gate_1")
 	var answered: bool = talked and await _answer(mammon, 0)
 	var marked: bool = _progress().has_event(&"answered_gate_1")
@@ -95,11 +98,12 @@ func _mammon_greets_him_once_at_the_start() -> bool:
 	level = await _new_level(false)
 	mammon = level.get_node(^"Mammon") as Asmodeus
 	await wait_until_on_floor(level.player)
+	(level.get_node(^"Tolls/Toll1") as TollGate).approached.emit()
 	var again: bool = await wait_until(mammon.is_talking, QUIET_FRAMES)
 	await _remove(level)
-	return report(talked and answered and marked and not again,
-			"Start: gate_1 said %s, answered %s, had %s; said again at a new start %s"
-			% [talked, answered, marked, again])
+	return report(not early and talked and answered and marked and not again,
+			"Start: Mammon there before the toll %s; gate_1 said %s, answered %s, had %s; said again %s"
+			% [early, talked, answered, marked, again])
 
 
 ## Toll 1 paid with coins off the floor: he says he climbed, then Mammon that it is paid.
@@ -112,10 +116,13 @@ func _a_paid_toll_has_him_say_how_it_was_paid() -> bool:
 	(level.get_node(^"Tolls/Toll1") as TollGate).paid.emit()
 	var climbed: bool = await _talk(mammon, "toll_1_climbed")
 	var said: bool = climbed and await _answer(mammon, -1)
+	# The same visit: 'paid' begins as 'climbed' ends, he does not leave between them.
+	var at_once: bool = said and mammon.get_talking_cue() == "toll_1_paid"
 	var paid: bool = said and await _talk(mammon, "toll_1_paid")
 	await _remove(level)
-	return report(climbed and said and paid,
-			"Toll 1 paid: 'climbed' %s and said %s, then 'paid' %s" % [climbed, said, paid])
+	return report(climbed and said and at_once and paid,
+			"Toll 1 paid: 'climbed' %s and said %s, then 'paid' at once %s, shown %s"
+			% [climbed, said, at_once, paid])
 
 
 ## Deaths in a phase 1 zone bring Beelzebub, who offers only the stomach; refused, he leaves.
