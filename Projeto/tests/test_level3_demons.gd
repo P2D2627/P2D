@@ -16,10 +16,10 @@ const STAIRS: StringName = &"mammon_stairs"
 ## Frames to wait for a talk or a line, and that he stands with no talk made.
 const TALK_FRAMES: int = 180
 const QUIET_FRAMES: int = 60
-## Choices answered in one talk at most; Beelzebub and Mammon's gift refuse with the first and second.
+## Choices answered in one talk at most; Beelzebub and Mammon's gift refuse with the first.
 const MAX_CHOICES: int = 8
 const BEELZEBUB_REFUSES: int = 0
-const MAMMON_REFUSES: int = 1
+const MAMMON_REFUSES: int = 0
 ## Deaths recorded at most to bring an offer.
 const MAX_DEATHS: int = 60
 ## Wide floor right of the start, where a demon has room.
