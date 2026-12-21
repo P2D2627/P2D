@@ -11,6 +11,13 @@
 [ext_resource type="SpriteFrames" uid="uid://bqdsoasvc5eev" path="res://scenes/characters/demon/imp/imp_frames.tres" id="22_frames"]
 [ext_resource type="SpriteFrames" uid="uid://du0thy56i483y" path="res://scenes/characters/demon/imp/imp_bag_frames.tres" id="23_bag_frames"]
 [ext_resource type="Script" uid="uid://d2p08kq2upga7" path="res://scenes/characters/demon/imp/imp_animation.gd" id="24_animation"]
+[ext_resource type="Script" path="res://scenes/characters/demon/components/step_sounds.gd" id="ss_script"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/footstep_d_1.wav" id="ss_step_1"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/footstep_d_2.wav" id="ss_step_2"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/footstep_d_3.wav" id="ss_step_3"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/footstep_d_4.wav" id="ss_step_4"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/footstep_d_5.wav" id="ss_step_5"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/footstep_d_6.wav" id="ss_step_6"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
 size = Vector2(65, 102.8125)
@@ -163,3 +170,15 @@ offset_bottom = -50.0
 text = "Steal"
 label_settings = SubResource("LabelSettings_caption")
 horizontal_alignment = 1
+
+[node name="StepSounds" type="AudioStreamPlayer2D" parent="." node_paths=PackedStringArray("sprite")]
+editor_description = "Placeholder steps: the man's own step files at a pitch of its own, on the walk's Step Frames. Pitch below 1 is deeper than the man, above 1 is higher."
+volume_db = -10.0
+max_distance = 1200.0
+bus = &"SFX"
+script = ExtResource("ss_script")
+sprite = NodePath("../Art/Body")
+walk_animations = Array[StringName]([&"walk"])
+step_frames = Array[int]([0, 4])
+sounds = Array[AudioStream]([ExtResource("ss_step_1"), ExtResource("ss_step_2"), ExtResource("ss_step_3"), ExtResource("ss_step_4"), ExtResource("ss_step_5"), ExtResource("ss_step_6")])
+pitch = 1.3

@@ -6,7 +6,7 @@ extends SpDrainArea
 ## How far off its surface, in px, the puddle reaches: the man's feet.
 const HEIGHT: float = 12.0
 ## Size, in px, of a frame of the art.
-const ART_SIZE: Vector2 = Vector2(120.0, 20.0)
+const ART_SIZE: Vector2 = Vector2(200.0, 26.0)
 ## How tall, in px, the art is drawn: taller than the harm, to show over the floor stones.
 const ART_HEIGHT: float = 30.0
 ## How far apart, in px, the puddle looks for its surface as it spreads: a sixth of a tile.

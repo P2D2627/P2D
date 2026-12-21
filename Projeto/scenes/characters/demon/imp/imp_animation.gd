@@ -1,9 +1,10 @@
 class_name ImpAnimation
 extends Node
 
-## The imp's drawing: walks while it moves, stands on a walk frame, and strikes when it argues, snatches or has the man at hand.
+## The imp's drawing: walks while it moves, stands on its idle, and strikes when it argues, snatches or has the man at hand.
 
 const WALK: StringName = &"walk"
+const IDLE: StringName = &"idle"
 const ATTACK: StringName = &"attack"
 ## Below this speed, in px/s, it stands.
 const STANDING_SPEED: float = 1.0
@@ -13,8 +14,6 @@ const STANDING_SPEED: float = 1.0
 ## What the code shows while the bag holds something; its child is the walk with the bag.
 @export var bag: CanvasItem
 @export var bag_body: AnimatedSprite2D
-## The walk frame it stands on.
-@export_range(0, 7) var stand_frame: int = 2
 ## The walk plays this many times faster for each speed_for_normal px/s the imp goes.
 @export_range(10.0, 400.0, 10.0, "suffix:px/s") var speed_for_normal: float = 210.0
 @export_range(0.2, 3.0, 0.05) var fastest: float = 2.5
@@ -46,9 +45,11 @@ func _process(_delta: float) -> void:
 		body.speed_scale = clampf(absf(imp.velocity.x) / speed_for_normal, slowest, fastest)
 		if not body.is_playing() or body.animation != WALK:
 			body.play(WALK)
-	elif body.is_playing() or body.animation != WALK:
+	elif body.is_playing() or body.animation != IDLE:
 		_stand()
-	# One frame for both drawings: the bag comes and goes with no jump in the step.
+	# One animation and frame for both drawings: the bag comes and goes with no jump in the step.
+	if bag_body.animation != body.animation:
+		bag_body.animation = body.animation
 	bag_body.frame = body.frame
 	_show(true)
 
@@ -61,9 +62,10 @@ func _show(walking: bool) -> void:
 func _stand() -> void:
 	body.stop()
 	body.speed_scale = 1.0
-	body.animation = WALK
-	body.frame = stand_frame
-	bag_body.frame = stand_frame
+	body.animation = IDLE
+	body.frame = 0
+	bag_body.animation = IDLE
+	bag_body.frame = 0
 
 
 func _is_striking() -> bool:
