@@ -25,6 +25,10 @@ const FPS_CAPS: Array[StringName] = [FPS_CAP_NONE, FPS_CAP_DISPLAY_RATE, &"30", 
 const FALLBACK_DISPLAY_RATE: int = 60
 ## Written to the file.
 const FILE_VERSION: int = 2
+## The axis of an action no profile changes: Look Down always has the right stick, besides its remaps.
+const FIXED_AXES: Dictionary[StringName, int] = {&"look_down": JOY_AXIS_RIGHT_Y}
+## The action whose custom bindings an old file keeps under another name, by that name.
+const RENAMED_ACTIONS: Dictionary[String, String] = {"move_down": "look_down"}
 const DEFAULT_PATH: String = "user://settings.cfg"
 ## How the game fills the screen, by the id the file keeps: exclusive full screen.
 const WINDOW_EXCLUSIVE: StringName = &"exclusive"
@@ -686,6 +690,15 @@ func close_draft() -> void:
 	_saved = null
 
 
+## Gives the custom bindings an old file has under a name that no longer exists to the action that took it over.
+static func _rename_actions(file: ConfigFile) -> void:
+	for old: String in RENAMED_ACTIONS:
+		if file.has_section_key(SECTION_BINDINGS, old):
+			if not file.has_section_key(SECTION_BINDINGS, RENAMED_ACTIONS[old]):
+				file.set_value(SECTION_BINDINGS, RENAMED_ACTIONS[old], file.get_value(SECTION_BINDINGS, old))
+			file.set_value(SECTION_BINDINGS, old, null)
+
+
 ## Reads the file at path and applies what it says.
 func load_from_file() -> void:
 	var file: ConfigFile = ConfigFile.new()
@@ -699,6 +712,7 @@ func load_from_file() -> void:
 	var older: bool = not version is int or version < FILE_VERSION
 	if older:
 		_move_from_version_1(file)
+	_rename_actions(file)
 	_file_version = FILE_VERSION if older else version
 	# The version first, so that a new file starts with it.
 	file.set_value(SECTION_META, "version", _file_version)
@@ -1047,6 +1061,14 @@ func _apply_fps_cap() -> void:
 	Engine.max_fps = get_max_fps()
 
 
+## Whether event is one the profile sets: a key, mouse button or pad part, but not an action's fixed one.
+static func _is_the_profiles(action: StringName, event: InputEvent) -> bool:
+	if not (InputProfiles.is_keyboard_event(event) or InputProfiles.is_pad_event(event)):
+		return false
+	var motion: InputEventJoypadMotion = event as InputEventJoypadMotion
+	return motion == null or FIXED_AXES.get(action, -1) != motion.axis
+
+
 ## Puts the profile's keys, mouse buttons and pad parts in the Input Map, in place of the ones there.
 func _apply_input() -> void:
 	for action: StringName in InputProfiles.ACTIONS:
@@ -1056,12 +1078,12 @@ func _apply_input() -> void:
 		var wanted: PackedStringArray = get_bindings(action)
 		var current: PackedStringArray = []
 		for event: InputEvent in InputMap.action_get_events(action):
-			if InputProfiles.is_keyboard_event(event) or InputProfiles.is_pad_event(event):
+			if _is_the_profiles(action, event):
 				current.append(InputProfiles.binding_from_event(event))
 		if current == wanted:
 			continue
 		for event: InputEvent in InputMap.action_get_events(action):
-			if InputProfiles.is_keyboard_event(event) or InputProfiles.is_pad_event(event):
+			if _is_the_profiles(action, event):
 				InputMap.action_erase_event(action, event)
 		for binding: String in wanted:
 			InputMap.action_add_event(action, InputProfiles.event_from_binding(binding))

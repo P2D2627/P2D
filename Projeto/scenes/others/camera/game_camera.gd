@@ -23,10 +23,16 @@ const HOME_KEPT_FRAMES: int = 2
 const SETTINGS_PATH: NodePath = ^"/root/Settings"
 ## How fast the camera goes to the look and back, per second (higher is snappier).
 const PEEK_SHARPNESS: float = 8.0
+## The man runs faster than this, in px/s, and the camera does not look: only standing still.
+const PEEK_STILL_SPEED: float = 1.0
 ## The layer of the level's rock, which the look rays hit.
 const LOOK_MASK: int = 1
+## The layer one_way_platform, which a look goes through but shows.
+const PLATFORM_MASK: int = 256
 ## A drop this shallow or less is just the floor: no look, in px.
 const LOOK_MARGIN: float = 16.0
+## The columns the look samples, each side, in Look Reach: a platform below need not be near.
+const LOOK_SIDES: Array[float] = [0.0, -1.0, 1.0, -1.6, 1.6, -2.2, 2.2]
 
 ## The player the camera follows.
 @export var player: Player
@@ -629,11 +635,11 @@ func _keep_in_range(followed: Vector2, centres: CentreRange) -> void:
 		_lead_speed.y = 0.0
 
 
-## The right stick pushes the camera up or down where the way is open, with the man on the floor.
+## Look Up or Look Down push the camera where the way is open, with the man standing still on the floor.
 func _update_peek(delta: float) -> void:
 	var target: float = 0.0
 	var push: float = Input.get_axis(&"look_up", &"look_down")
-	if push != 0.0 and player.is_on_floor():
+	if push != 0.0 and player.is_on_floor() and absf(player.velocity.x) < PEEK_STILL_SPEED:
 		target = push * _open_depth(push > 0.0)
 	_peek = lerpf(_peek, target, 1.0 - exp(-PEEK_SHARPNESS * delta))
 	if absf(_peek) < 0.1 and target == 0.0:
@@ -648,22 +654,23 @@ func _open_depth(down: bool) -> float:
 	var middle: Vector2 = feet + _body.get_center()
 	var edge_y: float = feet.y + (_body.end.y - 1.0 if down else _body.position.y + 1.0)
 	var deepest: float = 0.0
-	for side: float in [-1.0, 1.0]:
+	for side: float in LOOK_SIDES:
 		var column_x: float = feet.x + side * look_reach
 		if _ray(space, middle, Vector2(column_x, middle.y)).has("position"):
 			continue
 		var depth: float = 0.0
 		if down:
 			var start: Vector2 = Vector2(column_x, edge_y)
-			var hit: Dictionary = _ray(space, start, start + Vector2(0.0, look_down_limit))
-			# A long drop (a chimney) is not shown: he could slide down it by the walls.
-			depth = 0.0 if hit.is_empty() else hit["position"].y - start.y
-			if depth > look_down_limit:
-				depth = 0.0
+			var end: Vector2 = start + Vector2(0.0, look_down_limit)
+			var hit: Dictionary = _ray(space, start, end)
+			# A long drop (a chimney) is not shown, only the platforms in it.
+			depth = (_deepest_platform(space, start, end) if hit.is_empty()
+					else hit["position"].y - start.y)
 		else:
 			# Up, only a platform he can reach: the highest top within Look Up Reach of his feet.
 			var from: Vector2 = Vector2(column_x, feet.y - look_up_reach)
-			var top: Dictionary = _ray(space, from, Vector2(column_x, feet.y - LOOK_MARGIN))
+			var top: Dictionary = _ray(space, from, Vector2(column_x, feet.y - LOOK_MARGIN),
+					LOOK_MASK | PLATFORM_MASK)
 			depth = 0.0 if top.is_empty() else feet.y - top["position"].y
 		deepest = maxf(deepest, depth)
 	if deepest <= LOOK_MARGIN:
@@ -673,8 +680,22 @@ func _open_depth(down: bool) -> float:
 	return clampf(deepest - half_screen + look_landing_margin, 0.0, look_max)
 
 
-func _ray(space: PhysicsDirectSpaceState2D, from: Vector2, to: Vector2) -> Dictionary:
-	var query: PhysicsRayQueryParameters2D = PhysicsRayQueryParameters2D.create(from, to, LOOK_MASK)
+## How far below start the lowest one-way platform before end is, in px; 0 with none.
+func _deepest_platform(space: PhysicsDirectSpaceState2D, start: Vector2, end: Vector2) -> float:
+	var depth: float = 0.0
+	var from: Vector2 = start
+	while from.y < end.y:
+		var hit: Dictionary = _ray(space, from, end, PLATFORM_MASK)
+		if hit.is_empty():
+			break
+		depth = hit["position"].y - start.y
+		from.y = hit["position"].y + LOOK_MARGIN
+	return depth
+
+
+func _ray(space: PhysicsDirectSpaceState2D, from: Vector2, to: Vector2,
+		mask: int = LOOK_MASK) -> Dictionary:
+	var query: PhysicsRayQueryParameters2D = PhysicsRayQueryParameters2D.create(from, to, mask)
 	return space.intersect_ray(query)
 
 

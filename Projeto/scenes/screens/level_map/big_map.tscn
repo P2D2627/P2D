@@ -85,7 +85,7 @@ action = &"move_left"
 
 [node name="Down" parent="Words/Left/MovePlate/Row/Keys" instance=ExtResource("5_glyph")]
 layout_mode = 2
-action = &"move_down"
+action = &"look_down"
 
 [node name="Right" parent="Words/Left/MovePlate/Row/Keys" instance=ExtResource("5_glyph")]
 layout_mode = 2

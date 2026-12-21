@@ -22,7 +22,7 @@ const SETTINGS_PATH: NodePath = ^"/root/Settings"
 @export var aim_left: StringName = &"move_left"
 @export var aim_right: StringName = &"move_right"
 @export var aim_up: StringName = &"move_up"
-@export var aim_down: StringName = &"move_down"
+@export var aim_down: StringName = &"look_down"
 ## How far the stick goes before it points, from 0 (resting) to 1 (all the way).
 @export_range(0.1, 0.9, 0.05) var aim_deadzone: float = 0.5
 ## How much of the stick's push must go along an axis for that axis to count.

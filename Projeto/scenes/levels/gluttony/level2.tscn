@@ -7711,7 +7711,7 @@ width_tiles = 1
 height_tiles = 3
 
 [node name="Player" parent="." unique_id=1108148048 instance=ExtResource("3_0xih5")]
-position = Vector2(3384, 764)
+position = Vector2(3384, 14400)
 
 [node name="Gluttons" type="Node2D" parent="." unique_id=177057591]
 

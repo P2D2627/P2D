@@ -14,7 +14,7 @@ const TRY_NAMES: Array[String] = ["weak motor", "strong motor", "both motors"]
 const ECHO_TIME: float = 20.0
 ## The actions the echo prints: the play actions and the menus' Confirm and Back.
 const ECHO_ACTIONS: Array[StringName] = [
-	&"move_left", &"move_right", &"move_up", &"move_down", &"jump", &"crucifix", &"interact",
+	&"move_left", &"move_right", &"move_up", &"look_down", &"jump", &"crucifix", &"interact",
 	&"pause", &"ui_accept", &"ui_cancel",
 ]
 ## How far a stick or trigger must go, from 0 to 1, for the echo to print it.
