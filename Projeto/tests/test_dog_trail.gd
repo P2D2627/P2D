@@ -659,6 +659,8 @@ func _in_level_1_it_goes_the_way_back_round_after_him() -> bool:
 	var big: Demon = level.get_node(^"Dogs/P3BiggestDog") as Demon
 	var man: Player = level.get_node(^"Player") as Player
 	man.god_mode = true
+	# Its statue was used: gate 3 is open and the dog awake.
+	(big as BiggestDemon).wake()
 	(level.get_node(^"Gates/P3Gate3") as Gate).open_now()
 	man.global_position = LEVEL_MAN_START + Vector2(0.0, -DROP_IN)
 	man.velocity = Vector2.ZERO

@@ -13704,6 +13704,10 @@ gates = [NodePath("../../Gates/P3Gate1")]
 position = Vector2(5976, 8832)
 gates = [NodePath("../../Gates/P3Gate4")]
 
+[node name="P3DogStatue" parent="GateUnlockers" node_paths=PackedStringArray("gates") instance=ExtResource("6_m0evm")]
+position = Vector2(7536, 10320)
+gates = [NodePath("../../Gates/P3Gate3")]
+
 [node name="Player" parent="." unique_id=1108148048 instance=ExtResource("14_my875")]
 position = Vector2(216, 17568)
 
@@ -14072,9 +14076,9 @@ faces_left = true
 [node name="P3Dog12" parent="Dogs" unique_id=1645450365 instance=ExtResource("8_s4sw8")]
 position = Vector2(4488, 7488)
 
-[node name="P3BiggestDog" parent="Dogs" unique_id=10669976 node_paths=PackedStringArray("opens") instance=ExtResource("20_582oy")]
+[node name="P3BiggestDog" parent="Dogs" unique_id=10669976 node_paths=PackedStringArray("statue") instance=ExtResource("20_582oy")]
 position = Vector2(7896, 10320)
-opens = [NodePath("../../Gates/P3Gate3")]
+statue = NodePath("../../GateUnlockers/P3DogStatue")
 faces_left = true
 
 [node name="GateFronts" type="Node2D" parent="." groups=["gate_fronts"]]

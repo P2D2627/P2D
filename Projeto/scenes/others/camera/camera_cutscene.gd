@@ -36,6 +36,10 @@ const WAY_MOST: int = 64
 @export_range(0.1, 10.0, 0.1, "suffix:s") var return_time: float = 2.0
 ## What ends it at once.
 @export var skip_action: StringName = &"jump"
+## On: the level waits while it plays; only it, the camera and Keep Running go on.
+@export var pauses_the_level: bool = false
+## What runs on while it pauses the level, as the gates it shows.
+var keep_running: Array[Node] = []
 ## Seconds before Skip Action can end it, so a press made just before it started does not.
 @export_range(0.0, 3.0, 0.05, "suffix:s") var skip_delay: float = 0.5
 ## On: a move between places too far apart for one screen pulls back half way, so both show.
@@ -83,6 +87,8 @@ var _home_zoom: float = 1.0
 var _last_centre: Vector2 = Vector2.ZERO
 ## No run and no jump while it plays.
 var _modifier: MovementModifier = MovementModifier.new(0.0, 1.0, true)
+## While it pauses the level: each node it keeps running, with the process mode it had.
+var _kept_modes: Dictionary[Node, ProcessMode] = {}
 
 @onready var _progress: GameProgress = get_node_or_null(^"/root/GameState") as GameProgress
 @onready var _run_stats: GameRunStats = get_node_or_null(^"/root/RunStats") as GameRunStats
@@ -92,6 +98,11 @@ var _modifier: MovementModifier = MovementModifier.new(0.0, 1.0, true)
 ## Joins the group on entering the tree, so Main finds it as soon as it adds the level.
 func _enter_tree() -> void:
 	add_to_group(GROUP)
+
+
+## Gone with its level mid-play: the level it paused must not stay paused.
+func _exit_tree() -> void:
+	_unpause_the_level()
 
 
 func _ready() -> void:
@@ -117,6 +128,14 @@ func _is_triggered() -> bool:
 	if trigger_zone != null and trigger_zone.has_point(player.global_position):
 		return true
 	return trigger_area != null and player.is_on_floor() and trigger_area.overlaps_body(player)
+
+
+## True while a cutscene of tree pauses the level: Main's Pause then does nothing.
+static func holds_the_game(tree: SceneTree) -> bool:
+	for node: Node in tree.get_nodes_in_group(GROUP):
+		if not (node as CameraCutscene)._kept_modes.is_empty():
+			return true
+	return false
 
 
 ## True once it was seen in the game: its Event is marked in GameState.
@@ -174,6 +193,8 @@ func _begin(mark: StringName) -> void:
 	_elapsed = 0.0
 	camera.direct()
 	_hold_the_man()
+	if pauses_the_level:
+		_pause_the_level()
 	_start_move()
 	set_physics_process(true)
 	started.emit()
@@ -309,10 +330,32 @@ func _skip() -> void:
 
 func _finish() -> void:
 	_playing = false
+	_unpause_the_level()
 	set_physics_process(false)
 	camera.release()
 	finished.emit()
 	_let_the_man_go()
+
+
+## The level waits; it, the camera and Keep Running go on.
+func _pause_the_level() -> void:
+	var running: Array[Node] = [self, camera]
+	running.append_array(keep_running)
+	for node: Node in running:
+		if is_instance_valid(node) and not _kept_modes.has(node):
+			_kept_modes[node] = node.process_mode
+			node.process_mode = Node.PROCESS_MODE_ALWAYS
+	get_tree().paused = true
+
+
+func _unpause_the_level() -> void:
+	if _kept_modes.is_empty():
+		return
+	for node: Node in _kept_modes:
+		if is_instance_valid(node):
+			node.process_mode = _kept_modes[node]
+	_kept_modes.clear()
+	get_tree().paused = false
 
 
 ## While it plays, the man stands still, with no run, no jump and no crucifix, and no hit lands.

@@ -2,7 +2,7 @@
 
 [ext_resource type="PackedScene" path="res://scenes/characters/demon/demon.tscn" id="1_demon"]
 [ext_resource type="Script" path="res://scenes/characters/demon/biggest_demon.gd" id="2_script"]
-[ext_resource type="PackedScene" path="res://scenes/objects/gates/proximity_unlocker.tscn" id="3_ring"]
+[ext_resource type="FontVariation" path="res://themes/title_font.tres" id="3_font"]
 [ext_resource type="Resource" path="res://scenes/characters/demon/biggest_demon_stats.tres" id="4_stats"]
 [ext_resource type="PackedScene" path="res://scenes/characters/components/hitbox.tscn" id="5_hitbox"]
 
@@ -19,7 +19,7 @@ size = Vector2(184, 84)
 size = Vector2(168, 72)
 
 [node name="BiggestDemon" instance=ExtResource("1_demon")]
-editor_description = "The regular dog half again as big: body, hit box, art (with its stride and how deep it sinks) and the checks at his feet. Its stats are the regular dog's with the distances to the man measured from its face, and it goes after him as he goes: it never gives up, jumps as high as he does and leaps down any drop. GateRing opens the gates set on Opens the first time the man comes inside it."
+editor_description = "The regular dog half again as big: body, hit box, art (with its stride and how deep it sinks) and the checks at his feet. Its stats are the regular dog's with the distances to the man measured from its face, and it goes after him as he goes: it never gives up, jumps as high as he does and leaps down any drop. It stands parked by its Statue, blind to the man, until he uses it: then it runs after him and RunText says RUN."
 script = ExtResource("2_script")
 stats = ExtResource("4_stats")
 
@@ -87,7 +87,22 @@ unique_name_in_owner = true
 position = Vector2(0, -42)
 shape = SubResource("RectangleShape2D_touch")
 
-[node name="GateRing" parent="." instance=ExtResource("3_ring")]
+[node name="RunLayer" type="CanvasLayer" parent="."]
+layer = 5
+
+[node name="RunText" type="Label" parent="RunLayer"]
 unique_name_in_owner = true
-position = Vector2(0, -42)
-reach = 736.0
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.92, 0.18, 0.12, 1)
+theme_override_colors/font_outline_color = Color(0.08, 0.02, 0.02, 1)
+theme_override_constants/outline_size = 24
+theme_override_fonts/font = ExtResource("3_font")
+theme_override_font_sizes/font_size = 220
+text = "RUN"
+horizontal_alignment = 1
+vertical_alignment = 1

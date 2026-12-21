@@ -126,7 +126,9 @@ func _input(_event: InputEvent) -> void:
 
 ## The Pause action, Esc or Start, pauses a running level and resumes a paused one.
 func _unhandled_input(event: InputEvent) -> void:
-	if _has_level() and not _changing_phase and event.is_action_pressed(&"pause"):
+	if CameraCutscene.holds_the_game(get_tree()) and event.is_action_pressed(&"pause"):
+		get_viewport().set_input_as_handled()
+	elif _has_level() and not _changing_phase and event.is_action_pressed(&"pause"):
 		if get_tree().paused:
 			_resume()
 		else:
@@ -728,6 +730,9 @@ func _add_level(level: Node) -> void:
 	for node: Node in get_tree().get_nodes_in_group(CameraCutscene.GROUP):
 		if level.is_ancestor_of(node):
 			(node as CameraCutscene).event_marked.connect(_on_cutscene_seen)
+	for node: Node in get_tree().get_nodes_in_group(GateUnlocker.UNLOCKERS_GROUP):
+		if level.is_ancestor_of(node):
+			(node as GateUnlocker).lesson_taught.connect(_on_cutscene_seen)
 	for node: Node in get_tree().get_nodes_in_group(Opening.GROUP):
 		if level.is_ancestor_of(node):
 			(node as Opening).finished.connect(_on_cutscene_seen)

@@ -34,6 +34,7 @@ func _initialize() -> void:
 	results.append(await _outside_every_zone_a_death_counts_in_a_cell())
 	results.append(await _time_counts_in_the_phase_but_not_while_paused())
 	results.append(_run_stats_says_when_an_offer_is_due_and_keeps_it())
+	results.append(_each_phase_starts_its_count_over_but_a_continue_does_not())
 	finish(results)
 
 
@@ -176,3 +177,27 @@ func _smallest_zone_at(level: Level, point: Vector2) -> StringName:
 		if zone != null and zone.has_point(point) and (best == null or zone.get_area() < best.get_area()):
 			best = zone
 	return StringName(best.name) if best != null else &""
+
+
+## A new phase starts the count of deaths over; a shortcut taken stays taken; a save keeps the phase, so a Continue is no new phase.
+func _each_phase_starts_its_count_over_but_a_continue_does_not() -> bool:
+	_stats.reset()
+	_stats.enter(&"a_level", 2)
+	for death: int in 30:
+		_stats.record_death(&"pit")
+	var pressure_before: float = _stats.get_death_offer_pacer().get_pressure()
+	var data: Dictionary = _stats.to_save()
+	_stats.reset()
+	_stats.from_save(data)
+	_stats.enter(&"a_level", 2)
+	var kept_on_continue: bool = _stats.has_death_offer() and _stats.get_phase() == 2
+	_stats.enter(&"a_level", 3)
+	var pacer: DeathOfferPacer = _stats.get_death_offer_pacer()
+	var started_over: bool = not _stats.has_death_offer() and is_zero_approx(pacer.get_pressure())
+	_stats.close_death_offers()
+	_stats.enter(&"a_level", 4)
+	var still_closed: bool = _stats.get_death_offer_pacer().is_closed()
+	_stats.reset()
+	return report(pressure_before > 0.0 and kept_on_continue and started_over and still_closed,
+			"RunStats by phase: kept on Continue %s, new phase starts over %s, a taken shortcut stays taken %s"
+			% [kept_on_continue, started_over, still_closed])

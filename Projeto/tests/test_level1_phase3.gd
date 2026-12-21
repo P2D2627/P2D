@@ -28,7 +28,7 @@ func _initialize() -> void:
 	results.append(_each_gate_slides_onto_rock(level, tiles))
 	results.append(_wall_spikes_have_rock_behind(level, tiles))
 	results.append(_the_way_out_is_at_phase_3s_f(level))
-	results.append(await _the_man_near_the_biggest_dog_opens_gate_3(level))
+	results.append(await _the_biggest_dog_s_statue_opens_gate_3(level))
 	level.queue_free()
 	finish(results)
 
@@ -88,7 +88,7 @@ func _the_scene_holds_what_phase_3s_map_says(level: Node) -> bool:
 		collapsing_tiles += (node as CollapsingPlatform).width_tiles
 	var found: Array[int] = [dogs, biggest, spike_tiles, collapsing_tiles, _phase_3_children(level, "Gates").size(),
 			_phase_3_children(level, "GateUnlockers").size()]
-	var expected: Array[int] = [_count("d"), _count("G"), _count("^[]"), _count("="), 4, 3]
+	var expected: Array[int] = [_count("d"), _count("G"), _count("^[]"), _count("="), 4, 4]
 	return report(found == expected, "Phase 3's contents: dogs, biggest, spike tiles, collapsing tiles, gates, unlockers %s, the map says %s"
 			% [found, expected])
 
@@ -103,9 +103,9 @@ func _each_gate_has_its_opener(level: Node) -> bool:
 	var unlocker_3: GateUnlocker = level.get_node("GateUnlockers/P3Unlocker3") as GateUnlocker
 	var biggest: BiggestDemon = level.get_node("Dogs/P3BiggestDog") as BiggestDemon
 	var ok: bool = unlocker_1.gates == [gate_2] and unlocker_2.gates == [gate_1] and unlocker_3.gates == [gate_4] \
-			and biggest.opens == [gate_3]
-	return report(ok, "Openers: unlocker 1 opens %s, unlocker 2 opens %s, unlocker 3 opens %s, the biggest dog opens %s"
-			% [unlocker_1.gates, unlocker_2.gates, unlocker_3.gates, biggest.opens])
+			and biggest.statue != null and biggest.statue.gates == [gate_3]
+	return report(ok, "Openers: unlocker 1 opens %s, unlocker 2 opens %s, unlocker 3 opens %s, the biggest dog's statue opens %s"
+			% [unlocker_1.gates, unlocker_2.gates, unlocker_3.gates, biggest.statue.gates if biggest.statue != null else []])
 
 
 ## Floods the air from phase 3's S with its four gates shut, then from past gate 2.
@@ -197,7 +197,7 @@ func _the_way_out_is_at_phase_3s_f(level: Node) -> bool:
 	return report(exits.size() == 1 and at.is_equal_approx(feet), "Way out: %d, at %s, phase 3's F at %s" % [exits.size(), at, feet])
 
 
-func _the_man_near_the_biggest_dog_opens_gate_3(level: Node) -> bool:
+func _the_biggest_dog_s_statue_opens_gate_3(level: Node) -> bool:
 	var gate: Gate = level.get_node("Gates/P3Gate3") as Gate
 	var biggest: Node2D = level.get_node("Dogs/P3BiggestDog") as Node2D
 	var player: Player = level.get_node("Player") as Player
@@ -207,5 +207,9 @@ func _the_man_near_the_biggest_dog_opens_gate_3(level: Node) -> bool:
 	player.global_position = biggest.global_position - Vector2(NEAR_THE_BIGGEST, 0.1)
 	for _frame: int in AREA_FRAMES:
 		await physics_frame
-	return report(shut_while_far and gate.is_unlocked(), "Biggest dog: gate 3 shut while the man is far %s, open once he is near %s"
-			% [shut_while_far, gate.is_unlocked()])
+	var shut_while_near: bool = not gate.is_unlocked()
+	(biggest as BiggestDemon).statue.activate()
+	await wait_until(func() -> bool: return not CameraCutscene.holds_the_game(self))
+	return report(shut_while_far and shut_while_near and gate.is_unlocked(),
+			"Biggest dog: gate 3 shut while the man is far %s and near %s, open once he uses the statue %s"
+			% [shut_while_far, shut_while_near, gate.is_unlocked()])
