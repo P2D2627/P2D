@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://birnvbgue0jp2" path="res://scenes/characters/demon/imp/imp.gd" id="1_script"]
 [ext_resource type="Resource" path="res://scenes/characters/demon/imp/imp_stats_phase1.tres" id="2_stats"]
+[ext_resource type="PackedScene" path="res://scenes/characters/charm/charmed_look.tscn" id="ch_look"]
 [ext_resource type="PackedScene" path="res://scenes/characters/components/hitbox.tscn" id="3_hitbox"]
 [ext_resource type="PackedScene" path="res://scenes/characters/components/repellable.tscn" id="4_repellable"]
 [ext_resource type="PackedScene" path="res://scenes/characters/components/devourable.tscn" id="20_devourable"]
@@ -62,6 +63,9 @@ animation = &"walk"
 frame = 2
 offset = Vector2(0, -111.4)
 
+[node name="CharmedLook" parent="Art/Body" node_paths=PackedStringArray("demon") instance=ExtResource("ch_look")]
+demon = NodePath("../../..")
+
 [node name="Bag" type="Node2D" parent="Art" unique_id=1752336212]
 unique_name_in_owner = true
 
@@ -72,6 +76,9 @@ sprite_frames = ExtResource("23_bag_frames")
 animation = &"walk"
 frame = 2
 offset = Vector2(0, -111.4)
+
+[node name="CharmedLook" parent="Art/Bag/BagBody" node_paths=PackedStringArray("demon") instance=ExtResource("ch_look")]
+demon = NodePath("../../../..")
 
 [node name="Animation" type="Node" parent="Art" unique_id=1580296942 node_paths=PackedStringArray("imp", "body", "bag", "bag_body")]
 script = ExtResource("24_animation")
