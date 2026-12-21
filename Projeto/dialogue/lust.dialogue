@@ -140,7 +140,7 @@ Asmodeus: So many came this far before you, and they are all still here with me.
 	Asmodeus: Oh, nothing bad... they just got tired of climbing, so they stayed with me.
 $> Offers.present(&"lust_shortcut")
 Asmodeus: You know, you don't need to go to all this trouble to leave here.
-Asmodeus: You can just spend the night with me, and then you are free to go, if you then want that, obviously.
+Asmodeus: You can just spend the night with me, and then you are free to go, if you still want to, obviously.
 Asmodeus: Or you can just go. You will inevitably come back, just like the others...
 - (Refuse her offer)
 	$> Offers.refuse(&"lust_shortcut")
@@ -206,7 +206,7 @@ Asmodeus: Well, each one of us gives a little gift on the way out... so you will
 	Asmodeus: “Reward”, yes, keep thinking like that. It's easier.
 - (Admit you might need it) [if Moral.stage() < 1 and not Moral.leans_arrogant() /]
 	$> Moral.record_tone(&"humble")
-	{{GameState.player_name}}: I don't want to, but, but maybe I must.
+	{{GameState.player_name}}: I don't want to, but... but maybe I have to.
 	Asmodeus: [i](softly)[/i] I know, darling. Take your time...
 $> Offers.present(&"charm")
 Asmodeus: Charm. The demons near you stop to stare at you.
@@ -221,7 +221,7 @@ if GameState.has_crucifix
 	$> Offers.accept(&"charm")
 	Asmodeus: [i](smiling)[/i] There you go... it's all yours now.
 	if locals.had_crucifix
-		{{GameState.player_name}}: [i](looking at his empty hand)[/i] Wait... my crucifix?
+		{{GameState.player_name}}: [i](looking at an empty hand)[/i] Wait... my crucifix?
 		Asmodeus: I told you, darling. Everything has a price.
 => END
 
@@ -230,10 +230,10 @@ if GameState.has_crucifix
 if RunStats.death_offers_made(&"charm") <= 1
 	Asmodeus: [i](leaning on the wall)[/i] Missed me, darling? I could not stay away, not with you falling like that.
 else
-	Asmodeus: Me again. You keep falling, and I keep coming back. We make a lovely pair.
+	Asmodeus: Me again, darling. That last one looked painful.
 if RunStats.offer_zone_deaths() >= 3
-	Asmodeus: {{RunStats.opening_words(RunStats.offer_zone_deaths())}} times in the same place... His floor is not kind to you, is it?
-Asmodeus: I cannot carry you anywhere up here; this is not my floor. But my little gift still stands.
+	Asmodeus: {{RunStats.opening_words(RunStats.offer_zone_deaths())}} times in the same place... Beelzebub's floor is not kind to you, is it?
+Asmodeus: I can't carry you up here, darling, this is not my floor. But my little gift still stands.
 $> Offers.present(&"charm")
 Asmodeus: Charm. The demons near you stop to stare at you, and you walk right past them.
 if GameState.has_crucifix
@@ -246,7 +246,7 @@ if GameState.has_crucifix
 	$> Offers.accept(&"charm")
 	Asmodeus: [i](smiling)[/i] Finally... it's all yours now.
 	if locals.had_crucifix
-		{{GameState.player_name}}: [i](looking at his empty hand)[/i] Wait... my crucifix?
+		{{GameState.player_name}}: [i](looking at an empty hand)[/i] Wait... my crucifix?
 		Asmodeus: I told you, darling. Everything has a price.
 => END
 
