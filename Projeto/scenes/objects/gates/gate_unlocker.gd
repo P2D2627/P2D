@@ -38,6 +38,8 @@ const Scaler = preload("res://scenes/others/text_size/text_scaler.gd")
 var _is_activated: bool = false
 ## True while the man is inside its Use Area.
 var _player_near: bool = false
+## The man inside its Use Area, null when none: held in a talk, his key uses nothing.
+var _man: Player = null
 ## Seconds since it was used, which pick the flame's cell.
 var _flame_time: float = 0.0
 
@@ -78,7 +80,8 @@ func _process(delta: float) -> void:
 
 
 func _physics_process(_delta: float) -> void:
-	if _player_near and not _is_activated and Input.is_action_just_pressed(use_action):
+	if _player_near and not _is_activated and not _man_is_held() \
+			and Input.is_action_just_pressed(use_action):
 		activate()
 
 
@@ -201,8 +204,13 @@ func _unlock_gates() -> void:
 			gate.unlock()
 
 
+func _man_is_held() -> bool:
+	return is_instance_valid(_man) and _man.is_held_still()
+
+
 func _on_use_area_body_entered(body: Node2D) -> void:
 	if body is Player:
+		_man = body as Player
 		_player_near = true
 		_show_state()
 

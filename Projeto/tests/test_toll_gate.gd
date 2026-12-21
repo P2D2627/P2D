@@ -21,6 +21,7 @@ func _initialize() -> void:
 	results.append(await _with_the_price_the_count_opens_it())
 	results.append(await _short_of_the_price_it_shows_what_he_has())
 	results.append(await _with_the_crucifix_up_nobody_counts())
+	results.append(await _in_a_talk_the_key_counts_nothing())
 	results.append(await _the_phase_toll_stays_open_past_him())
 	results.append(await _the_cheap_gate_takes_the_price_and_gives_the_change())
 	results.append(await _a_paid_toll_comes_back_open())
@@ -66,6 +67,27 @@ func _with_the_crucifix_up_nobody_counts() -> bool:
 			and not parts[2].is_unlocked()
 	await _tear_down(parts)
 	return report(passed, "Crucifix up by the toll: no count, gate shut")
+
+
+## Held in a talk, his E does not count the toll; let go, it does.
+func _in_a_talk_the_key_counts_nothing() -> bool:
+	var parts: Array = await _set_up(TOLL_SCENE, 10000, [10000])
+	var player: Player = parts[0]
+	var toll: TollGate = parts[1]
+	player.hold_still()
+	Input.action_press(&"interact")
+	await wait_frames(SPARE_FRAMES)
+	Input.action_release(&"interact")
+	await wait_frames(SPARE_FRAMES)
+	var held_counts: bool = toll.is_counting() or toll.is_asking() or parts[2].is_unlocked()
+	player.let_go()
+	Input.action_press(&"interact")
+	await wait_frames(SPARE_FRAMES)
+	Input.action_release(&"interact")
+	var free_counts: bool = toll.is_counting()
+	await _tear_down(parts)
+	return report(not held_counts and free_counts,
+			"Held in a talk, E counts nothing (%s); let go it counts (%s)" % [held_counts, free_counts])
 
 
 func _the_phase_toll_stays_open_past_him() -> bool:
