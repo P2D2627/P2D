@@ -4,6 +4,9 @@ extends StaticBody2D
 
 ## A gate of level 3's rotating routes: open only while it is its colour's turn (RouteRotation).
 
+## It began to open or close on a turn of the rotation, so its Move Sound may be heard.
+signal moved_on_a_turn
+
 ## The colours that take turns.
 enum RouteColor { GREEN, BLUE, YELLOW }
 
@@ -51,12 +54,15 @@ var segments: Array[RouteSegment] = []
 var _is_open: bool = false
 ## True while it should be closed but the man is still in its way, or would be trapped.
 var _waits_for_him: bool = false
+## True while the change asked of it came with a turn, so it tells when its look starts to change.
+var _heard: bool = false
 var _fade: Tween
 
 @onready var _shape: CollisionShape2D = %Shape
 @onready var _art: GateArt = %Art
 @onready var _sensor: Area2D = %Sensor
 @onready var _sensor_shape: CollisionShape2D = %SensorShape
+@onready var _move_sound: AudioStreamPlayer2D = %MoveSound
 
 
 ## Before any _ready, so the rotation finds every gate in its own.
@@ -113,17 +119,20 @@ func is_open() -> bool:
 
 
 ## Opens it or closes it. It never closes on the man or traps him: it waits until he is out.
-func set_open(open: bool) -> void:
+## Heard, as on a turn, it emits Moved On A Turn as its look starts to change.
+func set_open(open: bool, heard: bool = false) -> void:
 	if _is_open == open and not _waits_for_him:
 		return
 	_is_open = open
 	_waits_for_him = false
+	_heard = heard
 	if not is_node_ready():
 		return
 	set_physics_process(false)
 	if open:
 		_shape.set_deferred(&"disabled", true)
 		_show(fade_time)
+		_tell_it_moved()
 		return
 	# What the sensor sees is as old as the last physics frame, so it asks on the next one.
 	_waits_for_him = true
@@ -133,6 +142,11 @@ func set_open(open: bool) -> void:
 ## Whether it bars the way now: closed, with nobody in it.
 func is_barring() -> bool:
 	return not _is_open and not _waits_for_him
+
+
+## Plays its Move Sound, as the rotation picks it among the gates that moved on a turn.
+func play_move_sound() -> void:
+	_move_sound.play()
 
 
 func _would_trap_him() -> bool:
@@ -147,6 +161,15 @@ func _bar() -> void:
 	set_physics_process(false)
 	_shape.set_deferred(&"disabled", false)
 	_show(fade_time)
+	_tell_it_moved()
+
+
+## Its look starts to change: on a turn, that is heard.
+func _tell_it_moved() -> void:
+	if not _heard:
+		return
+	_heard = false
+	moved_on_a_turn.emit()
 
 
 ## Puts its look and its wall as they should be, over time seconds.

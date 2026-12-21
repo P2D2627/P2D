@@ -6,6 +6,7 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/gates/gate_frame_back.png" id="4_back"]
 [ext_resource type="Texture2D" path="res://assets/sprites/gates/gate_frame_front.png" id="5_front"]
 [ext_resource type="Script" path="res://scenes/objects/gates/gate_checkpoint.gd" id="6_checkpoint"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/gates/gate_open_close.wav" id="7_move"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_gate"]
 resource_local_to_scene = true
@@ -31,3 +32,10 @@ frame_front = ExtResource("5_front")
 
 [node name="Checkpoint" type="Node" parent="."]
 script = ExtResource("6_checkpoint")
+
+[node name="MoveSound" type="AudioStreamPlayer2D" parent="."]
+unique_name_in_owner = true
+editor_description = "Plays as the gate starts to slide open or shut (unlock, lock), heard from the screen's middle, so in a cutscene from the camera at the gate. Not when a checkpoint puts it open at once."
+position = Vector2(0, -96)
+stream = ExtResource("7_move")
+bus = &"GateMove"

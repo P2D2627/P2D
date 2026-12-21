@@ -122,6 +122,16 @@ func is_stopped() -> bool:
 	return _stopped_at >= 0.0
 
 
+## True once it was started: its mouth pours, or poured.
+func is_started() -> bool:
+	return _stats != null
+
+
+## True while what it falls on is a floor, not the man nor nothing within its fall limit.
+func is_landing_on_floor() -> bool:
+	return _lands_on_floor
+
+
 ## Where its front and its tail stand along its L now, in px from the mouth.
 func get_front() -> float:
 	return _front

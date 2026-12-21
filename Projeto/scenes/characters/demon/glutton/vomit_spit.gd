@@ -3,6 +3,9 @@ extends CharacterBody2D
 
 ## The glutton's spit (S3.28): a lump flung from its mouth in an arc that falls on the man's feet.
 
+## It hit something and is gone: at, in the world, where it hit; on_man, whether that was the man.
+signal landed(at: Vector2, on_man: bool)
+
 ## The puddle's scene, loaded as the spit leaves one, not with the spit: a puddle spills spits.
 const PUDDLE_SCENE_PATH: String = "res://scenes/characters/demon/glutton/vomit_puddle.tscn"
 ## The least upward share of a surface's normal for the spit to count it a floor it leaves a.
@@ -91,7 +94,7 @@ func _physics_process(delta: float) -> void:
 	if hit == null:
 		return
 	if _spray:
-		_end()
+		_land(hit.get_position(), false)
 		return
 	var surface: Vector2 = hit.get_normal()
 	if surface.y <= -FLOOR_NORMAL_UP:
@@ -101,7 +104,7 @@ func _physics_process(delta: float) -> void:
 			velocity.x = 0.0
 			return
 		_leave_puddle(hit.get_position(), Vector2(signf(surface.x), 0.0))
-	_end()
+	_land(hit.get_position(), false)
 
 
 ## A puddle where it hit, at at in the world, in the spit's parent, on a surface that faces facing.
@@ -113,6 +116,12 @@ func _leave_puddle(at: Vector2, facing: Vector2) -> void:
 	var parent: Node2D = get_parent() as Node2D
 	puddle.position = parent.to_local(at) if parent != null else at
 	add_sibling(puddle)
+
+
+## It hit something at at, in the world, the man or not: it says so and is gone.
+func _land(at: Vector2, on_man: bool) -> void:
+	landed.emit(at, on_man)
+	_end()
 
 
 func _end() -> void:
@@ -139,4 +148,4 @@ func _on_hit_area_body_entered(body: Node2D) -> void:
 	if man == null or _done or is_spill():
 		return
 	SpDrainArea.take_sp(man, _stats.spit_damage, SpDrainArea.VOMIT_CAUSE)
-	_end()
+	_land(global_position, true)

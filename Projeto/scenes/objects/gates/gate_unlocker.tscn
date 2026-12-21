@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scenes/objects/gates/gate_unlocker.gd" id="1_script"]
 [ext_resource type="PackedScene" path="res://scenes/levels/key_prompt.tscn" id="2_key_prompt"]
 [ext_resource type="Texture2D" path="res://assets/sprites/gates/unlocker_statue_sheet.png" id="3_statue"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/gates/lever_use.wav" id="4_lever"]
 
 [ext_resource type="PackedScene" path="res://scenes/others/level_fire/fire_light.tscn" id="9_light"]
 
@@ -56,3 +57,11 @@ offset_bottom = -50.0
 text = "Unlock"
 label_settings = SubResource("LabelSettings_caption")
 horizontal_alignment = 1
+
+[node name="LeverSound" type="AudioStreamPlayer2D" parent="."]
+unique_name_in_owner = true
+editor_description = "Plays as the man uses it (a toll gate: as he pays). Max Distance 4000, so it stays heard while a cutscene's camera leaves for the gates. Not when a checkpoint puts its gates open at once."
+position = Vector2(0, -96)
+stream = ExtResource("4_lever")
+max_distance = 4000.0
+bus = &"GateLever"

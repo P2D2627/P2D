@@ -6,7 +6,8 @@
 [ext_resource type="PackedScene" path="res://scenes/characters/components/repellable.tscn" id="4_repellable"]
 [ext_resource type="PackedScene" path="res://scenes/characters/components/devourable.tscn" id="20_devourable"]
 [ext_resource type="PackedScene" path="res://scenes/levels/key_prompt.tscn" id="21_key_prompt"]
-[ext_resource type="AudioStream" uid="uid://b02lpcenyvekj" path="res://assets/audio/sfx/coins/imp_coin_steal.wav" id="21_steal"]
+[ext_resource type="AudioStream" uid="uid://b02lpcenyvekj" path="res://assets/audio/sfx/demons/imps/imp_coin_steal.wav" id="21_steal"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/demons/imps/imp_attack.wav" id="22_attack"]
 [ext_resource type="SpriteFrames" uid="uid://bqdsoasvc5eev" path="res://scenes/characters/demon/imp/imp_frames.tres" id="22_frames"]
 [ext_resource type="SpriteFrames" uid="uid://du0thy56i483y" path="res://scenes/characters/demon/imp/imp_bag_frames.tres" id="23_bag_frames"]
 [ext_resource type="Script" uid="uid://d2p08kq2upga7" path="res://scenes/characters/demon/imp/imp_animation.gd" id="24_animation"]
@@ -39,7 +40,7 @@ script = ExtResource("1_script")
 stats = ExtResource("2_stats")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1418381975]
-position = Vector2(0, -57)
+position = Vector2(0, -51.40625)
 shape = SubResource("RectangleShape2D_body")
 
 [node name="Art" type="Node2D" parent="." unique_id=684502062]
@@ -135,6 +136,12 @@ shape = SubResource("RectangleShape2D_body")
 unique_name_in_owner = true
 stream = ExtResource("21_steal")
 bus = &"ImpCoinSteal"
+
+[node name="AttackSound" type="AudioStreamPlayer2D" parent="."]
+unique_name_in_owner = true
+editor_description = "Played when its hand hits the man and takes a coin of his. imp_attack.wav is a stand-in, a copy of coin_pickup.wav: replace the file to change it."
+stream = ExtResource("22_attack")
+bus = &"ImpAttack"
 
 [node name="OnScreen" type="VisibleOnScreenEnabler2D" parent="." unique_id=2081090854]
 editor_description = "Stops the imp while it is off the screen, for slow PCs."

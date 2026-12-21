@@ -4,6 +4,8 @@
 [ext_resource type="Script" path="res://scenes/characters/demon/glutton/vomit_pour_art.gd" id="2_art"]
 [ext_resource type="Texture2D" path="res://assets/sprites/demon_gluttony/vomit_pour_sheet.png" id="3_sheet"]
 [ext_resource type="Script" path="res://scenes/characters/components/reach_repellable.gd" id="4_repellable"]
+[ext_resource type="Script" path="res://scenes/characters/demon/glutton/vomit_pour_sound.gd" id="5_sound"]
+[ext_resource type="PackedScene" path="res://scenes/characters/demon/glutton/vomit_pour_splash_sound.tscn" id="6_splash"]
 
 [node name="VomitPour" type="Area2D"]
 collision_layer = 16
@@ -60,3 +62,9 @@ texture = ExtResource("3_sheet")
 centered = false
 region_enabled = true
 region_rect = Rect2(0, 88, 138, 48)
+
+[node name="Sound" type="Node2D" parent="." node_paths=PackedStringArray("pour")]
+editor_description = "The pour heard. Pour Sound and Splash Sound take SoundEmitter scenes, as fire_sound.tscn: the pour's loop plays while the mouth pours, the splash's from the first landing until the stream is gone, and its one-shots each time the stream hits what it lands on. Empty, a slot plays nothing. As the pour starts, this node moves out beside it, so its loops fade out after the pour is gone. Splash Sound: vomit_pour_splash_sound.tscn, a one-shot with no loop. Pour Sound is empty on purpose: the gush is the glutton's own (GluttonSounds › Pour), because it has to start with the warning, before there is a pour."
+script = ExtResource("5_sound")
+pour = NodePath("..")
+splash_sound = ExtResource("6_splash")

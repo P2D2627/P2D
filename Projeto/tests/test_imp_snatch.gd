@@ -12,6 +12,7 @@ func _initialize() -> void:
 	results.append(await _out_of_its_leash_it_gives_up_and_goes_back())
 	results.append(await _a_man_with_no_money_is_not_chased())
 	results.append(await _the_thief_who_ran_off_is_still_chased())
+	results.append(await _its_snatch_plays_the_attack_sound())
 	finish(results)
 
 
@@ -99,6 +100,32 @@ func _a_man_with_no_money_is_not_chased() -> bool:
 	await remove_player(player)
 	imp.queue_free()
 	return report(state == Imp.State.GUARD, "Robbed, then he spends it all: %s" % Imp.State.keys()[state])
+
+
+## Robbing it plays the steal sound only; its hand taking a coin back plays the attack sound, on the same step.
+func _its_snatch_plays_the_attack_sound() -> bool:
+	_ledger.reset()
+	var imp: Imp = await _add_imp(10.0)
+	var sound: AudioStreamPlayer2D = imp.get_node_or_null(^"%AttackSound") as AudioStreamPlayer2D
+	if sound == null or sound.stream == null:
+		imp.queue_free()
+		return report(false, "The imp has no AttackSound with a sound to play")
+	var player: Player = await spawn_on_floor(Vector2(BEHIND_X, FLOOR_Y))
+	await _press_use()
+	var robbed: bool = imp.get_state() == Imp.State.ROBBED and not sound.playing
+	var early: Array[bool] = [false]
+	imp.state_changed.connect(func(_from: Imp.State, _to: Imp.State) -> void:
+		early[0] = early[0] or sound.playing)
+	var held: int = _ledger.man_total()
+	var snatched: bool = await wait_until(func() -> bool: return _ledger.man_total() < held)
+	var playing: bool = sound.playing
+	var file: String = sound.stream.resource_path.get_file()
+	var bus: StringName = sound.bus
+	await remove_player(player)
+	imp.queue_free()
+	return report(robbed and not early[0] and snatched and playing and file == "imp_attack.wav" and bus == &"ImpAttack",
+			"Attack sound (%s on %s): silent as he robs it %s and until its hand lands %s, coin taken %s, playing then %s"
+			% [file, bus, robbed, not early[0], snatched, playing])
 
 
 ## The name of the imp's purse in the ledger, as the imp makes it.

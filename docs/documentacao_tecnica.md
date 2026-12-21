@@ -1862,6 +1862,7 @@ godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_thunder
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_menu_music_fade.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_asmodeus_appears_in_the_open.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_collapsing_platform.gd
+godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_platform_sounds.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_lust_phase_2.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_lust_phase_2_route.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_level1.gd
@@ -1891,6 +1892,9 @@ godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_ambienc
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_ambience_ducking.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_wind_embers.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_sound_emitter.gd
+godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_vomit_pour_sound.gd
+godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_gate_sounds.gd
+godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_glutton_sounds.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_rising_embers.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_hit_boxes.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_knockback.gd
@@ -1927,6 +1931,7 @@ godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_activit
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_demon_activity.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_parallax_activity.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_resources_load.gd
+godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_packed_array_defaults.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_soul_hud.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_soul_hud_reveal.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_soul_hud_reactions.gd
@@ -3106,7 +3111,8 @@ erro; o `measure_charm_level1.gd` falha se as duas pressões não usarem o encan
 - **Estômago.** Cada dentada solta estilhaços laranja, com o shader dos do encanto, e acende um
   vórtice na barriga que encolhe com o SP extra: um golpe de 10 SP deixa-o a 60 %. O vórtice roda no
   próprio shader, sem trabalho por frame no script. Com Reduce Motion, não há estilhaços e o vórtice
-  fica parado.
+  fica parado. A dentada e a dentada em falso têm cada uma o seu som, que começa com a tecla (ver
+  "Sons no mundo: o guloso, os portões, os imps e as plataformas").
 - **Imps encantados.** O encanto deixa o imp parado a olhar para a personagem, com o saco à vista, e
   rouba-se de qualquer lado.
 - **Imps furiosos.** Um imp roubado fica furioso durante 8 s: persegue a personagem mesmo sem
@@ -5463,6 +5469,15 @@ separador. Como nas opções, a personagem recua enquanto o ecrã está aberto.
   escrito da mesma forma (constantes do `credits_text.gd`, que o ecrã também usa), e com as linhas
   originais das licenças (2957 linhas, feito pelo
   `tests/tools/make_licenses.gd`; ver "Testes e medidas").
+- **Listas que o editor apagava.** Cada vez que o editor do Godot 4.7.2 guardava o `credits.tres`,
+  desapareciam a lista da equipa e o que cada licença cobre (Covers, nas 15 obras). A causa é a forma
+  como o script declara a lista: num script sem `@tool`, uma variável exportada do tipo
+  `PackedStringArray` com o valor inicial `[]` perde o que está no ficheiro ao guardar; com
+  `PackedStringArray()`, mantém-no. Medido em cópias dos ficheiros, guardadas pelo editor: antes, 15
+  listas passavam a 0; agora, ficam as 15. O mesmo acontecia aos pesos dos fogos dos níveis 1 e 2
+  (`fire_scatter_rules.gd`). O `test_packed_array_defaults.gd` falha se algum script em `scenes/`
+  voltar a declarar uma lista assim. Ficou de lado repor só o ficheiro, como antes, porque se perdia
+  outra vez na vez seguinte em que o editor o guardasse.
 - **FreeType.** O Godot desenha o texto com o FreeType, cuja licença pede que a documentação de quem
   o distribui reconheça o seu uso e sugere uma frase para isso. A página «Complying with licenses»
   do Godot exigia essa frase até à versão 3.6
@@ -7200,11 +7215,15 @@ aterragens e o deslizar na parede) ficam no SFX e só passam esse limiar de rasp
 ambiente respira com eles, sem oscilar a cada passo; como o Alerts envia para o SFX, os alertas
 passam pelos dois compressores.
 
-Cada som tem ainda um bus próprio, a 0 dB e sem efeitos, por baixo da sua categoria, só para se
-misturar no painel Audio do editor: SFX › Player (PlayerJump, PlayerLand, PlayerWallSlide,
-PlayerFootsteps), SFX › Demon (DemonLatch, DemonJump, DemonAttack, DemonCrucifixHit), Alerts
-(DemonAlert, CrucifixCue, CrucifixHold, PlayerLowSP), Beds (Bed1, Bed2) e Ambience (LowRumble, Fire).
-São 18 buses, que não mudam a mistura nem as opções: cada um segue o volume, os compressores e as
+Cada som tem ainda um bus próprio, sem efeitos, por baixo da sua categoria, só para se misturar no
+painel Audio do editor: SFX › Player (PlayerJump, PlayerLand, PlayerWallSlide, PlayerFootsteps,
+PlayerChomp, PlayerChompMiss), SFX › Platforms (PlatformCollapse, PlatformRegen),
+SFX › Demon (DemonLatch, DemonJump, DemonAttack, DemonCrucifixHit, ImpAttack), SFX › Demon › Glutton
+(GluttonBounce, GluttonPour, GluttonSplash, GluttonSpit, GluttonSpitSplash), SFX › Coins (CoinPickup,
+ImpCoinSteal), SFX › Gates (GateLever, GateMove), Alerts (DemonAlert, CrucifixCue, CrucifixHold,
+PlayerLowSP), Beds (Bed1, Bed2) e Ambience (LowRumble, Fire). São 36 buses, com os dos grupos. O volume de
+cada um é a mistura, acertada de ouvido nesse painel (hoje, o GateLever a −2,3 dB, o GateMove a
+−5,9 dB e os outros a 0 dB). Não mudam as opções: cada um segue o volume, os compressores e as
 opções da categoria para onde envia. O Godot mistura os buses do último para o primeiro, e um
 compressor só ouve o que lhe chega antes de ele próprio ser misturado; por isso os buses novos
 ficam no fim da lista, depois de todos os compressores que escutam as suas categorias, e os buses
@@ -7236,9 +7255,10 @@ personagem, lidos das cenas, e verifica que cada alerta baixa o ambiente entre 5
 da personagem 3 dB no máximo; demora cerca de 100 s. Se os alertas se ouvem bem por cima do
 ambiente confirma-se a jogar. O `test_settings.gd` confirma a lista de buses: os cinco com
 opção de volume, todos a enviar para o Master, o Alerts, a enviar para o SFX, o Beds, o Gusts e o
-Thunder, a enviar para o Ambience, os três buses dos trovões, a enviar para o Thunder, e os 18
-buses de cada som, cada um a enviar para a sua categoria; e verifica que estes últimos estão a
-0 dB, sem efeitos, chegam ao Master e ficam depois dos compressores que os escutam.
+Thunder, a enviar para o Ambience, os três buses dos trovões, a enviar para o Thunder, e os 36
+buses de cada som, cada um a enviar para a sua categoria; e verifica que estes últimos não
+têm efeitos, chegam ao Master e ficam depois dos compressores que os escutam. O volume deles não se
+verifica.
 
 O `test_ambience_bed.gd` verifica, também com um som silencioso, que um fundo toca nos seus dois
 leitores, no bus Ambience; que entra a partir do silêncio, nunca passa de Loud dB e depois varia
@@ -7470,7 +7490,7 @@ dela, em modo aditivo, varia 76 % no primeiro segundo e cai de 0,135 para 0,047 
 
 #### Sons no mundo: os cães-demónio
 
-Os sons próprios dos cães, em `Projeto/assets/audio/sfx/demons/`, usam o mesmo emissor do fogo: o
+Os sons próprios dos cães, em `Projeto/assets/audio/sfx/demons/velvet/`, usam o mesmo emissor do fogo: o
 volume vem da distância entre o cão e a personagem, e o lado, do ponto do ecrã onde o cão aparece.
 Cada cão tem cinco, cada um num nó `SoundEmitter` próprio, filho do nó `DemonSounds`:
 
@@ -7522,6 +7542,137 @@ para 2,253 s com Latch Gap 0,5 s e 0,133 s para 0,146 s depois do bip antigo, e 
 cães que voltaram ao posto, foram procurar ou foram atirados; que cada som se cala com Enabled
 desligado; que os limites por passo se cumprem; e que fazer um cão e tocar todos os seus sons não
 tira números do gerador global. Se os sons dos cães soam bem, só se confirma a jogar.
+
+#### Sons no mundo: o guloso, os portões, os imps e as plataformas
+
+**O jorro.** O jorro do guloso tem um nó `Sound` (`vomit_pour_sound.gd`) que o lê em cada passo de
+física, como o desenho; por isso, o salpico ouve-se no passo em que o desenho do salpico aparece.
+Tem dois lugares para cenas de `SoundEmitter`, como a `fire_sound.tscn`; um lugar vazio não toca
+nada. O Splash Sound tem a `vomit_pour_splash_sound.tscn`, com um som solto e sem ciclo. O Pour
+Sound está vazio de propósito: o som da boca é um só ficheiro, com o aviso no princípio, e toca no
+guloso, que avisa antes de haver jorro (ver "Os sons do guloso", abaixo).
+
+| Lugar | Ciclo | Som solto |
+|---|---|---|
+| Pour Sound, na boca | enquanto a boca deita, a entrar em Fade In (0,05 s) e a sair em Fade Out (0,3 s) | uma vez, quando começa |
+| Splash Sound, onde o jorro cai | da primeira queda até a cauda chegar ao chão | sempre que o jorro bate no que tem por baixo |
+
+O ponto de queda vem do `ShapeCast2D` com que o jorro já procura onde parar, e o emissor do salpico
+segue-o. A altura da queda muda o momento do salpico sem contas à parte: 0,45 s depois de a boca
+começar, para 120 px de queda, e 0,83 s para 600 px, medidos no teste. O salpico volta a tocar
+quando muda o que está por baixo: o chão, a personagem, quando entra no jorro e ele lhe bate na
+cabeça, ou o alcance do crucifixo, que o segura no ar. O sinal `splashed` diz onde e em quê, para
+mais tarde haver um som para cada um. Dois salpicos ficam pelo menos Min Hit Gap (0,15 s)
+afastados, como quando a personagem salta dentro do jorro; um salpico retido toca quando o
+intervalo acaba, se o jorro ainda bater no mesmo sítio. O jorro apaga-se no passo em que a cauda
+chega ao chão. Para o salpico não se cortar aí, o nó sai do jorro quando ele começa e fica ao seu
+lado: desvanece os ciclos e apaga-se quando o último som solto acaba. Os emissores ouvem-se a
+partir da personagem, como o fogo e os cães, e é o jorro que decide quando tocam os sons soltos
+(Plays On Its Own desligado).
+
+Ficaram de lado sinais no próprio jorro (`landed`, `drained`): mexiam no script do jogo e podiam
+desencontrar-se do desenho, que lê o jorro da mesma forma que o nó do som.
+
+**Os sons do guloso.** O nó `GluttonSounds` (`glutton_sounds.gd`), filho do guloso, tem um
+`SoundEmitter` por som, como o `DemonSounds` dos cães. Cada um só toca quando o nó lho pede, ouve-se
+a partir da personagem (por inteiro até 150 px, calado aos 1 200 px) e tem o seu bus, filho do bus
+Glutton, que segue para o Demon. Os ficheiros estão em `Projeto/assets/audio/sfx/demons/glutton/`:
+
+| Som | Quando toca | Ficheiro |
+|---|---|---|
+| Bounce | cada vez que o guloso atira a personagem ao ar, no topo dele | `glutton_bounce.wav` (0,88 s) |
+| Pour | uma vez por jorro, Pour Lead (0,5 s) antes de o jorro começar, porque o ficheiro abre com o aviso | `glutton_puke_pour.wav` (3,40 s) |
+| Splash Sound, no jorro | sempre que o jorro bate no que tem por baixo | `glutton_puke_splash.wav` (0,92 s) |
+| Spit | quando cospe, na boca | `glutton_spit.wav` (0,40 s) |
+| SpitSplash | onde o cuspo bate: no chão, numa parede ou na personagem | `glutton_spit_splash.wav` (0,89 s) |
+
+O Pour conta a partir do aviso. Com o aviso de hoje (0,5 s), começa um passo de física depois dele;
+com um mais longo, espera; com um mais curto, começa com ele e salta o princípio do ficheiro. Em
+todos, o jorro começa 0,50 s dentro do som, medido com avisos de 0,25, 0,5 e 1,0 s. Se o encanto
+paralisa o guloso durante o jorro, o som desvanece em Cut Fade (0,15 s); durante o aviso, um som que
+ainda não começou já não toca. Quando o jorro acaba sozinho, o som segue até ao fim.
+
+O SpitSplash vem de dois sinais novos: o guloso anuncia cada cuspo que lança (`spat`) e o cuspo diz
+onde bateu e se foi na personagem (`landed`). O nó tem Top Level ligado, para o salpico ficar onde o
+cuspo caiu enquanto o guloso anda. As gotas que saltam do jorro e o que escorre das poças não tocam,
+porque são parte do jorro e da poça.
+
+Ficou de lado tocar o som da boca no nó `Sound` do jorro: o jorro só nasce depois do aviso, e o
+aviso e o jorro teriam de ser dois ficheiros.
+
+**Os portões.** Os sons estão em `Projeto/assets/audio/sfx/gates/` e tocam nos buses GateLever e
+GateMove, filhos do bus Gates, que segue para SFX:
+
+| Som | Quando toca | Ficheiro |
+|---|---|---|
+| LeverSound, no ativador | quando a personagem o usa (numa portagem, quando paga); não quando um ponto de gravação o repõe já usado | `lever_use.wav` (1,5 s) |
+| MoveSound, no portão | quando começa a abrir ou a fechar; não quando um ponto de gravação o põe aberto de uma vez | `gate_open_close.wav` (1,25 s) |
+| MoveSound, nos portões rotativos do nível 3 | quando abre ou fecha numa troca de cor; não quando o nível começa, nem quando a personagem volta depois de morrer | `gate_open_close.wav` |
+
+Ao contrário do fogo e dos cães, estes sons tocam em leitores simples do Godot, que se ouvem a partir
+do centro do ecrã. Numa cena de câmara, o portão abre quando a câmara chega a ele, longe da
+personagem: ouvido a partir da personagem, quase não se ouviria. O LeverSound ouve-se até 4 000 px
+(Max Distance), para não se perder enquanto a câmara viaja até ao portão.
+
+O nível 3 tem 141 portões rotativos, e cada troca de cor mexe dezenas ao mesmo tempo. Um som por
+portão somaria dezenas de cópias iguais no mesmo instante. Por isso, o `RouteRotation` junta,
+durante Sound Gather Time (0,05 s), os portões que se mexeram na troca (os que fecham começam um
+passo depois dos que abrem) e toca só os Sounds At Once (2) mais próximos do centro do ecrã. Um
+portão que esperou que a personagem saísse para fechar toca quando fecha.
+
+**Os imps.** O roubo tem dois sentidos, e cada um tem o seu som, num leitor simples do imp. Os
+ficheiros estão em `Projeto/assets/audio/sfx/demons/imps/`:
+
+| Som | Quando toca | Ficheiro |
+|---|---|---|
+| StealSound | quando a personagem rouba o saco ao imp | `imp_coin_steal.wav`, no bus ImpCoinSteal |
+| AttackSound | quando a mão do imp acerta na personagem e lhe tira uma moeda, no mesmo passo de física | `imp_attack.wav` (0,21 s), provisório, no bus ImpAttack |
+
+O `test_imp_snatch.gd` verifica que o AttackSound fica calado durante o roubo ao imp e a perseguição,
+e que toca no passo em que a moeda sai da personagem.
+
+**As plataformas que desabam.** O nó `Sounds` da plataforma (`collapsing_platform_sounds.gd`) tem um
+`SoundEmitter` por som, ouvido a partir da personagem e calado aos 1 200 px, no meio da plataforma. Os
+ficheiros estão em `Projeto/assets/audio/sfx/platforms/`:
+
+| Som | Quando toca | Ficheiro |
+|---|---|---|
+| Collapse | no passo em que a plataforma começa a rachar, 0,6 s antes de desaparecer | `platform_collapse.wav` (1,39 s), no bus PlatformCollapse |
+| Regen | no passo em que a plataforma volta | `platform_regen.wav` (1,00 s), no bus PlatformRegen |
+
+Os dois sons seguem os sinais da plataforma (`collapsing` e `came_back`), e não a aterragem. Quem
+salta logo ao pousar não a ativa: com 1 ou 2 passos de física em cima dela, não racha nem se ouve
+nada; a partir do terceiro, racha e ouve-se, mesmo que a personagem já tenha saltado. Tocar o som na
+aterragem ficou de lado porque se ouviria uma plataforma a partir que afinal aguentava.
+
+O `test_platform_sounds.gd` verifica, em 4 casos, que cada som toca uma vez, no passo do seu sinal e
+a partir do meio da plataforma; que um salto 1 passo depois de pousar não a parte nem se ouve, e um
+2 passos depois parte-a e ouve-se; e que uma plataforma que não volta nunca toca o Regen.
+
+**O estômago.** Os dois sons estão em `Projeto/assets/audio/sfx/player/` e tocam em leitores simples
+da cena do estômago, sem distância, porque são da personagem:
+
+| Som | Quando toca | Ficheiro |
+|---|---|---|
+| ChompSound | no início de uma dentada que come | `stomach_chomp.wav` (1,67 s), no bus PlayerChomp |
+| MissSound | no início de uma dentada em falso | `stomach_chomp_miss.wav` (1,04 s), no bus PlayerChompMiss |
+
+Os ficheiros começam com a boca a abrir, por isso partem com a tecla. No da dentada, o estalo dos
+dentes está aos 0,30 a 0,33 s, e a boca fecha-se no desenho aos 0,30 s. O MissSound toca até duas
+vezes ao mesmo tempo, porque a personagem pode voltar a morder 0,25 s depois e o ficheiro ainda se
+ouve até aos 0,4 s. O `test_stomach.gd` verifica que cada dentada toca só o seu som e que, durante a
+digestão, a tecla não toca nenhum.
+
+O `test_vomit_pour_sound.gd` verifica, em 3 casos, que o salpico chega no passo em que o jorro cai,
+no topo do chão, para as duas alturas; que volta a tocar quando a personagem entra no jorro (96 px
+acima do chão, na cabeça) e quando sai; e que os ciclos seguem o jorro, que o nó sai dele, ainda
+se ouve quando o jorro acaba e se apaga a seguir. O `test_glutton_sounds.gd` verifica, em 6 casos,
+que o jorro começa sempre 0,50 s dentro do som; que o encanto o corta e o fim do jorro não; que o
+cuspo se ouve na boca e o salpico onde ele bate, uma vez cada, no chão e na personagem; que cada
+ressalto toca uma vez (4 em 240 passos); que o salpico do jorro toca onde ele cai; e que cada som
+tem o seu ficheiro e o seu bus. O `test_gate_sounds.gd` verifica, em 3 casos, os
+momentos dos três sons, e que, numa troca de seis portões, só tocam os dois mais próximos do centro
+do ecrã. Se os sons soam bem, só se confirma a jogar.
 
 #### Sincronia dos sons da personagem e do crucifixo
 
@@ -7600,9 +7751,11 @@ da equipa sem dizer quem fez cada peça (decisão do grupo, 3 de dezembro de 202
 - `demon_alert.wav`, `demon_search.wav`, `demon_take_off.wav` e `demon_land.wav`, em
   `Projeto/assets/audio/sfx/`: bips provisórios gerados por síntese de ondas sinusoidais, sem
   material de terceiros. Saem quando chegarem os sons definitivos.
-- `demon_dog_jump.wav` e `demon_dog_attack.wav`, em `Projeto/assets/audio/sfx/demons/`: cópias
+- `demon_dog_jump.wav` e `demon_dog_attack.wav`, em `Projeto/assets/audio/sfx/demons/velvet/`: cópias
   provisórias de `player_jump.wav` e `hard_land.wav`, tocadas 1,3 vezes mais depressa e cortadas,
   feitas com o ffmpeg. Saem quando chegarem os sons definitivos.
+- `imp_attack.wav`, em `Projeto/assets/audio/sfx/demons/imps/`: cópia provisória de `coin_pickup.wav`.
+  Sai quando chegar o som definitivo.
 - `amb_layer_1.ogg` e `amb_layer_2.ogg`, em `Projeto/assets/audio/ambience/`, e os sons soltos do
   vento, em `Projeto/assets/audio/ambience/wind/`: os fundos e as rajadas de ambiente do nível 1,
   feitos por Diogo Veríssimo, do grupo, por edição e mistura de sons com licença CC0 (domínio público), que
@@ -7616,7 +7769,7 @@ da equipa sem dizer quem fez cada peça (decisão do grupo, 3 de dezembro de 202
   `thunder_spontaneous_backlayer_2.wav`): os trovões de ambiente do nível 1, feitos por Diogo Veríssimo, do
   grupo, por edição e mistura de sons com licença CC0 (domínio público), que não pede atribuição e
   permite qualquer uso, incluindo o vídeo, as apresentações e o portefólio.
-- Os cinco sons dos cães-demónio, em `Projeto/assets/audio/sfx/demons/` (`demon_dog_alert.wav`,
+- Os cinco sons dos cães-demónio, em `Projeto/assets/audio/sfx/demons/velvet/` (`demon_dog_alert.wav`,
   `demon_dog_latch_1.wav`, `demon_dog_latch_2.wav`, `demon_dog_cruci_hit_1.wav` e
   `demon_dog_cruci_hit_2.wav`): o alerta, o ataque depois do alerta e o golpe do crucifixo, feitos
   por Diogo Veríssimo, do grupo, por edição e mistura de sons com licença CC0 (domínio público), que não pede
@@ -7625,6 +7778,23 @@ da equipa sem dizer quem fez cada peça (decisão do grupo, 3 de dezembro de 202
   `spikes_hit_2.wav`, `spikes_hit_3.wav` e `rattle.wav`): o toque nos espinhos e o restolhar das
   silvas quando passa uma rajada, com licença CC0 (domínio público), que não pede atribuição e
   permite qualquer uso, incluindo o vídeo, as apresentações e o portefólio.
+- Os cinco sons do guloso, em `Projeto/assets/audio/sfx/demons/glutton/` (`glutton_bounce.wav`,
+  `glutton_puke_pour.wav`, `glutton_puke_splash.wav`, `glutton_spit.wav` e
+  `glutton_spit_splash.wav`): o ressalto, o jorro, o cuspo e os salpicos dos dois, feitos por Diogo
+  Veríssimo, do grupo, por edição e mistura de sons do Freesound (https://freesound.org) com licença
+  CC0 (domínio público), que não pede atribuição e permite qualquer uso, incluindo o vídeo, as
+  apresentações e o portefólio.
+- Os dois sons dos portões, em `Projeto/assets/audio/sfx/gates/` (`lever_use.wav` e
+  `gate_open_close.wav`): a alavanca dos ativadores e o portão a abrir e a fechar, feitos por Diogo
+  Veríssimo, do grupo, por edição e mistura de sons do Freesound (https://freesound.org) com licença
+  CC0 (domínio público), que não pede atribuição e permite qualquer uso, incluindo o vídeo, as
+  apresentações e o portefólio.
+- Os dois sons das plataformas que desabam, em `Projeto/assets/audio/sfx/platforms/`
+  (`platform_collapse.wav` e `platform_regen.wav`), e os dois do estômago, em
+  `Projeto/assets/audio/sfx/player/` (`stomach_chomp.wav` e `stomach_chomp_miss.wav`): a plataforma a
+  partir-se e a voltar, a dentada e a dentada em falso, feitos por Diogo Veríssimo, do grupo, por
+  edição e mistura de sons do Freesound (https://freesound.org) com licença CC0 (domínio público),
+  que não pede atribuição e permite qualquer uso, incluindo o vídeo, as apresentações e o portefólio.
 - `level1_cave_map.png` e `level1_cave_shade.png`, em `Projeto/assets/sprites/backgrounds/`:
   imagens provisórias feitas a partir do mapa do nível 1, sem material de
   terceiros. A primeira dá a cor de cada área do fundo e a segunda escurece o fundo junto à rocha.
@@ -7690,7 +7860,7 @@ da equipa sem dizer quem fez cada peça (decisão do grupo, 3 de dezembro de 202
   `footstep_6.wav`, `footstep_d_1.wav` a `footstep_d_6.wav`, `player_jump.wav`, `soft_land.wav`,
   `hard_land.wav`, `hard_land_2.wav`, `wall_slide.wav`, `crucifix_raise.wav`, `crucifix_holster.wav`,
   `crucifix_hold_loopable.wav`, `crucifix_cd.wav`, `crucifix_avail.wav`, `upgrade_unavail.wav` e
-  `low_sp.ogg`), e `demon_dog_cruci_hit_3.wav`, em `Projeto/assets/audio/sfx/demons/`: os passos, o
+  `low_sp.ogg`), e `demon_dog_cruci_hit_3.wav`, em `Projeto/assets/audio/sfx/demons/velvet/`: os passos, o
   salto, as aterragens, o deslizar na parede, o crucifixo, o aviso de poder indisponível, o aviso de
   alma baixa e a terceira variação do golpe do crucifixo nos cães, feitos por Diogo Veríssimo, do grupo.
 - Sons dos menus, em `Projeto/assets/audio/ui/` (#267), todos de domínio público (CC0), cortados,

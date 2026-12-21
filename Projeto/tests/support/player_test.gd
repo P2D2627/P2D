@@ -3,6 +3,8 @@ extends "res://tests/support/base_test.gd"
 
 ## A PlayerInput a test drives by hand; see stand_in_input.gd.
 const StandInInput = preload("res://tests/support/stand_in_input.gd")
+## How long, in ms, the audio server takes at most to let go of a stopped sound.
+const SOUND_STOP_MSEC: int = 200
 const PLAYER_SCENE: PackedScene = preload("res://scenes/characters/player/player.tscn")
 ## Physics frames to wait for anything before giving up.
 const MAX_FRAMES: int = 600
@@ -93,6 +95,14 @@ func wait_until(condition: Callable, frames: int = MAX_FRAMES) -> bool:
 func wait_frames(frames: int) -> void:
 	for _frame: int in frames:
 		await physics_frame
+
+
+## Waits, in real time, until the audio server lets go of the sounds of what a test took out: playback runs
+## in real time while a test's frames run faster, and quitting sooner says that resources are still in use.
+func wait_for_the_sounds_to_stop() -> void:
+	var until: int = Time.get_ticks_msec() + SOUND_STOP_MSEC
+	while Time.get_ticks_msec() < until:
+		await process_frame
 
 
 ## Puts a stand-in in the player's input, as a child of the player, and hands it back.

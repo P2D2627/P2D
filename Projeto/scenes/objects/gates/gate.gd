@@ -44,6 +44,8 @@ var _slide: Tween = null
 
 @onready var _shape: CollisionShape2D = %Shape
 @onready var _art: GateArt = %Art
+## Plays as it starts to slide open or shut.
+@onready var _move_sound: AudioStreamPlayer2D = %MoveSound
 
 
 func _ready() -> void:
@@ -58,6 +60,7 @@ func unlock() -> void:
 	_is_unlocked = true
 	unlocked.emit()
 	_art.play_open(slide_time)
+	_move_sound.play()
 	_slide_to(_shut_position + slide_offset(), _finish_opening)
 
 
@@ -68,6 +71,7 @@ func lock() -> void:
 	_is_unlocked = false
 	locked.emit()
 	_art.play_close(slide_time)
+	_move_sound.play()
 	_slide_to(_shut_position, _finish_shutting)
 
 

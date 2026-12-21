@@ -28,6 +28,7 @@ func _initialize() -> void:
 	results.append(await _landed_on_it_blinks_for_collapse_time_then_he_falls_through())
 	results.append(await _it_comes_back_and_holds_him_again())
 	results.append(await _at_zero_it_stays_gone())
+	await wait_for_the_sounds_to_stop()
 	finish(results)
 
 

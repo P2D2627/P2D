@@ -76,6 +76,8 @@ var _fury_frames_left: int = 0
 @onready var _steal_key: KeyPrompt = %StealKey
 ## Played when the man takes its bag.
 @onready var _steal_sound: AudioStreamPlayer2D = %StealSound
+## Played when its hand hits the man and takes a coin of his.
+@onready var _attack_sound: AudioStreamPlayer2D = %AttackSound
 
 
 func _enter_tree() -> void:
@@ -475,6 +477,7 @@ func _on_repellable_repelled(origin: Vector2) -> void:
 func _on_hand_hit_landed(_hurtbox: Hurtbox) -> void:
 	_ledger.snatch(_id, stats.snatch_value)
 	change_state(State.SNATCH)
+	_attack_sound.play()
 
 
 ## Eaten: its bag and its belly fall at its feet as stolen coins of its phase, the last one with what is left.

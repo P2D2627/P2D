@@ -3,12 +3,12 @@
 importer="wav"
 type="AudioStreamWAV"
 uid="uid://b1e5mnph8ebyx"
-path="res://.godot/imported/demon_dog_latch_1.wav-51df961cad6ff35070f67f177dc736ce.sample"
+path="res://.godot/imported/demon_dog_latch_1.wav-b14b94bbebd8af7ca847fc1f1bd44b7c.sample"
 
 [deps]
 
-source_file="res://assets/audio/sfx/demons/demon_dog_latch_1.wav"
-dest_files=["res://.godot/imported/demon_dog_latch_1.wav-51df961cad6ff35070f67f177dc736ce.sample"]
+source_file="res://assets/audio/sfx/demons/velvet/demon_dog_latch_1.wav"
+dest_files=["res://.godot/imported/demon_dog_latch_1.wav-b14b94bbebd8af7ca847fc1f1bd44b7c.sample"]
 
 [params]
 

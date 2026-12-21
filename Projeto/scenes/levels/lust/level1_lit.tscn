@@ -1,8 +1,8 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://bi7b2vu3imv1m"]
 
-[ext_resource type="PackedScene" path="res://scenes/levels/lust/level1.tscn" id="1_level1"]
-[ext_resource type="Script" path="res://scenes/levels/prototypes/lighting/lighting_rig.gd" id="2_rig"]
-[ext_resource type="Script" path="res://scenes/others/backdrop_fires/backdrop_fires.gd" id="3_backdrop"]
+[ext_resource type="PackedScene" uid="uid://cebpbpg0rur1b" path="res://scenes/levels/lust/level1.tscn" id="1_level1"]
+[ext_resource type="Script" uid="uid://ynlpaiuiyghy" path="res://scenes/levels/prototypes/lighting/lighting_rig.gd" id="2_rig"]
+[ext_resource type="Script" uid="uid://bc3vvrq5c6p11" path="res://scenes/others/backdrop_fires/backdrop_fires.gd" id="3_backdrop"]
 [ext_resource type="Resource" path="res://scenes/others/backdrop_fires/lust_backdrop_fires_stats.tres" id="4_backdrop_stats"]
 
 [ext_resource type="PackedScene" path="res://scenes/others/level_fire/level_fire.tscn" id="level_fire"]
