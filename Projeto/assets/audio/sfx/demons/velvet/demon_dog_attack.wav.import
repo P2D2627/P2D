@@ -3,12 +3,12 @@
 importer="wav"
 type="AudioStreamWAV"
 uid="uid://b814ypx0ibl4"
-path="res://.godot/imported/demon_dog_attack.wav-a3ddd997b0f5d6defa32659c8fb935ee.sample"
+path="res://.godot/imported/demon_dog_attack.wav-e3ea38829a8ca9494583305b2deb7d68.sample"
 
 [deps]
 
-source_file="res://assets/audio/sfx/demons/demon_dog_attack.wav"
-dest_files=["res://.godot/imported/demon_dog_attack.wav-a3ddd997b0f5d6defa32659c8fb935ee.sample"]
+source_file="res://assets/audio/sfx/demons/velvet/demon_dog_attack.wav"
+dest_files=["res://.godot/imported/demon_dog_attack.wav-e3ea38829a8ca9494583305b2deb7d68.sample"]
 
 [params]
 

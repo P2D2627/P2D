@@ -5,6 +5,8 @@ extends DemonBase
 
 ## The glutton changed from previous to current this physics frame.
 signal state_changed(previous: State, current: State)
+## It flung lump from its mouth, now in flight.
+signal spat(lump: VomitSpit)
 
 ## What the glutton is doing.
 enum State { IDLE, PATROL, WARNING, SPIT, POUR, CHARMED }
@@ -173,6 +175,7 @@ func spit() -> void:
 	add_sibling(lump)
 	lump.global_position = from
 	lump.launch_at(stats, _aim)
+	spat.emit(lump)
 
 
 ## For POUR: starts a stream from its mouth, the way it faces, in its parent.

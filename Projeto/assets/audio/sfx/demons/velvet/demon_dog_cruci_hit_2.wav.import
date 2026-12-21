@@ -3,12 +3,12 @@
 importer="wav"
 type="AudioStreamWAV"
 uid="uid://irstxgvldy5l"
-path="res://.godot/imported/demon_dog_cruci_hit_2.wav-4cf6efdf86151b82474187d85ea0288f.sample"
+path="res://.godot/imported/demon_dog_cruci_hit_2.wav-f529ecf86145490b4d06c710e0d76ffa.sample"
 
 [deps]
 
-source_file="res://assets/audio/sfx/demons/demon_dog_cruci_hit_2.wav"
-dest_files=["res://.godot/imported/demon_dog_cruci_hit_2.wav-4cf6efdf86151b82474187d85ea0288f.sample"]
+source_file="res://assets/audio/sfx/demons/velvet/demon_dog_cruci_hit_2.wav"
+dest_files=["res://.godot/imported/demon_dog_cruci_hit_2.wav-f529ecf86145490b4d06c710e0d76ffa.sample"]
 
 [params]
 

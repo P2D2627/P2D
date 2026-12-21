@@ -30,6 +30,8 @@ var _flame_time: float = 0.0
 @onready var _use_area: Area2D = %UseArea
 @onready var _use_key: KeyPrompt = %UseKey
 @onready var _statue: Sprite2D = %Statue
+## Plays as the man uses it.
+@onready var _lever_sound: AudioStreamPlayer2D = %LeverSound
 
 
 func _ready() -> void:
@@ -72,6 +74,7 @@ func activate() -> void:
 	_is_activated = true
 	_show_state()
 	set_process(true)
+	_lever_sound.play()
 	activated.emit()
 	if cutscene != null and cutscene.play():
 		cutscene.shot_reached.connect(_unlock_gates.unbind(1), CONNECT_ONE_SHOT)
