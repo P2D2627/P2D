@@ -7,9 +7,9 @@ const ASMODEUS_SCENE: PackedScene = preload("res://scenes/characters/demon/asmod
 const DIRECTOR_SCRIPT: GDScript = preload("res://scenes/characters/demon/asmodeus_director.gd")
 const BEELZEBUB_SCENE: PackedScene = preload("res://scenes/characters/demon/beelzebub/beelzebub.tscn")
 const BEELZEBUB_DIRECTOR: PackedScene = preload("res://scenes/characters/demon/beelzebub/beelzebub_director.tscn")
-## The answer that takes the gift: Asmodeus's second, Beelzebub's first.
+## The answer that takes the gift: the second, after the one that refuses it.
 const ASMODEUS_ACCEPT: int = 1
-const BEELZEBUB_ACCEPT: int = 0
+const BEELZEBUB_ACCEPT: int = 1
 ## Frames the talks may take, lines skipped, before the case gives up.
 const TALK_FRAMES: int = 900
 const SETTLE_FRAMES: int = 5

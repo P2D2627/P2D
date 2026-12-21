@@ -18,7 +18,7 @@ const LOOKS: Dictionary[String, String] = {"Phase2Intro": "GateA", "GateAOpening
 ## Beelzebub's phase 2 offer: frames to wait for his talk or a line, choices answered at most, and the first refusal.
 const TALK_FRAMES: int = 180
 const MAX_CHOICES: int = 8
-const REFUSE: int = 2
+const REFUSE: int = 0
 
 
 func _initialize() -> void:
