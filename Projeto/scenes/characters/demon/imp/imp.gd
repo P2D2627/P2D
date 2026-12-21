@@ -122,8 +122,14 @@ func _physics_process(delta: float) -> void:
 	# Charmed, its reach is a distance to the man, not an area that says when he comes in.
 	if _state == State.CHARMED:
 		_show_steal_key()
-	if Input.is_action_just_pressed(use_action) and _a_thief_is_in_reach() and not _a_toll_takes_the_press():
+	if Input.is_action_just_pressed(use_action) and not _the_man_is_held() and _a_thief_is_in_reach() \
+			and not _a_toll_takes_the_press():
 		steal()
+
+
+## Held in a talk, his key steals nothing.
+func _the_man_is_held() -> bool:
+	return is_instance_valid(_man) and _man.is_held_still()
 
 
 func get_state() -> State:
