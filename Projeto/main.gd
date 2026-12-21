@@ -490,7 +490,10 @@ func _restart_level(level: Node, scene: PackedScene) -> void:
 	_clear_level()
 	# The death counts: the numbers go to disk before the save puts the rest back.
 	_save_the_run()
+	# A death never takes his coins: the ledger goes on as it was.
+	var coins: Dictionary = _progress.ledger.to_save()
 	_go_back_to_the_save()
+	_progress.ledger.from_save(coins)
 	_start_level(scene)
 
 

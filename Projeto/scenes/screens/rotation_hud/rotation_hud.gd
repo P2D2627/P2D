@@ -22,7 +22,7 @@ const FEW_COLOR: Color = Color(1.0, 0.25, 0.2)
 ## Nothing shows before he reaches this point: the phase before it has no rotating gates.
 @export var shown_from: SavePoint
 ## Off, no sign at the top says which colour is open: the gates themselves show it.
-@export var show_dial: bool = false
+@export var show_dial: bool = true
 
 @onready var _dial: Control = %Dial
 @onready var _count: Label = %Count
