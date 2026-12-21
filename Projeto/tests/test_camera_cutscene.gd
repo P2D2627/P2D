@@ -435,6 +435,8 @@ func _level_1_replays_phase_2_only_switched_on_and_pans_to_gate_b_every_time() -
 	root.add_child(level)
 	intro = level.get_node(^"Cutscenes/Phase2Intro") as CameraCutscene
 	var shipped_replayed: bool = await wait_until(intro.is_playing, replay_frames + MOVE_FRAMES)
+	# As it ships, gate B's own lesson that it shut shows instead: unlocker B pans once it is over.
+	await wait_until(func() -> bool: return not CameraCutscene.holds_the_game(self), MAX_FRAMES * 3)
 	pans.append(await _unlocker_b_pans(level))
 	level.queue_free()
 	await physics_frame

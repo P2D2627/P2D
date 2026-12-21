@@ -12,7 +12,7 @@ const SPRAY_SCENE: PackedScene = preload("res://scenes/characters/demon/glutton/
 const PUDDLE_SCENE_PATH: String = "res://scenes/characters/demon/glutton/vomit_puddle.tscn"
 
 ## On, it draws over its art the pieces that take SP, to see where the stream hurts.
-@export var show_hitbox: bool = true
+@export var show_hitbox: bool = false
 ## The colour those pieces are drawn in, and their outline.
 @export var hitbox_color: Color = Color(1.0, 0.1, 0.4, 0.3)
 @export var hitbox_outline: Color = Color(1.0, 0.1, 0.4, 0.9)

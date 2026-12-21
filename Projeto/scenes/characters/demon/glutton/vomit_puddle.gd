@@ -5,6 +5,10 @@ extends SpDrainArea
 
 ## How far off its surface, in px, the puddle reaches: the man's feet.
 const HEIGHT: float = 12.0
+## Size, in px, of a frame of the art.
+const ART_SIZE: Vector2 = Vector2(200.0, 26.0)
+## How tall, in px, the art is drawn: taller than the harm, to show over the floor stones.
+const ART_HEIGHT: float = 30.0
 ## How far apart, in px, the puddle looks for its surface as it spreads: a sixth of a tile.
 const PROBE_STEP: float = 4.0
 ## How far off and into its surface, in px, each look for it goes.
@@ -36,7 +40,7 @@ var _rect: Rect2 = Rect2()
 var _surfaces: int = 0
 
 @onready var _shape: CollisionShape2D = $CollisionShape2D
-@onready var _drawing: Polygon2D = $Drawing
+@onready var _art: AnimatedSprite2D = $Art
 
 
 func _ready() -> void:
@@ -49,8 +53,16 @@ func _ready() -> void:
 	_rect = _floor_rect() if is_on_a_floor() else _wall_rect()
 	(_shape.shape as RectangleShape2D).size = _rect.size
 	_shape.position = _rect.get_center()
-	_drawing.polygon = PackedVector2Array([_rect.position, Vector2(_rect.end.x, _rect.position.y),
-			_rect.end, Vector2(_rect.position.x, _rect.end.y)])
+	_lay_art()
+
+
+## The art along the harm rect, its foot on the surface, Art Height tall.
+func _lay_art() -> void:
+	var on_floor: bool = is_on_a_floor()
+	var along: float = _rect.size.x if on_floor else _rect.size.y
+	_art.rotation = normal.angle() + PI / 2.0
+	_art.position = _rect.get_center() + normal * (ART_HEIGHT - HEIGHT) / 2.0
+	_art.scale = Vector2(along, ART_HEIGHT) / ART_SIZE
 
 
 ## Takes the SP, then counts its life: it fades out over its last frames, and is gone after them.

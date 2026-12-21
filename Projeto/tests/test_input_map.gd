@@ -5,7 +5,7 @@ extends "res://tests/support/player_test.gd"
 const ANY_DEVICE: int = -1
 ## The actions the player uses while playing.
 const PLAY_ACTIONS: Array[StringName] = [
-	&"move_left", &"move_right", &"move_up", &"move_down", &"jump", &"crucifix", &"interact",
+	&"move_left", &"move_right", &"move_up", &"look_down", &"jump", &"crucifix", &"interact",
 	&"pause",
 ]
 ## The gamepad buttons of each play action, all of them and no others (ADR 0063).
@@ -13,7 +13,7 @@ const GAMEPAD_BUTTONS: Dictionary[StringName, Array] = {
 	&"move_left": [JOY_BUTTON_DPAD_LEFT],
 	&"move_right": [JOY_BUTTON_DPAD_RIGHT],
 	&"move_up": [JOY_BUTTON_DPAD_UP],
-	&"move_down": [JOY_BUTTON_DPAD_DOWN],
+	&"look_down": [JOY_BUTTON_DPAD_DOWN],
 	&"jump": [JOY_BUTTON_A],
 	&"crucifix": [],
 	&"interact": [JOY_BUTTON_X],
@@ -24,7 +24,7 @@ const GAMEPAD_AXES: Dictionary[StringName, Array] = {
 	&"move_left": [Vector2i(JOY_AXIS_LEFT_X, -1)],
 	&"move_right": [Vector2i(JOY_AXIS_LEFT_X, 1)],
 	&"move_up": [Vector2i(JOY_AXIS_LEFT_Y, -1)],
-	&"move_down": [Vector2i(JOY_AXIS_LEFT_Y, 1)],
+	&"look_down": [Vector2i(JOY_AXIS_LEFT_Y, 1), Vector2i(JOY_AXIS_RIGHT_Y, 1)],
 	&"jump": [],
 	&"crucifix": [Vector2i(JOY_AXIS_TRIGGER_RIGHT, 1)],
 	&"interact": [],
@@ -35,7 +35,7 @@ const DEFAULT_KEYS: Dictionary[StringName, Array] = {
 	&"move_left": [KEY_A, KEY_LEFT],
 	&"move_right": [KEY_D, KEY_RIGHT],
 	&"move_up": [KEY_W, KEY_UP],
-	&"move_down": [KEY_S, KEY_DOWN],
+	&"look_down": [KEY_S, KEY_DOWN],
 	&"jump": [KEY_SPACE],
 	&"crucifix": [KEY_SHIFT],
 	&"interact": [KEY_E],
@@ -63,6 +63,7 @@ func _initialize() -> void:
 	results.append(_the_default_profile_needs_no_mouse())
 	results.append(_the_gamepad_has_the_agreed_buttons_and_directions())
 	results.append(_the_gamepad_inputs_work_on_any_gamepad())
+	results.append(_there_is_no_move_down())
 	results.append(_the_keyboard_has_the_agreed_keys())
 	results.append(_no_input_serves_two_play_actions())
 	results.append(_the_menus_move_with_the_d_pad_and_the_left_stick())
@@ -120,6 +121,11 @@ func _the_gamepad_inputs_work_on_any_gamepad() -> bool:
 				wrong.append("%s only on gamepad %d" % [action, event.device])
 	return report(wrong.is_empty(),
 			"The gamepad inputs work on any gamepad, with a dead zone under 1; wrong: %s" % [wrong])
+
+
+## Only gravity takes him down: no action moves him down, and Look Down only looks.
+func _there_is_no_move_down() -> bool:
+	return report(not InputMap.has_action(&"move_down"), "No move_down action in the Input Map")
 
 
 func _the_keyboard_has_the_agreed_keys() -> bool:

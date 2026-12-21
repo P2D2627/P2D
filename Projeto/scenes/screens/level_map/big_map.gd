@@ -151,7 +151,7 @@ func _hush_the_ambience(share: float) -> void:
 
 
 func _look_around(delta: float) -> void:
-	var way: Vector2 = Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
+	var way: Vector2 = Input.get_vector(&"move_left", &"move_right", &"move_up", &"look_down")
 	if way == Vector2.ZERO:
 		_hears_the_way = true
 	if not _hears_the_way:

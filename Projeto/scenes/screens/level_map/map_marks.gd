@@ -4,6 +4,10 @@ const LevelMap := preload("res://scenes/screens/level_map/level_map.gd")
 const MapIcon := preload("res://scenes/screens/level_map/map_icon.gd")
 const MapMark := preload("res://scenes/screens/level_map/map_mark.gd")
 const MapView := preload("res://scenes/screens/level_map/map_view.gd")
+const GateCheckpoint := preload("res://scenes/objects/gates/gate_checkpoint.gd")
+const PROGRESS_PATH: NodePath = ^"/root/GameState"
+## How far over a gate's top its checkpoint star sits, in px of the level.
+const STAR_LIFT: float = 24.0
 const ABOVE_THE_FLOOR: Vector2 = Vector2(0.0, -0.5)
 
 @export_group("Icons")
@@ -73,7 +77,15 @@ func _place(spot: Spot, view: MapView) -> void:
 
 
 func _add_the_gate(gate: Gate) -> void:
-	_add(gate, gate.shut_rect().get_center(), Vector2.ZERO, gate_shut, gate_open, gate.is_unlocked)
+	var shut: Rect2 = gate.shut_rect()
+	_add(gate, shut.get_center(), Vector2.ZERO, gate_shut, gate_open, gate.is_unlocked)
+	# Only Easy has gate checkpoints: the star shows once he has passed that gate.
+	var progress: GameProgress = get_node_or_null(PROGRESS_PATH) as GameProgress
+	if progress == null or progress.difficulty != GameProgress.Difficulty.EASY:
+		return
+	var id: StringName = GateCheckpoint.id_of(gate, _map.get_level())
+	_add(gate, shut.get_center() - Vector2(0.0, shut.size.y / 2.0 + STAR_LIFT), Vector2.ZERO, null, saved,
+			func() -> bool: return progress.has_event(id))
 
 
 func _add_the_statue(unlocker: GateUnlocker) -> void:

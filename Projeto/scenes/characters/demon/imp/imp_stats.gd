@@ -59,7 +59,7 @@ extends Resource
 
 @export_group("Snatch")
 ## How far ahead of its middle, in px, its hand reaches the man.
-@export_range(1.0, 300.0, 1.0, "suffix:px") var snatch_reach: float = 56.0:
+@export_range(1.0, 300.0, 1.0, "suffix:px") var snatch_reach: float = 58.0:
 	set(value):
 		snatch_reach = value
 		emit_changed()
@@ -98,7 +98,7 @@ extends Resource
 ## Seconds two imps argue face to face, blind to the man, once the robbed one finds out.
 @export_range(0.0, 20.0, 0.5, "suffix:s") var argue_time: float = 4.0
 ## How near, in px between their middles, the robbed one comes to argue.
-@export_range(0.0, 500.0, 4.0, "suffix:px") var argue_gap: float = 64.0
+@export_range(0.0, 500.0, 4.0, "suffix:px") var argue_gap: float = 124.0
 
 @export_group("Crucifix")
 ## How it is thrown off, the same arc as the dogs', only further for its lighter Weight.

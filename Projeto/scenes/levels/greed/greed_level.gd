@@ -59,6 +59,13 @@ func _enter_tree() -> void:
 		route_rotation.first_turn = _turn_with_a_floor()
 
 
+## A paid toll is saved at once: a death keeps his coins, so it must keep the gate it paid for too.
+func _ready() -> void:
+	super._ready()
+	for toll: TollGate in tolls:
+		toll.paid.connect(keep_requested.emit)
+
+
 ## In phase 3's maze a death keeps his coins and the clock; only the rotations running out takes both.
 func _restart() -> void:
 	if _jump_to > 0:

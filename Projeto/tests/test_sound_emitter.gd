@@ -508,7 +508,7 @@ func _every_prototype_fire_has_its_sound() -> bool:
 	var level: Node = scene.instantiate()
 	root.add_child(level)
 	await _wait_frames(LEVEL_FRAMES)
-	var holder: Node = level.find_child("ProtoFires", true, false)
+	var holder: Node = level.find_child("Fires", true, false)
 	var fires: int = 0
 	var problems: Array[String] = []
 	if holder != null:
@@ -551,7 +551,7 @@ func _walking_away_from_a_fire_makes_it_quieter() -> bool:
 	var level: Level = holder.find_child("Level1", true, false) as Level
 	var man: Player = level.player if level != null else null
 	var emitters: Array[SoundEmitter] = []
-	var fires: Node = holder.find_child("ProtoFires", true, false)
+	var fires: Node = holder.find_child("Fires", true, false)
 	for node: Node in fires.find_children("*", "", true, false) if fires != null else []:
 		if node is SoundEmitter:
 			emitters.append(node as SoundEmitter)

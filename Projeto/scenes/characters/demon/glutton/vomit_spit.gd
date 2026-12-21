@@ -27,6 +27,7 @@ var _frames_left: int = 0
 var _done: bool = false
 
 @onready var _hit_area: Area2D = $HitArea
+@onready var _art: AnimatedSprite2D = %Art
 ## The spit's body, whose edge, not its middle, comes down on the floor.
 @onready var _shape: CollisionShape2D = $CollisionShape2D
 @onready var _repellable: Repellable = $Repellable
@@ -88,6 +89,7 @@ func _physics_process(delta: float) -> void:
 		_end()
 		return
 	velocity.y += _stats.spit_gravity * delta
+	_art.rotation = velocity.angle()
 	var hit: KinematicCollision2D = move_and_collide(velocity * delta)
 	if hit == null:
 		return

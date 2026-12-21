@@ -26,7 +26,7 @@ const APPROVED: Dictionary[StringName, Variant] = {
 	&"vision": LightingRig.VISION_OFF,
 	&"unseen_blur_on": false,
 	&"softness_step": 1,
-	&"ambient": 0.35,
+	&"ambient": 0.45,
 	&"man_radius": 900.0,
 	&"depth_on": true,
 	&"foreground_on": false,
@@ -87,15 +87,15 @@ func _the_lit_level_is_level_1_with_the_rig_and_then_the_backdrop_s_fires() -> b
 	for child: Node in plain.get_children():
 		plain_names.append(child.name)
 	var last_two: Array[Node] = lit.get_children().slice(-2)
-	var rig_then_fires: bool = (last_two.size() == 2
+	var rig_then_fires: bool = (last_two.size() == 2 and lit_names[-3] == &"Fires"
 			and last_two[0].name == &"LightingRig" and last_two[0].get_script() == LightingRig
 			and last_two[1].name == &"LivingBackdrop" and last_two[1].get_script() == LivingBackdrop)
 	var same_level: bool = (lit is Level and lit.name == plain.name
-			and lit_names.slice(0, -2) == plain_names)
+			and lit_names.slice(0, -3) == plain_names)
 	lit.free()
 	plain.free()
 	return report(same_level and rig_then_fires,
-			"Lit level: level 1's root and children %s, then the rig and the backdrop's fires %s"
+			"Lit level: level 1's root and children %s, then the fires, the rig and the backdrop's fires %s"
 			% [same_level, rig_then_fires])
 
 
@@ -129,7 +129,8 @@ func _it_runs_with_no_errors_and_builds_what_the_prototype_builds() -> bool:
 	var prototype_set_up: bool = prototype_rig != null
 	await wait_frames(RUN_FRAMES)
 	var prototype_level: Node = prototype_rig.get_parent() if prototype_set_up else null
-	var prototype_nodes: Array[String] = _nodes_of(prototype_level)
+	var prototype_nodes: Array[String] = _nodes_of(prototype_level,
+			_nodes_of_the_backdrop_s_fires(prototype_level))
 	prototype.queue_free()
 	await process_frame
 	var both_set_up: bool = lit_set_up and prototype_set_up

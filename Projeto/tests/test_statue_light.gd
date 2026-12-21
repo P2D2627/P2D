@@ -52,7 +52,7 @@ func _initialize() -> void:
 
 func _lights_of(statue: Node) -> Array[PointLight2D]:
 	var lights: Array[PointLight2D] = []
-	for child: Node in statue.get_children():
+	for child: Node in statue.find_children("*", "PointLight2D", true, false):
 		if child is PointLight2D:
 			lights.append(child as PointLight2D)
 	return lights

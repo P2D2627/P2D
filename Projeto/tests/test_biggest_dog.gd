@@ -1,7 +1,10 @@
-# Checks level 1's biggest dog and the ring that opens a gate when the man comes near.
+# Checks level 1's biggest dog, parked by the statue that wakes it.
 extends "res://tests/support/player_test.gd"
 
-const RING_SCENE: PackedScene = preload("res://scenes/objects/gates/proximity_unlocker.tscn")
+const UNLOCKER_SCENE: PackedScene = preload("res://scenes/objects/gates/gate_unlocker.tscn")
+## How far from the dog its statue stands, and the frames it waits parked.
+const STATUE_GAP: float = 360.0
+const PARKED_FRAMES: int = 90
 const GATE_SCENE: PackedScene = preload("res://scenes/objects/gates/gate.tscn")
 const DOG_SCENE: PackedScene = preload("res://scenes/characters/demon/demon.tscn")
 const BIGGEST_SCENE: PackedScene = preload("res://scenes/characters/demon/biggest_demon.tscn")
@@ -9,15 +12,6 @@ const BIGGEST_SCENE: PackedScene = preload("res://scenes/characters/demon/bigges
 const SIZE: float = 1.5
 const FLOOR_LEFT: float = -3000.0
 const FLOOR_RIGHT: float = 3000.0
-## The ring's middle, a little over the floor, and its reach.
-const RING_AT: Vector2 = Vector2(0.0, -60.0)
-const REACH: float = 300.0
-## Where the man waits outside the ring, and where he stands inside it.
-const OUTSIDE_X: float = 700.0
-const INSIDE_X: float = 150.0
-## Frames for the ring to see him, and for nothing to happen.
-const AREA_FRAMES: int = 5
-const WAIT: int = 30
 ## Where a dog stands in the cases about its sight and its bite, facing left.
 const DOG_X: float = 1500.0
 const SEEN_BEYOND_FACE: float = 900.0
@@ -35,6 +29,9 @@ const KILLING_WARNING_TIME: float = 0.35
 ## How high above the biggest dog's back the man is dropped, in px.
 const BACK_DROP_HEIGHT: float = 24.0
 const BACK_BITE_FRAMES: int = 60
+## Half the man's width, so he stands against the dog's body, and the frames he has to die.
+const PLAYER_HALF_WIDTH: float = 24.0
+const TOUCH_FRAMES: int = 30
 ## The states of a dog that has given up on the man, or never was after him.
 const GIVEN_UP: Array[int] = [Demon.State.IDLE, Demon.State.PATROL, Demon.State.SEARCH,
 		Demon.State.RETURN]
@@ -79,14 +76,14 @@ const TELLING: Array[int] = [Demon.State.IDLE, Demon.State.ALERT, Demon.State.WA
 func _initialize() -> void:
 	make_platform(FLOOR_LEFT, FLOOR_RIGHT)
 	var results: Array[bool] = []
-	results.append(await _the_ring_opens_its_gates_once_the_man_comes_inside())
 	results.append(_the_biggest_dog_is_the_dog_half_again_as_big())
-	results.append(await _the_biggest_dog_hands_his_gates_to_his_ring())
-	results.append(await _the_biggest_dog_is_awake_round_his_whole_ring())
+	results.append(await _the_biggest_dog_is_awake_round_his_statue())
+	results.append(await _its_statue_wakes_it_and_it_runs_after_the_man())
 	results.append(_its_stats_are_the_dog_s_measured_from_its_face())
 	results.append(await _it_notices_the_man_as_far_beyond_its_face_as_the_dog())
 	results.append(await _it_bites_the_man_it_runs_into())
 	results.append(await _the_man_on_its_back_is_bitten())
+	results.append(await _touching_its_body_kills_even_when_it_never_noticed())
 	results.append(await _it_never_gives_up_on_the_man())
 	results.append(await _it_jumps_up_as_high_as_the_man_jumps())
 	results.append(await _it_drops_down_after_the_man())
@@ -95,36 +92,38 @@ func _initialize() -> void:
 	finish(results)
 
 
-func _the_ring_opens_its_gates_once_the_man_comes_inside() -> bool:
+## Parked by its statue it never notices him; once he uses the statue it runs after him and the screen says RUN.
+func _its_statue_wakes_it_and_it_runs_after_the_man() -> bool:
 	var gate: Gate = GATE_SCENE.instantiate() as Gate
-	gate.position = Vector2(FLOOR_RIGHT - 200.0, 0.0)
+	gate.position = Vector2(FLOOR_LEFT + 200.0, 0.0)
 	root.add_child(gate)
-	var ring: ProximityUnlocker = RING_SCENE.instantiate() as ProximityUnlocker
-	ring.position = RING_AT
-	ring.reach = REACH
-	ring.gates = [gate] as Array[Gate]
-	root.add_child(ring)
-	var activations: Array[int] = [0]
-	ring.activated.connect(func() -> void: activations[0] += 1)
-	var player: Player = await spawn_on_floor(Vector2(OUTSIDE_X, -2.0))
+	var statue: GateUnlocker = UNLOCKER_SCENE.instantiate() as GateUnlocker
+	statue.gates = [gate] as Array[Gate]
+	statue.position = Vector2(DOG_X - STATUE_GAP, 0.0)
+	root.add_child(statue)
+	var big: BiggestDemon = BIGGEST_SCENE.instantiate() as BiggestDemon
+	big.position = Vector2(DOG_X, 0.0)
+	big.faces_left = true
+	big.statue = statue
+	root.add_child(big)
+	var player: Player = await spawn_on_floor(Vector2(DOG_X - STATUE_GAP, -2.0))
 	if player == null:
-		return report(false, "Ring: the player never landed")
-	await wait_frames(WAIT)
-	var shut_outside: bool = not gate.is_unlocked() and activations[0] == 0
-	player.global_position = Vector2(INSIDE_X, -2.0)
-	await wait_frames(AREA_FRAMES)
-	var opened_inside: bool = gate.is_unlocked() and activations[0] == 1
-	player.global_position = Vector2(OUTSIDE_X, -2.0)
-	await wait_frames(AREA_FRAMES)
-	player.global_position = Vector2(INSIDE_X, -2.0)
-	await wait_frames(AREA_FRAMES)
-	var radius: float = ((ring.get_node(^"%Shape") as CollisionShape2D).shape as CircleShape2D).radius
+		return report(false, "Statue: the player never landed")
+	var start_x: float = big.global_position.x
+	await wait_frames(PARKED_FRAMES)
+	var parked: bool = big.get_state() == Demon.State.IDLE and is_equal_approx(big.global_position.x, start_x)
+	statue.activate()
+	await wait_frames(NOTICE_FRAMES)
+	var hunting: bool = big.get_state() in [Demon.State.ALERT, Demon.State.CHASE, Demon.State.WARNING, Demon.State.LUNGE]
+	var run: Label = big.get_node_or_null(^"%RunText") as Label
+	var shouted: bool = run != null and run.is_visible_in_tree() and run.text == "RUN"
 	await remove_player(player)
-	ring.queue_free()
+	big.queue_free()
+	statue.queue_free()
 	gate.queue_free()
-	return report(shut_outside and opened_inside and activations[0] == 1 and is_equal_approx(radius, REACH),
-			"Ring: shut while he is outside %s, open once he is inside %s, %d activation(s), radius %.0f"
-			% [shut_outside, opened_inside, activations[0], radius])
+	return report(parked and gate.is_unlocked() and hunting and shouted,
+			"Statue: parked with him beside it %s, gate open %s, hunting once used %s, RUN shown %s"
+			% [parked, gate.is_unlocked(), hunting, shouted])
 
 
 func _the_biggest_dog_is_the_dog_half_again_as_big() -> bool:
@@ -149,40 +148,30 @@ func _the_biggest_dog_is_the_dog_half_again_as_big() -> bool:
 	var small_half: float = ((dog.get_node(^"CollisionShape2D") as CollisionShape2D).shape as RectangleShape2D).size.x / 2.0
 	if not is_equal_approx(ledge_reach, small_half * SIZE + (small_reach - small_half)):
 		wrong.append("LedgeCheck")
-	var has_ring: bool = big.get_node_or_null(^"GateRing") is ProximityUnlocker
+	var no_ring: bool = big.get_node_or_null(^"GateRing") == null
 	dog.free()
 	big.free()
-	return report(wrong.is_empty() and has_ring, "Size: %s; wrong %s; ring %s" % [", ".join(pairs), wrong, has_ring])
+	return report(wrong.is_empty() and no_ring, "Size: %s; wrong %s; no ring %s" % [", ".join(pairs), wrong, no_ring])
 
 
-func _the_biggest_dog_hands_his_gates_to_his_ring() -> bool:
-	var gate: Gate = GATE_SCENE.instantiate() as Gate
-	gate.position = Vector2(FLOOR_LEFT + 200.0, 0.0)
-	root.add_child(gate)
+## The ActivityTracker keeps a demon awake while the rect it answers is near the screen: his statue too.
+func _the_biggest_dog_is_awake_round_his_statue() -> bool:
+	var statue: GateUnlocker = UNLOCKER_SCENE.instantiate() as GateUnlocker
+	statue.gates = [GATE_SCENE.instantiate() as Gate] as Array[Gate]
+	statue.position = Vector2(FLOOR_LEFT + 300.0, 0.0)
 	var big: BiggestDemon = BIGGEST_SCENE.instantiate() as BiggestDemon
 	big.position = Vector2(FLOOR_RIGHT - 1200.0, 0.0)
-	big.opens = [gate] as Array[Gate]
+	big.statue = statue
+	root.add_child(statue.gates[0])
+	root.add_child(statue)
 	root.add_child(big)
 	await physics_frame
-	var ring: ProximityUnlocker = big.get_node(^"GateRing") as ProximityUnlocker
-	var handed: bool = ring.gates == [gate]
-	big.queue_free()
-	gate.queue_free()
-	return report(handed, "Opens: the ring opens %s" % [ring.gates])
-
-
-## The ActivityTracker keeps a demon awake while the rect it answers is near the screen; the man.
-func _the_biggest_dog_is_awake_round_his_whole_ring() -> bool:
-	var big: BiggestDemon = BIGGEST_SCENE.instantiate() as BiggestDemon
-	big.position = Vector2(FLOOR_RIGHT - 1200.0, 0.0)
-	root.add_child(big)
-	await physics_frame
-	var ring: ProximityUnlocker = big.get_node(^"GateRing") as ProximityUnlocker
-	var ring_box: Rect2 = Rect2(ring.global_position - Vector2.ONE * ring.reach, Vector2.ONE * 2.0 * ring.reach)
 	var awake_for: Rect2 = big.get_activity_rect()
+	var holds: bool = awake_for.has_point(statue.global_position)
 	big.queue_free()
-	return report(awake_for.encloses(ring_box),
-			"Awake round the ring: activity rect %s, the ring's box %s" % [awake_for, ring_box])
+	statue.gates[0].queue_free()
+	statue.queue_free()
+	return report(holds, "Awake round the statue: activity rect %s, the statue at %s" % [awake_for, statue.global_position])
 
 
 ## The biggest dog has stats of its own: the regular dog's, but for how far it is from the man.
@@ -273,6 +262,21 @@ func _it_bites_the_man_it_runs_into() -> bool:
 			% [BITE_FROM_BEYOND_FACE, BITE_FRAMES, bitten])
 
 
+## The man stands against the body of a biggest dog that does not notice him: he dies at once.
+func _touching_its_body_kills_even_when_it_never_noticed() -> bool:
+	var big: Demon = await _spawn_facing_left(BIGGEST_SCENE)
+	big.keep_from_noticing(&"test")
+	var player: Player = await spawn_on_floor(Vector2(DOG_X - _half_width_of(big) - PLAYER_HALF_WIDTH, -2.0))
+	if player == null:
+		big.queue_free()
+		return report(false, "Biggest dog's body: the man never landed")
+	var died: bool = await wait_until(player.is_dead, TOUCH_FRAMES)
+	big.queue_free()
+	await remove_player(player)
+	return report(died, "Biggest dog's body: the man against it, the dog unaware, dead within %d frames %s"
+			% [TOUCH_FRAMES, died])
+
+
 ## The man is dropped onto the biggest dog's back: it bites him, as a regular dog's back does.
 func _the_man_on_its_back_is_bitten() -> bool:
 	var big: Demon = await _spawn_facing_left(BIGGEST_SCENE)
@@ -284,10 +288,12 @@ func _the_man_on_its_back_is_bitten() -> bool:
 			if hitbox == back_bite:
 				bites[0] += 1)
 	var bitten: bool = await wait_until(func() -> bool: return bites[0] > 0, BACK_BITE_FRAMES)
+	await wait_frames(2)
+	var dead: bool = player.is_dead()
 	big.queue_free()
 	await remove_player(player)
-	return report(bitten, "Biggest dog's back: the man dropped onto it bitten within %d frames %s"
-			% [BACK_BITE_FRAMES, bitten])
+	return report(bitten and dead, "Biggest dog's back: the man dropped onto it bitten within %d frames %s, dead %s"
+			% [BACK_BITE_FRAMES, bitten, dead])
 
 
 ## A dog chases the man, standing BITE_FROM_BEYOND_FACE px beyond its face.

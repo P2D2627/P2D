@@ -16,7 +16,7 @@ func get_run_strength() -> float:
 
 ## -1 to go up, 1 to go down, 0 for neither.
 func get_vertical_direction() -> float:
-	return signf(Input.get_axis(&"move_up", &"move_down"))
+	return signf(Input.get_axis(&"move_up", &"look_down"))
 
 
 ## True on the physics frame Jump is pressed.

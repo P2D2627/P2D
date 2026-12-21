@@ -1,6 +1,6 @@
 extends Node2D
 
-## The glutton's pour drawn (S3.50), from the artist's 15 frames (glutton_pour_sheet.png).
+## The glutton's pour drawn (S3.50), from the artist's 17 frames (vomit_pour_sheet.png).
 ## The head plays the start and end frames at the mouth; the body and splash follow the hitbox.
 
 ## The sheet's frames: the start, in which the stream comes out and falls; the loop.
@@ -9,16 +9,16 @@ const START_COUNT: int = 6
 const LOOP_FIRST: int = 6
 const LOOP_COUNT: int = 5
 const END_FIRST: int = 11
-const END_COUNT: int = 4
+const END_COUNT: int = 6
 
 @export var pour: VomitPour
 @export var head: Sprite2D
 @export var body: Sprite2D
 @export var splash: Sprite2D
 ## Size, in px of the sheet, of one frame.
-@export var frame_size: Vector2 = Vector2(132.0, 136.0)
+@export var frame_size: Vector2 = Vector2(138.0, 136.0)
 ## Where the mouth is in a frame, in px of the sheet: where the stream leaves it.
-@export var mouth_in_frame: Vector2 = Vector2(129.0, 4.0)
+@export var mouth_in_frame: Vector2 = Vector2(135.0, 4.0)
 ## Where, down a frame in px of the sheet, the Head ends and the Body begins.
 @export var head_bottom: float = 69.0
 @export var body_bottom: float = 88.0
@@ -45,7 +45,9 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	scale = Vector2(-pour.get_way(), 1.0) * 0.5
 	_loop_time += delta
-	var loop_frame: int = LOOP_FIRST + int(_loop_time * loop_fps) % LOOP_COUNT
+	# Back and forth through the loop, so its last frame never jumps to its first.
+	var step: int = int(_loop_time * loop_fps) % (2 * LOOP_COUNT - 2)
+	var loop_frame: int = LOOP_FIRST + (step if step < LOOP_COUNT else 2 * LOOP_COUNT - 2 - step)
 	var reach: float = pour.get_reach()
 	var head_end: float = reach + _head_depth()
 	var head_frame: int = loop_frame

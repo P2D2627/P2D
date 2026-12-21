@@ -123,6 +123,8 @@ func _in_level_1_it_goes_down_the_chimney_after_the_man() -> bool:
 	await wait_frames(LEVEL_SETTLE_FRAMES)
 	var big: Demon = level.get_node(^"Dogs/P3BiggestDog") as Demon
 	var man: Player = level.get_node(^"Player") as Player
+	# Its statue was used: it is awake.
+	(big as BiggestDemon).wake()
 	big.global_position = Vector2(LEVEL_DOG_X, GATE_3_CORRIDOR_FLOOR - 2.0)
 	big.velocity = Vector2.ZERO
 	big.turn_to(1.0)

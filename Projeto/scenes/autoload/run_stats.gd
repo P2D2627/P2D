@@ -33,6 +33,10 @@ var _log_path: String = default_log_path
 var _events_path: String = default_events_path
 ## The zone of the offer for his deaths being made, which the lines ask about; empty before one.
 var _offer_zone: StringName = &""
+## The statue that last opened its gates, by its path, until a death shows him they shut again.
+var _opened_gate: String = ""
+## His deaths when it opened them: the lesson waits for one more.
+var _deaths_at_opening: int = 0
 
 
 func _init() -> void:
@@ -46,6 +50,9 @@ func enter(level: StringName, phase: int) -> void:
 	if not _level.is_empty() and level != _level:
 		for pacer: DeathOfferPacer in _all_pacers():
 			pacer.reset()
+	elif changed and not _level.is_empty():
+		for pacer: DeathOfferPacer in _all_pacers():
+			pacer.start_phase()
 	_level = level
 	_phase = maxi(phase, 1)
 	if changed:
@@ -59,6 +66,21 @@ func get_level() -> StringName:
 
 func get_phase() -> int:
 	return _phase
+
+
+## A statue at path opened its gates: the next death shows him they shut again.
+func note_gate_opened(path: String) -> void:
+	_opened_gate = path
+	_deaths_at_opening = total_deaths()
+
+
+## The path of the statue whose gates a death since shut, until it is shown; empty when none.
+func get_opened_gate() -> String:
+	return _opened_gate if total_deaths() > _deaths_at_opening else ""
+
+
+func forget_opened_gate() -> void:
+	_opened_gate = ""
 
 
 ## He died at point, inside zone of the level and phase he is in, of cause.
@@ -254,6 +276,7 @@ func reset() -> void:
 	_level = &""
 	_phase = 1
 	_offer_zone = &""
+	_opened_gate = ""
 
 
 ## Everything counted, as plain values a save can keep.
@@ -265,6 +288,7 @@ func to_save() -> Dictionary:
 		tracks[String(track)] = _tracks[track].to_save()
 	data["death_offer_tracks"] = tracks
 	data["level"] = String(_level)
+	data["phase"] = _phase
 	return data
 
 
@@ -284,6 +308,8 @@ func from_save(data: Dictionary) -> void:
 				_tracks[StringName(track)] = pacer
 	var level: Variant = data.get("level")
 	_level = StringName(level) if level is String else &""
+	var phase: Variant = data.get("phase")
+	_phase = maxi(int(phase), 1) if phase is int or phase is float else 1
 
 
 func _pacer_of(track: StringName) -> DeathOfferPacer:
