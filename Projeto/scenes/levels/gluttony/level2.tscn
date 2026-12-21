@@ -33696,7 +33696,7 @@ script = ExtResource("11_c3sqn")
 walk_in_leads_on = false
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="PhaseExit" unique_id=1777659553]
-position = Vector2(0, -72)
+position = Vector2(291, -72)
 shape = SubResource("RectangleShape2D_pb1um")
 
 [node name="Placeholder" type="Polygon2D" parent="PhaseExit" unique_id=783026759]
@@ -33778,12 +33778,12 @@ script = ExtResource("bz_arrival")
 id = &"beelzebub_table"
 
 [node name="Beelzebub" parent="." unique_id=1651350722 node_paths=PackedStringArray("player", "stills") instance=ExtResource("bz_scene")]
-position = Vector2(-744, 10848)
+position = Vector2(-1164, 10848)
 player = NodePath("../Player")
 stills = [NodePath("../Gluttons"), NodePath("../WindVents")]
 
 [node name="BeelzebubHome" type="Marker2D" parent="." unique_id=181570647]
-position = Vector2(-744, 10848)
+position = Vector2(-1164, 10848)
 
 [node name="BeelzebubDirector" parent="." unique_id=1514530181 node_paths=PackedStringArray("asmodeus", "level", "exit", "home") instance=ExtResource("bz_director")]
 asmodeus = NodePath("../Beelzebub")

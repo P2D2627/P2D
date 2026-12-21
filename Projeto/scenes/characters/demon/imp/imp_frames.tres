@@ -2,7 +2,7 @@
 
 [ext_resource type="Texture2D" uid="uid://bqwrpr3bjb3ka" path="res://assets/sprites/demon_greed/imp_walk_sheet.png" id="1_sheet"]
 [ext_resource type="Texture2D" uid="uid://dwc7ugudinr3q" path="res://assets/sprites/demon_greed/imp_attack_sheet.png" id="2_sheet"]
-[ext_resource type="Texture2D" path="res://assets/sprites/demon_greed/imp_idle_sheet.png" id="9_idle_sheet"]
+[ext_resource type="Texture2D" uid="uid://t4nsu8ch4y3v" path="res://assets/sprites/demon_greed/imp_idle_sheet.png" id="9_idle_sheet"]
 
 [sub_resource type="AtlasTexture" id="attack_0"]
 atlas = ExtResource("2_sheet")
@@ -23,6 +23,10 @@ region = Rect2(720, 0, 240, 240)
 [sub_resource type="AtlasTexture" id="attack_4"]
 atlas = ExtResource("2_sheet")
 region = Rect2(960, 0, 240, 240)
+
+[sub_resource type="AtlasTexture" id="idle_0"]
+atlas = ExtResource("9_idle_sheet")
+region = Rect2(0, 0, 240, 240)
 
 [sub_resource type="AtlasTexture" id="walk_0"]
 atlas = ExtResource("1_sheet")
@@ -56,10 +60,6 @@ region = Rect2(1440, 0, 240, 240)
 atlas = ExtResource("1_sheet")
 region = Rect2(1680, 0, 240, 240)
 
-[sub_resource type="AtlasTexture" id="idle_0"]
-atlas = ExtResource("9_idle_sheet")
-region = Rect2(0, 0, 240, 240)
-
 [resource]
 animations = [{
 "frames": [{
@@ -81,6 +81,14 @@ animations = [{
 "loop": 1,
 "name": &"attack",
 "speed": 10.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("idle_0")
+}],
+"loop": 1,
+"name": &"idle",
+"speed": 5.0
 }, {
 "frames": [{
 "duration": 1.0,
@@ -110,12 +118,4 @@ animations = [{
 "loop": 1,
 "name": &"walk",
 "speed": 10.0
-}, {
-"frames": [{
-"duration": 1.0,
-"texture": SubResource("idle_0")
-}],
-"loop": true,
-"name": &"idle",
-"speed": 5.0
 }]

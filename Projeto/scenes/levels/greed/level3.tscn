@@ -8,7 +8,7 @@
 [ext_resource type="TileSet" uid="uid://drm8v88csh0jd" path="res://scenes/others/tilesets/cave_placeholder_tiles.tres" id="6_j75uu"]
 [ext_resource type="PackedScene" path="res://scenes/objects/platforms/collapsing_platform.tscn" id="7_y0kvm"]
 [ext_resource type="PackedScene" path="res://scenes/objects/coins/coin.tscn" id="8_a5p20"]
-[ext_resource type="PackedScene" path="res://scenes/characters/demon/imp/imp.tscn" id="9_x04vw"]
+[ext_resource type="PackedScene" uid="uid://csk67yi5astvq" path="res://scenes/characters/demon/imp/imp.tscn" id="9_x04vw"]
 [ext_resource type="Resource" path="res://scenes/characters/demon/imp/imp_stats_phase2.tres" id="10_j2tfp"]
 [ext_resource type="Resource" path="res://scenes/characters/demon/imp/imp_stats_phase3.tres" id="11_hi6dv"]
 [ext_resource type="Script" uid="uid://o6oxwfn4t80a" path="res://scenes/levels/phase_exit.gd" id="12_gvcy4"]
@@ -24,7 +24,7 @@
 [ext_resource type="PackedScene" path="res://scenes/others/debug/debug_overlay.tscn" id="22_hwv30"]
 [ext_resource type="Script" uid="uid://wv5r2pillu6f" path="res://scenes/others/debug/imp_debug_view.gd" id="23_6n82c"]
 [ext_resource type="PackedScene" path="res://scenes/others/camera/game_camera.tscn" id="24_efu8k"]
-[ext_resource type="PackedScene" path="res://scenes/levels/greed/greed_ambience.tscn" id="art_ambience"]
+[ext_resource type="PackedScene" uid="uid://ke8cur3rjhxv" path="res://scenes/levels/greed/greed_ambience.tscn" id="art_ambience"]
 [ext_resource type="Shader" uid="uid://kx82yygpesyl" path="res://scenes/others/shaders/distance_haze.gdshader" id="art_haze"]
 [ext_resource type="Resource" path="res://scenes/levels/palette/greed_palette.tres" id="art_palette"]
 [ext_resource type="Script" uid="uid://di3lllv0awqg1" path="res://scenes/levels/parallax_sprite.gd" id="art_parallax"]
@@ -24473,10 +24473,6 @@ walk_in_leads_on = false
 position = Vector2(0, -72)
 shape = SubResource("RectangleShape2D_brroj")
 
-[node name="Placeholder" type="Polygon2D" parent="PhaseExit" unique_id=1011951197]
-color = Color(0.95, 0.4, 0.1, 0.6)
-polygon = PackedVector2Array(-48, -144, 48, -144, 48, 0, -48, 0)
-
 [node name="Player" parent="." unique_id=1108148048 instance=ExtResource("13_hgljb")]
 position = Vector2(3204, 8679)
 
@@ -28189,7 +28185,7 @@ id = &"mammon_stairs"
 position = Vector2(41064, 4656)
 
 [node name="Mammon" parent="." unique_id=121830582 node_paths=PackedStringArray("player", "stills") instance=ExtResource("dm_mammon")]
-position = Vector2(41064, 4656)
+position = Vector2(40788, 4656)
 player = NodePath("../Player")
 stills = [NodePath("../Imps"), NodePath("../Vents"), NodePath("../RouteRotation")]
 
