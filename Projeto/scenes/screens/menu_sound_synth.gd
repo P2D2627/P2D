@@ -52,6 +52,15 @@ static func back(variant: int) -> AudioStreamWAV:
 	return _to_stream(buffer)
 
 
+static func letter() -> AudioStreamWAV:
+	var buffer: PackedFloat32Array = _silence(0.075)
+	_add_tone(buffer, 0.0, 0.004, 0.020, 425.0, 400.0, 0.02, 1.0)
+	_add_tone(buffer, 0.0, 0.004, 0.016, 850.0, 800.0, 0.02, 0.4)
+	_add_tone(buffer, 0.0, 0.003, 0.010, 1275.0, 1200.0, 0.02, 0.18)
+	_add_noise(buffer, _rng(&"letter", 0), 0.0, 0.001, 0.005, 1200.0, 4000.0, 0.12)
+	return _to_stream(buffer)
+
+
 ## A generator seeded by the sound's name and variant, so each variant is the same on every run.
 static func _rng(sound: StringName, variant: int) -> RandomNumberGenerator:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()

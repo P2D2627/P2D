@@ -5823,6 +5823,26 @@ começa em (74, 6), para a cara ficar ao centro; o primeiro, a partir de (0, 0),
 cortava a cara. O `test_asmodeus_portrait.gd` mede na imagem onde estão a cabeça e os cornos e
 falha se a cabeça sair do meio da moldura ou se um corno ficar de fora.
 
+Ritmo e voz das falas. Nos playtests, as falas foram consideradas rápidas demais, e os gestos em
+itálico foram confundidos com a fala. O texto saía a cerca de 60 letras por segundo, medidas a 60
+fotogramas por segundo, sem pausa nas vírgulas: o valor pedido era de 50, mas o plugin conta duas vezes
+o tempo que sobra de cada fotograma. O `typing_label.gd` conta-o uma só vez, e o ritmo ficou igual a 30,
+60 e 144 fotogramas. Passou a sair a cerca de 29 (`seconds_per_step`, no nó `DialogueLabel`), com pausas de 0,22 s nas
+vírgulas, 0,36 s no fim das frases e 0,5 s nas reticências, contadas uma só vez. Cada personagem tem o
+seu ritmo (Speaker Paces, no balão) e o seu tom (Pitches, no nó `LetterVoice`). O texto dos ficheiros
+`.dialogue` não muda, e um toque continua a mostrar a fala inteira.
+
+- `typing_label.gd` estende o `DialogueLabel` do plugin, para o `addons/` ficar como veio, e decide as
+  pausas. Um gesto entre parênteses aparece de uma vez, mais apagado e sem som.
+- `letter_entrance.gd` é um `RichTextEffect`: cada letra sobe 12 px e clareia em 0,18 s, e as palavras
+  acabadas em «!» sobem 26 px. Com 138 letras no ecrã, custa 0,06 ms por fotograma.
+- `letter_voice.gd` toca um som curto, gerado em código, com pelo menos 0,06 s entre sons, no bus da
+  interface. Um ficheiro gravado pode substituí-lo no Inspector (Letter Stream).
+- `talking_portrait.gd` estica o retrato até 3,5 % enquanto saem letras, com a base fixa.
+
+Com Reduce Motion, as letras só clareiam e o retrato fica parado. O `test_typing_label.gd` mede o
+ritmo, as pausas e o movimento, e o `test_dialogue_voices.gd` confirma-os no balão.
+
 Manter o Espaço premido durante 0,6 s (Skip Hold Time) salta as falas até à próxima com respostas,
 ou até ao fim da conversa. Uma barra fina enche-se enquanto se mantém a tecla. O salto nunca escolhe
 uma resposta pelo jogador e corre na mesma o que as falas saltadas fazem, como apresentar uma

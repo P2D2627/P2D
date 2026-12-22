@@ -64,6 +64,8 @@ const SETTINGS_PATH: NodePath = ^"/root/Settings"
 ## The smallest a long line may shrink to, so it still fits the box.
 @export_range(16, 48, 1, "suffix:px") var min_text_size: int = 26
 @export_range(0.0, 200.0, 1.0, "suffix:px") var screen_margin: float = 16.0
+@export var speaker_paces: Dictionary[String, float] = {}
+@export_range(0.3, 3.0, 0.05) var player_pace: float = 1.0
 
 ## Values the lines can read and change for as long as the balloon shows, as {{locals.x}}.
 var locals: Dictionary = {}
@@ -127,7 +129,9 @@ var _settings: GameSettings
 @onready var _text_area: Control = %TextArea
 @onready var _next: Control = %Next
 @onready var _character_label: RichTextLabel = %CharacterLabel
-@onready var _dialogue_label: DialogueLabel = %DialogueLabel
+@onready var _dialogue_label: TypingLabel = %DialogueLabel
+@onready var _letter_voice: LetterVoice = %LetterVoice
+@onready var _talking_portrait: TalkingPortrait = %TalkingPortrait
 @onready var _wheel: DialogueWheel = %Wheel
 ## The wheel's click, blow and pulses, the menus' own (#284), playing only what the balloon asks.
 @onready var _answer_feedback: MenuFeedback = %AnswerFeedback
@@ -151,6 +155,8 @@ func _ready() -> void:
 	# The scene's sample text and initial never show.
 	_character_label.hide()
 	_dialogue_label.text = ""
+	_dialogue_label.voiced.connect(_letter_voice.say)
+	_dialogue_label.voiced.connect(_talking_portrait.beat.unbind(1))
 	_portrait_stand_in.hide()
 	for part: Control in [_box, _vignette, _text_area]:
 		_right_x[part] = part.position.x
@@ -251,6 +257,8 @@ func skip_to_the_next_choice() -> void:
 	if _skipping or not is_instance_valid(dialogue_line) or is_at_a_choice():
 		return
 	_skipping = true
+	if _dialogue_label.is_typing:
+		_dialogue_label.skip_typing()
 	var line: DialogueLine = dialogue_line
 	var skipped: int = 0
 	while line != null and line.responses.is_empty():
@@ -288,6 +296,19 @@ func _place_pop_out(area: Rect2) -> void:
 	_pop_out.position = _vignette.position + Vector2(x, area.position.y)
 	_pop_out.size = area.size
 	_portrait_pop.position = _vignette.position + _portrait.position - _pop_out.position
+
+
+func _give_the_voice_of(speaker: String) -> void:
+	var is_player: bool = is_player_speaking(speaker)
+	_dialogue_label.pace = player_pace if is_player else speaker_paces.get(speaker, 1.0)
+	_letter_voice.speak_as(speaker, is_player)
+	_follow_reduce_motion()
+
+
+func _follow_reduce_motion() -> void:
+	var still: bool = _settings != null and _settings.is_reduce_motion_on()
+	_dialogue_label.still = still
+	_talking_portrait.still = still
 
 
 ## Whether speaker is the man: his lines carry the name he typed, or none before he has typed it.
@@ -379,6 +400,8 @@ func _fit_stage() -> void:
 func _on_option_changed(section: String, key: String) -> void:
 	if section == GameSettings.SECTION_ACCESSIBILITY and key == GameSettings.TEXT_SIZE_KEY:
 		_fit_stage()
+	elif section == GameSettings.SECTION_EFFECTS:
+		_follow_reduce_motion()
 
 
 ## Hides, or shows again, what the box would cover, as the soul bar.
@@ -463,6 +486,7 @@ func _apply_dialogue_line() -> void:
 		_character_label.text = tr(dialogue_line.character, "dialogue")
 		_place_side(is_player_speaking(dialogue_line.character))
 		show_portrait(dialogue_line.character)
+		_give_the_voice_of(dialogue_line.character)
 		_dialogue_label.hide()
 		_fit_text()
 		_dialogue_label.dialogue_line = dialogue_line

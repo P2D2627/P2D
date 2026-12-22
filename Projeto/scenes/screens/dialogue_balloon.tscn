@@ -26,6 +26,9 @@
 [ext_resource type="Shader" path="res://scenes/others/shaders/screen_blur.gdshader" id="22_blur"]
 [ext_resource type="FontVariation" path="res://themes/dialogue_font.tres" id="23_line"]
 [ext_resource type="FontVariation" path="res://themes/dialogue_italic_font.tres" id="24_line_italic"]
+[ext_resource type="Script" path="res://scenes/screens/typing_label.gd" id="25_typing"]
+[ext_resource type="Script" path="res://scenes/screens/letter_voice.gd" id="26_voice"]
+[ext_resource type="Script" path="res://scenes/screens/talking_portrait.gd" id="27_talking"]
 
 [sub_resource type="Theme" id="Theme_qq3yp"]
 default_font_size = 37
@@ -100,6 +103,15 @@ pop_out_areas = Dictionary[String, Rect2]({
 player_portrait = ExtResource("16_player")
 max_text_size = 40
 min_text_size = 37
+speaker_paces = Dictionary[String, float]({
+"Asmodeus": 0.85,
+"Beelzebub": 0.95,
+"Chip": 1.25,
+"Crumb": 1.1,
+"Mammon": 1.0,
+"Tally": 0.85,
+"Velvet": 1.15
+})
 
 [node name="Balloon" type="Control" parent="." unique_id=154399927]
 unique_name_in_owner = true
@@ -455,6 +467,8 @@ layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 2
 text = "Dialogue..."
+script = ExtResource("25_typing")
+seconds_per_step = 0.034
 
 [node name="Next" type="Control" parent="Balloon/Stage"]
 unique_name_in_owner = true
@@ -494,6 +508,27 @@ autoplay = &"progress"
 
 [node name="AudioStreamPlayer" type="AudioStreamPlayer" parent="." unique_id=1162558754]
 unique_name_in_owner = true
+
+[node name="LetterVoice" type="AudioStreamPlayer" parent="."]
+unique_name_in_owner = true
+volume_db = -16.0
+max_polyphony = 3
+bus = &"UI"
+script = ExtResource("26_voice")
+pitches = Dictionary[String, float]({
+"Asmodeus": 1.05,
+"Beelzebub": 0.5,
+"Chip": 1.7,
+"Crumb": 1.2,
+"Mammon": 0.65,
+"Tally": 0.6,
+"Velvet": 1.4
+})
+
+[node name="TalkingPortrait" type="Node" parent="." node_paths=PackedStringArray("pictures")]
+unique_name_in_owner = true
+script = ExtResource("27_talking")
+pictures = [NodePath("../Balloon/Stage/Vignette/PortraitClip/Portrait"), NodePath("../Balloon/Stage/PopOut/PortraitPop"), NodePath("../Balloon/Stage/Vignette/PortraitClip/PortraitStandIn")]
 
 [node name="AnswerFeedback" parent="." instance=ExtResource("17_feedback")]
 unique_name_in_owner = true
