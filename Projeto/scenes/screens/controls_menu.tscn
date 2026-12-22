@@ -1,0 +1,42 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/screens/controls_menu.gd" id="1_script"]
+
+[node name="ControlsMenu" type="VBoxContainer"]
+visible = false
+script = ExtResource("1_script")
+
+[node name="ControlOptions" type="GridContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"OptionsGrid"
+columns = 3
+
+[node name="ProfileRow" type="HBoxContainer" parent="."]
+layout_mode = 2
+
+[node name="ProfileLabel" type="Label" parent="ProfileRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"OptionsSection"
+text = "KEYS"
+
+[node name="ProfileOption" type="OptionButton" parent="ProfileRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"OptionsChoice"
+
+[node name="BindingsScroll" type="ScrollContainer" parent="."]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 372)
+layout_mode = 2
+focus_mode = 0
+follow_focus = true
+horizontal_scroll_mode = 0
+
+[node name="Bindings" type="GridContainer" parent="BindingsScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"OptionsGrid"
+columns = 3

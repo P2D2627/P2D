@@ -1,16 +1,8 @@
-# Test of the game camera's window and smoothing. The test room's camera has its Stats, and the
-# Camera2D's own Position Smoothing is off. The window holds a full jump and the sway of a 120 px
-# chimney. While the player stays inside the window, the camera stays; past an edge, the focus
-# follows just enough for the player to be on that edge. The camera closes in on the focus leaving
-# exp(-sharpness × t) of the distance, and two half steps land where one whole step does. A full
-# jump from the floor does not move the camera, and at full run the camera trails by the window and
-# by what the smoothing leaves.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_camera_window.gd
+# Test of the game camera's window and smoothing.
 extends "res://tests/support/player_test.gd"
 
-const TEST_ROOM_SCENE: PackedScene = preload("res://levels/test_room.tscn")
-const CAMERA_SCENE: PackedScene = preload("res://camera/game_camera.tscn")
+const TEST_ROOM_SCENE: PackedScene = preload("res://scenes/levels/test_room/test_room.tscn")
+const CAMERA_SCENE: PackedScene = preload("res://scenes/others/camera/game_camera.tscn")
 ## The width of the test room's chimneys, wall face to wall face, in px.
 const CHIMNEY_WIDTH: float = 120.0
 ## A smoothing so fast that one step closes the whole distance, to see where the focus is.
@@ -28,26 +20,25 @@ const SMOOTHING_STEPS: int = 30
 ## How far the share of the distance left may be from exp(-sharpness × t).
 const SHARE_TOLERANCE: float = 0.001
 ## The floor of the cases with physics goes from -FLOOR_HALF_WIDTH to FLOOR_HALF_WIDTH.
-const FLOOR_HALF_WIDTH: float = 3000.0
+const FLOOR_HALF_WIDTH: float = 6000.0
 ## Just above the floor, so a player spawned there lands on its first frames.
 const FLOOR_SPAWN_HEIGHT: float = -2.0
-## Physics frames for the camera to settle after the player lands: 1.5 s, which at Follow Sharpness
-## 6 leaves exp(-9) of the distance.
+## Physics frames the cases with physics wait after the player lands, before they start: 1.5 s.
 const SETTLE_FRAMES: int = 90
 ## Physics frames for a full jump to rise and land again: about 21 up and 15 down.
 const FULL_JUMP_FRAMES: int = 60
 ## How short of Jump Height a full jump may peak and still count as one, in px.
 const JUMP_PEAK_TOLERANCE: float = 1.0
-## Physics frames of the run: 2 s, long enough for the trail to stop growing.
-const RUN_FRAMES: int = 120
+## Physics frames the run waits to reach full speed before giving up: 5 s.
+const GIVE_UP_FRAMES: int = 300
+## At full speed, the trail settles for this many seconds times 1 / Follow Sharpness.
+const TRAIL_SETTLE_TIMES: float = 9.0
 ## How far the trail at full run may be from the expected one, in px.
 const TRAIL_TOLERANCE: float = 0.5
 
 
 func _initialize() -> void:
-	# Without a window the root is 64 × 64 px, and the Expand aspect makes that a 1920 × 1920 screen.
-	# A size set before the first frame is undone when the window starts, and a new size takes
-	# effect on the next frame.
+	# Without a window the root is 64 × 64 px.
 	await process_frame
 	root.size = Vector2i(int(ProjectSettings.get_setting("display/window/size/viewport_width")),
 			int(ProjectSettings.get_setting("display/window/size/viewport_height")))
@@ -63,8 +54,7 @@ func _initialize() -> void:
 	finish(results)
 
 
-## The test room's camera has the Stats file, and the Camera2D's own Position Smoothing is off: with
-## physics interpolation on, it runs more than once per step.
+## The test room's camera has the Stats file, and the Camera2D's own Position Smoothing is off.
 func _the_room_camera_has_its_stats_and_the_godot_smoothing_off() -> bool:
 	var room: Node = TEST_ROOM_SCENE.instantiate()
 	root.add_child(room)
@@ -76,10 +66,9 @@ func _the_room_camera_has_its_stats_and_the_godot_smoothing_off() -> bool:
 			"Room camera: Stats %s, Godot Position Smoothing %s" % [has_stats, godot_smoothing])
 
 
-## The window is at least as tall above the focus as a full jump, and at least as wide as the
-## distance the player crosses in a 120 px chimney.
+## The window is at least as tall above the focus as a full jump.
 func _the_window_holds_a_full_jump_and_a_chimney() -> bool:
-	var stats: CameraStats = load("res://camera/camera_stats.tres") as CameraStats
+	var stats: CameraStats = load("res://scenes/others/camera/camera_stats.tres") as CameraStats
 	var player: Player = PLAYER_SCENE.instantiate() as Player
 	var jump_height: float = player.stats.jump_height
 	var chimney_sway: float = CHIMNEY_WIDTH - body_size(player).x
@@ -113,8 +102,7 @@ func _inside_the_window_the_camera_stays() -> bool:
 			"Player on each edge of the window: largest camera shift %.3f px" % largest_shift)
 
 
-## Past an edge of the window, the focus follows just enough for the player to be on that edge:
-## to the right, then up, then down.
+## Past an edge of the window, the focus follows just enough for the player to be on that edge.
 func _past_an_edge_the_focus_follows_to_the_edge() -> bool:
 	var player: Player = _spawn_still_player(START)
 	var camera: GameCamera = _spawn_camera_by_hand(player, true)
@@ -141,9 +129,7 @@ func _past_an_edge_the_focus_follows_to_the_edge() -> bool:
 			% ", ".join(seen))
 
 
-## From a distance away, the camera closes in on its focus leaving exp(-sharpness × t) of the
-## distance after t seconds. Two half steps land where one whole step does, so the camera does not
-## depend on the frame rate, and one step does not jump all the way.
+## From a distance away, the camera closes in on its focus leaving exp(-sharpness × t) of the.
 func _the_smoothing_leaves_exp_of_the_distance_whatever_the_step() -> bool:
 	var player: Player = _spawn_still_player(START)
 	var camera: GameCamera = _spawn_camera_by_hand(player, false)
@@ -171,8 +157,7 @@ func _the_smoothing_leaves_exp_of_the_distance_whatever_the_step() -> bool:
 					after_two_half_steps])
 
 
-## A full jump from the floor, with the camera settled, does not move the camera: the jump stays
-## inside the window.
+## A full jump from the floor, with the camera settled, does not move the camera.
 func _a_full_jump_from_the_floor_does_not_move_the_camera() -> bool:
 	var ground: StaticBody2D = make_platform(-FLOOR_HALF_WIDTH, FLOOR_HALF_WIDTH)
 	var player: Player = await spawn_on_floor(Vector2(0.0, FLOOR_SPAWN_HEIGHT))
@@ -200,9 +185,7 @@ func _a_full_jump_from_the_floor_does_not_move_the_camera() -> bool:
 			"Full jump: rose %.1f px, largest camera shift %.3f px" % [rise, largest_shift])
 
 
-## At full run, once the trail stops growing, the camera without its look ahead is behind the player
-## by the window's half width plus what the smoothing leaves of each step's run:
-## speed × step × (1 - w) / w, with w = 1 - exp(-sharpness × step).
+## At full run, once the trail stops growing.
 func _at_full_run_the_camera_trails_by_the_window_and_the_smoothing() -> bool:
 	var ground: StaticBody2D = make_platform(-FLOOR_HALF_WIDTH, FLOOR_HALF_WIDTH)
 	var player: Player = await spawn_on_floor(Vector2(0.0, FLOOR_SPAWN_HEIGHT))
@@ -212,7 +195,11 @@ func _at_full_run_the_camera_trails_by_the_window_and_the_smoothing() -> bool:
 	var camera: GameCamera = _spawn_camera(player)
 	await _wait_physics_frames(SETTLE_FRAMES)
 	Input.action_press(&"move_right")
-	await _wait_physics_frames(RUN_FRAMES)
+	for _frame: int in GIVE_UP_FRAMES:
+		if is_equal_approx(player.velocity.x, player.stats.max_run_speed):
+			break
+		await physics_frame
+	await _wait_physics_frames(ceili(TRAIL_SETTLE_TIMES / camera.stats.follow_sharpness / _step()))
 	var trail: float = player.global_position.x - (camera.global_position.x - camera.get_look_ahead())
 	var speed: float = player.velocity.x
 	Input.action_release(&"move_right")
@@ -235,8 +222,7 @@ func _spawn_still_player(at: Vector2) -> Player:
 	return player
 
 
-## A camera following player with its own copy of Stats, physics step off so that the case calls
-## it by hand. An instant camera closes the whole distance in one step, so it sits on its focus.
+## A camera following player with its own copy of Stats.
 func _spawn_camera_by_hand(player: Player, instant: bool) -> GameCamera:
 	var camera: GameCamera = CAMERA_SCENE.instantiate() as GameCamera
 	camera.player = player

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="OfferData" format=3]
+
+[ext_resource type="Script" path="res://scenes/autoload/offers/offer_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = &"greed_change_1"
+offerer = "Mammon"
+what = "The change of the first gate's toll, kept for the gates ahead."
+cost = "Holding on to what he no longer needs."
+moral_weight = 0.2

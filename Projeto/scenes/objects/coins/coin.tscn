@@ -1,0 +1,39 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/objects/coins/coin.gd" id="1_script"]
+[ext_resource type="Script" path="res://scenes/objects/coins/coin_glint.gd" id="2_glint"]
+[ext_resource type="SpriteFrames" path="res://scenes/objects/coins/coin_frames.tres" id="4_frames"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/coins/coin_pickup.wav" id="3_pickup"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_coin"]
+radius = 24.0
+
+[node name="Coin" type="Area2D"]
+collision_layer = 0
+collision_mask = 2
+monitorable = false
+script = ExtResource("1_script")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_coin")
+
+[node name="Art" type="AnimatedSprite2D" parent="."]
+unique_name_in_owner = true
+sprite_frames = ExtResource("4_frames")
+animation = &"spin"
+autoplay = "spin"
+
+[node name="PickupSound" type="AudioStreamPlayer2D" parent="."]
+unique_name_in_owner = true
+stream = ExtResource("3_pickup")
+volume_db = 12.0
+bus = &"CoinPickup"
+
+[node name="GlintLayer" type="CanvasLayer" parent="."]
+layer = 3
+follow_viewport_enabled = true
+
+[node name="Glint" type="Node2D" parent="GlintLayer" node_paths=PackedStringArray("coin")]
+visible = false
+script = ExtResource("2_glint")
+coin = NodePath("../..")

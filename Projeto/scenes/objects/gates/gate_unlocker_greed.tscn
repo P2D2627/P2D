@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/objects/gates/gate_unlocker.tscn" id="1_base"]
+[ext_resource type="Texture2D" path="res://assets/sprites/gates/unlocker_statue_greed_sheet.png" id="2_art"]
+
+[node name="GateUnlocker" instance=ExtResource("1_base")]
+editor_description = "Level 3's gate statue, greed (Mammon), under the toll and cheap gates: Gate Unlocker with unlocker_statue_greed_sheet.png."
+
+[node name="Statue" parent="." index="0"]
+texture = ExtResource("2_art")
+offset = Vector2(0, -194)
+
+[node name="FireLight" parent="." index="1"]
+color = Color(0.8792157, 0.58933336, 0.13380392, 1)

@@ -1,0 +1,65 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/objects/platforms/collapsing_platform.gd" id="1_script"]
+[ext_resource type="TileSet" path="res://scenes/others/tilesets/cave_placeholder_tiles.tres" id="2_tiles"]
+[ext_resource type="Script" path="res://scenes/objects/platforms/collapsing_platform_art.gd" id="3_art"]
+[ext_resource type="Texture2D" path="res://assets/sprites/environment/collapsing_slab_sheet.png" id="4_sheet"]
+[ext_resource type="Script" path="res://scenes/objects/platforms/collapsing_platform_sounds.gd" id="5_sounds"]
+[ext_resource type="PackedScene" path="res://scenes/others/ambience/sound_emitter.tscn" id="6_emitter"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/platforms/platform_collapse.wav" id="7_collapse"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/platforms/platform_regen.wav" id="8_regen"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_rider"]
+resource_local_to_scene = true
+size = Vector2(144, 8)
+
+[node name="CollapsingPlatform" type="Node2D"]
+script = ExtResource("1_script")
+
+[node name="Tiles" type="TileMapLayer" parent="."]
+unique_name_in_owner = true
+tile_set = ExtResource("2_tiles")
+
+[node name="Art" type="Node2D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("3_art")
+sheet = ExtResource("4_sheet")
+
+[node name="RiderSensor" type="Area2D" parent="."]
+unique_name_in_owner = true
+collision_layer = 0
+collision_mask = 2
+monitorable = false
+
+[node name="RiderShape" type="CollisionShape2D" parent="RiderSensor"]
+unique_name_in_owner = true
+position = Vector2(72, -3)
+shape = SubResource("RectangleShape2D_rider")
+
+[node name="Sounds" type="Node2D" parent="." node_paths=PackedStringArray("platform", "collapse", "regen")]
+script = ExtResource("5_sounds")
+platform = NodePath("..")
+collapse = NodePath("Collapse")
+regen = NodePath("Regen")
+
+[node name="Collapse" parent="Sounds" instance=ExtResource("6_emitter")]
+editor_description = "The platform starts to break, on the step the man sets it off. Near Distance reaches the ends of a wide one, so it is as loud wherever he stands on it."
+one_shots = ExtResource("7_collapse")
+near_distance = 300.0
+hearing_distance = 1200.0
+plays_on_its_own = false
+
+[node name="OneShotPlayer" parent="Sounds/Collapse" index="1"]
+bus = &"PlatformCollapse"
+
+[node name="Regen" parent="Sounds" instance=ExtResource("6_emitter")]
+editor_description = "The platform comes back, Come Back Time after it broke: quieter the further the man is by then."
+one_shots = ExtResource("8_regen")
+hearing_distance = 1200.0
+plays_on_its_own = false
+
+[node name="OneShotPlayer" parent="Sounds/Regen" index="1"]
+bus = &"PlatformRegen"
+
+[editable path="Sounds/Collapse"]
+[editable path="Sounds/Regen"]

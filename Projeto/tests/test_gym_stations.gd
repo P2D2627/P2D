@@ -1,12 +1,4 @@
-# Test of where the man starts in the gym (ADR 0036). A gym made here, a Level with three station
-# starts, GymStations and a man, over a floor: the first copy puts him at the first start; the
-# station of an x is the last start at or left of it; a man who dies in a station starts the next
-# copy at its start and lands there; a copy after that one, with no death, starts at the first
-# station again; and so does one after a death whose gym was left before it asked to start over.
-# The number keys 1 to 9 give their stations; a press puts the man at that start; a key past the
-# last station, a key the controls give to an action, and any key once he is dead do nothing.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_gym_stations.gd
+# Test of where the man starts in the gym (ADR 0036).
 extends "res://tests/support/player_test.gd"
 
 ## Each station's start, as the gym lays them: one screen apart, above the floor.
@@ -35,6 +27,7 @@ func _initialize() -> void:
 	results.append(_the_number_keys_give_their_stations())
 	results.append(await _a_number_key_puts_the_man_at_its_start())
 	results.append(await _a_number_key_of_an_action_does_nothing())
+	results.append(await _a_number_key_of_an_action_does_nothing_with_shift_held())
 	results.append(await _a_number_key_does_nothing_once_he_is_dead())
 	finish(results)
 
@@ -89,8 +82,7 @@ func _a_copy_with_no_death_starts_at_the_first_again() -> bool:
 			% at_first)
 
 
-## The man dies, and the gym is taken out, as for the menu, before its Restart Delay is over: the
-## next copy starts at the first station, not at his.
+## The man dies, and the gym is taken out, as for the menu, before its Restart Delay is over.
 func _a_gym_left_before_its_restart_starts_at_the_first() -> bool:
 	var gym: Level = _make_gym(SLOW_RESTART)
 	var player: Player = _player_of(gym)
@@ -111,8 +103,7 @@ func _the_number_keys_give_their_stations() -> bool:
 	return report(got == expected, "Number keys: 1, 9, 0 and A give %s (want %s)" % [got, expected])
 
 
-## A press of 3 puts the man at the third start, at rest; a press of 4, with three stations, leaves
-## him where he is.
+## A press of 3 puts the man at the third start, at rest; a press of 4, with three stations.
 func _a_number_key_puts_the_man_at_its_start() -> bool:
 	var gym: Node2D = _make_gym()
 	var player: Player = _player_of(gym)
@@ -129,8 +120,7 @@ func _a_number_key_puts_the_man_at_its_start() -> bool:
 			% [at_third, stayed])
 
 
-## With 2 given to an action, as Jump can be in a Custom profile, a press of 2 leaves the man at the
-## first start; with the action gone, it takes him to the second.
+## With 2 given to an action, as Jump can be in a Custom profile.
 func _a_number_key_of_an_action_does_nothing() -> bool:
 	var gym: Level = _make_gym()
 	var player: Player = _player_of(gym)
@@ -149,7 +139,22 @@ func _a_number_key_of_an_action_does_nothing() -> bool:
 			% [stayed, moved])
 
 
-## Once the man is dead, while the gym waits to start over, a press of 2 leaves his body where it is.
+## The same with Shift held, as while the crucifix is up (ADR 0063).
+func _a_number_key_of_an_action_does_nothing_with_shift_held() -> bool:
+	var gym: Level = _make_gym()
+	var player: Player = _player_of(gym)
+	var key: InputEventKey = InputEventKey.new()
+	key.physical_keycode = KEY_2
+	InputMap.add_action(KEY_ACTION)
+	InputMap.action_add_event(KEY_ACTION, key)
+	_press_key(KEY_2, true)
+	var stayed: bool = player.global_position.is_equal_approx(STARTS[0])
+	InputMap.erase_action(KEY_ACTION)
+	gym.free()
+	return report(stayed, "Number key of an action with Shift held: 2 ignored %s" % stayed)
+
+
+## Once the man is dead, while the gym waits to start over.
 func _a_number_key_does_nothing_once_he_is_dead() -> bool:
 	var gym: Level = _make_gym(SLOW_RESTART)
 	var player: Player = _player_of(gym)
@@ -161,16 +166,16 @@ func _a_number_key_does_nothing_once_he_is_dead() -> bool:
 	return report(stayed, "Number key once dead: the body left where it is %s" % stayed)
 
 
-func _press_key(keycode: Key) -> void:
+## Presses a key; with with_shift, as the keyboard sends it while Shift is held.
+func _press_key(keycode: Key, with_shift: bool = false) -> void:
 	var event: InputEventKey = InputEventKey.new()
 	event.physical_keycode = keycode
 	event.pressed = true
+	event.shift_pressed = with_shift
 	root.push_input(event)
 
 
-## A Level, as gym.tscn's root, with the starts, then GymStations, then the man, as gym.tscn orders
-## them, so GymStations is ready before the man is. At a Restart Delay of 0 a death asks to start
-## over at once.
+## A Level, as gym.tscn's root, with the starts, then GymStations, then the man.
 func _make_gym(restart_delay: float = 0.0) -> Level:
 	var gym: Level = Level.new()
 	gym.restart_delay = restart_delay

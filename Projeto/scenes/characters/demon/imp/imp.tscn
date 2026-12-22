@@ -1,0 +1,191 @@
+[gd_scene format=3 uid="uid://csk67yi5astvq"]
+
+[ext_resource type="Script" uid="uid://birnvbgue0jp2" path="res://scenes/characters/demon/imp/imp.gd" id="1_script"]
+[ext_resource type="Resource" path="res://scenes/characters/demon/imp/imp_stats_phase1.tres" id="2_stats"]
+[ext_resource type="PackedScene" path="res://scenes/characters/charm/charmed_look.tscn" id="ch_look"]
+[ext_resource type="PackedScene" path="res://scenes/characters/components/hitbox.tscn" id="3_hitbox"]
+[ext_resource type="PackedScene" path="res://scenes/characters/components/repellable.tscn" id="4_repellable"]
+[ext_resource type="PackedScene" path="res://scenes/characters/components/devourable.tscn" id="20_devourable"]
+[ext_resource type="PackedScene" path="res://scenes/levels/key_prompt.tscn" id="21_key_prompt"]
+[ext_resource type="AudioStream" uid="uid://b02lpcenyvekj" path="res://assets/audio/sfx/demons/imps/imp_coin_steal.wav" id="21_steal"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/demons/imps/imp_attack.wav" id="22_attack"]
+[ext_resource type="SpriteFrames" uid="uid://bqdsoasvc5eev" path="res://scenes/characters/demon/imp/imp_frames.tres" id="22_frames"]
+[ext_resource type="SpriteFrames" uid="uid://du0thy56i483y" path="res://scenes/characters/demon/imp/imp_bag_frames.tres" id="23_bag_frames"]
+[ext_resource type="Script" uid="uid://d2p08kq2upga7" path="res://scenes/characters/demon/imp/imp_animation.gd" id="24_animation"]
+[ext_resource type="Script" path="res://scenes/characters/demon/components/step_sounds.gd" id="ss_script"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/footstep_d_1.wav" id="ss_step_1"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/footstep_d_2.wav" id="ss_step_2"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/footstep_d_3.wav" id="ss_step_3"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/footstep_d_4.wav" id="ss_step_4"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/footstep_d_5.wav" id="ss_step_5"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/footstep_d_6.wav" id="ss_step_6"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
+size = Vector2(65, 102.8125)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_sight"]
+resource_local_to_scene = true
+size = Vector2(420, 160)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_steal"]
+resource_local_to_scene = true
+size = Vector2(72, 128)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_hand"]
+resource_local_to_scene = true
+size = Vector2(58, 128)
+
+[sub_resource type="LabelSettings" id="LabelSettings_caption"]
+font_size = 42
+font_color = Color(0.8, 0.75, 0.85, 1)
+outline_size = 10
+outline_color = Color(0.1, 0.08, 0.12, 1)
+
+[node name="Imp" type="CharacterBody2D" unique_id=699041259]
+collision_layer = 4
+collision_mask = 259
+script = ExtResource("1_script")
+stats = ExtResource("2_stats")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1418381975]
+position = Vector2(0, -51.40625)
+shape = SubResource("RectangleShape2D_body")
+
+[node name="Art" type="Node2D" parent="." unique_id=684502062]
+unique_name_in_owner = true
+editor_description = "Drawn facing right, 240 px cells at Scale 0.57 (128 px tall, a third over the man, the feet on y 0): Body walks and attacks; Bag, which the code shows while the bag holds something, holds a copy of the walk with the bag. The code mirrors it with the imp."
+
+[node name="Body" type="AnimatedSprite2D" parent="Art" unique_id=1834844729]
+unique_name_in_owner = true
+scale = Vector2(0.57, 0.57)
+sprite_frames = ExtResource("22_frames")
+animation = &"walk"
+frame = 2
+offset = Vector2(0, -111.4)
+
+[node name="CharmedLook" parent="Art/Body" node_paths=PackedStringArray("demon") instance=ExtResource("ch_look")]
+demon = NodePath("../../..")
+
+[node name="Bag" type="Node2D" parent="Art" unique_id=1752336212]
+unique_name_in_owner = true
+
+[node name="BagBody" type="AnimatedSprite2D" parent="Art/Bag" unique_id=439164072]
+unique_name_in_owner = true
+scale = Vector2(0.57, 0.57)
+sprite_frames = ExtResource("23_bag_frames")
+animation = &"walk"
+frame = 2
+offset = Vector2(0, -111.4)
+
+[node name="CharmedLook" parent="Art/Bag/BagBody" node_paths=PackedStringArray("demon") instance=ExtResource("ch_look")]
+demon = NodePath("../../../..")
+
+[node name="Animation" type="Node" parent="Art" unique_id=1580296942 node_paths=PackedStringArray("imp", "body", "bag", "bag_body")]
+script = ExtResource("24_animation")
+imp = NodePath("../..")
+body = NodePath("../Body")
+bag = NodePath("../Bag")
+bag_body = NodePath("../Bag/BagBody")
+
+[node name="LedgeCheck" type="RayCast2D" parent="." unique_id=150429468]
+unique_name_in_owner = true
+position = Vector2(50, -1)
+enabled = false
+target_position = Vector2(0, 25)
+collision_mask = 257
+
+[node name="SightArea" type="Area2D" parent="." unique_id=1040612164]
+unique_name_in_owner = true
+collision_layer = 0
+collision_mask = 6
+monitorable = false
+
+[node name="SightShape" type="CollisionShape2D" parent="SightArea" unique_id=954567102]
+unique_name_in_owner = true
+editor_description = "Sight Distance ahead of its middle and Sight Height tall; the code sets both, and the side, from its Stats."
+position = Vector2(210, -80)
+shape = SubResource("RectangleShape2D_sight")
+
+[node name="StealArea" type="Area2D" parent="." unique_id=430041263]
+unique_name_in_owner = true
+collision_layer = 0
+collision_mask = 2
+monitorable = false
+
+[node name="StealShape" type="CollisionShape2D" parent="StealArea" unique_id=574854887]
+unique_name_in_owner = true
+editor_description = "Steal Reach behind its back, as tall as its body; the code sets the size and the side from its Stats."
+position = Vector2(-70, -64)
+shape = SubResource("RectangleShape2D_steal")
+
+[node name="Hand" parent="." unique_id=1066450277 instance=ExtResource("3_hitbox")]
+unique_name_in_owner = true
+editor_description = "Its hand, on only while it chases: Snatch Reach ahead of its middle, as tall as its body; the code sets the size, the side and the hit from its Stats."
+
+[node name="HandShape" type="CollisionShape2D" parent="Hand" unique_id=2083823791]
+unique_name_in_owner = true
+position = Vector2(29, -64)
+shape = SubResource("RectangleShape2D_hand")
+
+[node name="Repellable" parent="." unique_id=1434429275 node_paths=PackedStringArray("target") instance=ExtResource("4_repellable")]
+unique_name_in_owner = true
+target = NodePath("..")
+along_floor = true
+weight = 8.0
+keeps_to_floor = true
+
+[node name="RepellableShape" type="CollisionShape2D" parent="Repellable" unique_id=1009346973]
+position = Vector2(-1.5, -58.59375)
+shape = SubResource("RectangleShape2D_body")
+
+[node name="Devourable" parent="." unique_id=2100828410 node_paths=PackedStringArray("target") instance=ExtResource("20_devourable")]
+unique_name_in_owner = true
+target = NodePath("..")
+
+[node name="DevourableShape" type="CollisionShape2D" parent="Devourable" unique_id=252262271]
+position = Vector2(0, -64)
+shape = SubResource("RectangleShape2D_body")
+
+[node name="StealSound" type="AudioStreamPlayer2D" parent="." unique_id=2080173395]
+unique_name_in_owner = true
+stream = ExtResource("21_steal")
+bus = &"ImpCoinSteal"
+
+[node name="AttackSound" type="AudioStreamPlayer2D" parent="."]
+unique_name_in_owner = true
+editor_description = "Played when its hand hits the man and takes a coin of his. imp_attack.wav is a stand-in, a copy of coin_pickup.wav: replace the file to change it."
+stream = ExtResource("22_attack")
+bus = &"ImpAttack"
+
+[node name="OnScreen" type="VisibleOnScreenEnabler2D" parent="." unique_id=2081090854]
+editor_description = "Stops the imp while it is off the screen, for slow PCs."
+rect = Rect2(-80, -200, 160, 210)
+
+[node name="StealKey" parent="." unique_id=718490429 instance=ExtResource("21_key_prompt")]
+unique_name_in_owner = true
+editor_description = "The Use key over it while the man can take its bag; the code shows and hides it."
+visible = false
+z_index = 10
+position = Vector2(0, -240)
+action = &"interact"
+
+[node name="StealText" type="Label" parent="StealKey" unique_id=1860133498]
+offset_left = -200.0
+offset_top = -110.0
+offset_right = 200.0
+offset_bottom = -50.0
+text = "Steal"
+label_settings = SubResource("LabelSettings_caption")
+horizontal_alignment = 1
+
+[node name="StepSounds" type="AudioStreamPlayer2D" parent="." node_paths=PackedStringArray("sprite")]
+editor_description = "Placeholder steps: the man's own step files at a pitch of its own, on the walk's Step Frames. Pitch below 1 is deeper than the man, above 1 is higher."
+volume_db = -10.0
+max_distance = 1200.0
+bus = &"SFX"
+script = ExtResource("ss_script")
+sprite = NodePath("../Art/Body")
+walk_animations = Array[StringName]([&"walk"])
+step_frames = Array[int]([0, 4])
+sounds = Array[AudioStream]([ExtResource("ss_step_1"), ExtResource("ss_step_2"), ExtResource("ss_step_3"), ExtResource("ss_step_4"), ExtResource("ss_step_5"), ExtResource("ss_step_6")])
+pitch = 1.3

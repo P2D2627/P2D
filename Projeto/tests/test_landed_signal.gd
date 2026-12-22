@@ -1,9 +1,4 @@
-# Checks the landed signal. The player emits it once each time it is back on the floor after the
-# air or a wall, with the state already ON_FLOOR when it comes: after appearing in the air, after a
-# full jump, after running off a ledge onto a lower floor and after sliding down a wall. Standing
-# and running on the floor emit nothing.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_landed_signal.gd
+# Checks the landed signal.
 extends "res://tests/support/player_test.gd"
 
 ## The floor's top is at y = 0, from -FLOOR_HALF_WIDTH to FLOOR_HALF_WIDTH.
@@ -18,12 +13,10 @@ const WATCH_FRAMES: int = 120
 const STAND_FRAMES: int = 60
 ## How far from the lower floor's top the player may rest and count as on it, in px.
 const ON_FLOOR_TOLERANCE: float = 1.0
-## The ledge case: an upper floor that ends at x = 0, a lower one LEDGE_DROP px below it, and the
-## player starting on the upper one.
+## The ledge case: an upper floor that ends at x = 0, a lower one LEDGE_DROP px below it.
 const LEDGE_DROP: float = 300.0
 const UPPER_START: Vector2 = Vector2(-400.0, -2.0)
-## The wall case: the wall's face is at x = WALL_FACE, from WALL_TOP down to the floor, and the
-## player starts in the air close to it.
+## The wall case: the wall's face is at x = WALL_FACE, from WALL_TOP down to the floor.
 const WALL_FACE: float = 300.0
 const WALL_THICKNESS: float = 200.0
 const WALL_TOP: float = -2000.0
@@ -121,9 +114,7 @@ func _sliding_down_a_wall_lands_once() -> bool:
 			1 if heard.saw_the_wall else -1)
 
 
-## spawn_on_floor, then waits for the state to turn ON_FLOOR too, which comes a frame after the
-## touch, so the landing of the spawn is over before a case starts listening. Returns null if the
-## player never lands.
+## spawn_on_floor, then waits for the state to turn ON_FLOOR too.
 func _spawn_standing(at: Vector2) -> Player:
 	var player: Player = await spawn_on_floor(at)
 	if player == null:
@@ -143,8 +134,7 @@ func _watch(heard: Landings, frames: int) -> void:
 		heard.saw(heard.player.get_state())
 
 
-## Passes when the player has the signal, emitted expected times, each with the state already
-## ON_FLOOR. An expected count below 0 means the case's setup went wrong, which fails too.
+## Passes when the player has the signal, emitted expected times.
 func _report_landings(what: String, heard: Landings, expected: int) -> bool:
 	if heard.missing:
 		return report(false, "%s: the player has no landed signal" % what)
@@ -158,8 +148,7 @@ func _remove(node: Node) -> void:
 	await physics_frame
 
 
-## What a player's landed signal did: how many times it came, and whether the state was ON_FLOOR
-## each time. missing is true if the player has no such signal.
+## What a player's landed signal did: how many times it came.
 class Landings:
 	var player: Player
 	var count: int = 0

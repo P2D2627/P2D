@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/objects/gates/gate_unlocker.tscn" id="1_base"]
+[ext_resource type="Texture2D" path="res://assets/sprites/gates/unlocker_statue_gluttony_sheet.png" id="2_art"]
+
+[node name="GateUnlocker" instance=ExtResource("1_base")]
+editor_description = "Level 2's gate statue, gluttony (Beelzebub): Gate Unlocker with unlocker_statue_gluttony_sheet.png."
+
+[node name="Statue" parent="." index="0"]
+texture = ExtResource("2_art")
+offset = Vector2(0, -194)
+
+[node name="FireLight" parent="." index="1"]
+color = Color(0.94478434, 0.5444706, 0.32360786, 1)

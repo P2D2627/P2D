@@ -1,0 +1,30 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/characters/demon/glutton/vomit_puddle.gd" id="1_script"]
+[ext_resource type="SpriteFrames" path="res://scenes/characters/demon/glutton/vomit_puddle_frames.tres" id="2_frames"]
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_unshaded"]
+light_mode = 1
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_puddle"]
+resource_local_to_scene = true
+size = Vector2(120, 12)
+
+[node name="VomitPuddle" type="Area2D"]
+editor_description = "Z Index 1: drawn over the level's Tiles and Art, the stones of its floors."
+z_index = 1
+collision_layer = 16
+collision_mask = 2
+monitorable = false
+script = ExtResource("1_script")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -6)
+shape = SubResource("RectangleShape2D_puddle")
+
+[node name="Art" type="AnimatedSprite2D" parent="."]
+editor_description = "puddle_sheet.png: 2 frames of 120 x 20, the artist's frames 4 and 5. The script lays it along the harm rect, its foot on the surface, Art Height tall so it shows over the floor stones; unshaded, so it shows in the dark."
+sprite_frames = ExtResource("2_frames")
+animation = &"lie"
+autoplay = "lie"
+material = SubResource("CanvasItemMaterial_unshaded")

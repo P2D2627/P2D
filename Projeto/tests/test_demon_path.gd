@@ -1,10 +1,4 @@
-# Checks DemonPath on its own, without a demon (ADR 0042): walking along one floor adds no step;
-# landing on another floor adds one, with where it last stood on the floor it left; landing back on
-# the same floor, as after a lunge, adds none; landing back on a floor it left on the way cuts the
-# way there, down to none on its post's floor; past MAX_STEPS it forgets the first step; and the
-# first floor it stands on, after falling from where it was put, is no step.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_demon_path.gd
+# Checks DemonPath on its own, without a demon (ADR 0042): walking along one floor adds no step.
 extends "res://tests/support/base_test.gd"
 
 const TILE: float = 48.0

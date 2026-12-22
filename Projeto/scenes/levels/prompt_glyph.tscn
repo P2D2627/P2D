@@ -1,0 +1,28 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/levels/prompt_glyph.gd" id="1_script"]
+[ext_resource type="Theme" path="res://themes/ui_theme.tres" id="2_theme"]
+
+[node name="PromptGlyph" type="PanelContainer"]
+custom_minimum_size = Vector2(56, 56)
+mouse_filter = 2
+theme = ExtResource("2_theme")
+theme_type_variation = &"PromptKey"
+script = ExtResource("1_script")
+
+[node name="Label" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"PromptKeyName"
+text = "?"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Icon" type="TextureRect" parent="."]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(56, 56)
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5

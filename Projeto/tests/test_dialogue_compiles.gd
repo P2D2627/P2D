@@ -1,7 +1,4 @@
-# Checks the dialogue files with the Dialogue Manager compiler (ADR 0030). Every .dialogue file in
-# the dialogue folder compiles with no errors, and each chapter has the cues its level starts.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_dialogue_compiles.gd
+# Checks the dialogue files with the Dialogue Manager compiler (ADR 0030).
 extends "res://tests/support/player_test.gd"
 
 const DIALOGUE_FOLDER: String = "res://dialogue/"
@@ -9,9 +6,10 @@ const DIALOGUE_EXTENSION: String = "dialogue"
 ## The cues each level starts, by file.
 const EXPECTED_CUES: Dictionary = {
 	"lust.dialogue": [
-		"waking", "name_empty", "named", "velvet", "velvet_questions", "velvet_argument",
-		"velvet_again", "velvet_advance", "velvet_burned", "asmodeus_offer", "asmodeus_second_offer",
-		"asmodeus_gift", "stairs",
+		"opening", "waking", "name_empty", "named", "velvet_first", "velvet_naming", "velvet",
+		"velvet_questions", "velvet_argument",
+		"velvet_again", "dog_blocking", "dog_cleared", "a_maze", "asmodeus_offer", "asmodeus_second_offer",
+		"asmodeus_deaths", "asmodeus_gift", "stairs",
 	],
 	"gluttony.dialogue": [
 		"arrival", "crumb", "crumb_wedding", "crumb_bite", "crumb_repelled", "beelzebub_offer",
@@ -20,7 +18,8 @@ const EXPECTED_CUES: Dictionary = {
 	"greed.dialogue": [
 		"arrival", "tally_and_chip", "ledger", "gate_1", "toll_1_stolen", "toll_1_climbed",
 		"toll_1_paid", "gate_2", "toll_2_stolen", "toll_2_climbed", "toll_2_paid", "gate_3",
-		"toll_3_stolen", "toll_3_climbed", "toll_3_paid", "mammon_gift", "stairs", "climbing_away",
+		"toll_3_stolen", "toll_3_climbed", "toll_3_paid", "toll_change", "mammon_gift", "stairs",
+		"climbing_away",
 	],
 }
 

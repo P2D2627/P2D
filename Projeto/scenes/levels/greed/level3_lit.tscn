@@ -1,0 +1,716 @@
+[gd_scene format=3 uid="uid://cwj1bllo2sjx3"]
+
+[ext_resource type="PackedScene" uid="uid://bnsl38fvhn2m3" path="res://scenes/levels/greed/level3.tscn" id="1_level3"]
+[ext_resource type="Script" uid="uid://ynlpaiuiyghy" path="res://scenes/levels/prototypes/lighting/lighting_rig.gd" id="2_rig"]
+[ext_resource type="Script" uid="uid://bc3vvrq5c6p11" path="res://scenes/others/backdrop_fires/backdrop_fires.gd" id="3_backdrop"]
+[ext_resource type="Resource" path="res://scenes/others/backdrop_fires/greed_backdrop_fires_stats.tres" id="4_backdrop_stats"]
+
+[ext_resource type="PackedScene" path="res://scenes/others/level_fire/level_fire.tscn" id="level_fire"]
+[ext_resource type="PackedScene" path="res://scenes/others/level_fire/fire_light.tscn" id="fire_light"]
+[ext_resource type="PackedScene" path="res://scenes/others/level_fire/man_lights.tscn" id="man_lights"]
+
+[node name="Level3" unique_id=2082235019 instance=ExtResource("1_level3")]
+id = &"level3"
+
+[node name="ManLights" parent="Player" instance=ExtResource("man_lights")]
+
+[node name="Fires" type="Node2D" parent="."]
+
+[node name="Fire1" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(11362.595703125, 437.293731689453)
+kind = 3
+share = 0.3407716751098622
+
+[node name="FireLight" parent="Fires/Fire1" instance=ExtResource("fire_light")]
+color = Color(0.8792157, 0.58933336, 0.13380392, 1)
+
+[node name="Fire2" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(11992.921875, 1156.40844726563)
+kind = 3
+share = 0.27051159077220444
+
+[node name="Fire3" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(12422.6455078125, 1155.66979980469)
+kind = 3
+share = 0.21188426348898154
+
+[node name="FireLight" parent="Fires/Fire3" instance=ExtResource("fire_light")]
+color = Color(0.8792157, 0.58933336, 0.13380392, 1)
+
+[node name="Fire4" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(38558.36328125, 1778.43212890625)
+kind = 1
+share = 0.3580231592059125
+
+[node name="FireLight" parent="Fires/Fire4" instance=ExtResource("fire_light")]
+color = Color(0.8792157, 0.58933336, 0.13380392, 1)
+
+[node name="Fire5" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(39290.96875, 1779.27624511719)
+kind = 3
+share = 0.18065479066636822
+
+[node name="Fire6" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(12630.8408203125, 1877.05139160156)
+kind = 0
+share = 0.3751288519965289
+
+[node name="Fire7" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(13146.330078125, 1877.00610351563)
+kind = 0
+share = 0.3709305657280822
+
+[node name="FireLight" parent="Fires/Fire7" instance=ExtResource("fire_light")]
+color = Color(0.8792157, 0.58933336, 0.13380392, 1)
+
+[node name="Fire8" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(13787.0576171875, 1874.81762695313)
+kind = 0
+share = 0.16829502251413134
+
+[node name="Fire9" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(40474.16796875, 2499.78051757813)
+kind = 0
+share = 0.25745916697714
+
+[node name="FireLight" parent="Fires/Fire9" instance=ExtResource("fire_light")]
+color = Color(0.8792157, 0.58933336, 0.13380392, 1)
+
+[node name="Fire10" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(18188.6796875, 2645.27709960938)
+kind = 0
+share = 0.3960243529743622
+
+[node name="FireLight" parent="Fires/Fire10" instance=ExtResource("fire_light")]
+color = Color(0.8792157, 0.58933336, 0.13380392, 1)
+
+[node name="Fire11" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(18769.615234375, 2642.58715820313)
+kind = 1
+share = 0.3968165442347525
+
+[node name="Fire12" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(19471.927734375, 2643.97241210938)
+kind = 3
+share = 0.2358980476856222
+
+[node name="FireLight" parent="Fires/Fire12" instance=ExtResource("fire_light")]
+color = Color(0.8792157, 0.58933336, 0.13380392, 1)
+
+[node name="Fire13" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(20079.84375, 2644.470703125)
+kind = 3
+share = 0.27545106079843334
+
+[node name="Fire14" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(20671.6015625, 2641.76611328125)
+kind = 1
+share = 0.19153829663991923
+
+[node name="FireLight" parent="Fires/Fire14" instance=ExtResource("fire_light")]
+color = Color(0.8792157, 0.58933336, 0.13380392, 1)
+
+[node name="Fire15" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(21245.873046875, 2645.2568359375)
+kind = 3
+share = 0.33783935838275553
+
+[node name="Fire16" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(22078.8984375, 2641.83471679688)
+kind = 1
+share = 0.208702441304922
+
+[node name="FireLight" parent="Fires/Fire16" instance=ExtResource("fire_light")]
+color = Color(0.8792157, 0.58933336, 0.13380392, 1)
+
+[node name="Fire17" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(22629.55078125, 2644.66772460938)
+kind = 3
+share = 0.2910914685991067
+
+[node name="Fire18" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(23441.296875, 2643.0263671875)
+kind = 0
+share = 0.18761959340837267
+
+[node name="FireLight" parent="Fires/Fire18" instance=ExtResource("fire_light")]
+color = Color(0.8792157, 0.58933336, 0.13380392, 1)
+
+[node name="Fire19" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(24193.72265625, 2644.11059570313)
+kind = 3
+share = 0.24687420990731998
+
+[node name="Fire20" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(24979.90234375, 2644.86596679688)
+kind = 0
+share = 0.3579597671826689
+
+[node name="FireLight" parent="Fires/Fire20" instance=ExtResource("fire_light")]
+color = Color(0.8792157, 0.58933336, 0.13380392, 1)
+
+[node name="Fire21" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(41320.06640625, 2787.59716796875)
+kind = 3
+share = 0.20611902077992753
+
+[node name="Fire22" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(14242.8359375, 2935.04467773438)
+kind = 2
+share = 0.170269250869751
+
+[node name="FireLight" parent="Fires/Fire22" instance=ExtResource("fire_light")]
+color = Color(0.8792157, 0.58933336, 0.13380392, 1)
+
+[node name="Fire23" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(14644.546875, 2933.74438476563)
+kind = 3
+share = 0.3765416476461622
+
+[node name="Fire24" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(15505.23046875, 2930.9716796875)
+kind = 0
+share = 0.18255690733591712
+
+[node name="FireLight" parent="Fires/Fire24" instance=ExtResource("fire_light")]
+color = Color(0.8792157, 0.58933336, 0.13380392, 1)
+
+[node name="Fire25" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(16115.8037109375, 2933.22802734375)
+kind = 3
+share = 0.3355634543630822
+
+[node name="Fire26" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(16804.734375, 2940.0537109375)
+kind = 2
+share = 0.311370104551316
+
+[node name="FireLight" parent="Fires/Fire26" instance=ExtResource("fire_light")]
+color = Color(0.8792157, 0.58933336, 0.13380392, 1)
+
+[node name="Fire27" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(17267.779296875, 2940.05004882813)
+kind = 2
+share = 0.311267018318176
+
+[node name="Fire28" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(26636.654296875, 3603.72631835938)
+kind = 0
+share = 0.2524276408884267
+
+[node name="FireLight" parent="Fires/Fire28" instance=ExtResource("fire_light")]
+color = Color(0.8792157, 0.58933336, 0.13380392, 1)
+
+[node name="Fire29" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(27912.1953125, 3605.94653320313)
+kind = 3
+share = 0.39259158902698
+
+[node name="Fire30" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(19630.85546875, 4094.08276367188)
+kind = 2
+share = 0.368526101112366
+
+[node name="Fire31" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(20229.3515625, 4083.0712890625)
+kind = 0
+share = 0.19179678625530666
+
+[node name="FireLight" parent="Fires/Fire31" instance=ExtResource("fire_light")]
+color = Color(0.8792157, 0.58933336, 0.13380392, 1)
+
+[node name="Fire32" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(21077.896484375, 4082.09643554688)
+kind = 1
+share = 0.27412036433816
+
+[node name="Fire33" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(21544.458984375, 4082.5751953125)
+kind = 1
+share = 0.3937928006052975
+
+[node name="FireLight" parent="Fires/Fire33" instance=ExtResource("fire_light")]
+color = Color(0.8792157, 0.58933336, 0.13380392, 1)
+
+[node name="Fire34" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(22210.1953125, 4083.31298828125)
+kind = 0
+share = 0.21417076388994843
+
+[node name="Fire35" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(22708.978515625, 4081.78295898438)
+kind = 1
+share = 0.19573301076889046
+
+[node name="FireLight" parent="Fires/Fire35" instance=ExtResource("fire_light")]
+color = Color(0.8792157, 0.58933336, 0.13380392, 1)
+
+[node name="Fire36" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(23567.92578125, 4090.107421875)
+kind = 2
+share = 0.256543755531312
+
+[node name="Fire37" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(24139.107421875, 4322.2470703125)
+kind = 1
+share = 0.3117668069899075
+
+[node name="FireLight" parent="Fires/Fire37" instance=ExtResource("fire_light")]
+color = Color(0.8792157, 0.58933336, 0.13380392, 1)
+
+[node name="Fire38" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(39826.8984375, 4515.4814453125)
+kind = 0
+share = 0.2297776606347822
+
+[node name="FireLight" parent="Fires/Fire38" instance=ExtResource("fire_light")]
+color = Color(0.8792157, 0.58933336, 0.13380392, 1)
+
+[node name="Fire39" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(19214.0859375, 4610.8583984375)
+kind = 0
+share = 0.17208205329047313
+
+[node name="FireLight" parent="Fires/Fire39" instance=ExtResource("fire_light")]
+color = Color(0.8792157, 0.58933336, 0.13380392, 1)
+
+[node name="Fire40" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(40303.35546875, 4657.765625)
+kind = 1
+share = 0.19134817644953722
+
+[node name="Fire41" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(40884.296875, 4661.087890625)
+kind = 3
+share = 0.3244549698299822
+
+[node name="FireLight" parent="Fires/Fire41" instance=ExtResource("fire_light")]
+color = Color(0.8792157, 0.58933336, 0.13380392, 1)
+
+[node name="Fire42" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(28813.265625, 4810.85107421875)
+kind = 2
+share = 0.277501702308654
+
+[node name="Fire43" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(38965.87890625, 5090.1142578125)
+kind = 1
+share = 0.2785315178334725
+
+[node name="FireLight" parent="Fires/Fire43" instance=ExtResource("fire_light")]
+color = Color(0.8792157, 0.58933336, 0.13380392, 1)
+
+[node name="Fire44" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(39547.37109375, 5090.44873046875)
+kind = 1
+share = 0.36213643848896
+
+[node name="Fire45" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(12827.439453125, 5239.28759765625)
+kind = 2
+share = 0.1771175563335418
+
+[node name="Fire46" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(14445.87109375, 5243.59375)
+kind = 2
+share = 0.298411965370178
+
+[node name="Fire47" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(15077.0458984375, 5246.59130859375)
+kind = 2
+share = 0.38285917043686
+
+[node name="FireLight" parent="Fires/Fire47" instance=ExtResource("fire_light")]
+color = Color(0.8792157, 0.58933336, 0.13380392, 1)
+
+[node name="Fire48" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(13866.8779296875, 5381.8203125)
+kind = 3
+share = 0.3825837373733511
+
+[node name="FireLight" parent="Fires/Fire48" instance=ExtResource("fire_light")]
+color = Color(0.8792157, 0.58933336, 0.13380392, 1)
+
+[node name="Fire49" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(18186.978515625, 5485.68408203125)
+kind = 2
+share = 0.357295632362366
+
+[node name="Fire50" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(15952.166015625, 5621.083984375)
+kind = 3
+share = 0.32412939601474444
+
+[node name="Fire51" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(16389.53515625, 5620.0263671875)
+kind = 0
+share = 0.2802278267012711
+
+[node name="FireLight" parent="Fires/Fire51" instance=ExtResource("fire_light")]
+color = Color(0.8792157, 0.58933336, 0.13380392, 1)
+
+[node name="Fire52" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(17210.5078125, 5618.8515625)
+kind = 0
+share = 0.17142433259222245
+
+[node name="Fire53" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(17767.08203125, 5621.9912109375)
+kind = 3
+share = 0.3961271709866
+
+[node name="FireLight" parent="Fires/Fire53" instance=ExtResource("fire_light")]
+color = Color(0.8792157, 0.58933336, 0.13380392, 1)
+
+[node name="Fire54" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(11550.9560546875, 5669.19189453125)
+kind = 3
+share = 0.3326880600717333
+
+[node name="Fire55" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(12378.2060546875, 5667.1591796875)
+kind = 3
+share = 0.17137390044000422
+
+[node name="FireLight" parent="Fires/Fire55" instance=ExtResource("fire_light")]
+color = Color(0.8792157, 0.58933336, 0.13380392, 1)
+
+[node name="Fire56" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(28746.908203125, 5668.20068359375)
+kind = 0
+share = 0.2963589628537489
+
+[node name="FireLight" parent="Fires/Fire56" instance=ExtResource("fire_light")]
+color = Color(0.8792157, 0.58933336, 0.13380392, 1)
+
+[node name="Fire57" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(10705.92578125, 5714.53271484375)
+kind = 1
+share = 0.38319308310747247
+
+[node name="FireLight" parent="Fires/Fire57" instance=ExtResource("fire_light")]
+color = Color(0.8792157, 0.58933336, 0.13380392, 1)
+
+[node name="Fire58" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(26541.119140625, 5812.47900390625)
+kind = 0
+share = 0.32214774025811116
+
+[node name="FireLight" parent="Fires/Fire58" instance=ExtResource("fire_light")]
+color = Color(0.8792157, 0.58933336, 0.13380392, 1)
+
+[node name="Fire59" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(20070.658203125, 6628.13525390625)
+kind = 3
+share = 0.24883814983897778
+
+[node name="FireLight" parent="Fires/Fire59" instance=ExtResource("fire_light")]
+color = Color(0.8792157, 0.58933336, 0.13380392, 1)
+
+[node name="Fire60" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(20650.26171875, 6627.54150390625)
+kind = 3
+share = 0.20169532961315578
+
+[node name="Fire61" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(21071.00390625, 6626.4658203125)
+kind = 1
+share = 0.366441160440445
+
+[node name="FireLight" parent="Fires/Fire61" instance=ExtResource("fire_light")]
+color = Color(0.8792157, 0.58933336, 0.13380392, 1)
+
+[node name="Fire62" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(21599.625, 6627.14501953125)
+kind = 3
+share = 0.1702369749546051
+
+[node name="Fire63" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(34219.30859375, 6961.673828125)
+kind = 1
+share = 0.1684338971972465
+
+[node name="Fire64" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(34891.87109375, 6968.91748046875)
+kind = 2
+share = 0.223033025860786
+
+[node name="FireLight" parent="Fires/Fire64" instance=ExtResource("fire_light")]
+color = Color(0.8792157, 0.58933336, 0.13380392, 1)
+
+[node name="Fire65" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(35494.48828125, 6964.955078125)
+kind = 0
+share = 0.3662171297603178
+
+[node name="Fire66" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(36330.71484375, 6963.42529296875)
+kind = 0
+share = 0.2245584295855622
+
+[node name="FireLight" parent="Fires/Fire66" instance=ExtResource("fire_light")]
+color = Color(0.8792157, 0.58933336, 0.13380392, 1)
+
+[node name="Fire67" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(19808.294921875, 7106.408203125)
+kind = 1
+share = 0.352105014026165
+
+[node name="Fire68" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(20291.294921875, 7106.19287109375)
+kind = 1
+share = 0.2981782518327225
+
+[node name="Fire69" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(20752.873046875, 7111.23193359375)
+kind = 2
+share = 0.1755483001470566
+
+[node name="Fire70" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(22713.583984375, 7202.49658203125)
+kind = 1
+share = 0.37419229745864746
+
+[node name="FireLight" parent="Fires/Fire70" instance=ExtResource("fire_light")]
+color = Color(0.8792157, 0.58933336, 0.13380392, 1)
+
+[node name="Fire71" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(36944.89453125, 7205.24072265625)
+kind = 3
+share = 0.3365497125519645
+
+[node name="Fire72" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(37455.4375, 7203.56494140625)
+kind = 3
+share = 0.20357347197002842
+
+[node name="FireLight" parent="Fires/Fire72" instance=ExtResource("fire_light")]
+color = Color(0.8792157, 0.58933336, 0.13380392, 1)
+
+[node name="Fire73" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(7702.9716796875, 7251.66162109375)
+kind = 0
+share = 0.24644237425592222
+
+[node name="Fire74" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(8508.880859375, 7262.9716796875)
+kind = 2
+share = 0.393567830324172
+
+[node name="FireLight" parent="Fires/Fire74" instance=ExtResource("fire_light")]
+color = Color(0.8792157, 0.58933336, 0.13380392, 1)
+
+[node name="Fire75" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(9230.740234375, 7491.9306640625)
+kind = 3
+share = 0.23259139723248
+
+[node name="Fire76" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(20437.072265625, 7643.80615234375)
+kind = 2
+share = 0.30439779162407
+
+[node name="FireLight" parent="Fires/Fire76" instance=ExtResource("fire_light")]
+color = Color(0.8792157, 0.58933336, 0.13380392, 1)
+
+[node name="Fire77" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(21226.11328125, 7641.916015625)
+kind = 2
+share = 0.251160323619842
+
+[node name="Fire78" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(21701.408203125, 7635.52783203125)
+kind = 3
+share = 0.20063257879681065
+
+[node name="FireLight" parent="Fires/Fire78" instance=ExtResource("fire_light")]
+color = Color(0.8792157, 0.58933336, 0.13380392, 1)
+
+[node name="Fire79" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(6916.8662109375, 7778.19091796875)
+kind = 1
+share = 0.2977078780531875
+
+[node name="FireLight" parent="Fires/Fire79" instance=ExtResource("fire_light")]
+color = Color(0.8792157, 0.58933336, 0.13380392, 1)
+
+[node name="Fire80" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(22498.85546875, 7780.70166015625)
+kind = 3
+share = 0.2937719225883489
+
+[node name="Fire81" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(23325.865234375, 7783.21826171875)
+kind = 2
+share = 0.1751637905836106
+
+[node name="Fire82" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(25951.32421875, 7975.23828125)
+kind = 2
+share = 0.1757242530584336
+
+[node name="FireLight" parent="Fires/Fire82" instance=ExtResource("fire_light")]
+color = Color(0.8792157, 0.58933336, 0.13380392, 1)
+
+[node name="Fire83" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(26557.5, 7972.2353515625)
+kind = 3
+share = 0.2567741937107511
+
+[node name="Fire84" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(27107.953125, 7970.26708984375)
+kind = 1
+share = 0.3167374059557925
+
+[node name="FireLight" parent="Fires/Fire84" instance=ExtResource("fire_light")]
+color = Color(0.8792157, 0.58933336, 0.13380392, 1)
+
+[node name="Fire85" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(27493.94921875, 7979.85205078125)
+kind = 2
+share = 0.305698335170746
+
+[node name="Fire86" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(29824.6796875, 7970.85791015625)
+kind = 0
+share = 0.17203049527274245
+
+[node name="FireLight" parent="Fires/Fire86" instance=ExtResource("fire_light")]
+color = Color(0.8792157, 0.58933336, 0.13380392, 1)
+
+[node name="Fire87" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(28495.134765625, 8114.5634765625)
+kind = 1
+share = 0.39081234484911
+
+[node name="FireLight" parent="Fires/Fire87" instance=ExtResource("fire_light")]
+color = Color(0.8792157, 0.58933336, 0.13380392, 1)
+
+[node name="Fire88" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(28988.822265625, 8116.275390625)
+kind = 0
+share = 0.30326979027853995
+
+[node name="Fire89" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(20226.08984375, 8259.904296875)
+kind = 3
+share = 0.23047458794381778
+
+[node name="Fire90" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(21051.791015625, 8260.4033203125)
+kind = 3
+share = 0.27008515265252886
+
+[node name="Fire91" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(22518.66796875, 8260.2255859375)
+kind = 0
+share = 0.2986280785666578
+
+[node name="FireLight" parent="Fires/Fire91" instance=ExtResource("fire_light")]
+color = Color(0.8792157, 0.58933336, 0.13380392, 1)
+
+[node name="Fire92" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(5869.29345703125, 8402.0625)
+kind = 1
+share = 0.2656999230384825
+
+[node name="FireLight" parent="Fires/Fire92" instance=ExtResource("fire_light")]
+color = Color(0.8792157, 0.58933336, 0.13380392, 1)
+
+[node name="Fire93" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(30483.95703125, 8502.0390625)
+kind = 3
+share = 0.3999449478255378
+
+[node name="Fire94" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(31324.130859375, 8508.3759765625)
+kind = 2
+share = 0.320439964532852
+
+[node name="FireLight" parent="Fires/Fire94" instance=ExtResource("fire_light")]
+color = Color(0.8792157, 0.58933336, 0.13380392, 1)
+
+[node name="Fire95" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(32055.724609375, 8507.3251953125)
+kind = 2
+share = 0.290858447551728
+
+[node name="Fire96" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(25825.73046875, 8690.3046875)
+kind = 1
+share = 0.3261858224868775
+
+[node name="Fire97" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(3980.55126953125, 8792.037109375)
+kind = 2
+share = 0.198217660188675
+
+[node name="FireLight" parent="Fires/Fire97" instance=ExtResource("fire_light")]
+color = Color(0.8792157, 0.58933336, 0.13380392, 1)
+
+[node name="Fire98" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(4827.25537109375, 8791.84765625)
+kind = 2
+share = 0.1928971111774444
+
+[node name="Fire99" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(25319.298828125, 9268.6064453125)
+kind = 0
+share = 0.3339289294348822
+
+[node name="FireLight" parent="Fires/Fire99" instance=ExtResource("fire_light")]
+color = Color(0.8792157, 0.58933336, 0.13380392, 1)
+
+[node name="Fire100" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(21297.931640625, 9363.98046875)
+kind = 0
+share = 0.27600593037075555
+
+[node name="FireLight" parent="Fires/Fire100" instance=ExtResource("fire_light")]
+color = Color(0.8792157, 0.58933336, 0.13380392, 1)
+
+[node name="Fire101" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(22147.583984375, 9361.802734375)
+kind = 1
+share = 0.20076893270015722
+
+[node name="Fire102" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(22669.638671875, 9374.908203125)
+kind = 2
+share = 0.391790270805358
+
+[node name="FireLight" parent="Fires/Fire102" instance=ExtResource("fire_light")]
+color = Color(0.8792157, 0.58933336, 0.13380392, 1)
+
+[node name="Fire103" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(23070.111328125, 9366.6826171875)
+kind = 2
+share = 0.1600629687309266
+
+[node name="Fire104" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(22180.42578125, 10419.06640625)
+kind = 3
+share = 0.16401736272705933
+
+[node name="FireLight" parent="Fires/Fire104" instance=ExtResource("fire_light")]
+color = Color(0.8792157, 0.58933336, 0.13380392, 1)
+
+[node name="Fire105" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(22616.080078125, 10418.8232421875)
+kind = 0
+share = 0.16881854997740844
+
+[node name="Fire106" parent="Fires" instance=ExtResource("level_fire")]
+position = Vector2(24080.046875, 10421.6494140625)
+kind = 3
+share = 0.36898387802971777
+
+[node name="FireLight" parent="Fires/Fire106" instance=ExtResource("fire_light")]
+color = Color(0.8792157, 0.58933336, 0.13380392, 1)
+
+[node name="LightingRig" type="Node2D" parent="." index="32" unique_id=195868381]
+script = ExtResource("2_rig")
+
+[node name="LivingBackdrop" type="Node2D" parent="." index="34" unique_id=1008877363]
+script = ExtResource("3_backdrop")
+stats = ExtResource("4_backdrop_stats")

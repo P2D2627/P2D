@@ -1,15 +1,7 @@
-# Checks the tutorial, the start of Lust phase 1. The man wakes at its Wake Point, and its way out
-# leads into the phase's start hall with no cut. Each key drawn on the background shows the key the Input Map has for its action, Interact's R included, and reads it
-# again when the game comes back from the pause, where the controls are changed. Velvet, the
-# tutorial's demon, talks on her own the first time the man walks in, and only that once: he stands
-# still, with no jump and no crucifix, until the balloon goes. Then her key shows, and Interact talks
-# again; a state that says they met keeps her from starting over. The demon in the corridor attacks as a demon does but takes no SP: its lunge only throws
-# the man back, and the crucifix throws it into the pit at the corridor's end.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_tutorial_room.gd
+# Checks the tutorial, the start of Lust phase 1.
 extends "res://tests/support/player_test.gd"
 
-const ROOM_SCENE: PackedScene = preload("res://scenes/levels/Lust/LustLevel_Phase1_Cave.tscn")
+const ROOM_SCENE: PackedScene = preload("res://scenes/levels/lust/LustLevel_Phase1_Cave.tscn")
 ## Where the Tutorial node sits in the phase: the positions below are its own.
 const OFFSET: Vector2 = Vector2(-4560.0, 3984.0)
 ## Just left of Velvet's Talk Area.
@@ -30,6 +22,9 @@ const CHIMNEY_FOOT: Vector2 = OFFSET + Vector2(2424.0, 960.0)
 const CLIMB_TOP_Y: float = OFFSET.y + 432.0
 ## Physics frames the man walks at the corridor's demon without the crucifix.
 const WALK_FRAMES: int = 300
+## Presses of Crucifix made in her talk, and the physics frames each is held, then let go.
+const PRESSES: int = 3
+const PRESS_FRAMES: int = 4
 ## Inside the phase's start hall, past the opening in its left wall.
 const IN_THE_HALL_X: float = 192.0
 
@@ -42,8 +37,12 @@ func _initialize() -> void:
 	results.append(await _the_way_out_leads_into_the_hall())
 	results.append(await _each_key_shows_its_action_s_key())
 	results.append(await _a_key_changed_in_the_pause_shows_once_it_ends())
+	results.append(await _with_a_gamepad_the_keys_show_its_buttons())
 	results.append(await _velvet_talks_once_on_her_own_and_holds_the_man())
+	results.append(await _a_press_in_her_talk_is_not_refused())
+	results.append(await _with_the_crucifix_lost_she_talks_all_the_same())
 	results.append(await _after_the_first_talk_interact_talks_again())
+	results.append(await _the_x_button_and_e_talk_to_her_again())
 	results.append(await _with_the_talk_in_the_state_she_does_not_start_over())
 	results.append(await _a_jump_clears_the_jump_wall())
 	results.append(await _the_chimney_climbs_with_jump_on_each_wall())
@@ -108,7 +107,7 @@ func _each_key_shows_its_action_s_key() -> bool:
 			&"interact"]:
 		expected.append(KeyPrompt.key_text(action))
 	await _remove_room(room)
-	return report(texts == expected and texts[2] == "Space" and texts[5] == "R"
+	return report(texts == expected and texts[2] == "Space" and texts[5] == "E"
 			and not texts.has(KeyPrompt.NO_KEY_TEXT),
 			"Keys on the background: %s, from the Input Map %s" % [texts, expected])
 
@@ -131,6 +130,31 @@ func _a_key_changed_in_the_pause_shows_once_it_ends() -> bool:
 	await _remove_room(room)
 	return report(during_pause == "Space" and after_pause == "J",
 			"Jump moved to J in the pause: %s in it, %s after" % [during_pause, after_pause])
+
+
+## A gamepad connected while the tutorial shows turns every key into the pad's button for its.
+func _with_a_gamepad_the_keys_show_its_buttons() -> bool:
+	var room: Node2D = await _new_room()
+	var paths: Array[NodePath] = [^"Tutorial/Move/MoveLeftKey", ^"Tutorial/Move/MoveRightKey",
+			^"Tutorial/Jump/JumpKey", ^"Tutorial/Crucifix/CrucifixKey"]
+	Input.joy_connection_changed.emit(0, true)
+	await process_frame
+	var with_pad: Array[String] = []
+	for path: NodePath in paths:
+		with_pad.append((room.get_node(path) as KeyPrompt).get_text())
+	Input.joy_connection_changed.emit(0, false)
+	await process_frame
+	var without: Array[String] = []
+	for path: NodePath in paths:
+		without.append((room.get_node(path) as KeyPrompt).get_text())
+	await _remove_room(room)
+	var expected_pad: Array[String] = ["LS ←", "LS →", "A", "RT"]
+	var expected_keys: Array[String] = [KeyPrompt.key_text(&"move_left"),
+			KeyPrompt.key_text(&"move_right"), KeyPrompt.key_text(&"jump"),
+			KeyPrompt.key_text(&"crucifix")]
+	return report(with_pad == expected_pad and without == expected_keys,
+			"Gamepad connected: %s (expected %s); disconnected: %s (expected %s)"
+			% [with_pad, expected_pad, without, expected_keys])
 
 
 func _velvet_talks_once_on_her_own_and_holds_the_man() -> bool:
@@ -162,6 +186,58 @@ func _velvet_talks_once_on_her_own_and_holds_the_man() -> bool:
 			% [waits, talks, held, key_hidden, idle, free, arrivals[0], once])
 
 
+## Her talk keeps the crucifix down silently: no press of Crucifix in it is refused.
+func _a_press_in_her_talk_is_not_refused() -> bool:
+	var room: Node2D = await _new_room()
+	var velvet: TutorialDemon = room.get_node(^"Tutorial/TutorialDemon") as TutorialDemon
+	var player: Player = room.get_node(^"Player") as Player
+	var crucifix: Crucifix = player.get_node(^"Crucifix") as Crucifix
+	var refusals: Array[int] = [0]
+	crucifix.refused.connect(func() -> void: refusals[0] += 1)
+	var stand_in: StandInInput = put_a_stand_in(player)
+	player.global_position = AT_VELVET
+	var talks: bool = await wait_until(
+			func() -> bool: return velvet.get_state() == TutorialDemon.State.TALKING)
+	for _press: int in PRESSES:
+		stand_in.crucifix_held = true
+		await wait_frames(PRESS_FRAMES)
+		stand_in.crucifix_held = false
+		await wait_frames(PRESS_FRAMES)
+	var still_talks: bool = velvet.get_state() == TutorialDemon.State.TALKING
+	var in_talk: int = refusals[0]
+	if _balloon(velvet) != null:
+		_balloon(velvet).queue_free()
+	await wait_until(func() -> bool: return velvet.get_state() == TutorialDemon.State.IDLE)
+	await _remove_room(room)
+	return report(talks and still_talks and in_talk == 0,
+			"A press in Velvet's talk: she talks %s, still %s, %d presses refused %d time(s) (expected 0)"
+			% [talks, still_talks, PRESSES, in_talk])
+
+
+## The crucifix lost before her talk, as after the first upgrade accepted.
+func _with_the_crucifix_lost_she_talks_all_the_same() -> bool:
+	var room: Node2D = await _new_room()
+	var velvet: TutorialDemon = room.get_node(^"Tutorial/TutorialDemon") as TutorialDemon
+	var player: Player = room.get_node(^"Player") as Player
+	(player.get_node(^"Crucifix") as Crucifix).lose()
+	await physics_frame
+	player.global_position = AT_VELVET
+	var talks: bool = await wait_until(
+			func() -> bool: return velvet.get_state() == TutorialDemon.State.TALKING)
+	var balloon: DialogueBalloon = _balloon(velvet)
+	var opened: bool = balloon != null
+	var held: bool = player.is_jump_blocked()
+	if opened:
+		balloon.queue_free()
+	var idle: bool = await wait_until(
+			func() -> bool: return velvet.get_state() == TutorialDemon.State.IDLE)
+	var free: bool = not player.is_jump_blocked()
+	await _remove_room(room)
+	return report(talks and opened and held and idle and free,
+			("With the crucifix lost: she talks %s, her balloon %s, the man held %s; after it, idle %s"
+			+ " and the man free %s") % [talks, opened, held, idle, free])
+
+
 func _after_the_first_talk_interact_talks_again() -> bool:
 	var room: Node2D = await _new_room()
 	var velvet: TutorialDemon = room.get_node(^"Tutorial/TutorialDemon") as TutorialDemon
@@ -170,18 +246,68 @@ func _after_the_first_talk_interact_talks_again() -> bool:
 	await wait_until(func() -> bool: return velvet.get_state() == TutorialDemon.State.TALKING)
 	_balloon(velvet).queue_free()
 	await wait_until(func() -> bool: return velvet.get_state() == TutorialDemon.State.IDLE)
+	await _walk_away_and_back(player)
 	var key_shows: bool = (velvet.get_node(^"TalkKey") as Node2D).visible
 	Input.action_press(&"interact")
 	var talks_again: bool = await wait_until(
 			func() -> bool: return velvet.get_state() == TutorialDemon.State.TALKING, 5)
 	Input.action_release(&"interact")
-	var balloon: DialogueManagerExampleBalloon = _balloon(velvet)
+	var balloon: DialogueBalloon = _balloon(velvet)
 	var again_cue: String = velvet.again_cue
 	var from_again_cue: bool = balloon != null and balloon.start_from_cue == again_cue
 	await _remove_room(room)
 	return report(key_shows and talks_again and from_again_cue,
 			"Talking again: key shows %s, Interact talks %s, from %s %s"
 			% [key_shows, talks_again, again_cue, from_again_cue])
+
+
+## The gamepad's X and the keyboard's E, sent as the devices send them, each start her again.
+func _the_x_button_and_e_talk_to_her_again() -> bool:
+	var room: Node2D = await _new_room()
+	var velvet: TutorialDemon = room.get_node(^"Tutorial/TutorialDemon") as TutorialDemon
+	var player: Player = room.get_node(^"Player") as Player
+	player.global_position = AT_VELVET
+	await wait_until(func() -> bool: return velvet.get_state() == TutorialDemon.State.TALKING)
+	var by_x: bool = await _talks_again_after(velvet, player, _x_button)
+	var by_e: bool = await _talks_again_after(velvet, player, _e_key)
+	await _remove_room(room)
+	return report(by_x and by_e, "Talking again by the devices: X talks %s, E talks %s"
+			% [by_x, by_e])
+
+
+## Closes her balloon, waits for her to stand idle.
+func _talks_again_after(velvet: TutorialDemon, player: Player, make: Callable) -> bool:
+	_balloon(velvet).queue_free()
+	await wait_until(func() -> bool: return velvet.get_state() == TutorialDemon.State.IDLE)
+	await _walk_away_and_back(player)
+	Input.parse_input_event(make.call(true))
+	var talks: bool = await wait_until(
+			func() -> bool: return velvet.get_state() == TutorialDemon.State.TALKING, 5)
+	Input.parse_input_event(make.call(false))
+	await process_frame
+	return talks
+
+
+func _walk_away_and_back(player: Player) -> void:
+	player.global_position = BEFORE_VELVET
+	await wait_frames(5)
+	player.global_position = AT_VELVET
+	await wait_frames(5)
+
+
+func _x_button(pressed: bool) -> InputEventJoypadButton:
+	var event: InputEventJoypadButton = InputEventJoypadButton.new()
+	event.button_index = JOY_BUTTON_X
+	event.pressed = pressed
+	return event
+
+
+func _e_key(pressed: bool) -> InputEventKey:
+	var event: InputEventKey = InputEventKey.new()
+	event.keycode = KEY_E
+	event.physical_keycode = KEY_E
+	event.pressed = pressed
+	return event
 
 
 func _a_jump_clears_the_jump_wall() -> bool:
@@ -202,9 +328,7 @@ func _a_jump_clears_the_jump_wall() -> bool:
 			"Jump wall: walking stops at it %s; a jump clears it %s" % [stopped_walking, cleared])
 
 
-## Pressing Jump each time he touches a wall, as a person tapping on time, and on the floor at the
-## start, the man climbs out of the top of the chimney: his feet get above it. Running on, he then
-## carries over the block and down to the floor past it, the way on.
+## Pressing Jump each time he touches a wall, as a person tapping on time.
 func _the_chimney_climbs_with_jump_on_each_wall() -> bool:
 	var room: Node2D = await _new_room()
 	var player: Player = room.get_node(^"Player") as Player
@@ -247,8 +371,7 @@ func _with_the_talk_in_the_state_she_does_not_start_over() -> bool:
 	return report(stays_idle, "Having met her: she does not start over %s" % stays_idle)
 
 
-## Walking at it, the man sees it notice him, warn and lunge, and the lunge throws him back without
-## taking SP. He never gets past it.
+## Walking at it, the man sees it notice him, warn and lunge.
 func _the_corridor_demon_throws_the_man_back_unhurt() -> bool:
 	var room: Node2D = await _new_room()
 	var player: Player = room.get_node(^"Player") as Player
@@ -296,8 +419,8 @@ func _the_crucifix_throws_the_corridor_demon_into_the_pit() -> bool:
 			% [in_the_pit, start_sp, end_sp])
 
 
-func _balloon(velvet: TutorialDemon) -> DialogueManagerExampleBalloon:
+func _balloon(velvet: TutorialDemon) -> DialogueBalloon:
 	for child: Node in velvet.get_children():
-		if child is DialogueManagerExampleBalloon and not child.is_queued_for_deletion():
-			return child as DialogueManagerExampleBalloon
+		if child is DialogueBalloon and not child.is_queued_for_deletion():
+			return child as DialogueBalloon
 	return null

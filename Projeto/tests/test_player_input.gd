@@ -1,9 +1,4 @@
-# Checks that the player moves only by what its PlayerInput says. With the scene's own
-# PlayerInput, the keyboard moves it. With a stand-in that the case drives, and no key pressed, it
-# runs, jumps, holds a jump up to Jump Height and pushes into a wall; and while the stand-in is in
-# place, keys pressed on the keyboard do nothing.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_player_input.gd
+# Checks that the player moves only by what its PlayerInput says.
 extends "res://tests/support/player_test.gd"
 
 ## The wall's face is at x = WALL_FACE, on the player's left; the floor's top is at y = 0.
@@ -44,8 +39,7 @@ func _initialize() -> void:
 	finish(results)
 
 
-## The scene's own PlayerInput is a child of the player and reads the keyboard: holding Run right
-## moves the player right.
+## The scene's own PlayerInput is a child of the player and reads the keyboard.
 func _the_keyboard_moves_the_player_through_its_own_player_input() -> bool:
 	var player: Player = await spawn_on_floor(FLOOR_START)
 	if player == null:
@@ -89,8 +83,7 @@ func _jumps_when_the_stand_in_says_with_no_key_pressed() -> bool:
 	return report(rose, "Jumping on the stand-in's word: left the floor going up %s" % rose)
 
 
-## A stand-in that presses Jump and holds it gives a full jump, up to Jump Height, so the gravity
-## of the jump also asks the input whether Jump is held.
+## A stand-in that presses Jump and holds it gives a full jump, up to Jump Height.
 func _a_jump_the_stand_in_holds_peaks_at_jump_height() -> bool:
 	var player: Player = await spawn_on_floor(FLOOR_START)
 	if player == null:
@@ -107,8 +100,7 @@ func _a_jump_the_stand_in_holds_peaks_at_jump_height() -> bool:
 			% [peak, expected, HEIGHT_TOLERANCE])
 
 
-## A stand-in that says "run left", into the wall, puts the player on the wall, so the push into
-## the wall also asks the input for the direction.
+## A stand-in that says "run left", into the wall, puts the player on the wall.
 func _pushes_into_a_wall_when_the_stand_in_says() -> bool:
 	var player: Player = spawn_player(Vector2(_x_near_the_wall(GAP), FALL_HEIGHT))
 	var stand_in: StandInInput = put_a_stand_in(player)
@@ -122,8 +114,7 @@ func _pushes_into_a_wall_when_the_stand_in_says() -> bool:
 			% [Player.State.find_key(state), "" if touched else " (never reached the wall)"])
 
 
-## With a stand-in that says nothing, holding Run right and pressing Jump on the keyboard leave the
-## player standing where it was: nothing reads the keyboard for it any more.
+## With a stand-in that says nothing.
 func _keys_do_nothing_while_a_stand_in_is_in_place() -> bool:
 	var player: Player = await spawn_on_floor(FLOOR_START)
 	if player == null:

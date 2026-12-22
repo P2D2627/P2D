@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/others/ambience/sound_emitter.tscn" id="1_emitter"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/demons/glutton/glutton_puke_splash.wav" id="2_splash"]
+
+[node name="PourSplashSound" instance=ExtResource("1_emitter")]
+editor_description = "The pour's splash, for the Splash Sound slot of vomit_pour.tscn's Sound node: its one-shot plays each time the stream hits what it lands on, at the landing point. No loop."
+one_shots = ExtResource("2_splash")
+hearing_distance = 1200.0
+plays_on_its_own = false
+
+[node name="OneShotPlayer" parent="." index="1"]
+bus = &"GluttonSplash"

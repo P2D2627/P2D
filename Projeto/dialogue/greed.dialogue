@@ -1,5 +1,5 @@
 # Chapter 3, Greed. One cue per encounter; the level shows what the Ren'Py narration described.
-# Stealing a toll is the temptation that skips its vault, so the later lines read it from Moral.
+# Stealing a toll is a temptation, so the later lines read it from Moral.
 
 ~ arrival
 {{GameState.player_name}}: [i](dragging himself up the last step)[/i] Third floor. No grease, no food. Maybe this one is quiet.
@@ -47,188 +47,291 @@ Tally: He always is.
 Chip: Hope you brought money, customer. You didn't.
 => END
 
-~ gate_1
-Mammon: So. The man who was going to stop. I am Mammon. I own everything on this floor, which is to say, everything anyone ever wanted too much.
-if GameState.has_crucifix
-	Mammon: [i](wincing)[/i] That cross itches my gold. Keep it. It buys nothing here.
+~ toll_change
+Mammon: [i](counting)[/i] {{price_text()}}, and {{change_text()}} over. You brought more than you needed.
+$> offer_change()
+if phase < 3
+	Mammon: You can keep the rest, the next gate costs more. Or you can leave it with me...
 else
-	Mammon: No cross. Nothing to pawn, nothing to hold on to. I like that, but you won't.
-{{GameState.player_name}}: What do you want from me?
-Mammon: What I want from everyone: that you stay, and pay. Forever, ideally. Your other dues are with God.
-Mammon: But if you insist on leaving, there are three gates between you and the stairs, and every one has a toll. This one is ten thousand.
-{{GameState.player_name}}: With what? I am dead.
-Mammon: Two ways to pay. Beside every gate there is a vault, and up in it, old coins nobody has found. Climb for them, if you have the legs. It's a long way up, and a longer way down.
-Mammon: Or take them from my imps. There are always a couple by the gate, counting what they skimmed. Much quicker. Both pay the same.
-- They would do the same to me. I just have to do it first.
+	Mammon: You can keep the rest, but there are no more gates to pay. So... do you still want it?
+- (Keep the change)
+	$> keep_the_change()
+	{{GameState.player_name}}: I'll keep it. I may need it.
+	Mammon: [i](smiling)[/i] I would keep it too.
+- (Give him everything)
+	$> give_the_change()
+	{{GameState.player_name}}: Take it. I don't want any of it.
+	Mammon: All of it? For me? [i](putting it away)[/i] Nobody ever did that before...
+=> END
+
+~ gate_1
+Mammon: Welcome, customer, welcome! Careful with the floor, it's real gold.
+{{GameState.player_name}}: Oh, great... another one.
+Mammon: [i](offended)[/i] “Another one”? I am Mammon. All of this is mine, the walls, the doors, even the air.
+{{GameState.player_name}}: But I'm dead. I don't even breathe.
+Mammon: Well, you are doing it right now. Don't worry, it's not expensive.
+if GameState.has_crucifix
+	Mammon: [i](stepping back)[/i] And keep that cross away from my gold, please. It leaves marks.
+else
+	Mammon: [i](looking at your hands)[/i] And no cross? Oh, good... that makes everything easier.
+- (Say you just want to leave)
+	{{GameState.player_name}}: I just want to get out of here.
+	Mammon: And you can, of course you can. You just have to pay.
+- (Ask what you're paying for)
+	{{GameState.player_name}}: What am I even paying for?
+	Mammon: The doors, mostly. They were expensive.
+Mammon: There are three gates before the stairs, and each one has a small toll. This one is {{GameState.ledger.price_words(1)}}.
+{{GameState.player_name}}: {{GameState.ledger.price_words(1, true)}}?! For a door?
+Mammon: Yes, and this is the cheap one.
+Mammon: There is money all over my floor, you just have to go and get it. Some of it is in bad places, so try not to fall.
+Mammon: Or you can take it from my imps, that's much faster. They turn their backs to count it, and I won't say anything...
+- (Ask for a discount)
+	{{GameState.player_name}}: Is there... a discount for dead people?
+	Mammon: Everyone here is dead, customer. I would go broke.
+- (Say you're no thief)
 	$> Moral.record_tone(&"arrogant")
-	$> Offers.accept(&"greed_toll_1")
-	Mammon: Everyone down here says that. It's a lovely mistake.
-- I hate it. But I do not see another way.
+	{{GameState.player_name}}: I'm not a thief. I'm better than that.
+	Mammon: “Better than that”... all right. My imps will be happy to hear it.
+- (Admit you might steal)
 	$> Moral.record_tone(&"humble")
-	$> Offers.accept(&"greed_toll_1")
-	Mammon: [i](smiling)[/i] Hate it all you like. You'll still do it. Everybody steals in the end.
-- I have taken enough shortcuts. I will earn it.
-	$> Moral.record_tone(&"humble")
-	Mammon: How quaint. The vault is cold, but I'd hate to dissuade a customer.
-- I do not need anybody's pockets. I will find it myself and bring double.
-	$> Moral.record_tone(&"arrogant")
-	Mammon: [i](laughing)[/i] Double! He already talks like me.
-if not Moral.has_taken(&"greed_toll_1")
-	Mammon: The vault is right there. The coins are up high, where only a climb can reach them. Try not to fall; it makes a mess of the books.
+	{{GameState.player_name}}: I don't like it, but I don't know if I can do it any other way.
+	Mammon: That's all right. Most people don't like it the first time...
+Mammon: The gate is that way. Come back when you have the money.
 => END
 
 ~ toll_1_stolen
 if Moral.stage() >= 1
-	{{GameState.player_name}}: That was easy. They are slower than they look.
+	{{GameState.player_name}}: Well, that was easier than I thought.
 else
-	{{GameState.player_name}}: [i](looking at the coins in his hand)[/i] Love your enemies. And I just robbed mine.
+	{{GameState.player_name}}: Wait, I just robbed a demon... is that even a sin?
 => END
 
 ~ toll_1_climbed
-{{GameState.player_name}}: [i](out of breath, his clothes torn)[/i] Every coin was on an edge. Every one, where reaching for it could make you fall.
-Mammon: Greed always builds on edges. Nobody learns that on the first climb.
+{{GameState.player_name}}: [i](out of breath)[/i] Who leaves money in a place like that?
+Mammon: I do. If it was easy to get, someone would take it.
 => END
 
 ~ toll_1_paid
 if Moral.has_taken(&"greed_toll_1")
-	Mammon: My own coins, stolen from my own imps, paid back to me. I love this job.
+	Mammon: My own coins, stolen from my own imps, and now you pay me with them... I like it, really.
 else
-	Mammon: Climbed for with your own hands. A working man. It fits you badly.
-Mammon: Toll one: paid.
+	Mammon: Picked up off my floor, one by one... I got tired just from watching you.
+Mammon: Well, that's the first one paid. You can go.
 => END
 
 ~ gate_2
-Mammon: Every door on this floor is the same door, {{GameState.player_name}}. Only the price changes.
-Mammon: Did I mention interest? You of all people know about interest. Ten thousand becomes twenty-five.
-{{GameState.player_name}}: You never said—
-Mammon: It was in the small letters. You scrolled past those too.
+Mammon: Hello again, customer. This is the second gate, it looks the same, but this one is {{GameState.ledger.price_words(2)}}.
+{{GameState.player_name}}: What? Why?
+Mammon: Interest, customer. It was in the small print.
+Mammon: Oh, and the doors in here open and close on their own, so watch them for a bit first.
 if Moral.has_taken(&"greed_toll_1")
-	{{GameState.player_name}}: [i](staring at his hand)[/i] It was so easy. Why was it so easy?
-	Mammon: Because it always is. Stay, and it will always be this easy.
+	Mammon: My imps are still upset about the last time. So, how are you going to pay for this one?
 else
-	{{GameState.player_name}}: [i](staring at the next vault)[/i] I cannot climb like that again. I can barely stand.
-	Mammon: Then sit. Stay. Nobody is making you climb.
-- Steal again. You make it too easy.
-	$> Moral.record_tone(&"arrogant")
-	$> Offers.accept(&"greed_toll_2")
-- Steal again... I am so tired.
-	$> Moral.record_tone(&"humble")
-	$> Offers.accept(&"greed_toll_2")
-- I will climb again. I will do it right.
-	$> Moral.record_tone(&"humble")
-- I will find it myself. I am not letting you win.
-	$> Moral.record_tone(&"arrogant")
-if Moral.has_taken(&"greed_toll_2") == Moral.has_taken(&"greed_toll_1")
-	Mammon: Again? A creature of habit. A method that wins once is a method you bet on.
+	Mammon: You still have dust on your knees from the last one. So, how are you going to pay for this one?
+- (Say you'll steal it)
+	{{GameState.player_name}}: Your imps can pay for it.
+	=> gate_2_steal
+- (Say you'll pick it up)
+	{{GameState.player_name}}: I'll pick it up myself.
+	=> gate_2_climb
+- (Ask to pay later)
+	{{GameState.player_name}}: Can I pay later?
+	Mammon: Later? Yes, of course. You just leave me your soul until then...
+	{{GameState.player_name}}: No, no. I'll get the coins.
+=> END
+
+~ gate_2_steal
+if Moral.has_taken(&"greed_toll_1")
+	Mammon: Again? Poor things... well, go on.
 else
-	Mammon: Changing strategy! Superstition. Very much like a gambler.
-if not Moral.has_taken(&"greed_toll_2")
-	Mammon: The second vault is higher. The ledges are narrower, and the coins are further out.
+	Mammon: Changing strategy! I was getting bored of watching you climb, anyway.
+=> END
+
+~ gate_2_climb
+if Moral.has_taken(&"greed_toll_1")
+	Mammon: Changing strategy! Are you feeling bad about my imps? You shouldn't, I don't.
+else
+	Mammon: Again? You are going to hurt yourself one of these days...
 => END
 
 ~ toll_2_stolen
 if Moral.stage() >= 1
-	{{GameState.player_name}}: [i](under his breath)[/i] Not my problem.
+	{{GameState.player_name}}: They stole it from someone too, so... it's fine.
 else
-	{{GameState.player_name}}: [i](under his breath)[/i] I know the feeling.
+	{{GameState.player_name}}: [i](whispering)[/i] Sorry, little guy... I really am sorry.
 => END
 
 ~ toll_2_climbed
-{{GameState.player_name}}: [i](leaning on the gate to stay on his feet)[/i] There was one more coin. Right at the edge. I left it.
-Mammon: You left it. At seventy-one thousand, you couldn't leave anything.
-{{GameState.player_name}}: ...No. But I can now.
+if Moral.has_taken(&"greed_change_2")
+	{{GameState.player_name}}: There was one more coin, right on the edge... so I went back for it.
+	Mammon: [i](proudly)[/i] I saw that. I would have done the same.
+else
+	{{GameState.player_name}}: There was one more coin, right on the edge... but it wasn't worth my neck.
+	Mammon: [i](hurt)[/i] Don't say that, please. It's a whole coin.
 => END
 
 ~ toll_2_paid
-Mammon: Twenty-five. Paid in full. Most customers pay once, and ask to bet the rest.
+Mammon: {{GameState.ledger.price_words(2, true)}}, yes, it's all here. Only one more to go.
 => END
 
 ~ gate_3
-Mammon: One more gate. The last one, I promise. And interest, of course. Twenty-five becomes sixty.
-{{GameState.player_name}}: [i](sinking to his knees)[/i] Sixty... I have nothing left. I cannot even stand.
-Mammon: Then stay down there. Sit, count, pay. It's a quiet life. It never ends.
-- Then I will take it from your imps. All of it.
-	$> Moral.record_tone(&"arrogant")
-	$> Offers.accept(&"greed_toll_3")
-- I will steal again. God forgive me, I will steal again.
+Mammon: This is the last gate, customer, I'm almost sad. And this one is {{GameState.ledger.price_words(3)}}.
+{{GameState.player_name}}: Let me guess... interest.
+Mammon: [i](delighted)[/i] Yes! You see, now you understand how it works.
+Mammon: One more thing, the doors only turn so many times, you will see the count. If you don't have my money when it runs out, I keep all your coins, and you start over.
+{{GameState.player_name}}: But that's robbery!
+Mammon: It is, yes... but it's my floor.
+Mammon: You know, my imps have more than they need, and they are still counting. What about you, when do you stop?
+- (Admit you don't know)
 	$> Moral.record_tone(&"humble")
-	$> Offers.accept(&"greed_toll_3")
-- I will climb one last time. I will do it honestly.
-	$> Moral.record_tone(&"humble")
-- I will climb for it. You will not see me beg.
+	{{GameState.player_name}}: I don't know. Even when I have enough, I keep looking for more.
+	Mammon: [i](softly)[/i] I know... it's the same for me.
+- (Say you're trying to leave)
+	{{GameState.player_name}}: I'm just trying to leave.
+	Mammon: I know. And it's only {{GameState.ledger.price_words(3)}} more.
+- (Say you can stop anytime)
 	$> Moral.record_tone(&"arrogant")
-if Moral.has_taken(&"greed_toll_3") == Moral.has_taken(&"greed_toll_2")
-	Mammon: The same road again. Habit is the only currency that never loses value.
-else
-	Mammon: Another change! Gamblers always switch at the end.
-if not Moral.has_taken(&"greed_toll_3")
-	Mammon: The last vault is a staircase of coins. It shifts underfoot. Try not to fall; down here, nobody ever stops falling.
+	{{GameState.player_name}}: I can stop whenever I want.
+	Mammon: Of course you can. And you will, right after this one...
 => END
 
 ~ toll_3_stolen
 if Moral.stage() >= 1
-	{{GameState.player_name}}: [i](counting)[/i] They will find more. They always do.
+	{{GameState.player_name}}: They will find more, I'm sure.
 else
-	{{GameState.player_name}}: [i](counting)[/i] Three gates, and I have become one of them.
+	{{GameState.player_name}}: [i](sighing)[/i] I just wanted to get out, and now I'm robbing people half my size.
 => END
 
 ~ toll_3_climbed
-{{GameState.player_name}}: [i](holding up a coin, laughing and crying at once)[/i] The coins were in the steps. I was climbing on money the whole way up.
+{{GameState.player_name}}: [i](out of breath)[/i] That was the last one... I don't want to see another coin ever again.
 => END
 
 ~ toll_3_paid
-{{GameState.player_name}}: [i](on his knees)[/i] Sixty. Count it. Count it and let me go.
+{{GameState.player_name}}: [i](dropping the bag)[/i] {{GameState.ledger.price_words(3, true)}}. It's all there, you can count it.
+Mammon: [i](counting very slowly)[/i] Oh, I will...
 if Moral.has_taken(&"greed_toll_1") and Moral.has_taken(&"greed_toll_2") and Moral.has_taken(&"greed_toll_3")
-	Mammon: Three for three. A natural thief. You'd do well here. Stay.
+	Mammon: Three gates, and you robbed my imps at every one... if you ever want to stay, I have work for you.
 elif not Moral.has_taken(&"greed_toll_1") and not Moral.has_taken(&"greed_toll_2") and not Moral.has_taken(&"greed_toll_3")
-	Mammon: Three climbs on your own two feet. I almost don't recognize you. Pity.
+	Mammon: Three gates, and you worked for every coin... please, don't tell the others that it's possible.
 else
-	Mammon: Some roads dirty, some clean. A man who can't decide who he is. Charming.
-Mammon: Sixty. Paid in full. The gate is yours.
+	Mammon: Some stolen, some honest... I don't even know how to write this down.
+Mammon: Well, it's all paid. You can use the gate... it's still mine, of course.
+=> END
+
+~ mammon_deaths
+if RunStats.offer_zone_minutes() >= 5
+	Mammon: {{RunStats.opening_words(RunStats.offer_zone_minutes())}} minutes on this one part... I should charge you rent, but not today.
+elif RunStats.offer_zone_deaths() >= 3
+	Mammon: {{RunStats.opening_words(RunStats.offer_zone_deaths())}} falls, all of them right here. I wrote them down, if you want to see...
+else
+	Mammon: [i](writing something down)[/i] That was a bad fall... don't mind me, I'm only taking notes.
+if RunStats.death_offers_made() <= 1
+	Mammon: You don't have to do any of this, you know, the gates, the tolls, the climbing. There is an easier way.
+else
+	Mammon: My offer is still the same, I didn't even change the price.
+$> Offers.present(&"greed_shortcut")
+Mammon: You give me a piece of your soul, and I'll walk you past all the gates, to the stairs. You don't pay for anything else.
+- (Refuse his offer)
+	$> Offers.refuse(&"greed_shortcut")
+	Mammon: You would rather pay the tolls? As you wish, that is money too.
+- (Accept his offer) [#confirm]
+	Mammon: [i](shaking your hand for too long)[/i] Very good, customer, very good. Come, the stairs are this way.
+	$> Offers.accept(&"greed_shortcut")
 => END
 
 ~ mammon_gift
-Mammon: One more thing before you go. Every one of us gives a gift on the way out. Gifts are how I collect.
-Mammon: Claim. Drop this coin anywhere, and that spot is yours. And what is yours always comes back to you.
-Mammon: Or you go back to it. One thought, and you are standing on it again, wherever you were.
-Mammon: The cost? Hardly anything. A little of your soul for every trip back. And after a while, nothing feels like yours until you have marked it.
+Mammon: Wait, customer, before you go. I have a gift for you.
+- (Ask where the catch is)
+	{{GameState.player_name}}: A gift? From you? Where's the catch?
+	Mammon: [i](hurt)[/i] Why does everyone ask me that?
+- (Say it's about time)
+	$> Moral.record_tone(&"arrogant")
+	{{GameState.player_name}}: About time. With everything I paid, I deserve one.
+	Mammon: Yes, you were a very good customer.
+- (Say you can't afford it) [if Moral.stage() < 1 and not Moral.leans_arrogant() /]
+	$> Moral.record_tone(&"humble")
+	{{GameState.player_name}}: I don't think I can afford your gifts.
+	Mammon: No, probably not... but you can have it anyway.
+$> Offers.present(&"claim")
+Mammon: Claim. You leave this coin somewhere, and that place is yours. You can go back there whenever you want.
+Mammon: It's almost free... it only takes a little of your soul on every trip.
 if GameState.has_crucifix
-	Mammon: And the cross will burn as long as you carry my coin. One or the other.
-- Take it.
-	if Moral.stage() >= 1
-		{{GameState.player_name}}: About time something on this floor paid me back.
-	else
-		{{GameState.player_name}}: [i](softly)[/i] I do not know if I should. But I need all the help I can get.
+	Mammon: But then again, everything has a price, customer. You know that by now...
+- (Refuse the gift)
+	$> Offers.refuse(&"claim")
+	Mammon: [i](closing his hand)[/i] You don't want it? But it's free... well, almost.
+- (Accept the gift) [#confirm]
+	$> locals.had_crucifix = GameState.has_crucifix
 	$> Offers.accept(&"claim")
-	Mammon: One soul. Slightly used. Mine.
-	Mammon: Everything with my mark comes back to me in the end. It always does.
-- Leave it.
-	if Moral.stage() >= 1
-		{{GameState.player_name}}: I do not take presents from the house.
-		Mammon: “Take.” Present tense. Lovely.
-	else
-		{{GameState.player_name}}: Every time I took what was offered, I lost more.
-		Mammon: [i](a thin smile)[/i] You'll come back for it. With interest.
+	Mammon: [i](letting go of it slowly)[/i] There... it's yours now.
+	if locals.had_crucifix
+		{{GameState.player_name}}: [i](looking at an empty hand)[/i] Wait... where is my crucifix?
+		Mammon: I told you, customer, everything has a price. I will keep it far away from the gold.
 => END
 
 ~ stairs
-Mammon: Where do you think you are going? Look at you. You can barely stand.
-Mammon: Sit down. Stay. Up there is more of the same, and worse. Here, at least, you know the price of everything.
-{{GameState.player_name}}: [i](dragging himself towards the stairs)[/i] I am leaving. This is a mistake. All of it. I should never have been here.
-Mammon: [i](a dry laugh, like coins)[/i] A mistake. You still believe that? After three floors?
-Mammon: Every page of your file is in your own hand. The bridesmaids. The cake. The seventy thousand. Nobody down here made you do any of it.
-{{GameState.player_name}}: I asked for forgiveness. Every time. He forgives. He has to know that I—
-Mammon: [i](softly, and that is worse)[/i] Oh, He knows.
-Mammon: [speed=0.4]He knows. He knows very well. He always did.
-{{GameState.player_name}}: No.
-{{GameState.player_name}}: No. If He knew, He would not leave me here. He would come for me. He would...
-Mammon: He knows exactly where you are, {{GameState.player_name}}. And He has not come.
-{{GameState.player_name}}: [i](shouting)[/i] You are lying! That is all you do down here!
-Mammon: [i](unmoved)[/i] Then stay and prove it. You'll have all the time in the world.
+Mammon: So, that's it? You are really leaving?
+{{GameState.player_name}}: [i](looking up the stairs)[/i] Yes. I don't care what's up there, I'm going.
+Mammon: [i](opening a very thick book)[/i] All right, then let me close your account. Everything you did down here is in it.
+if RunStats.total_deaths() >= 2
+	Mammon: {{RunStats.opening_words(RunStats.total_deaths())}} falls, and you got up every time... I didn't expect that, to be honest.
+if Moral.has_taken(&"lust_shortcut") or Moral.has_taken(&"charm") or Moral.has_taken(&"gluttony_shortcut") or Moral.has_taken(&"stomach") or Moral.has_taken(&"greed_shortcut") or Moral.has_taken(&"claim")
+	Mammon: And here is every time you said yes to one of us... nobody forced you, you know.
+elif Moral.has_taken(&"greed_toll_1") or Moral.has_taken(&"greed_toll_2") or Moral.has_taken(&"greed_toll_3") or Moral.has_taken(&"greed_change_1") or Moral.has_taken(&"greed_change_2") or Moral.has_taken(&"greed_change_3")
+	Mammon: You said no to all of our gifts, that's rare. But my coins... oh, it's page after page.
+else
+	Mammon: And not a single yes, not one. I looked twice...
+{{GameState.player_name}}: Who keeps writing all of this down?
+Mammon: [i](not smiling anymore)[/i] Oh, this is only a copy. The real one is not mine.
+if GameState.has_event(&"prayed")
+	Mammon: I heard you praying on the stairs, by the way. We all did.
+- (Ask if God knows you're here)
+	{{GameState.player_name}}: Does God know that I'm here?
+- (Say there's been a mistake)
+	{{GameState.player_name}}: There must be a mistake. If God knew, I wouldn't be here.
+- (Say nothing)
+	Mammon: You want to ask if God knows that you are here, don't you?
+Mammon: [i](softly)[/i] He knows.
+Mammon: [speed=0.4]He knows very well. He always did.
+- (Say he's lying)
+	{{GameState.player_name}}: You're lying. That's all you do down here.
+	Mammon: About the prices, yes, sometimes. But not about this, {{GameState.player_name}}.
+- (Ask why He hasn't come)
+	{{GameState.player_name}}: Then why hasn't He come for me?
+	Mammon: [i](closing the book)[/i] You would have to ask Him that.
+- (Say nothing)
+Mammon: Go on, then. You don't have to pay for the stairs.
 => END
 
 ~ climbing_away
-{{GameState.player_name}}: [speed=0.5][i]And forgive us our debts, as we forgive our debtors...[/i]
-{{GameState.player_name}}: He does not know. He cannot know.
-{{GameState.player_name}}: [speed=0.3]Because if He knows...
+{{GameState.player_name}}: [i](climbing)[/i] He knows... He always knew?
+{{GameState.player_name}}: [speed=0.5]Then why am I still here?
+- (Pray)
+	$> GameState.mark_event(&"prayed")
+	{{GameState.player_name}}: [i](praying)[/i] And forgive us our debts... please, mine too.
+- (Keep climbing)
+=> END
+
+~ beelzebub_return
+if RunStats.death_offers_made(&"stomach") <= 1
+	Beelzebub: [i](chewing on something)[/i] Still hungry? I could hear you falling from downstairs...
+else
+	Beelzebub: Me again. You must be hungry by now.
+if RunStats.offer_zone_deaths() >= 3
+	Beelzebub: {{RunStats.opening_words(RunStats.offer_zone_deaths())}} times in the same place... Mammon should really put something soft there.
+Beelzebub: I can't carry you here, this is not my floor. But you can still have my gift, I kept it for you.
+$> Offers.present(&"stomach")
+Beelzebub: A demon's stomach. You swallow one of Mammon's imps whole, and everything it was carrying is yours.
+if GameState.has_crucifix
+	Beelzebub: The price hasn't changed, dear guest...
+- (Refuse the gift again)
+	$> Offers.refuse(&"stomach")
+	Beelzebub: [i](licking his fingers)[/i] Still no? You are getting thin, you know...
+- (Accept the gift) [#confirm]
+	$> locals.had_crucifix = GameState.has_crucifix
+	$> Offers.accept(&"stomach")
+	Beelzebub: There... now eat, there are so many of them up here.
+	if locals.had_crucifix
+		{{GameState.player_name}}: Wait... my crucifix? Did you just eat my crucifix?!
+		Beelzebub: Everything has a price. [i](coughing)[/i] That one burns a little...
 => END

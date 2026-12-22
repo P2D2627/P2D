@@ -1,27 +1,11 @@
-# Checks the grab on the man in his own scene (ADR 0021). At low SP, a bite grabs him: he stops at
-# once, also at a run, and can't run or jump; grabbed in the air, going up in a jump, against a wall
-# or thrown by a hit, he goes no higher and falls straight down as in the air, and nothing he lands
-# on shoves him off until he breaks free. The crucifix goes down and stays down, and another bite
-# while he is held changes nothing, also with his SP back above Low Threshold. The bite that grabbed
-# him hears that it holds him, once, and that he is free when he breaks free; another demon's bite
-# joins and asks for more presses, and a third's joins nothing: with the most holding him, his
-# Hurtbox takes no hits, with no blink, until he is free (ADR 0029). Presses of Jump free him on
-# Presses To Escape, with no jump on that frame or after; free, he runs again, the crucifix can go
-# up and he is invulnerable for a moment, after which a bite grabs him again and asks for every
-# press again. With no presses he dies on Time To Die and stays held, and takes no more hits, since
-# the room starts over. With Hold To Escape on, Jump held from before the grab gives nothing, and
-# from a press on, holding frees him on Hold Time To Escape. The pause stops the grab's clock. The
-# stand-in prompt shows while he is held, with the grab's progress in its bar, and says he died when
-# the time runs out, so a man who can't move never looks free. Held, his drawing sinks at the pace
-# of Time To Die while he stays where he is, is all the way down when he dies, and is back up on the
-# frame he breaks free (ADR 0026); the demons holding him hear how far he sank, one that joins from
-# where he is, and 0 before they let go. The timing cases give the grab its own copy of Grab Stats
-# with a short Time To Die, so they do not wait 3 s each.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_grab_escape.gd
+# Checks the grab on the man in his own scene (ADR 0021).
 extends "res://tests/support/player_test.gd"
 
-const HITBOX_SCENE: PackedScene = preload("res://components/hitbox.tscn")
+const HITBOX_SCENE: PackedScene = preload("res://scenes/characters/components/hitbox.tscn")
+const CAMERA_SCENE: PackedScene = preload("res://scenes/others/camera/game_camera.tscn")
+const SETTINGS_SCRIPT: GDScript = preload("res://scenes/autoload/settings.gd")
+## The file a settings node of the test's own keeps its options in, never the player's.
+const TEST_PATH: String = "user://test_grab_escape.cfg"
 ## The floor runs from FLOOR_LEFT to FLOOR_RIGHT with its top at y = 0; the man starts on it.
 const FLOOR_LEFT: float = -2000.0
 const FLOOR_RIGHT: float = 2000.0
@@ -30,8 +14,7 @@ const START: Vector2 = Vector2(0.0, -2.0)
 const DAMAGE_TO_LOW: float = 80.0
 ## SP given back to a held man, as the regeneration would, to take him above Low Threshold again.
 const SP_BACK_ABOVE_LOW: float = 20.0
-## The bite: SP it would take, how far and how high it would throw, and where it is, on the man's
-## left.
+## The bite: SP it would take, how far and how high it would throw, and where it is.
 const BITE_DAMAGE: float = 10.0
 const BITE_DISTANCE: float = 150.0
 const BITE_HEIGHT: float = 40.0
@@ -57,6 +40,18 @@ const WALL_HEIGHT: float = 600.0
 ## Time To Die in the timing cases, and the physics frames the pause case stays paused: longer.
 const SHORT_TIME_TO_DIE: float = 0.5
 const PAUSE_FRAMES: int = 60
+## Presses of Jump in the case of the struggle, short of Presses To Escape, and frames between them.
+const STRUGGLE_PRESSES: int = 5
+const PRESS_GAP_FRAMES: int = 4
+## The frames escape is drawn in, and where each hand's pose starts: 0 and 1 have his left hand up.
+const ESCAPE_FRAMES: int = 4
+const LEFT_HAND_UP: int = 0
+const RIGHT_HAND_UP: int = 2
+## How high a grabbed man is lifted to fall from, in px.
+const LIFT: float = 300.0
+## The man's animation while he is held, and how fast it plays.
+const ESCAPE: StringName = &"escape"
+const ESCAPE_FPS: float = 4.0
 ## Presses before the prompt's bar is read.
 const PROMPT_PRESSES: int = 3
 ## Presses, or frames, to give up after.
@@ -73,27 +68,37 @@ func _initialize() -> void:
 	results.append(await _grabbed_going_up_he_falls_straight_down())
 	results.append(await _grabbed_on_a_wall_he_falls_as_in_the_air())
 	results.append(await _grabbed_in_a_knockback_he_falls_straight_down())
-	results.append(await _held_he_is_not_shoved_off_until_he_breaks_free())
+	results.append(await _held_he_falls_through_what_he_can_t_stand_on())
 	results.append(await _held_with_sp_back_up_a_bite_still_hurts_nothing())
 	results.append(await _the_bite_that_grabs_holds_him_until_he_breaks_free())
 	results.append(await _a_second_demon_joins_the_grab_and_a_third_does_not())
 	results.append(await _held_by_the_most_demons_he_takes_no_hits_until_he_is_free())
 	results.append(await _presses_free_him_with_no_jump_and_he_moves_again())
 	results.append(await _free_he_is_grabbed_again_only_after_the_invulnerability())
+	results.append(await _free_a_bite_that_pierces_grabs_him_only_after_the_invulnerability())
 	results.append(await _with_no_presses_he_dies_and_stays_held())
 	results.append(await _dead_he_takes_no_more_hits())
 	results.append(await _holding_frees_him_only_from_a_press_in_the_grab())
+	results.append(await _the_option_is_off_by_default_saved_and_read_back())
+	results.append(await _turned_on_in_the_pause_the_grab_under_way_asks_for_holding())
+	results.append(await _turned_off_in_a_grab_holding_counts_no_more())
+	results.append(await _turned_on_after_his_death_the_prompt_stays_away())
 	results.append(await _the_pause_stops_the_grabs_clock())
 	results.append(await _the_prompt_shows_while_held_with_the_progress())
-	results.append(await _the_prompt_says_he_died())
+	results.append(await _the_prompt_goes_with_its_mist_when_he_dies())
 	results.append(await _his_drawing_sinks_with_the_time_and_is_back_as_he_breaks_free())
 	results.append(await _dead_his_drawing_is_all_the_way_down())
 	results.append(await _the_demons_holding_him_sink_with_him_and_come_back_up())
+	results.append(await _held_he_is_grabbed_and_shows_escape_until_he_breaks_free())
+	results.append(await _grabbed_in_the_air_he_stays_grabbed_and_lands())
+	results.append(await _held_still_by_something_else_he_is_not_grabbed())
+	results.append(await _grabbed_high_up_he_falls_slowly())
+	results.append(await _holding_to_escape_plays_escape_and_shakes_nothing())
+	results.append(await _dead_from_something_else_while_held_he_cannot_break_free())
 	finish(results)
 
 
-## The crucifix is up when the bite lands. Held, running and a press of Jump move him by no more
-## than HELD_DRIFT, and a second bite while he is held grabs nothing.
+## The crucifix is up when the bite lands.
 func _a_bite_at_low_sp_holds_him_and_keeps_the_crucifix_down() -> bool:
 	var man: Player = await _low_sp_man()
 	if man == null:
@@ -129,8 +134,7 @@ func _a_bite_at_low_sp_holds_him_and_keeps_the_crucifix_down() -> bool:
 	return verdict
 
 
-## Grabbed at full run, left into the bite, the man stops on the frame he is held: with the run
-## still held, he moves by no more than HELD_DRIFT.
+## Grabbed at full run, left into the bite, the man stops on the frame he is held.
 func _grabbed_at_a_run_he_stops_at_once() -> bool:
 	var man: Player = await _low_sp_man()
 	if man == null:
@@ -153,8 +157,7 @@ func _grabbed_at_a_run_he_stops_at_once() -> bool:
 	return verdict
 
 
-## Grabbed going up in a jump at a run, the man goes no higher and falls straight down: from the
-## frame he is held until he lands, still held, he rises and moves across by HELD_DRIFT at most.
+## Grabbed going up in a jump at a run, the man goes no higher and falls straight down.
 func _grabbed_going_up_he_falls_straight_down() -> bool:
 	var man: Player = await _low_sp_man()
 	if man == null:
@@ -188,9 +191,7 @@ func _grabbed_going_up_he_falls_straight_down() -> bool:
 	return verdict
 
 
-## Grabbed against a wall, pushing into it after a jump up it, the man leaves the wall and falls as
-## in the air: from the frame after the grab until he lands, still held, he is never on the wall and
-## moves across by HELD_DRIFT at most.
+## Grabbed against a wall, pushing into it after a jump up it.
 func _grabbed_on_a_wall_he_falls_as_in_the_air() -> bool:
 	var wall: StaticBody2D = make_wall(WALL_LEFT, WALL_RIGHT, -WALL_HEIGHT)
 	var man: Player = await _low_sp_man()
@@ -229,8 +230,7 @@ func _grabbed_on_a_wall_he_falls_as_in_the_air() -> bool:
 	return verdict
 
 
-## Thrown by a hit and grabbed in the air, the man is no longer thrown: from the frame he is held
-## until he lands, still held, the knockback is over and he moves across by HELD_DRIFT at most.
+## Thrown by a hit and grabbed in the air, the man is no longer thrown.
 func _grabbed_in_a_knockback_he_falls_straight_down() -> bool:
 	var man: Player = await _low_sp_man()
 	if man == null:
@@ -260,10 +260,8 @@ func _grabbed_in_a_knockback_he_falls_straight_down() -> bool:
 	return verdict
 
 
-## Held, the man drops onto a body he can't stand on, a stand-in for a demon's on Knock Off Layers:
-## it does not shove him off, and he stays on it, held, moving by no more than HELD_DRIFT. Free, it
-## shoves him off again, down onto the floor (ADR 0022).
-func _held_he_is_not_shoved_off_until_he_breaks_free() -> bool:
+## Held, the man drops onto a body he can't stand on, a stand-in for a demon's on Knock Off Layers.
+func _held_he_falls_through_what_he_can_t_stand_on() -> bool:
 	var body: StaticBody2D = make_wall(-BODY_SIZE.x / 2.0, BODY_SIZE.x / 2.0, -BODY_SIZE.y)
 	var man: Player = spawn_player(Vector2(0.0, -BODY_SIZE.y - DROP_HEIGHT))
 	body.collision_layer = man.knock_off_layers
@@ -271,29 +269,29 @@ func _held_he_is_not_shoved_off_until_he_breaks_free() -> bool:
 	man.soul_points.take_damage(DAMAGE_TO_LOW)
 	var escape: GrabEscape = _escape_of(man)
 	var bite: Hitbox = await _bite_and_wait_for_the_grab(man)
-	var landed: bool = await wait_until(man.is_on_floor, MOST_FRAMES)
-	var start: Vector2 = man.position
-	await wait_frames(WATCH_FRAMES)
-	var moved: float = man.position.distance_to(start)
-	var on_it: bool = man.is_on_floor() and man.position.y < -BODY_SIZE.y / 2.0
+	var start_x: float = man.position.x
+	var through: bool = await wait_until(
+			func() -> bool: return man.is_on_floor() and man.position.y > -BODY_SIZE.y / 2.0,
+			MOST_FRAMES)
+	var across: float = absf(man.position.x - start_x)
 	var held: bool = escape.is_held()
 	await _press_until_free(escape, stand_in)
-	var shoved_off: bool = await wait_until(
-			func() -> bool: return man.is_on_floor() and man.position.y > -BODY_SIZE.y / 2.0,
-			WATCH_FRAMES)
-	var passed: bool = landed and on_it and held and moved <= HELD_DRIFT and shoved_off
+	stand_in.run_direction = 1.0
+	var colliding: bool = await wait_until(
+			func() -> bool: return not man.get_collision_exceptions().has(body), MOST_FRAMES)
+	stand_in.run_direction = 0.0
+	var passed: bool = through and across <= HELD_DRIFT and held and colliding
 	var verdict: bool = report(passed,
-			("Held, dropped on a body he can't stand on: landed %s, still on it %s, held %s, moved "
-			+ "%.2f px in %d frames; free, shoved off onto the floor %s") % [landed, on_it, held,
-			moved, WATCH_FRAMES, shoved_off])
+			("Held, dropped on a body he can't stand on: through it onto the floor %s, moved %.2f "
+			+ "px across (at most %.0f), held %s; free, out of it and colliding with it again %s")
+			% [through, across, HELD_DRIFT, held, colliding])
 	bite.queue_free()
 	body.queue_free()
 	await remove_player(man)
 	return verdict
 
 
-## Held, with his SP back above Low Threshold: a second bite lands, but takes no SP, throws him
-## nowhere and leaves him held, with no new grab.
+## Held, with his SP back above Low Threshold: a second bite lands, but takes no SP.
 func _held_with_sp_back_up_a_bite_still_hurts_nothing() -> bool:
 	var man: Player = await _low_sp_man()
 	if man == null:
@@ -323,8 +321,7 @@ func _held_with_sp_back_up_a_bite_still_hurts_nothing() -> bool:
 	return verdict
 
 
-## The bite that grabs hears that it holds the man's Hurtbox, once, and not again when it lands a
-## second time while he is held; it hears that he is free once, when he breaks free.
+## The bite that grabs hears that it holds the man's Hurtbox, once.
 func _the_bite_that_grabs_holds_him_until_he_breaks_free() -> bool:
 	var man: Player = await _low_sp_man()
 	if man == null:
@@ -352,10 +349,7 @@ func _the_bite_that_grabs_holds_him_until_he_breaks_free() -> bool:
 	return verdict
 
 
-## Two more bites, from other demons, while the man is held: the first of them joins the grab and
-## hears that it holds him, and he needs Extra Presses Per Demon more; the second finds
-## GrabRules.MAX_DEMONS holding him and joins nothing. Free, the two that held him hear it, and the
-## third does not.
+## Two more bites, from other demons, while the man is held.
 func _a_second_demon_joins_the_grab_and_a_third_does_not() -> bool:
 	var man: Player = await _low_sp_man()
 	if man == null:
@@ -388,9 +382,7 @@ func _a_second_demon_joins_the_grab_and_a_third_does_not() -> bool:
 	return verdict
 
 
-## Held by one demon, the man still takes hits, so another can join; held by GrabRules.MAX_DEMONS,
-## he takes none: a third bite lands nothing, and he is not invulnerable, so he does not blink.
-## Free, he is invulnerable, and takes hits again once that is over (ADR 0029).
+## Held by one demon, the man still takes hits, so another can join; held by GrabRules.MAX_DEMONS.
 func _held_by_the_most_demons_he_takes_no_hits_until_he_is_free() -> bool:
 	var man: Player = await _low_sp_man()
 	if man == null:
@@ -425,8 +417,7 @@ func _held_by_the_most_demons_he_takes_no_hits_until_he_is_free() -> bool:
 	return verdict
 
 
-## A press on each frame: free on the press Presses To Escape asks for, not jumping on that frame
-## or after it, invulnerable, with the crucifix no longer blocked, and running again.
+## A press on each frame: free on the press Presses To Escape asks for.
 func _presses_free_him_with_no_jump_and_he_moves_again() -> bool:
 	var man: Player = await _low_sp_man()
 	if man == null:
@@ -458,8 +449,7 @@ func _presses_free_him_with_no_jump_and_he_moves_again() -> bool:
 	return verdict
 
 
-## A bite on again as he breaks free lands only when Invulnerable Time ends, and the new grab asks
-## for every press again.
+## A bite on again as he breaks free lands only when Invulnerable Time ends.
 func _free_he_is_grabbed_again_only_after_the_invulnerability() -> bool:
 	var man: Player = await _low_sp_man()
 	if man == null:
@@ -491,8 +481,30 @@ func _free_he_is_grabbed_again_only_after_the_invulnerability() -> bool:
 	return verdict
 
 
-## With SHORT_TIME_TO_DIE and no presses: died once, never broke free, and still can't move, with
-## the crucifix down.
+func _free_a_bite_that_pierces_grabs_him_only_after_the_invulnerability() -> bool:
+	var man: Player = await _low_sp_man()
+	if man == null:
+		return report(false, "Grabbed again by a bite that pierces: the man never landed")
+	var escape: GrabEscape = _escape_of(man)
+	var bite: Hitbox = await _bite_and_wait_for_the_grab(man)
+	await _press_until_free(escape, man.input as StandInInput)
+	var pierceable: bool = _hurtbox_of(man).can_be_pierced()
+	var landings: Array[int] = _landings_of(bite)
+	bite.pierces_invulnerability = true
+	_bite_again(bite)
+	var invulnerable_frames: int = roundi(escape.invulnerable_time * Engine.physics_ticks_per_second)
+	await wait_frames(invulnerable_frames - SETTLE_FRAMES)
+	var held_too_soon: bool = escape.is_held() or not landings.is_empty()
+	var held_again: bool = await wait_until(escape.is_held, SETTLE_FRAMES + HIT_FRAMES)
+	var verdict: bool = report(not pierceable and not held_too_soon and held_again,
+			("A bite that pierces, on again as he broke free: his Hurtbox could be pierced %s; held "
+			+ "before Invulnerable Time %s, after it %s") % [pierceable, held_too_soon, held_again])
+	bite.queue_free()
+	await remove_player(man)
+	return verdict
+
+
+## With SHORT_TIME_TO_DIE and no presses: died once, of what held him, never broke free.
 func _with_no_presses_he_dies_and_stays_held() -> bool:
 	var man: Player = await _low_sp_man()
 	if man == null:
@@ -502,6 +514,7 @@ func _with_no_presses_he_dies_and_stays_held() -> bool:
 	_use_short_time_to_die(escape)
 	var heard: Array[StringName] = _signals_of(escape)
 	var bite: Hitbox = await _bite_and_wait_for_the_grab(man)
+	bite.cause = &"test_dog"
 	var death_frames: int = roundi(SHORT_TIME_TO_DIE * Engine.physics_ticks_per_second)
 	var died: bool = await wait_until(func() -> bool: return &"died" in heard,
 			death_frames + SETTLE_FRAMES)
@@ -510,18 +523,18 @@ func _with_no_presses_he_dies_and_stays_held() -> bool:
 	await wait_frames(WATCH_FRAMES)
 	var moved: float = man.position.distance_to(start)
 	var blocked: bool = _crucifix_of(man).is_blocked()
-	var passed: bool = (died and moved <= HELD_DRIFT and blocked
+	var cause: StringName = man.get_death_cause()
+	var passed: bool = (died and moved <= HELD_DRIFT and blocked and cause == &"test_dog"
 			and heard == [&"grabbed", &"died"])
 	var verdict: bool = report(passed,
 			("No presses, Time To Die %.1f s: died %s, moved %.2f px after, crucifix blocked %s, "
-			+ "signals %s") % [SHORT_TIME_TO_DIE, died, moved, blocked, heard])
+			+ "signals %s, died of %s") % [SHORT_TIME_TO_DIE, died, moved, blocked, heard, cause])
 	bite.queue_free()
 	await remove_player(man)
 	return verdict
 
 
-## With SHORT_TIME_TO_DIE, no presses and one demon holding him, the man takes no more hits once he
-## dies, since the room starts over: another demon's bite lands nothing (ADR 0029).
+## With SHORT_TIME_TO_DIE, no presses and one demon holding him.
 func _dead_he_takes_no_more_hits() -> bool:
 	var man: Player = await _low_sp_man()
 	if man == null:
@@ -548,16 +561,17 @@ func _dead_he_takes_no_more_hits() -> bool:
 	return verdict
 
 
-## Jump held from before the grab, for longer than Hold Time To Escape, gives nothing. A press, with
-## Jump still held, starts the hold: free on the frame Hold Time To Escape is reached, counting the
-## press's.
+## Jump held from before the grab, for longer than Hold Time To Escape, gives nothing.
 func _holding_frees_him_only_from_a_press_in_the_grab() -> bool:
+	var settings: GameSettings = _autoload_settings()
+	if settings == null:
+		return report(false, "Holding free: the autoload Settings is missing")
 	var man: Player = await _low_sp_man()
 	if man == null:
 		return report(false, "Holding free: the man never landed")
 	var stand_in: StandInInput = man.input as StandInInput
 	var escape: GrabEscape = _escape_of(man)
-	escape.hold_to_escape = true
+	settings.set_hold_to_escape(true)
 	var hold_frames: int = roundi(escape.stats.hold_time_to_escape * Engine.physics_ticks_per_second)
 	stand_in.hold_jump = true
 	var bite: Hitbox = await _bite_and_wait_for_the_grab(man)
@@ -576,13 +590,166 @@ func _holding_frees_him_only_from_a_press_in_the_grab() -> bool:
 			("Hold To Escape: held from before, still held after %d frames %s; from a press, free "
 			+ "after %d frames of %d") % [hold_frames + HIT_FRAMES, held_with_old_hold, frames,
 			hold_frames])
+	settings.set_hold_to_escape(GameSettings.DEFAULT_HOLD_TO_ESCAPE)
 	bite.queue_free()
 	await remove_player(man)
 	return verdict
 
 
-## With SHORT_TIME_TO_DIE, PAUSE_FRAMES of pause, longer than it, kill nothing: after it, he is
-## still held, and dies within Time To Die.
+## Hold To Escape is off with no file; turned on, it is saved and read back on.
+func _the_option_is_off_by_default_saved_and_read_back() -> bool:
+	_delete_test_file()
+	var settings: GameSettings = await _new_settings()
+	var with_no_file: bool = settings.is_hold_to_escape_on()
+	settings.set_constant_vibration(false)
+	settings.set_hold_to_escape(true)
+	var vibration_alone: bool = not settings.is_constant_vibration_on()
+	settings.queue_free()
+	var again: GameSettings = await _new_settings()
+	var read_back: bool = again.is_hold_to_escape_on()
+	again.reset_to_defaults()
+	var after_reset: bool = again.is_hold_to_escape_on()
+	again.queue_free()
+	await process_frame
+	var wrong_values: Array[String] = []
+	for value: String in ["\"yes\"", "1"]:
+		var file: FileAccess = FileAccess.open(TEST_PATH, FileAccess.WRITE)
+		file.store_string("[accessibility]\n\nhold_to_escape=%s\n" % value)
+		file.close()
+		var from_file: GameSettings = await _new_settings()
+		if from_file.is_hold_to_escape_on() != GameSettings.DEFAULT_HOLD_TO_ESCAPE:
+			wrong_values.append(value)
+		from_file.queue_free()
+		await process_frame
+	var old_file: FileAccess = FileAccess.open(TEST_PATH, FileAccess.WRITE)
+	old_file.store_string("[meta]\n\nversion=1\n\n[accessibility]\n\nconstant_vibration=false\n")
+	old_file.close()
+	var from_old_file: GameSettings = await _new_settings()
+	var old_file_read: bool = (from_old_file.is_hold_to_escape_on()
+			== GameSettings.DEFAULT_HOLD_TO_ESCAPE and not from_old_file.is_constant_vibration_on())
+	from_old_file.queue_free()
+	await process_frame
+	_delete_test_file()
+	var default_on: bool = GameSettings.DEFAULT_HOLD_TO_ESCAPE
+	return report(with_no_file == default_on and vibration_alone and read_back
+			and after_reset == default_on and wrong_values.is_empty() and old_file_read,
+			("Hold To Escape with no file %s (%s); turned on, Constant Vibration stays off: %s; "
+			+ "read back: %s (true); after Reset: %s; values in the file that did not give the "
+			+ "default: %s; a file from before the option gives the default and keeps Constant "
+			+ "Vibration off: %s") % [with_no_file, default_on, vibration_alone, read_back,
+			after_reset, wrong_values, old_file_read])
+
+
+## Grabbed with the option off, the prompt asks for presses.
+func _turned_on_in_the_pause_the_grab_under_way_asks_for_holding() -> bool:
+	var settings: GameSettings = _autoload_settings()
+	if settings == null:
+		return report(false, "Turned on in the pause: the autoload Settings is missing")
+	var man: Player = await _low_sp_man()
+	if man == null:
+		return report(false, "Turned on in the pause: the man never landed")
+	var stand_in: StandInInput = man.input as StandInInput
+	var escape: GrabEscape = _escape_of(man)
+	var label: Label = _prompt_label_of(man)
+	var hold_frames: int = roundi(escape.stats.hold_time_to_escape * Engine.physics_ticks_per_second)
+	var bite: Hitbox = await _bite_and_wait_for_the_grab(man)
+	await _after_a_drawn_frame()
+	var asked_to_press: bool = label.text == GrabPrompt.PRESS_TEXT
+	paused = true
+	settings.set_hold_to_escape(true)
+	await process_frame
+	paused = false
+	await _after_a_drawn_frame()
+	var asked_to_hold: bool = label.text == GrabPrompt.HOLD_TEXT
+	await physics_frame
+	stand_in.hold_jump = true
+	stand_in.press_jump()
+	var frames: int = 0
+	while frames < MOST_FRAMES:
+		frames += 1
+		await physics_frame
+		if not escape.is_held():
+			break
+	stand_in.hold_jump = false
+	var verdict: bool = report(asked_to_press and asked_to_hold and frames == hold_frames,
+			("Turned on in the pause: asked to press before %s, to hold after %s (\"%s\"); from a "
+			+ "press held, free after %d frames of %d") % [asked_to_press, asked_to_hold, label.text,
+			frames, hold_frames])
+	settings.set_hold_to_escape(GameSettings.DEFAULT_HOLD_TO_ESCAPE)
+	bite.queue_free()
+	await remove_player(man)
+	return verdict
+
+
+## Grabbed with the option on, the prompt asks for holding.
+func _turned_off_in_a_grab_holding_counts_no_more() -> bool:
+	var settings: GameSettings = _autoload_settings()
+	if settings == null:
+		return report(false, "Turned off in a grab: the autoload Settings is missing")
+	var man: Player = await _low_sp_man()
+	if man == null:
+		return report(false, "Turned off in a grab: the man never landed")
+	var stand_in: StandInInput = man.input as StandInInput
+	var escape: GrabEscape = _escape_of(man)
+	var label: Label = _prompt_label_of(man)
+	var hold_frames: int = roundi(escape.stats.hold_time_to_escape * Engine.physics_ticks_per_second)
+	settings.set_hold_to_escape(true)
+	var bite: Hitbox = await _bite_and_wait_for_the_grab(man)
+	await _after_a_drawn_frame()
+	var asked_to_hold: bool = label.text == GrabPrompt.HOLD_TEXT
+	await physics_frame
+	stand_in.hold_jump = true
+	stand_in.press_jump()
+	await wait_frames(floori(hold_frames / 2.0))
+	var progress_on: float = escape.get_escape_progress()
+	settings.set_hold_to_escape(false)
+	await _after_a_drawn_frame()
+	var asked_to_press: bool = label.text == GrabPrompt.PRESS_TEXT
+	await wait_frames(hold_frames)
+	var progress_off: float = escape.get_escape_progress()
+	var still_held: bool = escape.is_held()
+	stand_in.hold_jump = false
+	var passed: bool = (asked_to_hold and progress_on > 0.0 and asked_to_press and still_held
+			and progress_off <= progress_on)
+	var verdict: bool = report(passed,
+			("Turned off in a grab: asked to hold before %s; bar at %.3f after half the hold; asked "
+			+ "to press after %s (\"%s\"); still held %s after a whole hold more, bar at %.3f")
+			% [asked_to_hold, progress_on, asked_to_press, label.text, still_held, progress_off])
+	settings.set_hold_to_escape(GameSettings.DEFAULT_HOLD_TO_ESCAPE)
+	bite.queue_free()
+	await remove_player(man)
+	return verdict
+
+
+func _turned_on_after_his_death_the_prompt_stays_away() -> bool:
+	var settings: GameSettings = _autoload_settings()
+	if settings == null:
+		return report(false, "Turned on after his death: the autoload Settings is missing")
+	var man: Player = await _low_sp_man()
+	if man == null:
+		return report(false, "Turned on after his death: the man never landed")
+	var escape: GrabEscape = _escape_of(man)
+	_use_short_time_to_die(escape)
+	var heard: Array[StringName] = _signals_of(escape)
+	var prompt: GrabPrompt = man.get_node(^"GrabPrompt") as GrabPrompt
+	var bite: Hitbox = await _bite_and_wait_for_the_grab(man)
+	var shown_before: bool = prompt.visible
+	var death_frames: int = roundi(SHORT_TIME_TO_DIE * Engine.physics_ticks_per_second)
+	var died: bool = await wait_until(func() -> bool: return &"died" in heard,
+			death_frames + SETTLE_FRAMES)
+	settings.set_hold_to_escape(true)
+	await _after_a_drawn_frame()
+	var shown_after: bool = prompt.visible
+	settings.set_hold_to_escape(GameSettings.DEFAULT_HOLD_TO_ESCAPE)
+	var verdict: bool = report(shown_before and died and not shown_after,
+			"Turned on after his death: shown in the grab %s, died %s, shown after %s"
+			% [shown_before, died, shown_after])
+	bite.queue_free()
+	await remove_player(man)
+	return verdict
+
+
+## With SHORT_TIME_TO_DIE, PAUSE_FRAMES of pause, longer than it, kill nothing: after it.
 func _the_pause_stops_the_grabs_clock() -> bool:
 	var man: Player = await _low_sp_man()
 	if man == null:
@@ -606,8 +773,7 @@ func _the_pause_stops_the_grabs_clock() -> bool:
 	return verdict
 
 
-## The stand-in prompt: hidden before the grab, shown from it with the press text, its bar at the
-## grab's progress after PROMPT_PRESSES presses, and hidden once the man is free.
+## The stand-in prompt: hidden before the grab, shown from it with the press text.
 func _the_prompt_shows_while_held_with_the_progress() -> bool:
 	var man: Player = await _low_sp_man()
 	if man == null:
@@ -640,9 +806,7 @@ func _the_prompt_shows_while_held_with_the_progress() -> bool:
 	return verdict
 
 
-## With SHORT_TIME_TO_DIE and no presses, the prompt stays shown once he dies, with the death text
-## and no bar, since nothing is left to fill.
-func _the_prompt_says_he_died() -> bool:
+func _the_prompt_goes_with_its_mist_when_he_dies() -> bool:
 	var man: Player = await _low_sp_man()
 	if man == null:
 		return report(false, "Prompt at death: the man never landed")
@@ -650,26 +814,25 @@ func _the_prompt_says_he_died() -> bool:
 	_use_short_time_to_die(escape)
 	var heard: Array[StringName] = _signals_of(escape)
 	var prompt: GrabPrompt = man.get_node(^"GrabPrompt") as GrabPrompt
-	var label: Label = prompt.get_node(^"%Label") as Label
-	var bar: ProgressBar = prompt.get_node(^"%Bar") as ProgressBar
+	var parts: Array[CanvasItem] = []
+	for path: NodePath in [^"%Label", ^"%Glyph", ^"%Bar", ^"%Plate"]:
+		parts.append(prompt.get_node(path) as CanvasItem)
 	var bite: Hitbox = await _bite_and_wait_for_the_grab(man)
+	var all_shown: bool = parts.all(func(part: CanvasItem) -> bool: return part.is_visible_in_tree())
 	var death_frames: int = roundi(SHORT_TIME_TO_DIE * Engine.physics_ticks_per_second)
 	var died: bool = await wait_until(func() -> bool: return &"died" in heard,
 			death_frames + SETTLE_FRAMES)
 	await process_frame
-	var passed: bool = (died and prompt.visible and label.text == GrabPrompt.DIED_TEXT
-			and not bar.visible)
-	var verdict: bool = report(passed,
-			("Prompt at death: died %s, shown %s with \"%s\", bar shown %s") % [died,
-			prompt.visible, label.text, bar.visible])
+	var left: int = parts.filter(func(part: CanvasItem) -> bool: return part.is_visible_in_tree()).size()
+	var verdict: bool = report(all_shown and died and left == 0,
+			"Prompt at death: words, key, bar and mist shown in the grab %s, died %s, %d of them left"
+			% [all_shown, died, left])
 	bite.queue_free()
 	await remove_player(man)
 	return verdict
 
 
-## With SHORT_TIME_TO_DIE, at half of it his drawing is about half Depth down, while he and the
-## drawing's node stay where they were: only the shader moves it. On the frame he breaks free, by
-## the time broke_free comes, it is back at 0.
+## With SHORT_TIME_TO_DIE, at half of it his drawing is about half Depth down.
 func _his_drawing_sinks_with_the_time_and_is_back_as_he_breaks_free() -> bool:
 	var man: Player = await _low_sp_man()
 	if man == null:
@@ -720,9 +883,7 @@ func _dead_his_drawing_is_all_the_way_down() -> bool:
 	return verdict
 
 
-## Two more bites after WATCH_FRAMES held: the first of them joins, the second can't. Each bite that
-## holds him hears how far he sank, the one that joins starting where the first one is, not at 0,
-## and both hear 0 as he breaks free, before they let go; the bite that can't join hears nothing.
+## Two more bites after WATCH_FRAMES held: the first of them joins, the second can't.
 func _the_demons_holding_him_sink_with_him_and_come_back_up() -> bool:
 	var man: Player = await _low_sp_man()
 	if man == null:
@@ -755,6 +916,252 @@ func _the_demons_holding_him_sink_with_him_and_come_back_up() -> bool:
 	return verdict
 
 
+## On the floor before the bite; GRABBED from the frame after it, playing escape on its own.
+func _held_he_is_grabbed_and_shows_escape_until_he_breaks_free() -> bool:
+	var man: Player = await _low_sp_man()
+	if man == null:
+		return report(false, "Grabbed state: the man never landed")
+	var stand_in: StandInInput = man.input as StandInInput
+	var escape: GrabEscape = _escape_of(man)
+	var sprite: AnimatedSprite2D = man.get_node(^"Sprite") as AnimatedSprite2D
+	# Frames escape's own clock shows each frame for, and enough to be sure it moved on once.
+	var clock_frame: int = ceili(Engine.physics_ticks_per_second / ESCAPE_FPS)
+	var clock_wait: int = clock_frame + SETTLE_FRAMES
+	await wait_frames(SETTLE_FRAMES)
+	var before: Player.State = man.get_state()
+	var bite: Hitbox = await _bite_and_wait_for_the_grab(man)
+	await physics_frame
+	await process_frame
+	var held_state: Player.State = man.get_state()
+	var pulled: StringName = sprite.animation
+	var pulled_frame: int = sprite.frame
+	await wait_frames(clock_wait)
+	var on_its_own: bool = (sprite.animation == ESCAPE and sprite.is_playing()
+			and sprite.frame != pulled_frame)
+	var pressed_on: Array[int] = []
+	var swaps: Array[String] = []
+	var other_hand_each: bool = true
+	for press: int in STRUGGLE_PRESSES:
+		# Before the second press, escape's own clock swaps hands, two frames on.
+		if press == 1:
+			await wait_frames(clock_frame + clock_wait)
+		elif press == 2:
+			await wait_frames(clock_wait)
+		elif press > 2:
+			await wait_frames(PRESS_GAP_FRAMES)
+		# A stand-in's press counts on the physics frame it is made on, before that frame is drawn.
+		await physics_frame
+		var on_screen: int = sprite.frame
+		stand_in.press_jump()
+		await physics_frame
+		var other_hand: int = RIGHT_HAND_UP if on_screen < RIGHT_HAND_UP else LEFT_HAND_UP
+		other_hand_each = other_hand_each and sprite.frame == other_hand
+		pressed_on.append(on_screen)
+		swaps.append("%d to %d" % [on_screen, sprite.frame])
+	var every_frame: bool = range(ESCAPE_FRAMES).all(
+			func(frame: int) -> bool: return frame in pressed_on)
+	await wait_frames(clock_wait)
+	var after_presses: StringName = sprite.animation
+	var still_playing: bool = sprite.is_playing()
+	var still_held: bool = escape.is_held()
+	var fps: float = sprite.sprite_frames.get_animation_speed(ESCAPE) if (
+			sprite.sprite_frames.has_animation(ESCAPE)) else 0.0
+	var loops: bool = sprite.sprite_frames.has_animation(ESCAPE) and (
+			sprite.sprite_frames.get_animation_loop(ESCAPE))
+	await _press_until_free(escape, stand_in)
+	await physics_frame
+	await process_frame
+	var free_state: Player.State = man.get_state()
+	var free_shown: StringName = sprite.animation
+	var passed: bool = (before == Player.State.ON_FLOOR and held_state == Player.State.GRABBED
+			and pulled == ESCAPE and on_its_own and other_hand_each and every_frame
+			and after_presses == ESCAPE and still_playing and is_equal_approx(fps, ESCAPE_FPS)
+			and loops and still_held and free_state == Player.State.ON_FLOOR
+			and free_shown == &"idle")
+	var verdict: bool = report(passed,
+			("Grabbed state: %s before, %s held; pulled showing %s, moving on its own %s; "
+			+ "presses from frame to frame %s, each to the other hand %s, on every frame %s; with "
+			+ "no press showing %s, playing %s (%.0f fps, loop %s, held %s); %s free showing %s")
+			% [_state_name(before), _state_name(held_state), pulled, on_its_own, swaps,
+			other_hand_each, every_frame, after_presses, still_playing, fps, loops, still_held,
+			_state_name(free_state), free_shown])
+	bite.queue_free()
+	await remove_player(man)
+	return verdict
+
+
+## Grabbed going up in a jump, the man is GRABBED on every frame until he lands and after it.
+func _grabbed_in_the_air_he_stays_grabbed_and_lands() -> bool:
+	var man: Player = await _low_sp_man()
+	if man == null:
+		return report(false, "Grabbed in the air: the man never landed")
+	var stand_in: StandInInput = man.input as StandInInput
+	stand_in.hold_jump = true
+	stand_in.press_jump()
+	await wait_frames(RISE_FRAMES)
+	var bite: Hitbox = await _bite_and_wait_for_the_grab(man)
+	await physics_frame
+	var landings: Array[int] = [0]
+	man.landed.connect(func() -> void: landings[0] += 1)
+	var other_states: Array[String] = []
+	var landed: bool = false
+	for _frame: int in MOST_FRAMES:
+		if man.get_state() != Player.State.GRABBED:
+			other_states.append(_state_name(man.get_state()))
+		if landed:
+			break
+		landed = man.is_on_floor()
+		await physics_frame
+	await wait_frames(SETTLE_FRAMES)
+	var still_grabbed: bool = man.get_state() == Player.State.GRABBED
+	var passed: bool = landed and other_states.is_empty() and still_grabbed and landings[0] == 1
+	var verdict: bool = report(passed,
+			("Grabbed in the air: landed %s, other states %s, grabbed after landing %s, landings "
+			+ "heard %d") % [landed, other_states, still_grabbed, landings[0]])
+	bite.queue_free()
+	await remove_player(man)
+	return verdict
+
+
+## Held still as Velvet holds him while she talks, the man stays on the floor, standing idle.
+func _held_still_by_something_else_he_is_not_grabbed() -> bool:
+	var man: Player = await _low_sp_man()
+	if man == null:
+		return report(false, "Held still: the man never landed")
+	var sprite: AnimatedSprite2D = man.get_node(^"Sprite") as AnimatedSprite2D
+	man.hold_still()
+	await wait_frames(SETTLE_FRAMES)
+	await process_frame
+	var state: Player.State = man.get_state()
+	var shown: StringName = sprite.animation
+	man.let_go()
+	var passed: bool = state == Player.State.ON_FLOOR and shown == &"idle"
+	var verdict: bool = report(passed, "Held still: %s, showing %s" % [_state_name(state), shown])
+	await remove_player(man)
+	return verdict
+
+
+## Grabbed on the floor and lifted LIFT px, as when a lunge grabs him at the top of a jump.
+func _grabbed_high_up_he_falls_slowly() -> bool:
+	var man: Player = await _low_sp_man()
+	if man == null:
+		return report(false, "Grabbed high up: the man never landed")
+	var bite: Hitbox = await _bite_and_wait_for_the_grab(man)
+	await physics_frame
+	man.position.y -= LIFT
+	var fastest: float = 0.0
+	var frames: int = 0
+	var landed: bool = false
+	for _frame: int in MOST_FRAMES:
+		await physics_frame
+		frames += 1
+		fastest = maxf(fastest, man.velocity.y)
+		if man.is_on_floor():
+			landed = true
+			break
+	var top_speed: float = man.stats.grabbed_fall_speed
+	var least_frames: int = floori(LIFT / top_speed * Engine.physics_ticks_per_second)
+	var passed: bool = landed and fastest <= top_speed + 0.01 and frames >= least_frames
+	var verdict: bool = report(passed,
+			("Grabbed %.0f px up: fell at up to %.0f px/s (Grabbed Fall Speed %.0f), landed %s after "
+			+ "%d frames (at least %d)") % [LIFT, fastest, top_speed, landed, frames, least_frames])
+	bite.queue_free()
+	await remove_player(man)
+	return verdict
+
+
+## With Hold To Escape on and the game camera.
+func _holding_to_escape_plays_escape_and_shakes_nothing() -> bool:
+	var settings: GameSettings = _autoload_settings()
+	if settings == null:
+		return report(false, "Holding to escape: the autoload Settings is missing")
+	var man: Player = await _low_sp_man()
+	if man == null:
+		return report(false, "Holding to escape: the man never landed")
+	var stand_in: StandInInput = man.input as StandInInput
+	var escape: GrabEscape = _escape_of(man)
+	settings.set_hold_to_escape(true)
+	var sprite: AnimatedSprite2D = man.get_node(^"Sprite") as AnimatedSprite2D
+	var camera: GameCamera = CAMERA_SCENE.instantiate() as GameCamera
+	camera.player = man
+	root.add_child(camera)
+	# The camera's impacts start listening at the end of its first frame.
+	await process_frame
+	var shake: CameraShake = camera.get_node(^"CameraShake") as CameraShake
+	var heard: Array[bool] = []
+	escape.struggled.connect(func(pressed: bool) -> void: heard.append(pressed))
+	var bite: Hitbox = await _bite_and_wait_for_the_grab(man)
+	await physics_frame
+	stand_in.hold_jump = true
+	stand_in.press_jump()
+	var clock_frame: int = ceili(Engine.physics_ticks_per_second / ESCAPE_FPS)
+	var frames_held: int = 2 * clock_frame + SETTLE_FRAMES
+	var shown: Array[int] = []
+	var one_on_each: bool = true
+	var playing: bool = true
+	for _frame: int in frames_held:
+		await physics_frame
+		playing = playing and sprite.animation == ESCAPE and sprite.is_playing()
+		if shown.is_empty():
+			shown.append(sprite.frame)
+		elif sprite.frame != shown.back():
+			one_on_each = one_on_each and sprite.frame == posmod(shown.back() + 1, ESCAPE_FRAMES)
+			shown.append(sprite.frame)
+	var by_its_clock: bool = (one_on_each and shown.size() >= 2
+			and shown.size() - 1 <= ceili(float(frames_held) / clock_frame))
+	var still_held: bool = escape.is_held()
+	var trauma: float = shake.get_trauma()
+	stand_in.hold_jump = false
+	var only_holding: bool = not heard.is_empty() and not heard.has(true)
+	var passed: bool = (still_held and playing and by_its_clock and only_holding
+			and is_zero_approx(trauma))
+	var verdict: bool = report(passed,
+			("Holding to escape for %d frames: held %s, escape playing %s, frames %s moved by its "
+			+ "clock only %s, heard as holding only %s (%d times), trauma at the end %.3f")
+			% [frames_held, still_held, playing, shown, by_its_clock, only_holding, heard.size(),
+			trauma])
+	settings.set_hold_to_escape(GameSettings.DEFAULT_HOLD_TO_ESCAPE)
+	camera.queue_free()
+	bite.queue_free()
+	await remove_player(man)
+	return verdict
+
+
+## Dead from something else while held, as on the lethal spikes, which call die().
+func _dead_from_something_else_while_held_he_cannot_break_free() -> bool:
+	var man: Player = await _low_sp_man()
+	if man == null:
+		return report(false, "Dead while held: the man never landed")
+	var stand_in: StandInInput = man.input as StandInInput
+	var escape: GrabEscape = _escape_of(man)
+	var hurtbox: Hurtbox = man.get_node(^"Hurtbox") as Hurtbox
+	var bite: Hitbox = await _bite_and_wait_for_the_grab(man)
+	var struggles: Array[bool] = []
+	var ends: Array[String] = []
+	escape.struggled.connect(func(pressed: bool) -> void: struggles.append(pressed))
+	escape.broke_free.connect(func() -> void: ends.append("broke free"))
+	escape.died.connect(func() -> void: ends.append("died"))
+	man.die()
+	for _press: int in escape.stats.presses_to_escape + SETTLE_FRAMES:
+		await physics_frame
+		stand_in.press_jump()
+		await wait_frames(PRESS_GAP_FRAMES)
+	var state: Player.State = man.get_state()
+	var closed: bool = not hurtbox.takes_hits() and not hurtbox.is_invulnerable()
+	var passed: bool = (struggles.is_empty() and ends.size() == 1 and ends[0] == "died"
+			and state == Player.State.GRABBED and not escape.is_held() and closed)
+	var verdict: bool = report(passed,
+			("Dead while held: struggles heard %s, the grab ended %s, %s, held %s, Hurtbox closed "
+			+ "%s") % [struggles, ends, _state_name(state), escape.is_held(), closed])
+	bite.queue_free()
+	await remove_player(man)
+	return verdict
+
+
+func _state_name(state: Player.State) -> String:
+	return str(Player.State.find_key(state))
+
+
 ## A man on the floor, with a stand-in input and SP below Low Threshold; null if he never lands.
 func _low_sp_man() -> Player:
 	var man: Player = await spawn_on_floor(START)
@@ -765,7 +1172,7 @@ func _low_sp_man() -> Player:
 	return man
 
 
-## A bite on the man's left, on, and waits for it to grab him. The case frees the bite.
+## A bite on the man's left, on, and waits for it to grab him.
 func _bite_and_wait_for_the_grab(man: Player) -> Hitbox:
 	var bite: Hitbox = _make_bite_by(man)
 	bite.activate()
@@ -773,7 +1180,7 @@ func _bite_and_wait_for_the_grab(man: Player) -> Hitbox:
 	return bite
 
 
-## A bite on the man's left, still off. The case frees it.
+## A bite on the man's left, still off.
 func _make_bite_by(man: Player) -> Hitbox:
 	var rectangle: RectangleShape2D = RectangleShape2D.new()
 	rectangle.size = BITE_SIZE
@@ -822,8 +1229,7 @@ func _use_short_time_to_die(escape: GrabEscape) -> void:
 	escape.stats.time_to_die = SHORT_TIME_TO_DIE
 
 
-## How far the bite hears the man sink, each time, and &"ended" when it lets him go, in order, from
-## now on.
+## How far the bite hears the man sink, each time, and &"ended" when it lets him go, in order.
 func _hold_log_of(bite: Hitbox) -> Array:
 	var heard: Array = []
 	bite.hold_sink_changed.connect(func(sink: float) -> void: heard.append(sink))
@@ -840,15 +1246,46 @@ func _signals_of(escape: GrabEscape) -> Array[StringName]:
 	return heard
 
 
-## Px the man's drawing is down now, as its shader has it.
+## World px the man's drawing is down now: its shader's px, in the drawing's own px.
 func _sink_depth_of(man: Player) -> float:
 	var drawing: CanvasItem = man.get_node(^"Sprite") as CanvasItem
-	return float((drawing.material as ShaderMaterial).get_shader_parameter(
+	var own_px: float = float((drawing.material as ShaderMaterial).get_shader_parameter(
 			SinkingDrawing.DEPTH_PARAMETER))
+	return own_px * absf(drawing.get_global_transform().get_scale().y)
 
 
 func _escape_of(man: Player) -> GrabEscape:
 	return man.get_node(^"GrabEscape") as GrabEscape
+
+
+## The text of the man's grab prompt.
+func _prompt_label_of(man: Player) -> Label:
+	return (man.get_node(^"GrabPrompt") as GrabPrompt).get_node(^"%Label") as Label
+
+
+## Waits until a frame has been drawn since now.
+func _after_a_drawn_frame() -> void:
+	await process_frame
+	await process_frame
+
+
+## The autoload Settings, where the grab reads Hold To Escape; null if it is missing.
+func _autoload_settings() -> GameSettings:
+	return root.get_node_or_null(^"Settings") as GameSettings
+
+
+## A settings node of the test's own, on TEST_PATH, ready.
+func _new_settings() -> GameSettings:
+	var settings: GameSettings = SETTINGS_SCRIPT.new() as GameSettings
+	settings.path = TEST_PATH
+	root.add_child(settings)
+	await process_frame
+	return settings
+
+
+func _delete_test_file() -> void:
+	if FileAccess.file_exists(TEST_PATH):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_PATH))
 
 
 func _crucifix_of(man: Player) -> Crucifix:

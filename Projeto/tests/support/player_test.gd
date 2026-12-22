@@ -1,25 +1,19 @@
-# Shared setup for the player tests: platforms, a player with its own copy of Stats, a stand-in
-# input to drive it, waiting for the landing, a wall or a number of frames, and printing PASS or
-# FAIL. It extends base_test.gd, so the autoload Settings keeps to its defaults. A test extends this
-# file instead of SceneTree, with
-# extends "res://tests/support/player_test.gd"
+# Shared setup for the player tests: platforms, a player with its own copy of Stats.
 extends "res://tests/support/base_test.gd"
 
-## A PlayerInput a test drives by hand; see stand_in_input.gd. Not annotated, so it can be used as
-## a type.
+## A PlayerInput a test drives by hand; see stand_in_input.gd.
 const StandInInput = preload("res://tests/support/stand_in_input.gd")
-const PLAYER_SCENE: PackedScene = preload("res://player/player.tscn")
+## How long, in ms, the audio server takes at most to let go of a stopped sound.
+const SOUND_STOP_MSEC: int = 200
+const PLAYER_SCENE: PackedScene = preload("res://scenes/characters/player/player.tscn")
 ## Physics frames to wait for anything before giving up.
 const MAX_FRAMES: int = 600
 const PLATFORM_THICKNESS: float = 100.0
 ## What a frame count is when the thing it counts never happens.
 const NEVER_REACHED: int = -1
-## A press made after f frames of a run counts as just pressed on frame f + PRESS_DELAY_FRAMES of
-## that run: frame f + 1 is the one about to run, and a script's press only counts from the frame
-## after it. measure_movement.gd presses two frames early for the same reason.
+## A press made after f frames of a run counts as just pressed on frame f + PRESS_DELAY_FRAMES of.
 const PRESS_DELAY_FRAMES: int = 2
-## How much faster than on the frame before the player must go up to count as jumping, in px/s. A
-## jump adds over 1300.
+## How much faster than on the frame before the player must go up to count as jumping, in px/s.
 const JUMP_KICK: float = 1.0
 
 
@@ -55,8 +49,7 @@ func make_wall(left: float, right: float, top: float, bottom: float = 0.0) -> St
 	return wall
 
 
-## A player at the given spot with its own copy of Stats, so a case can change values in memory
-## without touching the .tres or the other cases.
+## A player at the given spot with its own copy of Stats.
 func spawn_player(at: Vector2) -> Player:
 	var player: Player = PLAYER_SCENE.instantiate() as Player
 	player.stats = player.stats.duplicate() as PlayerMovementStats
@@ -65,7 +58,7 @@ func spawn_player(at: Vector2) -> Player:
 	return player
 
 
-## spawn_player, then waits for the landing. Returns null if the player never lands.
+## spawn_player, then waits for the landing.
 func spawn_on_floor(at: Vector2) -> Player:
 	var player: Player = spawn_player(at)
 	if not await wait_until_on_floor(player):
@@ -90,8 +83,7 @@ func wait_until_on_wall(player: Player) -> bool:
 	return false
 
 
-## Waits a physics frame at a time, up to frames of them, until condition holds; false if it never
-## does.
+## Waits a physics frame at a time, up to frames of them, until condition holds.
 func wait_until(condition: Callable, frames: int = MAX_FRAMES) -> bool:
 	for _frame: int in frames:
 		await physics_frame
@@ -103,6 +95,14 @@ func wait_until(condition: Callable, frames: int = MAX_FRAMES) -> bool:
 func wait_frames(frames: int) -> void:
 	for _frame: int in frames:
 		await physics_frame
+
+
+## Waits, in real time, until the audio server lets go of the sounds of what a test took out: playback runs
+## in real time while a test's frames run faster, and quitting sooner says that resources are still in use.
+func wait_for_the_sounds_to_stop() -> void:
+	var until: int = Time.get_ticks_msec() + SOUND_STOP_MSEC
+	while Time.get_ticks_msec() < until:
+		await process_frame
 
 
 ## Puts a stand-in in the player's input, as a child of the player, and hands it back.
@@ -119,8 +119,7 @@ func remove_player(player: Player) -> void:
 	await physics_frame
 
 
-## How high the feet go above floor_y before the player lands again, in px; 0 if it never leaves
-## the floor.
+## How high the feet go above floor_y before the player lands again, in px.
 func peak_height(player: Player, floor_y: float) -> float:
 	var highest_y: float = floor_y
 	var left_floor: bool = false
@@ -135,8 +134,7 @@ func peak_height(player: Player, floor_y: float) -> float:
 	return floor_y - highest_y
 
 
-## True if the player goes up, and faster than on the frame before, which only a jump does. A
-## landing also takes the falling speed away, but leaves the player at rest, not going up.
+## True if the player goes up, and faster than on the frame before, which only a jump does.
 func is_jump(previous_speed: float, speed: float) -> bool:
 	return speed < 0.0 and speed < previous_speed - JUMP_KICK
 

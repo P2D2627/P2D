@@ -1,0 +1,70 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/characters/demon/glutton/vomit_pour.gd" id="1_script"]
+[ext_resource type="Script" path="res://scenes/characters/demon/glutton/vomit_pour_art.gd" id="2_art"]
+[ext_resource type="Texture2D" path="res://assets/sprites/demon_gluttony/vomit_pour_sheet.png" id="3_sheet"]
+[ext_resource type="Script" path="res://scenes/characters/components/reach_repellable.gd" id="4_repellable"]
+[ext_resource type="Script" path="res://scenes/characters/demon/glutton/vomit_pour_sound.gd" id="5_sound"]
+[ext_resource type="PackedScene" path="res://scenes/characters/demon/glutton/vomit_pour_splash_sound.tscn" id="6_splash"]
+
+[node name="VomitPour" type="Area2D"]
+collision_layer = 16
+collision_mask = 2
+monitorable = false
+script = ExtResource("1_script")
+
+[node name="Foot" type="CollisionShape2D" parent="."]
+editor_description = "The foot of the L, ahead of the mouth; the script makes its shape and lays it between the stream's tail and front."
+
+[node name="Drop" type="CollisionShape2D" parent="."]
+editor_description = "The fall of the L, down to the floor; the script makes its shape and lays it between the stream's tail and front."
+
+[node name="Landing" type="ShapeCast2D" parent="."]
+editor_description = "Looks down from the end of the foot, as wide as the stream, for what it lands on: the world, one-way platforms, the man's body. The script gives it its shape and its length."
+enabled = false
+target_position = Vector2(0, 1200)
+collision_mask = 259
+
+[node name="Repellable" type="Area2D" parent="." node_paths=PackedStringArray("target")]
+editor_description = "What the crucifix reaches: the whole fall the stream would make with no crucifix. Weight 8, more than the spit's 4, as it comes in more at once; a ReachRepellable, so the stream stops at the edge of the reach, as an umbrella."
+collision_layer = 1024
+collision_mask = 0
+monitoring = false
+script = ExtResource("4_repellable")
+target = NodePath("..")
+weight = 8.0
+
+[node name="RepellableShape" type="CollisionShape2D" parent="Repellable"]
+editor_description = "The script makes its shape and lays it along the open fall."
+
+[node name="Art" type="Node2D" parent="." node_paths=PackedStringArray("pour", "head", "body", "splash")]
+editor_description = "vomit_pour_sheet.png: 17 frames of 138 x 136, cut from the artist's GIF, drawn facing left at twice the size, so the script sets Scale to 0.5, mirrored going right. Each frame is drawn in three bands: Head at the mouth, Body stretched down the fall, Splash where it lands."
+script = ExtResource("2_art")
+pour = NodePath("..")
+head = NodePath("Head")
+body = NodePath("Body")
+splash = NodePath("Splash")
+
+[node name="Head" type="Sprite2D" parent="Art"]
+texture = ExtResource("3_sheet")
+centered = false
+region_enabled = true
+region_rect = Rect2(0, 0, 138, 69)
+
+[node name="Body" type="Sprite2D" parent="Art"]
+texture = ExtResource("3_sheet")
+centered = false
+region_enabled = true
+region_rect = Rect2(0, 69, 138, 19)
+
+[node name="Splash" type="Sprite2D" parent="Art"]
+texture = ExtResource("3_sheet")
+centered = false
+region_enabled = true
+region_rect = Rect2(0, 88, 138, 48)
+
+[node name="Sound" type="Node2D" parent="." node_paths=PackedStringArray("pour")]
+editor_description = "The pour heard. Pour Sound and Splash Sound take SoundEmitter scenes, as fire_sound.tscn: the pour's loop plays while the mouth pours, the splash's from the first landing until the stream is gone, and its one-shots each time the stream hits what it lands on. Empty, a slot plays nothing. As the pour starts, this node moves out beside it, so its loops fade out after the pour is gone. Splash Sound: vomit_pour_splash_sound.tscn, a one-shot with no loop. Pour Sound is empty on purpose: the gush is the glutton's own (GluttonSounds › Pour), because it has to start with the warning, before there is a pour."
+script = ExtResource("5_sound")
+pour = NodePath("..")
+splash_sound = ExtResource("6_splash")

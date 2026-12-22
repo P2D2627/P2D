@@ -1,17 +1,8 @@
-# Smoke test of the demon debug view of the test room. The room has the view, shown and running from
-# the start and linked to the room's four demons and its player. Toggle Debug Overlay, on F3, hides
-# the view and stops its processing along with the overlay, and F3 again brings both back. Each
-# demon's text names the state it is in and follows it when it changes, its seconds starting over
-# and stopping in a pause. With two steps on a demon's way back, the view numbers them in the order
-# the demon undoes them, the last step 1, and draws them with no error. The room's hiding wall hides the man right behind it from the nearest
-# floor demon, not in front of it, and is lower than his Jump Height, so he jumps over it.
-# That the view frees itself outside debug builds can only be checked on a release export.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_demon_debug_view.gd
+# Smoke test of the demon debug view of the test room.
 extends "res://tests/support/player_test.gd"
 
-const TEST_ROOM_SCENE: PackedScene = preload("res://levels/test_room.tscn")
-const PLAYER_MOVEMENT_STATS: String = "res://player/player_movement_stats.tres"
+const TEST_ROOM_SCENE: PackedScene = preload("res://scenes/levels/test_room/test_room.tscn")
+const PLAYER_MOVEMENT_STATS: String = "res://scenes/characters/player/player_movement_stats.tres"
 ## The demons the test room puts in.
 const ROOM_DEMONS: int = 4
 const HIDING_WALL_SHAPE: NodePath = ^"HidingWall/CollisionShape2D"
@@ -19,9 +10,7 @@ const HIDING_WALL_SHAPE: NodePath = ^"HidingWall/CollisionShape2D"
 const TEXT_FRAMES: int = 2
 ## Frames counted in a state, past what the text rounds to 0.0 s, and in the pause.
 const COUNT_FRAMES: int = 12
-## How far from the hiding wall's middle the man stands, behind it and in front of it, in px, on the
-## room's floor, whose top is at ROOM_FLOOR_Y; and the frames for the demon's sight area to find
-## him there.
+## How far from the hiding wall's middle the man stands, behind it and in front of it, in px.
 const BESIDE_WALL: float = 100.0
 const ROOM_FLOOR_Y: float = 998.0
 const SIGHT_FRAMES: int = 3
@@ -55,11 +44,14 @@ func _the_test_room_shows_its_demons_and_the_man() -> bool:
 			% [count, linked, running])
 
 
-## F3 hides the view and stops its processing, with the overlay, and F3 again brings both back.
+## The view follows the overlay through its pages: shown on the lighting page, after the numbers.
 func _f3_hides_and_shows_it_with_the_overlay() -> bool:
 	var room: Node2D = await _make_room()
 	var view: DemonDebugView = _view_of(room)
 	var overlay: DebugOverlay = room.get_node(^"DebugOverlay") as DebugOverlay
+	_press_f3()
+	await wait_frames(TEXT_FRAMES)
+	var on_lighting: bool = view.visible and view.is_processing() and overlay.visible
 	_press_f3()
 	await wait_frames(TEXT_FRAMES)
 	var hidden: bool = not view.visible and not view.is_processing() and not overlay.visible
@@ -67,12 +59,12 @@ func _f3_hides_and_shows_it_with_the_overlay() -> bool:
 	await wait_frames(TEXT_FRAMES)
 	var shown: bool = view.visible and view.is_processing() and overlay.visible
 	await _clear(room)
-	return report(hidden and shown, "F3: view and overlay hidden %s, back %s" % [hidden, shown])
+	return report(on_lighting and hidden and shown,
+			"F3: view and overlay shown on the lighting page %s, hidden %s, back %s"
+			% [on_lighting, hidden, shown])
 
 
-## Each demon's text starts with the name of the state it is in, also after the state changes to
-## one it stays in a while: stunned, which lasts Stunned Time. Its seconds start over at the change,
-## and stop while the game is paused.
+## Each demon's text starts with the name of the state it is in.
 func _each_demon_s_text_follows_its_state() -> bool:
 	var room: Node2D = await _make_room()
 	var view: DemonDebugView = _view_of(room)
@@ -97,8 +89,7 @@ func _each_demon_s_text_follows_its_state() -> bool:
 			% [at_first, after, text, before_change, started_over, stopped])
 
 
-## The hiding wall is lower than the man's Jump Height, and from the nearest floor demon it hides the
-## man standing right behind it, but not in front of it.
+## The hiding wall is lower than the man's Jump Height.
 func _the_hiding_wall_hides_the_man_and_a_jump_clears_it() -> bool:
 	var room: Node2D = await _make_room()
 	var wall: CollisionShape2D = room.get_node_or_null(HIDING_WALL_SHAPE) as CollisionShape2D
@@ -119,9 +110,7 @@ func _the_hiding_wall_hides_the_man_and_a_jump_clears_it() -> bool:
 			% [wall_height, stats.jump_height, hidden, seen])
 
 
-## A demon, its own physics off so only the test moves it along its way, lands on two floors each
-## lower than the last: the view numbers the second step 1 and the first 2, as the demon undoes
-## them, and draws them for TEXT_FRAMES frames.
+## A demon, its own physics off so only the test moves it along its way.
 func _the_way_back_is_numbered_last_step_first() -> bool:
 	var room: Node2D = await _make_room()
 	var view: DemonDebugView = _view_of(room)
@@ -148,9 +137,18 @@ func _the_way_back_is_numbered_last_step_first() -> bool:
 
 func _make_room() -> Node2D:
 	var room: Node2D = TEST_ROOM_SCENE.instantiate() as Node2D
+	_switch_the_dogs_on(room)
 	root.add_child(room)
 	await wait_frames(TEXT_FRAMES)
 	return room
+
+
+## The test room puts its dogs in switched off and hidden.
+func _switch_the_dogs_on(room: Node2D) -> void:
+	for child: Node in room.get_children():
+		if child is Demon:
+			child.process_mode = Node.PROCESS_MODE_INHERIT
+			(child as Demon).visible = true
 
 
 func _view_of(room: Node2D) -> DemonDebugView:

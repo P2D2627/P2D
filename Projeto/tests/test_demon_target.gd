@@ -1,9 +1,4 @@
-# Checks DemonTarget on its own, without a demon (ADR 0037): what it keeps as it takes the man, his
-# speed along the floor, the frames unseen and where he was last seen, that letting go of him keeps
-# where he was last seen, that taking him again starts over, and that a man freed while the demon is
-# after him counts as let go, and that where he was last seen keeps the height of his feet.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_demon_target.gd
+# Checks DemonTarget on its own, without a demon (ADR 0037): what it keeps as it takes the man.
 extends "res://tests/support/base_test.gd"
 
 const MAN_SIZE: Vector2 = Vector2(40.0, 80.0)

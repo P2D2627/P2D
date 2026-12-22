@@ -1,25 +1,13 @@
-# Checks GrabRules on its own, without a player or a scene (ADR 0021). One demon's grab frees the
-# man on the last press it asks for. With no presses he dies on the frame Time To Die runs out, at
-# 60 and at 120 Hz, and has sunk halfway at half the time. With no press and no holding, the bar
-# stays for Drain Delay, then goes down at Drain Per Second, at 60 and at 120 Hz, and stops at 0;
-# a press once per Drain Delay keeps all of it and, with the default values, frees him in time. A
-# last press on the frame the time runs out frees him. A second demon asks for more presses and
-# keeps the presses and the time; a third can't join. Holding frees him at Hold Time To Escape, at
-# 60 and at 120 Hz, and with two demons, with the default values, still before he dies; letting go
-# drains what was held, and holding again makes it up. Once he is free or dead, nothing changes him.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_grab_rules.gd
+# Checks GrabRules on its own, without a player or a scene (ADR 0021).
 extends "res://tests/support/player_test.gd"
 
 ## Physics frames per second the tests advance at, and a fast monitor's rate to compare.
 const HZ: int = 60
 const FAST_HZ: int = 120
-## Physics frames of each hold in the let-go case, and of the let-go between the two, longer than
-## Drain Delay.
+## Physics frames of each hold in the let-go case, and of the let-go between the two.
 const HOLD_BURST_FRAMES: int = 36
 const LET_GO_FRAMES: int = 30
-## Presses before the drain case stops, and the seconds it watches the bar go down after Drain
-## Delay.
+## Presses before the drain case stops.
 const IDLE_PRESSES: int = 4
 const DRAIN_WATCH_TIME: float = 0.5
 ## Physics frames the free and dead cases go on for, pressing and holding, to see nothing change.
@@ -77,8 +65,7 @@ func _with_no_presses_he_dies_at_time_to_die_at_60_and_120_hz() -> bool:
 			"; ".join(lines)])
 
 
-## IDLE_PRESSES presses, then nothing: the bar stays for Drain Delay, goes down by Drain Per Second
-## times DRAIN_WATCH_TIME in the DRAIN_WATCH_TIME after it, and stops at 0 with the man still held.
+## IDLE_PRESSES presses, then nothing: the bar stays for Drain Delay.
 func _idle_the_bar_stays_for_drain_delay_then_drains_at_60_and_120_hz() -> bool:
 	var stats: GrabStats = GrabStats.new()
 	var passed: bool = true
@@ -105,8 +92,7 @@ func _idle_the_bar_stays_for_drain_delay_then_drains_at_60_and_120_hz() -> bool:
 			stats.drain_per_second, "; ".join(lines)])
 
 
-## A press every Drain Delay, 4 a second with the default values: just before each press the bar is
-## where the last one left it, and the last press asked frees him before Time To Die.
+## A press every Drain Delay, 4 a second with the default values.
 func _a_press_once_per_drain_delay_keeps_the_bar_and_frees_him_in_time() -> bool:
 	var stats: GrabStats = GrabStats.new()
 	var rules: GrabRules = GrabRules.new(stats)
@@ -127,8 +113,7 @@ func _a_press_once_per_drain_delay_keeps_the_bar_and_frees_him_in_time() -> bool
 			% [gap_frames, kept, _state_name(rules), frames, death_frame])
 
 
-## Nothing until the frames left are the presses asked, then a press on each: the last lands on the
-## frame the time runs out and frees him. One press short, he dies on that frame.
+## Nothing until the frames left are the presses asked, then a press on each.
 func _a_last_press_on_the_last_frame_frees_him() -> bool:
 	var stats: GrabStats = GrabStats.new()
 	var death_frame: int = roundi(stats.time_to_die * HZ)
@@ -148,9 +133,7 @@ func _a_last_press_on_the_last_frame_frees_him() -> bool:
 			death_frame, _state_name(pressed), _state_name(not_pressed)])
 
 
-## Joins one press short of breaking free from one demon, after Drain Delay, so the bar has not
-## gone down yet: the presses so far count towards the new number, the sink stays, and the last
-## press asked for frees him.
+## Joins one press short of breaking free from one demon, after Drain Delay.
 func _a_second_demon_asks_for_more_and_keeps_presses_and_time() -> bool:
 	var stats: GrabStats = GrabStats.new()
 	var rules: GrabRules = GrabRules.new(stats)
@@ -188,8 +171,7 @@ func _a_third_demon_cant_join() -> bool:
 			% [second, third, rules.get_demons(), rules.get_presses_needed(), needed_by_two])
 
 
-## Holding from the grab on frees him on the frame Hold Time To Escape is reached, at 60 and at 120
-## Hz. With two demons, the default values must still free him, not let him die.
+## Holding from the grab on frees him on the frame Hold Time To Escape is reached.
 func _holding_frees_him_at_hold_time_also_with_two_demons() -> bool:
 	var stats: GrabStats = GrabStats.new()
 	var passed: bool = true
@@ -208,8 +190,7 @@ func _holding_frees_him_at_hold_time_also_with_two_demons() -> bool:
 			"; ".join(lines)])
 
 
-## Holds, lets go for longer than Drain Delay, and holds again: the let-go takes back Drain Per
-## Second for the time past Drain Delay, and he breaks free once holding again makes up the rest.
+## Holds, lets go for longer than Drain Delay, and holds again.
 func _letting_go_drains_what_was_held_and_holding_makes_it_up() -> bool:
 	var stats: GrabStats = GrabStats.new()
 	var rules: GrabRules = GrabRules.new(stats)
@@ -229,8 +210,7 @@ func _letting_go_drains_what_was_held_and_holding_makes_it_up() -> bool:
 			expected, _state_name(rules), frames, free_frame])
 
 
-## Once free, and once dead, pressing, holding and a demon joining change neither the state, the
-## progress nor the sink.
+## Once free, and once dead, pressing, holding and a demon joining change neither the state.
 func _once_free_or_dead_nothing_changes() -> bool:
 	var stats: GrabStats = GrabStats.new()
 	var free: GrabRules = GrabRules.new(stats)
@@ -255,8 +235,7 @@ func _once_free_or_dead_nothing_changes() -> bool:
 	return report(passed, "; ".join(lines))
 
 
-## Advances rules at hz with no presses, holding or not, until the grab is over, and gives the
-## frames that took; MOST_FRAMES if it never ended.
+## Advances rules at hz with no presses, holding or not, until the grab is over.
 func _frames_until_over(rules: GrabRules, hz: int, holding: bool) -> int:
 	for frame: int in range(1, MOST_FRAMES + 1):
 		rules.advance(1.0 / hz, false, holding)

@@ -1,0 +1,7 @@
+[gd_resource type="Resource" script_class="MoralStats" format=3 uid="uid://c1fj08o1fxxj2"]
+
+[ext_resource type="Script" uid="uid://b10h40i6b5o2l" path="res://scenes/autoload/moral_stats.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+listening_points_per_second = 0.0

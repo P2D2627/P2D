@@ -1,0 +1,265 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/screens/options_menu.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://scenes/screens/controls_menu.tscn" id="2_controls_menu"]
+[ext_resource type="PackedScene" path="res://scenes/levels/prompt_glyph.tscn" id="3_glyph"]
+[ext_resource type="PackedScene" path="res://scenes/screens/menu_dialog.tscn" id="4_dialog"]
+[ext_resource type="Shader" path="res://scenes/others/shaders/screen_blur.gdshader" id="5_blur"]
+[ext_resource type="Shader" path="res://scenes/others/shaders/menu_row_shadow.gdshader" id="6_shadow"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_blur"]
+shader = ExtResource("5_blur")
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_smoke"]
+frequency = 0.006
+fractal_octaves = 3
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_smoke"]
+width = 256
+height = 256
+seamless = true
+noise = SubResource("FastNoiseLite_smoke")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_shadow"]
+resource_local_to_scene = true
+shader = ExtResource("6_shadow")
+shader_parameter/noise = SubResource("NoiseTexture2D_smoke")
+
+[node name="OptionsMenu" type="VBoxContainer" groups=["menu_no_crosses", "menu_no_hover_focus"]]
+visible = false
+material = SubResource("ShaderMaterial_shadow")
+theme_type_variation = &"OptionsList"
+script = ExtResource("1_script")
+
+[node name="Heading" type="Label" parent="."]
+layout_mode = 2
+text = "SETTINGS"
+horizontal_alignment = 1
+
+[node name="Tabs" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+alignment = 1
+
+[node name="AudioTab" type="Button" parent="Tabs" groups=["menu_no_hover_focus"]]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"OptionsTab"
+text = "AUDIO"
+
+[node name="DisplayTab" type="Button" parent="Tabs" groups=["menu_no_hover_focus"]]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"OptionsTab"
+text = "DISPLAY"
+
+[node name="ControlsTab" type="Button" parent="Tabs" groups=["menu_no_hover_focus"]]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"OptionsTab"
+text = "CONTROLS"
+
+[node name="AccessibilityTab" type="Button" parent="Tabs" groups=["menu_no_hover_focus"]]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"OptionsTab"
+text = "ACCESSIBILITY"
+
+[node name="Pages" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="AudioPage" type="VBoxContainer" parent="Pages"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"OptionsList"
+
+[node name="Volumes" type="GridContainer" parent="Pages/AudioPage"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"OptionsGrid"
+columns = 3
+
+[node name="DisplayPage" type="VBoxContainer" parent="Pages"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"OptionsList"
+
+[node name="Display" type="GridContainer" parent="Pages/DisplayPage"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"OptionsGrid"
+columns = 3
+
+[node name="WindowModeLabel" type="Label" parent="Pages/DisplayPage/Display"]
+layout_mode = 2
+theme_type_variation = &"OptionsRowTitle"
+text = "Display mode"
+
+[node name="WindowModeOption" type="OptionButton" parent="Pages/DisplayPage/Display"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 0
+theme_type_variation = &"OptionsChoice"
+
+[node name="WindowModeValue" type="Label" parent="Pages/DisplayPage/Display"]
+layout_mode = 2
+theme_type_variation = &"OptionsLabel"
+
+[node name="WindowSizeLabel" type="Label" parent="Pages/DisplayPage/Display"]
+layout_mode = 2
+theme_type_variation = &"OptionsRowTitle"
+text = "Window size"
+
+[node name="WindowSizeOption" type="OptionButton" parent="Pages/DisplayPage/Display"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 0
+theme_type_variation = &"OptionsChoice"
+
+[node name="WindowSizeValue" type="Label" parent="Pages/DisplayPage/Display"]
+layout_mode = 2
+theme_type_variation = &"OptionsLabel"
+
+[node name="VSyncLabel" type="Label" parent="Pages/DisplayPage/Display"]
+layout_mode = 2
+theme_type_variation = &"OptionsRowTitle"
+text = "V-Sync"
+
+[node name="VSyncCheck" type="CheckButton" parent="Pages/DisplayPage/Display"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 0
+
+[node name="VSyncValue" type="Label" parent="Pages/DisplayPage/Display"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"OptionsLabel"
+
+[node name="FpsCapLabel" type="Label" parent="Pages/DisplayPage/Display"]
+layout_mode = 2
+theme_type_variation = &"OptionsRowTitle"
+text = "Frame rate limit"
+
+[node name="FpsCapOption" type="OptionButton" parent="Pages/DisplayPage/Display"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 0
+theme_type_variation = &"OptionsChoice"
+
+[node name="FpsCapValue" type="Label" parent="Pages/DisplayPage/Display"]
+layout_mode = 2
+theme_type_variation = &"OptionsLabel"
+
+[node name="ControlsMenu" parent="Pages" instance=ExtResource("2_controls_menu")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="AccessibilityPage" type="VBoxContainer" parent="Pages"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"OptionsList"
+
+[node name="Accessibility" type="GridContainer" parent="Pages/AccessibilityPage"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"OptionsGrid"
+columns = 3
+
+[node name="Description" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"OptionsDescription"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Prompts" type="HBoxContainer" parent="."]
+layout_mode = 2
+
+[node name="ResetRow" type="HBoxContainer" parent="Prompts"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"PromptRow"
+
+[node name="ResetGlyph" parent="Prompts/ResetRow" instance=ExtResource("3_glyph")]
+layout_mode = 2
+size_flags_vertical = 4
+action = &"menu_reset"
+
+[node name="ResetButton" type="Button" parent="Prompts/ResetRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"OptionsPrompt"
+text = "RESET AUDIO"
+
+[node name="ApplyRow" type="HBoxContainer" parent="Prompts"]
+modulate = Color(1, 1, 1, 0)
+layout_mode = 2
+theme_type_variation = &"PromptRow"
+
+[node name="ApplyGlyph" parent="Prompts/ApplyRow" instance=ExtResource("3_glyph")]
+layout_mode = 2
+size_flags_vertical = 4
+action = &"menu_apply"
+
+[node name="ApplyButton" type="Button" parent="Prompts/ApplyRow"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"OptionsPrompt"
+disabled = true
+text = "APPLY"
+
+[node name="BackRow" type="HBoxContainer" parent="Prompts"]
+layout_mode = 2
+theme_type_variation = &"PromptRow"
+
+[node name="BackGlyph" parent="Prompts/BackRow" instance=ExtResource("3_glyph")]
+layout_mode = 2
+size_flags_vertical = 4
+action = &"ui_cancel"
+
+[node name="BackButton" type="Button" parent="Prompts/BackRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"OptionsPrompt"
+text = "BACK"
+
+[node name="Blur" type="ColorRect" parent="."]
+visible = false
+top_level = true
+z_index = 2
+material = SubResource("ShaderMaterial_blur")
+mouse_filter = 2
+
+[node name="KeepDisplayDialog" parent="." node_paths=PackedStringArray("blur") instance=ExtResource("4_dialog")]
+unique_name_in_owner = true
+title = "DISPLAY"
+ok_button_text = "KEEP"
+cancel_button_text = "GO BACK"
+blur = NodePath("../Blur")
+
+[node name="ResetDialog" parent="." node_paths=PackedStringArray("blur") instance=ExtResource("4_dialog")]
+unique_name_in_owner = true
+title = "RESET"
+min_size = Vector2i(1360, 380)
+ok_button_text = "RESET"
+cancel_button_text = "CANCEL"
+blur = NodePath("../Blur")
+
+[node name="ReplaceCustomDialog" parent="." node_paths=PackedStringArray("blur") instance=ExtResource("4_dialog")]
+unique_name_in_owner = true
+title = "CONTROLS"
+ok_button_text = "REPLACE"
+cancel_button_text = "CANCEL"
+blur = NodePath("../Blur")
+
+[node name="LeaveDialog" parent="." node_paths=PackedStringArray("blur") instance=ExtResource("4_dialog")]
+unique_name_in_owner = true
+title = "SETTINGS"
+ok_button_text = "APPLY"
+dialog_text = "Apply your changes before leaving?
+DISCARD brings back the settings you had."
+blur = NodePath("../Blur")

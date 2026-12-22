@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="OfferData" format=3 uid="uid://bqx6pvt1ktwoq"]
+
+[ext_resource type="Script" uid="uid://byjx2jsnv4n4q" path="res://scenes/autoload/offers/offer_data.gd" id="1_data"]
+[ext_resource type="Script" uid="uid://bfpro47ggukdd" path="res://scenes/autoload/offers/go_to_scene_effect.gd" id="2_effect"]
+
+[sub_resource type="Resource" id="Resource_effect"]
+script = ExtResource("2_effect")
+scene_path = "res://scenes/levels/gluttony/level2_lit.tscn"
+arrival = &"beelzebub_table"
+
+[resource]
+script = ExtResource("1_data")
+id = &"gluttony_shortcut"
+offerer = "Beelzebub"
+what = "One slice at his table, and he carries him to the stairs."
+cost = "A bite of his soul."
+effect = SubResource("Resource_effect")

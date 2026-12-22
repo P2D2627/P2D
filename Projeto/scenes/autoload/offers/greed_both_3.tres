@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="OfferData" format=3]
+
+[ext_resource type="Script" path="res://scenes/autoload/offers/offer_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = &"greed_both_3"
+offerer = "Mammon"
+what = "The third gate's toll, paid with coins climbed for and coins stolen from the imps."
+cost = "Taking both roads at once."
+moral_weight = 0.3

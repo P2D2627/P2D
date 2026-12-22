@@ -1,13 +1,7 @@
-# Checks the Coyote Time in the player's Stats. After running off a ledge without jumping, Jump
-# still works up to the last frame of Coyote Time and not one frame later, with Coyote Time rounded
-# to the nearest physics frame. It never works late with Coyote Time at 0, and jumping uses Coyote
-# Time up, so a second press in the air never jumps again.
-# Run from the repository root; the exit code is 0 on pass and 1 on fail:
-# godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_coyote_time.gd
+# Checks the Coyote Time in the player's Stats.
 extends "res://tests/support/player_test.gd"
 
-## Coyote Time for the cases, set in memory only: 0.07 s is 4.2 physics frames at 60 per second,
-## which rounds to 4.
+## Coyote Time for the cases, set in memory only: 0.07 s is 4.2 physics frames at 60 per second.
 const COYOTE_TIME: float = 0.07
 const COYOTE_FRAMES: int = 4
 const NO_COYOTE_TIME: float = 0.0
@@ -52,9 +46,7 @@ func _initialize() -> void:
 	finish(results)
 
 
-## The control case, with Coyote Time at 0, so that only the floor can give the jump. If it fails,
-## the press comes a frame late or the floor no longer gives a jump on its own.
-## _no_coyote_time_means_no_late_jump checks that the press does not come a frame early.
+## The control case, with Coyote Time at 0, so that only the floor can give the jump.
 func _jump_on_the_last_frame_on_the_floor_jumps() -> bool:
 	return await _expect_jumps(NO_COYOTE_TIME, ONE_JUMP, LAST_FLOOR_FRAME)
 
@@ -67,8 +59,7 @@ func _jump_one_frame_after_coyote_time_does_not_jump() -> bool:
 	return await _expect_jumps(COYOTE_TIME, NO_JUMP, COYOTE_FRAMES + 1)
 
 
-## Rounding down would leave 4 frames here, and frame 5 would not jump. Rounding up would give 5
-## frames for 0.07 s, which _jump_one_frame_after_coyote_time_does_not_jump catches.
+## Rounding down would leave 4 frames here, and frame 5 would not jump.
 func _coyote_time_rounds_to_the_nearest_frame() -> bool:
 	return await _expect_jumps(COYOTE_TIME_ROUNDING_UP, ONE_JUMP, COYOTE_FRAMES_ROUNDED_UP)
 
@@ -94,8 +85,7 @@ func _expect_jumps(coyote_time: float, expected: int, press_frame: int,
 			% [coyote_time, presses, jumps, expected])
 
 
-## Runs right from the run-up spot without jumping and returns the frame of the run on which the
-## player is first off the floor, or NEVER_REACHED.
+## Runs right from the run-up spot without jumping and returns the frame of the run on which the.
 func _frames_until_off_the_ledge() -> int:
 	var player: Player = await spawn_on_floor(RUN_UP_POSITION)
 	if player == null:
@@ -112,9 +102,7 @@ func _frames_until_off_the_ledge() -> int:
 	return frames
 
 
-## Runs right off the ledge with Coyote Time at coyote_time and presses Jump so that it counts on
-## press_frame in the air, and again on second_press_frame unless that is NEVER. Returns how many
-## times the player jumped, or NO_RUN if it never landed on the ledge.
+## Runs right off the ledge with Coyote Time at coyote_time and presses Jump so that it counts on.
 func _count_jumps(coyote_time: float, press_frame: int, second_press_frame: int) -> int:
 	var player: Player = await spawn_on_floor(RUN_UP_POSITION)
 	if player == null:
@@ -141,8 +129,7 @@ func _count_jumps(coyote_time: float, press_frame: int, second_press_frame: int)
 	return jumps
 
 
-## The frame of a run on which to press Jump so that it counts on air_frame: frame k in the air
-## comes _off_the_ledge_frame + k frames into the run.
+## The frame of a run on which to press Jump so that it counts on air_frame.
 func _press_frame_in_run(air_frame: int) -> int:
 	return _off_the_ledge_frame + air_frame - PRESS_DELAY_FRAMES
 

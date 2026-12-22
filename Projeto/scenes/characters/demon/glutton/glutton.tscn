@@ -1,0 +1,334 @@
+[gd_scene format=3 uid="uid://b1ggpsi5x5a2h"]
+
+[ext_resource type="Script" uid="uid://cyn8iag4wfks0" path="res://scenes/characters/demon/glutton/glutton.gd" id="1_script"]
+[ext_resource type="Resource" path="res://scenes/characters/demon/glutton/glutton_stats.tres" id="2_stats"]
+[ext_resource type="Script" uid="uid://c1fg2126vrw2d" path="res://scenes/characters/demon/glutton/glutton_animation.gd" id="3_animation"]
+[ext_resource type="PackedScene" path="res://scenes/characters/components/repellable.tscn" id="4_repellable"]
+[ext_resource type="Script" uid="uid://bib8asbfdwnnp" path="res://scenes/characters/demon/glutton/bounce_pad.gd" id="5_bounce"]
+[ext_resource type="Texture2D" uid="uid://dwca1bnjhhs2j" path="res://assets/sprites/demon_gluttony/glutton_walk_sheet.png" id="6_walk"]
+[ext_resource type="Script" path="res://scenes/characters/demon/glutton/glutton_squash.gd" id="glutton_squash"]
+[ext_resource type="PackedScene" path="res://scenes/characters/charm/charmed_look.tscn" id="7_charmed_look"]
+[ext_resource type="Texture2D" path="res://assets/sprites/demon_gluttony/glutton_spit_sheet.png" id="8_spit"]
+[ext_resource type="Script" path="res://scenes/characters/demon/glutton/glutton_sounds.gd" id="8_sounds"]
+[ext_resource type="PackedScene" path="res://scenes/others/ambience/sound_emitter.tscn" id="9_emitter"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/demons/glutton/glutton_bounce.wav" id="10_bounce"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/demons/glutton/glutton_puke_pour.wav" id="11_pour"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/demons/glutton/glutton_spit.wav" id="12_spit"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/demons/glutton/glutton_spit_splash.wav" id="13_spit_splash"]
+[ext_resource type="Script" path="res://scenes/characters/demon/components/step_sounds.gd" id="ss_script"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/footstep_d_1.wav" id="ss_step_1"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/footstep_d_2.wav" id="ss_step_2"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/footstep_d_3.wav" id="ss_step_3"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/footstep_d_4.wav" id="ss_step_4"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/footstep_d_5.wav" id="ss_step_5"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/footstep_d_6.wav" id="ss_step_6"]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_g4v7s"]
+radius = 35.0
+height = 88.0
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_walk0"]
+atlas = ExtResource("6_walk")
+region = Rect2(0, 0, 213, 276)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_walk1"]
+atlas = ExtResource("6_walk")
+region = Rect2(213, 0, 213, 276)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_walk2"]
+atlas = ExtResource("6_walk")
+region = Rect2(426, 0, 213, 276)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_walk3"]
+atlas = ExtResource("6_walk")
+region = Rect2(639, 0, 213, 276)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_walk4"]
+atlas = ExtResource("6_walk")
+region = Rect2(852, 0, 213, 276)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_walk5"]
+atlas = ExtResource("6_walk")
+region = Rect2(1065, 0, 213, 276)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_walk6"]
+atlas = ExtResource("6_walk")
+region = Rect2(1278, 0, 213, 276)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_walk7"]
+atlas = ExtResource("6_walk")
+region = Rect2(1491, 0, 213, 276)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_walk8"]
+atlas = ExtResource("6_walk")
+region = Rect2(1704, 0, 213, 276)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_spit0"]
+atlas = ExtResource("8_spit")
+region = Rect2(0, 0, 293, 276)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_spit1"]
+atlas = ExtResource("8_spit")
+region = Rect2(293, 0, 293, 276)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_spit2"]
+atlas = ExtResource("8_spit")
+region = Rect2(586, 0, 293, 276)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_spit3"]
+atlas = ExtResource("8_spit")
+region = Rect2(879, 0, 293, 276)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_spit4"]
+atlas = ExtResource("8_spit")
+region = Rect2(1172, 0, 293, 276)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_spit5"]
+atlas = ExtResource("8_spit")
+region = Rect2(1465, 0, 293, 276)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_spit6"]
+atlas = ExtResource("8_spit")
+region = Rect2(1758, 0, 293, 276)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_spit7"]
+atlas = ExtResource("8_spit")
+region = Rect2(2051, 0, 293, 276)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_spit8"]
+atlas = ExtResource("8_spit")
+region = Rect2(2344, 0, 293, 276)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_spit9"]
+atlas = ExtResource("8_spit")
+region = Rect2(2637, 0, 293, 276)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_spit10"]
+atlas = ExtResource("8_spit")
+region = Rect2(2930, 0, 293, 276)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_glutton"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_walk0")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_walk1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_walk2")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_walk3")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_walk4")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_walk5")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_walk6")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_walk7")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_walk8")
+}],
+"loop": 1,
+"name": &"walk",
+"speed": 9.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_spit0")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_spit1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_spit2")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_spit3")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_spit4")
+}],
+"loop": false,
+"name": &"wind",
+"speed": 10.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_spit5")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_spit6")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_spit7")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_spit8")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_spit9")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_spit10")
+}],
+"loop": false,
+"name": &"spit",
+"speed": 15.0
+}]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_yf5fn"]
+radius = 39.0
+height = 111.0
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_sight"]
+resource_local_to_scene = true
+radius = 900.0
+
+[node name="Glutton" type="CharacterBody2D" unique_id=828651774]
+collision_layer = 4
+collision_mask = 259
+script = ExtResource("1_script")
+stats = ExtResource("2_stats")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=78601143]
+position = Vector2(0, -44)
+shape = SubResource("CapsuleShape2D_g4v7s")
+
+[node name="Sprite" type="AnimatedSprite2D" parent="." unique_id=742709363 node_paths=PackedStringArray("glutton")]
+editor_description = "glutton_walk_sheet.png: 213 x 276 cells, cut from the artist's sheet around each frame, the feet on the cell's bottom; drawn facing left, at twice the size for the zoom; Scale 0.375 is three quarters of that. Offset puts the feet on the glutton's y = 0. glutton_spit_sheet.png: 293 x 276 cells, the same drawing size, 40 px wider each side. glutton_animation.gd plays the walk, Wind while it warns, Spit as it spits, stands on the walk's third frame otherwise, and mirrors it facing right."
+scale = Vector2(0.375, 0.375)
+sprite_frames = SubResource("SpriteFrames_glutton")
+animation = &"walk"
+frame_progress = 0.12066989
+offset = Vector2(0, -138)
+script = ExtResource("3_animation")
+glutton = NodePath("..")
+
+[node name="CharmedLook" parent="Sprite" node_paths=PackedStringArray("demon") instance=ExtResource("7_charmed_look")]
+demon = NodePath("../..")
+
+[node name="LedgeCheck" type="RayCast2D" parent="." unique_id=1561242141]
+unique_name_in_owner = true
+position = Vector2(42, -1)
+enabled = false
+target_position = Vector2(0, 25)
+collision_mask = 257
+
+[node name="Repellable" parent="." unique_id=1307314813 node_paths=PackedStringArray("target") instance=ExtResource("4_repellable")]
+unique_name_in_owner = true
+editor_description = "The crucifix pushes the glutton as it pushes the dogs, but Weight 250 to a common dog's 10: 60 px/s from Repel Force 15000. Keeps To Floor stops the push at the end of its floor."
+target = NodePath("..")
+along_floor = true
+weight = 250.0
+keeps_to_floor = true
+
+[node name="RepellableShape" type="CollisionShape2D" parent="Repellable" unique_id=656282548]
+position = Vector2(0, -44)
+shape = SubResource("CapsuleShape2D_g4v7s")
+
+[node name="BouncePad" type="Area2D" parent="." unique_id=1903089111]
+unique_name_in_owner = true
+editor_description = "The trampoline: its origin on the glutton's feet, 8 px past each side and 24 px over the top (a frame of the man's fastest fall), never below the feet."
+collision_layer = 0
+collision_mask = 2
+monitorable = false
+script = ExtResource("5_bounce")
+
+[node name="BounceShape" type="CollisionShape2D" parent="BouncePad" unique_id=100194856]
+editor_description = "The body's capsule, 8 px wider each side and 24 px taller, its bottom on the glutton's feet."
+position = Vector2(0, -56)
+shape = SubResource("CapsuleShape2D_yf5fn")
+
+[node name="GluttonSquash" type="Node" parent="." node_paths=PackedStringArray("bounce_pad", "sprite")]
+script = ExtResource("glutton_squash")
+bounce_pad = NodePath("../BouncePad")
+sprite = NodePath("../Sprite")
+
+[node name="Mouth" type="Marker2D" parent="." unique_id=1149654915]
+unique_name_in_owner = true
+editor_description = "Its mouth, where the art has it: where the spit leaves and the stream starts from, for the glutton facing right; the code turns it with the glutton."
+position = Vector2(32, -47)
+
+[node name="SightArea" type="Area2D" parent="." unique_id=692948542]
+unique_name_in_owner = true
+position = Vector2(0, -38)
+collision_layer = 0
+collision_mask = 2
+monitorable = false
+
+[node name="SightShape" type="CollisionShape2D" parent="SightArea" unique_id=415582725]
+unique_name_in_owner = true
+editor_description = "Sight Distance round its middle; the code sets the radius from its Stats."
+shape = SubResource("CircleShape2D_sight")
+
+[node name="GluttonSounds" type="Node2D" parent="." node_paths=PackedStringArray("glutton", "bounce_pad", "bounce", "pour", "spit", "spit_splash")]
+editor_description = "The glutton heard, as the dogs' DemonSounds: each child is a SoundEmitter that plays only when told, heard from the man, on its own bus under Glutton. Bounce as the man bounces off its top; Pour once for each pour, Pour Lead (0.5 s) before the stream starts, because the file opens with the warning; Spit from the mouth as it flings one; SpitSplash, Top Level, where each spit lands. The pour's splash is in vomit_pour.tscn."
+script = ExtResource("8_sounds")
+glutton = NodePath("..")
+bounce_pad = NodePath("../BouncePad")
+bounce = NodePath("Bounce")
+pour = NodePath("Pour")
+spit = NodePath("Spit")
+spit_splash = NodePath("SpitSplash")
+
+[node name="Bounce" parent="GluttonSounds" instance=ExtResource("9_emitter")]
+position = Vector2(0, -88)
+one_shots = ExtResource("10_bounce")
+hearing_distance = 1200.0
+plays_on_its_own = false
+
+[node name="OneShotPlayer" parent="GluttonSounds/Bounce" index="1"]
+bus = &"GluttonBounce"
+
+[node name="Pour" parent="GluttonSounds" instance=ExtResource("9_emitter")]
+position = Vector2(32, -47)
+one_shots = ExtResource("11_pour")
+hearing_distance = 1200.0
+plays_on_its_own = false
+
+[node name="OneShotPlayer" parent="GluttonSounds/Pour" index="1"]
+bus = &"GluttonPour"
+
+[node name="Spit" parent="GluttonSounds" instance=ExtResource("9_emitter")]
+position = Vector2(32, -47)
+one_shots = ExtResource("12_spit")
+hearing_distance = 1200.0
+plays_on_its_own = false
+
+[node name="OneShotPlayer" parent="GluttonSounds/Spit" index="1"]
+bus = &"GluttonSpit"
+
+[node name="SpitSplash" parent="GluttonSounds" instance=ExtResource("9_emitter")]
+top_level = true
+one_shots = ExtResource("13_spit_splash")
+hearing_distance = 1200.0
+plays_on_its_own = false
+
+[node name="OneShotPlayer" parent="GluttonSounds/SpitSplash" index="1"]
+bus = &"GluttonSpitSplash"
+
+[node name="StepSounds" type="AudioStreamPlayer2D" parent="." node_paths=PackedStringArray("sprite")]
+editor_description = "Placeholder steps: the man's own step files at a pitch of its own, on the walk's Step Frames. Pitch below 1 is deeper than the man, above 1 is higher."
+volume_db = -10.0
+max_distance = 1200.0
+bus = &"SFX"
+script = ExtResource("ss_script")
+sprite = NodePath("../Sprite")
+walk_animations = Array[StringName]([&"walk"])
+step_frames = Array[int]([1, 5])
+sounds = Array[AudioStream]([ExtResource("ss_step_1"), ExtResource("ss_step_2"), ExtResource("ss_step_3"), ExtResource("ss_step_4"), ExtResource("ss_step_5"), ExtResource("ss_step_6")])
+pitch = 0.6
+
+[editable path="GluttonSounds/Bounce"]
+[editable path="GluttonSounds/Pour"]
+[editable path="GluttonSounds/Spit"]
+[editable path="GluttonSounds/SpitSplash"]

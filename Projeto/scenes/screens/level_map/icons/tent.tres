@@ -1,0 +1,33 @@
+[gd_resource type="Resource" format=3 uid="uid://b6uikth5t3dgk"]
+
+[ext_resource type="Script" uid="uid://ru7h3sus1qiv" path="res://scenes/screens/level_map/map_icon.gd" id="1_icon"]
+[ext_resource type="Script" uid="uid://cl4kvobvrorxc" path="res://scenes/screens/level_map/map_icon_layer.gd" id="2_layer"]
+
+[sub_resource type="Resource" id="edge"]
+script = ExtResource("2_layer")
+color = Color(0, 0, 0, 1)
+points = PackedVector2Array(0, -0.62, 0.076, -0.417, 0.172, -0.222, 0.287, -0.035, 0.422, 0.144, 0.576, 0.316, 0.75, 0.48, -0.75, 0.48, -0.576, 0.316, -0.422, 0.144, -0.287, -0.035, -0.172, -0.222, -0.076, -0.417)
+grow = 0.12
+
+[sub_resource type="Resource" id="cloth"]
+script = ExtResource("2_layer")
+color = Color(0.929, 0.89, 0.839, 1)
+points = PackedVector2Array(0, -0.62, 0.076, -0.417, 0.172, -0.222, 0.287, -0.035, 0.422, 0.144, 0.576, 0.316, 0.75, 0.48, -0.75, 0.48, -0.576, 0.316, -0.422, 0.144, -0.287, -0.035, -0.172, -0.222, -0.076, -0.417)
+grow = 0.06
+
+[sub_resource type="Resource" id="inside"]
+script = ExtResource("2_layer")
+color = Color(0, 0, 0, 1)
+points = PackedVector2Array(0, -0.62, 0.076, -0.417, 0.172, -0.222, 0.287, -0.035, 0.422, 0.144, 0.576, 0.316, 0.75, 0.48, -0.75, 0.48, -0.576, 0.316, -0.422, 0.144, -0.287, -0.035, -0.172, -0.222, -0.076, -0.417)
+grow = -0.06
+
+[sub_resource type="Resource" id="door"]
+script = ExtResource("2_layer")
+color = Color(1, 0.247, 0.682, 1)
+points = PackedVector2Array(0, -0.26, 0.2, 0.42, -0.2, 0.42)
+
+[resource]
+script = ExtResource("1_icon")
+label = "Asmodeus"
+lift = 0.54
+layers = Array[ExtResource("2_layer")]([SubResource("edge"), SubResource("cloth"), SubResource("inside"), SubResource("door")])

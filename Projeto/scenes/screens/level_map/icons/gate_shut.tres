@@ -1,0 +1,52 @@
+[gd_resource type="Resource" format=3 uid="uid://c3xow1y2wwrxi"]
+
+[ext_resource type="Script" uid="uid://ru7h3sus1qiv" path="res://scenes/screens/level_map/map_icon.gd" id="1_icon"]
+[ext_resource type="Script" uid="uid://cl4kvobvrorxc" path="res://scenes/screens/level_map/map_icon_layer.gd" id="2_layer"]
+
+[sub_resource type="Resource" id="edge"]
+script = ExtResource("2_layer")
+color = Color(0, 0, 0, 1)
+points = PackedVector2Array(-0.41, 0.5, -0.41, -0.17, -0.39, -0.297, -0.332, -0.411, -0.241, -0.502, -0.127, -0.56, 0, -0.58, 0.127, -0.56, 0.241, -0.502, 0.332, -0.411, 0.39, -0.297, 0.41, -0.17, 0.41, 0.5)
+grow = 0.12
+
+[sub_resource type="Resource" id="frame"]
+script = ExtResource("2_layer")
+color = Color(0.929, 0.89, 0.839, 1)
+points = PackedVector2Array(-0.41, 0.5, -0.41, -0.17, -0.39, -0.297, -0.332, -0.411, -0.241, -0.502, -0.127, -0.56, 0, -0.58, 0.127, -0.56, 0.241, -0.502, 0.332, -0.411, 0.39, -0.297, 0.41, -0.17, 0.41, 0.5)
+grow = 0.055
+
+[sub_resource type="Resource" id="way"]
+script = ExtResource("2_layer")
+color = Color(0, 0, 0, 1)
+points = PackedVector2Array(-0.41, 0.5, -0.41, -0.17, -0.39, -0.297, -0.332, -0.411, -0.241, -0.502, -0.127, -0.56, 0, -0.58, 0.127, -0.56, 0.241, -0.502, 0.332, -0.411, 0.39, -0.297, 0.41, -0.17, 0.41, 0.5)
+grow = -0.055
+
+[sub_resource type="Resource" id="bar_left"]
+script = ExtResource("2_layer")
+color = Color(0.929, 0.89, 0.839, 1)
+points = PackedVector2Array(-0.14, -0.53, -0.14, 0.48)
+line_width = 0.09
+
+[sub_resource type="Resource" id="bar_right"]
+script = ExtResource("2_layer")
+color = Color(0.929, 0.89, 0.839, 1)
+points = PackedVector2Array(0.14, -0.53, 0.14, 0.48)
+line_width = 0.09
+
+[sub_resource type="Resource" id="rail_top"]
+script = ExtResource("2_layer")
+color = Color(0.929, 0.89, 0.839, 1)
+points = PackedVector2Array(-0.4, -0.16, 0.4, -0.16)
+line_width = 0.09
+
+[sub_resource type="Resource" id="rail_bottom"]
+script = ExtResource("2_layer")
+color = Color(0.929, 0.89, 0.839, 1)
+points = PackedVector2Array(-0.4, 0.17, 0.4, 0.17)
+line_width = 0.09
+
+[resource]
+script = ExtResource("1_icon")
+label = "Closed gate"
+lift = 0.0
+layers = Array[ExtResource("2_layer")]([SubResource("edge"), SubResource("frame"), SubResource("way"), SubResource("bar_left"), SubResource("bar_right"), SubResource("rail_top"), SubResource("rail_bottom")])

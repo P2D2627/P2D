@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/characters/demon/mammon/mammon_director.gd" id="1_director"]
+
+[node name="MammonDirector" type="Node"]
+editor_description = "Mammon's talks in level 3: gate_1 when he reaches the first toll, gate_2 and gate_3 at phases 2 and 3, how each toll was paid (in one visit), and at the last exit the gift, the claim, then the stairs and the climb away. From phase 2, an offer for his deaths (the default count and values): the shortcut past every toll to the stairs (mammon_stairs). Assign Asmodeus (the Mammon), Level, Exit, Home and Tolls in the level."
+script = ExtResource("1_director")
+phase_cues = Dictionary[int, String]({
+1: "gate_1",
+2: "gate_2",
+3: "gate_3"
+})
+death_cue = "mammon_deaths"
+ending_cues = Array[String](["mammon_gift", "stairs", "climbing_away"])
+shortcut = &"greed_shortcut"
+done_event = &"greed_done"
+done_arrival = &""

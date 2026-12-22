@@ -1,0 +1,60 @@
+[gd_resource type="SpriteFrames" format=3 uid="uid://b7oyw76jrcd5k"]
+
+[ext_resource type="Texture2D" uid="uid://d0xv55x6lflxt" path="res://assets/sprites/demon_gluttony/spit_fly_sheet.png" id="1_sheet"]
+
+[sub_resource type="AtlasTexture" id="fly_0"]
+atlas = ExtResource("1_sheet")
+region = Rect2(0, 0, 100, 100)
+
+[sub_resource type="AtlasTexture" id="fly_1"]
+atlas = ExtResource("1_sheet")
+region = Rect2(100, 0, 100, 100)
+
+[sub_resource type="AtlasTexture" id="fly_2"]
+atlas = ExtResource("1_sheet")
+region = Rect2(200, 0, 100, 100)
+
+[sub_resource type="AtlasTexture" id="fly_3"]
+atlas = ExtResource("1_sheet")
+region = Rect2(300, 0, 100, 100)
+
+[sub_resource type="AtlasTexture" id="fly_4"]
+atlas = ExtResource("1_sheet")
+region = Rect2(400, 0, 100, 100)
+
+[sub_resource type="AtlasTexture" id="fly_5"]
+atlas = ExtResource("1_sheet")
+region = Rect2(500, 0, 100, 100)
+
+[sub_resource type="AtlasTexture" id="fly_6"]
+atlas = ExtResource("1_sheet")
+region = Rect2(600, 0, 100, 100)
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("fly_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("fly_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("fly_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("fly_3")
+}, {
+"duration": 1.0,
+"texture": SubResource("fly_4")
+}, {
+"duration": 1.0,
+"texture": SubResource("fly_5")
+}, {
+"duration": 1.0,
+"texture": SubResource("fly_6")
+}],
+"loop": 1,
+"name": &"fly",
+"speed": 18.0
+}]
