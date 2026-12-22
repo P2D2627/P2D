@@ -120,6 +120,15 @@ func reset() -> void:
 	_threshold = _base
 
 
+## A new phase: no pressure and nothing pending, a new first threshold; a shortcut taken stays taken.
+func start_phase() -> void:
+	var closed: bool = _closed
+	var made: int = _offers_made
+	reset()
+	_closed = closed
+	_offers_made = made
+
+
 ## Everything it holds, as plain values a save can keep.
 func to_save() -> Dictionary:
 	var zones: PackedStringArray = []

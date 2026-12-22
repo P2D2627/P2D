@@ -377,7 +377,7 @@ func _looking_around_stops_at_what_he_knows(main: Node) -> bool:
 	var man: Vector2 = map_of(main).man_place()
 	var sides: Dictionary[StringName, float] = {
 		&"move_left": known.position.x, &"move_right": known.end.x,
-		&"move_up": known.position.y, &"move_down": known.end.y,
+		&"move_up": known.position.y, &"look_down": known.end.y,
 	}
 	var off: float = 0.0
 	await _open(main)

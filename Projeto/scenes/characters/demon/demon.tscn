@@ -29,6 +29,13 @@
 [ext_resource type="Texture2D" uid="uid://biaetwr7mc8ww" path="res://assets/sprites/demon_lust/dog_walk.png" id="19_dog_walk"]
 [ext_resource type="Texture2D" uid="uid://deffdm4r1f0x4" path="res://assets/sprites/demon_lust/dog_idle_sheet.png" id="20_dog_idle_sheet"]
 [ext_resource type="PackedScene" path="res://scenes/characters/charm/charmed_look.tscn" id="26_charmed_look"]
+[ext_resource type="Script" path="res://scenes/characters/demon/components/step_sounds.gd" id="ss_script"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/footstep_d_1.wav" id="ss_step_1"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/footstep_d_2.wav" id="ss_step_2"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/footstep_d_3.wav" id="ss_step_3"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/footstep_d_4.wav" id="ss_step_4"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/footstep_d_5.wav" id="ss_step_5"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/footstep_d_6.wav" id="ss_step_6"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
 size = Vector2(112, 56)
@@ -428,6 +435,18 @@ process_mode = 4
 [node name="BackBiteHitboxShape" type="CollisionShape2D" parent="BackBite/BackBiteHitbox" unique_id=2058990327]
 position = Vector2(0, -80)
 shape = SubResource("RectangleShape2D_back")
+
+[node name="StepSounds" type="AudioStreamPlayer2D" parent="." node_paths=PackedStringArray("sprite")]
+editor_description = "Placeholder steps: the man's own step files at a pitch of its own, on the walk's Step Frames. Pitch below 1 is deeper than the man, above 1 is higher."
+volume_db = -10.0
+max_distance = 1200.0
+bus = &"SFX"
+script = ExtResource("ss_script")
+sprite = NodePath("../Sprite")
+walk_animations = Array[StringName]([&"walk", &"run"])
+step_frames = Array[int]([0, 4])
+sounds = Array[AudioStream]([ExtResource("ss_step_1"), ExtResource("ss_step_2"), ExtResource("ss_step_3"), ExtResource("ss_step_4"), ExtResource("ss_step_5"), ExtResource("ss_step_6")])
+pitch = 0.8
 
 [connection signal="barked" from="." to="Placeholder" method="_on_demon_barked"]
 [connection signal="landed" from="." to="Placeholder" method="_on_demon_landed"]

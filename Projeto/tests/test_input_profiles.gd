@@ -16,6 +16,8 @@ func _initialize() -> void:
 	results.append(await _the_default_profile_is_project_godots_input_map())
 	results.append(await _arrows_and_qweasd_moves_with_the_arrows_and_raises_with_q())
 	results.append(await _every_profile_keeps_the_gamepad())
+	results.append(await _look_down_keeps_both_sticks_in_every_profile())
+	results.append(await _a_file_with_move_down_keys_gives_them_to_look_down())
 	results.append(await _custom_starts_as_the_default_and_remaps_one_action())
 	results.append(await _a_binding_another_action_had_swaps_over())
 	results.append(await _reserved_keys_and_remaps_outside_custom_change_nothing())
@@ -70,7 +72,7 @@ func _arrows_and_qweasd_moves_with_the_arrows_and_raises_with_q() -> bool:
 	settings.set_input_profile(InputProfiles.ARROWS_AND_QWEASD)
 	var wrong: PackedStringArray = _differences({
 		&"move_left": [KEY_LEFT], &"move_right": [KEY_RIGHT],
-		&"move_up": [KEY_UP], &"move_down": [KEY_DOWN],
+		&"move_up": [KEY_UP], &"look_down": [KEY_DOWN],
 		&"jump": [KEY_SPACE], &"crucifix": [KEY_Q], &"interact": [KEY_CTRL],
 		&"power_previous": [KEY_A], &"power_next": [KEY_D],
 	})
@@ -100,6 +102,38 @@ func _every_profile_keeps_the_gamepad() -> bool:
 	settings.queue_free()
 	return report(not same.has(false) and not before.is_empty(),
 			"The gamepad in every profile: the same %s" % [same])
+
+
+## Look Down has the left stick and the D-pad to remap, and the right stick always.
+func _look_down_keeps_both_sticks_in_every_profile() -> bool:
+	_delete_test_file()
+	var settings: GameSettings = await _new_settings()
+	var lost: PackedStringArray = []
+	for profile: StringName in [InputProfiles.ARROWS_AND_QWEASD, InputProfiles.CUSTOM, InputProfiles.WASD]:
+		settings.set_input_profile(profile)
+		var parts: PackedStringArray = []
+		for event: InputEvent in InputMap.action_get_events(&"look_down"):
+			if InputProfiles.is_pad_event(event):
+				parts.append(InputProfiles.binding_from_event(event))
+		for wanted: String in ["pad:ls_down", "pad:down", "pad:rs_down"]:
+			if wanted not in parts:
+				lost.append("%s without %s" % [profile, wanted])
+	settings.queue_free()
+	return report(lost.is_empty(), "Look Down's pad in every profile: lost %s" % [lost])
+
+
+## A file from before, with keys on Move Down, gives them to Look Down.
+func _a_file_with_move_down_keys_gives_them_to_look_down() -> bool:
+	_delete_test_file()
+	var file: ConfigFile = ConfigFile.new()
+	file.set_value("meta", "version", GameSettings.FILE_VERSION)
+	file.set_value("controls", "profile", "custom")
+	file.set_value("bindings", "move_down", PackedStringArray(["key:K"]))
+	file.save(TEST_PATH)
+	var settings: GameSettings = await _new_settings()
+	var keys: PackedStringArray = _keys_of(settings.get_bindings(&"look_down"))
+	settings.queue_free()
+	return report(keys == PackedStringArray(["key:K"]), "Move Down's key K from an old file: Look Down has %s" % [keys])
 
 
 func _custom_starts_as_the_default_and_remaps_one_action() -> bool:

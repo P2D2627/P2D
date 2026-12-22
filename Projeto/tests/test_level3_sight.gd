@@ -28,6 +28,7 @@ func _initialize() -> void:
 	results.append(await _his_sight_closes_in_the_maze_and_opens_out_of_it())
 	results.append(await _starting_in_the_maze_it_is_dark_at_once())
 	results.append(await _no_fire_burns_in_a_maze())
+	results.append(await _every_wall_casts_a_shadow())
 	finish(results)
 
 
@@ -72,22 +73,22 @@ func _his_sight_closes_in_the_maze_and_opens_out_of_it() -> bool:
 	var all_seen: bool = opened and not _sight_on(rig) and rig.get_darkness_color().is_equal_approx(lit)
 	await _remove(level)
 	return report(out_first and fading and closed and black and lights.is_empty() and behind.is_empty() and no_cover
-			and all_seen, ("At the start no sight %s; fading in %s, closed %s, black %s, lights %s, shadowed behind the rock"
+			and all_seen, ("At the start no sight %s; fading in %s, closed %s, black %s, lights %s, lit through the walls"
 			+ " %s, no cover %s; out again %s") % [out_first, fading, closed, black, lights if not lights.is_empty() else "right",
 			behind if not behind.is_empty() else "nothing", no_cover, all_seen])
 
 
-## What behind the rock the shadowed light reaches, as the plain background and the backdrop: empty when nothing.
+## What behind the rock a light with no shadows reaches, as the plain background and the backdrop: empty when nothing.
 func _shadowed_behind_the_rock(level: Level, rig: LightingRig) -> String:
-	var shadowed: Array[PointLight2D] = rig.get_sight_lights().filter(
-			func(light: PointLight2D) -> bool: return light.shadow_enabled)
-	if shadowed.is_empty():
+	var unshadowed: Array[PointLight2D] = rig.get_sight_lights().filter(
+			func(light: PointLight2D) -> bool: return not light.shadow_enabled)
+	if unshadowed.is_empty():
 		return ""
 	var reached: PackedStringArray = []
 	var behind: Array[Node] = [level.get_node(^"Background")]
 	behind.append_array(level.get_node(^"Backdrop").find_children("*", "CanvasItem", true, false))
 	for node: Node in behind:
-		if (node as CanvasItem).light_mask & shadowed[0].range_item_cull_mask != 0:
+		if (node as CanvasItem).light_mask & unshadowed[0].range_item_cull_mask != 0:
 			reached.append(String(level.get_path_to(node)))
 	return ", ".join(reached.slice(0, 3)) + (" and %d more" % (reached.size() - 3) if reached.size() > 3 else "")
 
@@ -108,11 +109,13 @@ func _sight_lights_wrong(rig: LightingRig) -> String:
 		var radius: float = light.texture_scale * float(light.texture.get_width()) * 0.5
 		if not light.enabled or not is_equal_approx(radius, rig.dark_sight_radius):
 			wrong.append("%s on %s, radius %.0f" % [light.name, light.enabled, radius])
-		var on_backdrop: bool = light.range_item_cull_mask & LightingRig.MASK_PARALLAX != 0
-		if light.shadow_enabled and on_backdrop:
-			wrong.append("%s casts the rock's shadows on the backdrop" % light.name)
+		# Nothing goes through a wall: only the shadowed light reaches the rock and the backdrop (20/12).
+		var through_walls: int = LightingRig.MASK_ROCK | LightingRig.MASK_PARALLAX
+		if not light.shadow_enabled and light.range_item_cull_mask & through_walls != 0:
+			wrong.append("%s lights the rock or the backdrop through the walls" % light.name)
 	var shadowed: Array[PointLight2D] = lights.filter(func(light: PointLight2D) -> bool: return light.shadow_enabled)
-	if shadowed.size() != 1 or shadowed[0].range_item_cull_mask & LightingRig.MASK_WORLD == 0 \
+	var everything: int = LightingRig.MASK_WORLD | LightingRig.MASK_ROCK | LightingRig.MASK_PARALLAX
+	if shadowed.size() != 1 or shadowed[0].range_item_cull_mask & everything != everything \
 			or shadowed[0].shadow_filter == Light2D.SHADOW_FILTER_NONE:
 		wrong.append("not one soft-shadowed light on the world's things")
 	return ", ".join(wrong)
@@ -133,7 +136,7 @@ func _no_fire_burns_in_a_maze() -> bool:
 	var level: Level = _new_level()
 	var rig: LightingRig = level.get_node(^"LightingRig") as LightingRig
 	await wait_until(rig.is_ready, READY_FRAMES)
-	var fires: Array[Node] = level.get_node(^"ProtoFires").get_children()
+	var fires: Array[Node] = level.get_node(^"Fires").get_children()
 	var in_mazes: PackedStringArray = []
 	for fire: Node in fires:
 		var at: Vector2 = (fire as Node2D).global_position
@@ -144,6 +147,34 @@ func _no_fire_burns_in_a_maze() -> bool:
 	return report(not fires.is_empty() and in_mazes.is_empty(),
 			"%d fires; in a maze: %s" % [fires.size(), ", ".join(in_mazes)])
 
+
+
+## Every wall blocks his sight, the thin ones too: each rock tile's middle lies behind an occluder (20/12).
+func _every_wall_casts_a_shadow() -> bool:
+	var level: Level = _new_level()
+	var rig: LightingRig = level.get_node(^"LightingRig") as LightingRig
+	await wait_until(rig.is_ready, READY_FRAMES)
+	var grid: PackedByteArray = rig.get(&"_grid")
+	var rect: Rect2i = rig.get(&"_grid_rect")
+	var origin: Vector2 = rig.get(&"_grid_origin")
+	var covered := PackedByteArray()
+	covered.resize(grid.size())
+	for occluder: Node in rig.get_node(^"ProtoOccluders").get_children():
+		var points: PackedVector2Array = (occluder as LightOccluder2D).occluder.polygon
+		var box := Rect2(points[0], Vector2.ZERO)
+		for point: Vector2 in points:
+			box = box.expand(point)
+		var first: Vector2i = Vector2i(((box.position - origin) / float(LightingRig.TILE)).ceil() - Vector2(0.5, 0.5))
+		var last: Vector2i = Vector2i(((box.end - origin) / float(LightingRig.TILE) - Vector2(0.5, 0.5)).floor())
+		for y: int in range(maxi(first.y, 0), mini(last.y, rect.size.y - 1) + 1):
+			for x: int in range(maxi(first.x, 0), mini(last.x, rect.size.x - 1) + 1):
+				covered[y * rect.size.x + x] = 1
+	var open: int = 0
+	for at: int in grid.size():
+		if grid[at] == 1 and covered[at] == 0:
+			open += 1
+	await _remove(level)
+	return report(open == 0, "Rock tiles his sight goes through: %d" % open)
 
 func _new_level() -> Level:
 	var progress: GameProgress = root.get_node(^"/root/GameState") as GameProgress

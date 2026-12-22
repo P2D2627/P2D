@@ -7,7 +7,7 @@ const LIT_LEVEL_PATH: String = "res://scenes/levels/lust/level1_lit.tscn"
 const OPTIONS_SCENE: PackedScene = preload("res://scenes/screens/options_menu.tscn")
 const Calibration = preload("res://scenes/screens/brightness_calibration.gd")
 const SETUP_FRAMES: int = 120
-const TODAYS_AMBIENT: float = 0.35
+const TODAYS_AMBIENT: float = 0.45
 
 
 func _initialize() -> void:
@@ -58,8 +58,8 @@ func _the_ambient_runs_from_a_floor_to_a_cap_with_todays_look_at_half() -> bool:
 		settings.set_brightness(brightness)
 		ambients.append(settings.get_ambient())
 	settings.set_brightness(GameSettings.DEFAULT_BRIGHTNESS)
-	return report(is_equal_approx(ambients[0], 0.2) and is_equal_approx(ambients[1], TODAYS_AMBIENT)
-			and is_equal_approx(ambients[2], 0.5)
+	return report(is_equal_approx(ambients[0], 0.3) and is_equal_approx(ambients[1], TODAYS_AMBIENT)
+			and is_equal_approx(ambients[2], 0.6)
 			and is_equal_approx(GameSettings.DEFAULT_AMBIENT, LightingRig.ambient),
 			"the ambient at 0, half and full brightness: %s; the default %.2f is the rig's own %.2f"
 			% [ambients, GameSettings.DEFAULT_AMBIENT, LightingRig.ambient])

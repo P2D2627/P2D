@@ -4,6 +4,8 @@
 [ext_resource type="PackedScene" path="res://scenes/characters/components/repellable.tscn" id="2_repellable"]
 [ext_resource type="Script" path="res://scenes/characters/components/reach_repellable.gd" id="3_reach"]
 
+[ext_resource type="SpriteFrames" path="res://scenes/characters/demon/glutton/vomit_spit_frames.tres" id="4_frames"]
+
 [sub_resource type="CircleShape2D" id="CircleShape2D_spit"]
 radius = 12.0
 
@@ -32,7 +34,10 @@ weight = 4.0
 [node name="RepellableShape" type="CollisionShape2D" parent="Repellable"]
 shape = SubResource("CircleShape2D_spit")
 
-[node name="Drawing" type="Polygon2D" parent="."]
-editor_description = "Stand-in for the spit's art (S3.50)."
-color = Color(0.62, 0.7, 0.18, 1)
-polygon = PackedVector2Array(-12, -5, -5, -12, 5, -12, 12, -5, 12, 5, 5, 12, -5, 12, -12, 5)
+[node name="Art" type="AnimatedSprite2D" parent="."]
+unique_name_in_owner = true
+editor_description = "Drawn flying right, 100 px cells at half size: its round mass, about 24 px across, is what the circle shape covers. The script turns it along the flight."
+scale = Vector2(0.5, 0.5)
+sprite_frames = ExtResource("4_frames")
+animation = &"fly"
+autoplay = "fly"

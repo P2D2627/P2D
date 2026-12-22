@@ -1,6 +1,10 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scenes/characters/demon/glutton/vomit_puddle.gd" id="1_script"]
+[ext_resource type="SpriteFrames" path="res://scenes/characters/demon/glutton/vomit_puddle_frames.tres" id="2_frames"]
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_unshaded"]
+light_mode = 1
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_puddle"]
 resource_local_to_scene = true
@@ -18,7 +22,9 @@ script = ExtResource("1_script")
 position = Vector2(0, -6)
 shape = SubResource("RectangleShape2D_puddle")
 
-[node name="Drawing" type="Polygon2D" parent="."]
-editor_description = "Stand-in for the puddle's art (S3.50); the script sizes it to Puddle Width."
-color = Color(0.55, 0.62, 0.15, 0.9)
-polygon = PackedVector2Array(-60, -12, 60, -12, 60, 0, -60, 0)
+[node name="Art" type="AnimatedSprite2D" parent="."]
+editor_description = "puddle_sheet.png: 2 frames of 120 x 20, the artist's frames 4 and 5. The script lays it along the harm rect, its foot on the surface, Art Height tall so it shows over the floor stones; unshaded, so it shows in the dark."
+sprite_frames = ExtResource("2_frames")
+animation = &"lie"
+autoplay = "lie"
+material = SubResource("CanvasItemMaterial_unshaded")

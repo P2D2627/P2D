@@ -9,3 +9,6 @@ editor_description = "Level 3's gate statue, greed (Mammon), under the toll and 
 [node name="Statue" parent="." index="0"]
 texture = ExtResource("2_art")
 offset = Vector2(0, -194)
+
+[node name="FireLight" parent="." index="1"]
+color = Color(0.8792157, 0.58933336, 0.13380392, 1)

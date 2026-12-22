@@ -22,8 +22,6 @@ dialogue_resource = ExtResource("2_greed")
 appear_distance = 220.0
 min_appear_distance = 150.0
 body_size = Vector2(110, 204)
-close_cues = Array[String](["gate_1"])
-close_zoom = 2.7
 
 [node name="Aura" parent="." index="0"]
 texture = SubResource("GradientTexture2D_aura_gold")

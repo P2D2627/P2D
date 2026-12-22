@@ -72,6 +72,8 @@ var _room_centres: Array[Rect2] = []
 var _room_reach := PackedVector2Array()
 var _dark_centres: Array[Rect2] = []
 var _dark_reach := PackedVector2Array()
+## How much of the glow shows, as last set: 1 out of the dark.
+var _shown_in_dark: float = 1.0
 
 
 func _process(delta: float) -> void:
@@ -115,6 +117,23 @@ func _process(delta: float) -> void:
 		_blow_embers(entry, wind_speed, wind_change)
 		if refresh:
 			_aim_embers(entry, Rect2(corner - Vector2(offset, 0.0), size))
+	_fade_in_the_dark()
+
+
+## In a dark zone the glow, flames and embers go with his sight closing in: they light themselves, through any wall.
+func _fade_in_the_dark() -> void:
+	var shown: float = 1.0 - _rig.get_darkness()
+	if is_equal_approx(shown, _shown_in_dark):
+		return
+	_shown_in_dark = shown
+	var tint := Color(shown, shown, shown, shown)
+	for entry: Dictionary in _layers:
+		for key: StringName in [&"back", &"front", &"heat"]:
+			(entry[key] as CanvasItem).modulate = tint
+		(entry[&"space"] as CanvasItem).modulate = tint
+	for holder: Node2D in _flame_holders:
+		if is_instance_valid(holder):
+			holder.modulate = tint
 
 
 func keep_only(names: PackedStringArray) -> void:

@@ -1,6 +1,6 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://ke8cur3rjhxv"]
 
-[ext_resource type="PackedScene" path="res://scenes/levels/lust/lust_ambience.tscn" id="1_lust"]
+[ext_resource type="PackedScene" uid="uid://cvy8xvfcq7c5d" path="res://scenes/levels/lust/lust_ambience.tscn" id="1_lust"]
 
-[node name="GreedAmbience" instance=ExtResource("1_lust")]
+[node name="GreedAmbience" unique_id=1935916758 instance=ExtResource("1_lust")]
 editor_description = "Level 1's air (wind, thunder, embers, lightning), in level 3's colours: they come from its palette. Its own sounds go here."

@@ -23,8 +23,6 @@ appear_distance = 280.0
 min_appear_distance = 220.0
 body_size = Vector2(200, 230)
 art_faces_right = true
-close_cues = Array[String](["beelzebub_offer"])
-close_zoom = 2.4
 
 [node name="Aura" parent="." index="0"]
 texture = SubResource("GradientTexture2D_aura_orange")

@@ -6,6 +6,7 @@ const MapIcon := preload("res://scenes/screens/level_map/map_icon.gd")
 const MapIconLayer := preload("res://scenes/screens/level_map/map_icon_layer.gd")
 const MapMark := preload("res://scenes/screens/level_map/map_mark.gd")
 const MapMarks := preload("res://scenes/screens/level_map/map_marks.gd")
+const GateCheckpoint = preload("res://scenes/objects/gates/gate_checkpoint.gd")
 const ICONS_FOLDER: String = "res://scenes/screens/level_map/icons"
 const OFFERS_ANSWERED: Array[StringName] = [
 	&"velvet_met", &"answered_asmodeus_offer", &"answered_asmodeus_second_offer",
@@ -38,6 +39,7 @@ func _initialize() -> void:
 	results.append(await _the_big_map_has_the_same_dogs(main))
 	results.append(await _a_wall_hides_the_dot_with_the_dog(main))
 	results.append(await _show_hidden_stays_on_the_screen(main))
+	results.append(await _a_gate_that_is_a_checkpoint_shows_a_star(main))
 	results.append(_the_same_level_again_gives_the_same_icons(main))
 	await remove_main(main)
 	finish(results)
@@ -239,6 +241,42 @@ func _show_hidden_stays_on_the_screen(main: Node) -> bool:
 	return report(before == 1.0 and last == 0.0 and drawn == 1.0 and frames > 3 and biggest < BIGGEST_STEP,
 			("with Show Hidden a dog %.0f px up, off the screen, is still drawn (%.2f), and its dot goes from %.2f to "
 			+ "%.2f over %d frames, by %.2f at most in one") % [up, drawn, before, last, frames, biggest])
+
+
+## In Easy, the gate he has passed (the checkpoint) wears a star over its icon; in Normal none does.
+func _a_gate_that_is_a_checkpoint_shows_a_star(main: Node) -> bool:
+	var progress: GameProgress = root.get_node(^"GameState") as GameProgress
+	var was: GameProgress.Difficulty = progress.difficulty
+	var level: Level = level_in(main) as Level
+	var marks: MapMarks = _marks_of(main)
+	var gate: Gate = _first_of(main, "Gate") as Gate
+	var id: StringName = GateCheckpoint.id_of(gate, level)
+	progress.difficulty = GameProgress.Difficulty.NORMAL
+	marks.follow(map_of(main), level.find_children("*", "", true, false))
+	var none_in_normal: bool = _star_of(marks, gate) == null
+	progress.difficulty = GameProgress.Difficulty.EASY
+	marks.follow(map_of(main), level.find_children("*", "", true, false))
+	var star: MapMarks.Spot = _star_of(marks, gate)
+	var before: bool = star != null and star.get_icon() == null
+	progress.mark_event(id)
+	await show_to_him(map_of(main), gate.shut_rect().get_center())
+	await wait_until(func() -> bool: return star != null and star.turn >= 1.0)
+	var lit: bool = star != null and star.get_icon() == marks.saved
+	progress.forget_event(id)
+	progress.difficulty = was
+	marks.follow(map_of(main), level.find_children("*", "", true, false))
+	return report(none_in_normal and before and lit,
+			"a gate shows no star in Normal %s; in Easy it has none before it is a checkpoint %s and a star after %s"
+			% [none_in_normal, before, lit])
+
+
+func _star_of(marks: MapMarks, gate: Gate) -> MapMarks.Spot:
+	for spot: MapMarks.Spot in marks.get(&"_spots"):
+		if spot.node == gate and spot.then == null:
+			continue
+		if spot.node == gate and spot.first == null:
+			return spot
+	return null
 
 
 func _the_same_level_again_gives_the_same_icons(main: Node) -> bool:

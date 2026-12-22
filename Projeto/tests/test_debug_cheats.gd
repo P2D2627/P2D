@@ -470,19 +470,19 @@ func _without_a_man_the_label_stays_empty() -> bool:
 	return report(label.is_empty(), "No man, both cheats on: label \"%s\"" % label)
 
 
-## The man's own input reads Move Up and Move Down for the flight's height.
+## The man's own input reads Move Up and Look Down for the flight's height.
 func _the_move_keys_give_the_flight_its_height() -> bool:
 	var input: PlayerInput = PlayerInput.new()
 	Input.action_press(&"move_up")
 	var up: float = input.get_vertical_direction()
 	Input.action_release(&"move_up")
-	Input.action_press(&"move_down")
+	Input.action_press(&"look_down")
 	var down: float = input.get_vertical_direction()
-	Input.action_release(&"move_down")
+	Input.action_release(&"look_down")
 	var none: float = input.get_vertical_direction()
 	input.free()
 	return report(up == -1.0 and down == 1.0 and none == 0.0,
-			"Move Up %.0f, Move Down %.0f, neither %.0f; expected -1, 1 and 0" % [up, down, none])
+			"Move Up %.0f, Look Down %.0f, neither %.0f; expected -1, 1 and 0" % [up, down, none])
 
 
 ## On the lighting page the lighting rig gets F1 and F2 first, as its other keys.

@@ -8,12 +8,20 @@
 [ext_resource type="Texture2D" uid="uid://dwca1bnjhhs2j" path="res://assets/sprites/demon_gluttony/glutton_walk_sheet.png" id="6_walk"]
 [ext_resource type="Script" path="res://scenes/characters/demon/glutton/glutton_squash.gd" id="glutton_squash"]
 [ext_resource type="PackedScene" path="res://scenes/characters/charm/charmed_look.tscn" id="7_charmed_look"]
+[ext_resource type="Texture2D" path="res://assets/sprites/demon_gluttony/glutton_spit_sheet.png" id="8_spit"]
 [ext_resource type="Script" path="res://scenes/characters/demon/glutton/glutton_sounds.gd" id="8_sounds"]
 [ext_resource type="PackedScene" path="res://scenes/others/ambience/sound_emitter.tscn" id="9_emitter"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/demons/glutton/glutton_bounce.wav" id="10_bounce"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/demons/glutton/glutton_puke_pour.wav" id="11_pour"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/demons/glutton/glutton_spit.wav" id="12_spit"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/demons/glutton/glutton_spit_splash.wav" id="13_spit_splash"]
+[ext_resource type="Script" path="res://scenes/characters/demon/components/step_sounds.gd" id="ss_script"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/footstep_d_1.wav" id="ss_step_1"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/footstep_d_2.wav" id="ss_step_2"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/footstep_d_3.wav" id="ss_step_3"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/footstep_d_4.wav" id="ss_step_4"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/footstep_d_5.wav" id="ss_step_5"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/footstep_d_6.wav" id="ss_step_6"]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_g4v7s"]
 radius = 35.0
@@ -55,6 +63,50 @@ region = Rect2(1491, 0, 213, 276)
 atlas = ExtResource("6_walk")
 region = Rect2(1704, 0, 213, 276)
 
+[sub_resource type="AtlasTexture" id="AtlasTexture_spit0"]
+atlas = ExtResource("8_spit")
+region = Rect2(0, 0, 293, 276)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_spit1"]
+atlas = ExtResource("8_spit")
+region = Rect2(293, 0, 293, 276)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_spit2"]
+atlas = ExtResource("8_spit")
+region = Rect2(586, 0, 293, 276)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_spit3"]
+atlas = ExtResource("8_spit")
+region = Rect2(879, 0, 293, 276)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_spit4"]
+atlas = ExtResource("8_spit")
+region = Rect2(1172, 0, 293, 276)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_spit5"]
+atlas = ExtResource("8_spit")
+region = Rect2(1465, 0, 293, 276)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_spit6"]
+atlas = ExtResource("8_spit")
+region = Rect2(1758, 0, 293, 276)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_spit7"]
+atlas = ExtResource("8_spit")
+region = Rect2(2051, 0, 293, 276)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_spit8"]
+atlas = ExtResource("8_spit")
+region = Rect2(2344, 0, 293, 276)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_spit9"]
+atlas = ExtResource("8_spit")
+region = Rect2(2637, 0, 293, 276)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_spit10"]
+atlas = ExtResource("8_spit")
+region = Rect2(2930, 0, 293, 276)
+
 [sub_resource type="SpriteFrames" id="SpriteFrames_glutton"]
 animations = [{
 "frames": [{
@@ -88,6 +140,49 @@ animations = [{
 "loop": 1,
 "name": &"walk",
 "speed": 9.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_spit0")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_spit1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_spit2")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_spit3")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_spit4")
+}],
+"loop": false,
+"name": &"wind",
+"speed": 10.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_spit5")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_spit6")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_spit7")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_spit8")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_spit9")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_spit10")
+}],
+"loop": false,
+"name": &"spit",
+"speed": 15.0
 }]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_yf5fn"]
@@ -109,7 +204,7 @@ position = Vector2(0, -44)
 shape = SubResource("CapsuleShape2D_g4v7s")
 
 [node name="Sprite" type="AnimatedSprite2D" parent="." unique_id=742709363 node_paths=PackedStringArray("glutton")]
-editor_description = "glutton_walk_sheet.png: 213 x 276 cells, cut from the artist's sheet around each frame, the feet on the cell's bottom; drawn facing left, at twice the size for the zoom; Scale 0.375 is three quarters of that. Offset puts the feet on the glutton's y = 0. glutton_animation.gd plays the walk, stands on its third frame otherwise, and mirrors it facing right."
+editor_description = "glutton_walk_sheet.png: 213 x 276 cells, cut from the artist's sheet around each frame, the feet on the cell's bottom; drawn facing left, at twice the size for the zoom; Scale 0.375 is three quarters of that. Offset puts the feet on the glutton's y = 0. glutton_spit_sheet.png: 293 x 276 cells, the same drawing size, 40 px wider each side. glutton_animation.gd plays the walk, Wind while it warns, Spit as it spits, stands on the walk's third frame otherwise, and mirrors it facing right."
 scale = Vector2(0.375, 0.375)
 sprite_frames = SubResource("SpriteFrames_glutton")
 animation = &"walk"
@@ -220,6 +315,18 @@ plays_on_its_own = false
 
 [node name="OneShotPlayer" parent="GluttonSounds/SpitSplash" index="1"]
 bus = &"GluttonSpitSplash"
+
+[node name="StepSounds" type="AudioStreamPlayer2D" parent="." node_paths=PackedStringArray("sprite")]
+editor_description = "Placeholder steps: the man's own step files at a pitch of its own, on the walk's Step Frames. Pitch below 1 is deeper than the man, above 1 is higher."
+volume_db = -10.0
+max_distance = 1200.0
+bus = &"SFX"
+script = ExtResource("ss_script")
+sprite = NodePath("../Sprite")
+walk_animations = Array[StringName]([&"walk"])
+step_frames = Array[int]([1, 5])
+sounds = Array[AudioStream]([ExtResource("ss_step_1"), ExtResource("ss_step_2"), ExtResource("ss_step_3"), ExtResource("ss_step_4"), ExtResource("ss_step_5"), ExtResource("ss_step_6")])
+pitch = 0.6
 
 [editable path="GluttonSounds/Bounce"]
 [editable path="GluttonSounds/Pour"]

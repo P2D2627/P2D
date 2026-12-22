@@ -8,6 +8,8 @@ extends GateUnlocker
 signal short_of(total: int, price: int)
 ## He paid, and its gates start to open.
 signal paid
+## The man came up to it.
+signal approached
 
 const CoinCounter := preload("res://scenes/screens/coin_counter/coin_counter.gd")
 ## Keeping the change of phase toll N.
@@ -61,6 +63,7 @@ func _ready() -> void:
 	_offers = get_node(^"/root/Offers") as GameOffers
 	_use_area.body_entered.connect(_on_man_came)
 	_use_area.body_exited.connect(_on_man_left)
+	_use_area.body_entered.connect(_on_body_approached)
 	_show_price()
 	if not paid_event.is_empty() and _progress.has_event(paid_event):
 		open_as_before()
@@ -154,6 +157,11 @@ func _ask_about_change() -> bool:
 		here = await solo.let_go()
 	_asking = false
 	return here
+
+
+func _on_body_approached(body: Node2D) -> void:
+	if body is Player:
+		approached.emit()
 
 
 func _change_offer() -> StringName:

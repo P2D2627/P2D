@@ -21,6 +21,8 @@ const FEW_COLOR: Color = Color(1.0, 0.25, 0.2)
 @export var limit: RotationLimit
 ## Nothing shows before he reaches this point: the phase before it has no rotating gates.
 @export var shown_from: SavePoint
+## Off, no sign at the top says which colour is open: the gates themselves show it.
+@export var show_dial: bool = true
 
 @onready var _dial: Control = %Dial
 @onready var _count: Label = %Count
@@ -29,7 +31,10 @@ const FEW_COLOR: Color = Color(1.0, 0.25, 0.2)
 func _ready() -> void:
 	assert(route_rotation != null, "RotationHud: assign the level's RouteRotation.")
 	_dial.draw.connect(_draw_dial)
-	if shown_from != null:
+	if not show_dial:
+		_dial.hide()
+		set_process(false)
+	elif shown_from != null:
 		var progress: GameProgress = get_node(^"/root/GameState") as GameProgress
 		_dial.visible = progress.has_event(shown_from.event)
 		shown_from.reached.connect(_dial.show)

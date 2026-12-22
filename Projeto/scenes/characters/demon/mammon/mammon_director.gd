@@ -1,8 +1,8 @@
 class_name MammonDirector
 extends AsmodeusDirector
 
-## Mammon's talks in level 3: a cue at each phase's start, phase 1's as the level starts, and at each paid toll
-## how he paid it. His phase cues offer nothing, so each is had once it ends.
+## Mammon's talks in level 3: a cue at each phase's start, phase 1's when he reaches the first toll, and at each paid
+## toll how he paid it, all in one visit. His phase cues offer nothing, so each is had once it ends.
 
 ## Before a toll's phase: what he says once it is paid, by how he got its coins.
 const STOLEN_CUE: String = "toll_%d_stolen"
@@ -26,9 +26,10 @@ func _ready() -> void:
 	for toll: TollGate in tolls:
 		toll.paid.connect(_on_toll_paid.bind(toll.phase))
 	var first: int = level.first_phase
-	if _due_cue.is_empty() and phase_cues.has(first) and not is_answered(phase_cues[first]) \
-			and _reached_phase() == first:
-		_due_cue = phase_cues[first]
+	if phase_cues.has(first) and not is_answered(phase_cues[first]) and _reached_phase() == first \
+			and not tolls.is_empty():
+		# Not as the level starts: he waits at the first toll.
+		tolls[0].approached.connect(_queue_cue.bind(phase_cues[first]), CONNECT_ONE_SHOT)
 
 
 func _physics_process(delta: float) -> void:
@@ -67,3 +68,16 @@ func _reached_phase() -> int:
 func _on_talk_ended(cue: String) -> void:
 	if cue in phase_cues.values():
 		_progress.mark_event(StringName(ANSWERED_PREFIX + cue))
+	_go_on_in_one_visit()
+
+
+## What is still due goes on in the same visit: he does not leave and come back between the lines of a toll.
+func _go_on_in_one_visit() -> void:
+	if _ending or level.player.is_dead():
+		return
+	if not _toll_cues.is_empty():
+		_say(_toll_cues.pop_front())
+	elif not _due_cue.is_empty() and not is_answered(_due_cue):
+		var cue: String = _due_cue
+		_due_cue = ""
+		_say(cue)

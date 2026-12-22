@@ -22,7 +22,7 @@ const SETTINGS_PATH: NodePath = ^"/root/Settings"
 @export var aim_left: StringName = &"move_left"
 @export var aim_right: StringName = &"move_right"
 @export var aim_up: StringName = &"move_up"
-@export var aim_down: StringName = &"move_down"
+@export var aim_down: StringName = &"look_down"
 ## How far the stick goes before it points, from 0 (resting) to 1 (all the way).
 @export_range(0.1, 0.9, 0.05) var aim_deadzone: float = 0.5
 ## How much of the stick's push must go along an axis for that axis to count.
@@ -204,22 +204,6 @@ func get_slots_rect() -> Rect2:
 		var area: Rect2 = Rect2(place, slot.size).merge(Rect2(place + text.position, text.size))
 		rect = area if index == 0 else rect.merge(area)
 	return get_global_transform() * rect
-
-
-## Each place, its text and its plate on the screen, as the last build put them, shown or not.
-func get_slot_rects() -> Array[Rect2]:
-	var rects: Array[Rect2] = []
-	for index: int in slots.size():
-		var slot: Control = slots[index]
-		var text: Control = slot.get_node(^"Text") as Control
-		# Where the line's build put it: the third moves under its link when it is the last.
-		var place: Vector2 = slot.position
-		var area: Rect2 = Rect2(place, slot.size).merge(Rect2(place + text.position, text.size))
-		var plate: Control = slot.get_node_or_null(^"Plate") as Control
-		if plate != null:
-			area = area.merge(Rect2(place + plate.position, plate.size))
-		rects.append(get_global_transform() * area)
-	return rects
 
 
 ## Whether aim still points at index with the margin in its favour: answer_towards' rules.
