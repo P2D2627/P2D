@@ -19,12 +19,18 @@ mas o jogo regista, sem o mostrar, o que o jogador aceita e como joga. No fim, e
 
 ## Estado
 
-O MVP são os três primeiros níveis: luxúria, gula e avareza.
+O MVP são os três primeiros níveis: luxúria, gula e avareza. Os três jogam-se seguidos, do início ao fim, na
+[versão alpha](https://github.com/P2D2627/P2D/releases/tag/v0.1.0-alpha), para Windows, macOS e Linux.
 
-- **Jogável:** menu principal, opções, gravação em três slots e três dificuldades (Easy, Normal e Hardcore). O **nível 1 (luxúria)** está completo, com tutorial,
-  três fases, cães-demónio, o crucifixo que os afasta e a Asmodeu, que oferece o atalho e o encanto.
-- **Em curso:** os níveis 2 (gula) e 3 (avareza). Os imps da avareza, o estômago de demónio e o Belzebu já estão
-  feitos; falta montá-los nos níveis.
+- **Comum aos três níveis:** três fases por nível, mapa, opções, gravação em três slots e três dificuldades (Easy,
+  Normal e Hardcore).
+- **Nível 1 (luxúria):** o tutorial, os cães-demónio, o crucifixo que os afasta e a Asmodeu, que oferece o atalho e o
+  encanto.
+- **Nível 2 (gula):** os demónios da gula, que vomitam, os jatos de vento e o Belzebu, que oferece o atalho e o estômago
+  de demónio.
+- **Nível 3 (avareza):** os imps, a quem se roubam as moedas, os portões que se pagam e o Mammon, que oferece o atalho.
+- **Por fazer:** a música dos níveis, a arte final dos fundos distantes, algumas animações e sons, e o efeito do último
+  presente do Mammon. Os testes com jogadores de fora do grupo cobriram o nível 1; faltam os dos níveis 2 e 3.
 
 ## Jogar
 
