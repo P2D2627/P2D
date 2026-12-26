@@ -121,7 +121,7 @@ func _add_the_looks(root: Node2D, player: Player) -> void:
 		(root.get_node("GateUnlockers/Unlocker%s" % letter) as GateUnlocker).cutscene = opening
 
 
-## A quick look at gate and back, straight and with no zoom.
+## A look at gate and back.
 func _look(gate: Gate, player: Player, camera: GameCamera) -> CameraCutscene:
 	var look: CameraCutscene = CameraCutscene.new()
 	look.camera = camera

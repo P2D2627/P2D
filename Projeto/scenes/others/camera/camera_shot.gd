@@ -2,7 +2,7 @@
 class_name CameraShot
 extends Node2D
 
-## One framing of a CameraCutscene, its parent: the camera moves to show the shot's View whole (or.
+## One framing of a CameraCutscene, its parent, which cuts or moves to it. The times and Keep Zoom are for the move.
 
 ## The camera got to the shot: what it shows can happen now.
 @warning_ignore("unused_signal")
@@ -12,7 +12,7 @@ signal arrived
 @export_range(0.1, 10.0, 0.1, "suffix:s") var travel_time: float = 2.0
 ## Seconds the camera stays on the shot once there.
 @export_range(0.0, 10.0, 0.1, "suffix:s") var hold_time: float = 1.5
-## On: the camera keeps the zoom it had on the man and only moves to put the View's middle in the.
+## On: the camera keeps the zoom it had on the man and only moves to put the View's middle in the screen's.
 @export var keep_zoom: bool = false
 
 
