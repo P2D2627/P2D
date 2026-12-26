@@ -68,15 +68,16 @@ func unlock(seconds: float = 0.0) -> void:
 	_slide_to(_shut_position + slide_offset(), time, _finish_opening)
 
 
-## Slides the gate back into the passage, in Slide Time, so it bars it again.
-func lock() -> void:
+## Slides the gate back into the passage, so it bars it again.
+func lock(seconds: float = 0.0) -> void:
 	if not _is_unlocked:
 		return
 	_is_unlocked = false
 	locked.emit()
-	_art.play_close(slide_time)
+	var time: float = seconds if seconds > 0.0 else slide_time
+	_art.play_close(time)
 	_move_sound.play()
-	_slide_to(_shut_position, slide_time, _finish_shutting)
+	_slide_to(_shut_position, time, _finish_shutting)
 
 
 ## Puts the gate out of the way at once, with no slide and no signal, as if it had opened long ago.

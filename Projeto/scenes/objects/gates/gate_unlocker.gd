@@ -163,7 +163,7 @@ func _teach_that_its_gates_shut() -> void:
 func _lock_gates() -> void:
 	for gate: Gate in gates:
 		if is_instance_valid(gate):
-			gate.lock()
+			gate.lock(SHOWN_SLIDE_TIME)
 
 
 ## A cutscene that shows its gates, on the level's camera; null with no camera to move.

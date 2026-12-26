@@ -530,12 +530,15 @@ func _level_1_has_its_cutscenes_and_phase_2_locks_gate_b() -> bool:
 		closest[0] = maxf(closest[0], camera.zoom.x)
 		widest[0] = maxf(widest[0], blur.get_streak().length())
 	physics_frame.connect(watch)
+	var sliding: Array[int] = [0]
+	var count: Callable = _count_the_slide(gate, sliding)
 	asmodeus.talk_ended.emit("asmodeus_offer")
 	var started: bool = intro.is_playing()
 	var start_frame: int = Engine.get_physics_frames()
 	var finished: bool = await wait_until(func() -> bool: return not intro.is_playing(), MAX_FRAMES * 3)
 	var seconds: float = float(Engine.get_physics_frames() - start_frame) / Engine.physics_ticks_per_second
 	physics_frame.disconnect(watch)
+	physics_frame.disconnect(count)
 	var zoom_off: float = absf(camera.zoom.x - home_zoom)
 	await wait_frames(MOVE_FRAMES)
 	var shut: bool = not gate.is_unlocked() and gate.position.is_equal_approx(shut_at)
@@ -544,13 +547,15 @@ func _level_1_has_its_cutscenes_and_phase_2_locks_gate_b() -> bool:
 	await physics_frame
 	return report(wired and quick and not on_walking_in and not after_other_talk and started and open_seen[0]
 			and finished and absf(seconds - PHASE_2_TOTAL) <= 2.0 / Engine.physics_ticks_per_second
-			and zoom_off < 0.001 and closest[0] > home_zoom * 1.1 and widest[0] == 0.0 and shut and released,
+			and zoom_off < 0.001 and closest[0] > home_zoom * 1.1 and widest[0] == 0.0 and shut and released
+			and _is_the_shown_slide(sliding[0]),
 			("Level 1: no phase 1 cutscene and the others wired %s, phase 2's and gate B's cuts of %.1f s "
 			+ "%s, phase 2's starts on walking in %s, after another talk %s, after the offer %s, gate B "
 			+ "open as it starts %s, finished %s after %.2f s, zoom back within %.4f after %.3f at the gate, widest streak %.1f px, gate B shut at "
-			+ "its place %s, camera released %s")
+			+ "its place %s, camera released %s, gate B slid shut in %d frames of %.0f")
 			% [wired, PHASE_2_TOTAL, quick, on_walking_in, after_other_talk, started, open_seen[0],
-			finished, seconds, zoom_off, closest[0], widest[0], shut, released])
+			finished, seconds, zoom_off, closest[0], widest[0], shut, released, sliding[0],
+			GATE_SLIDE * Engine.physics_ticks_per_second])
 
 
 ## Level 1 started over in phase 2, as after a death there.
@@ -581,9 +586,12 @@ func _level_1_replays_phase_2_only_switched_on_and_pans_to_gate_b_every_time() -
 	level = _phase_2_copy(scene, false)
 	root.add_child(level)
 	intro = level.get_node(^"Cutscenes/Phase2Intro") as CameraCutscene
+	var lesson_slide: Array[int] = [0]
+	var count: Callable = _count_the_slide(level.get_node(^"Gates/GateB") as Gate, lesson_slide)
 	var shipped_replayed: bool = await wait_until(intro.is_playing, replay_frames + MOVE_FRAMES)
 	# As it ships, gate B's own lesson that it shut shows instead: unlocker B pans once it is over.
 	await wait_until(func() -> bool: return not CameraCutscene.holds_the_game(self), MAX_FRAMES * 3)
+	physics_frame.disconnect(count)
 	pans.append(await _unlocker_b_pans(level))
 	level.queue_free()
 	await physics_frame
@@ -620,12 +628,23 @@ func _level_1_replays_phase_2_only_switched_on_and_pans_to_gate_b_every_time() -
 	await physics_frame
 	return report(in_phase_2 and not with_no_death and not shipped_replayed and replayed
 			and absi(waited - replay_frames) <= FRAME_TOLERANCE and marked and open_seen[0] and finished and shut
-			and not after_second and pans.size() == 4 and not pans.has(false),
+			and not after_second and pans.size() == 4 and not pans.has(false) and _is_the_shown_slide(lesson_slide[0]),
 			("Level 1 started over in phase 2 %s: plays again with no death %s; after the first, as it ships %s, "
 			+ "switched on %s, %d frames after the start (%d expected), marked %s, gate B open as it starts %s, "
-			+ "finished %s, gate B shut %s; after the second %s; unlocker B's look in each copy %s")
+			+ "finished %s, gate B shut %s; after the second %s; unlocker B's look in each copy %s; in its lesson, gate B "
+			+ "slid shut in %d frames of %.0f")
 			% [in_phase_2, with_no_death, shipped_replayed, replayed, waited, replay_frames, marked, open_seen[0],
-			finished, shut, after_second, pans])
+			finished, shut, after_second, pans, lesson_slide[0], GATE_SLIDE * Engine.physics_ticks_per_second])
+
+
+func _count_the_slide(gate: Gate, frames: Array[int]) -> Callable:
+	var count: Callable = func() -> void: frames[0] += int(gate.is_sliding())
+	physics_frame.connect(count)
+	return count
+
+
+func _is_the_shown_slide(frames: int) -> bool:
+	return absi(frames - roundi(GATE_SLIDE * Engine.physics_ticks_per_second)) <= FRAME_TOLERANCE
 
 
 func _phase_2_copy(scene: PackedScene, replay_on: bool) -> Node2D:

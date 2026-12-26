@@ -33893,7 +33893,7 @@ start_framing = "Fixed"
 
 [connection signal="talk_ended" from="Beelzebub" to="Cutscenes/Phase2Intro" method="play_after_talk"]
 [connection signal="started" from="Cutscenes/Phase2Intro" to="Gates/GateA" method="open_now"]
-[connection signal="arrived" from="Cutscenes/Phase2Intro/GateA" to="Gates/GateA" method="lock"]
+[connection signal="arrived" from="Cutscenes/Phase2Intro/GateA" to="Gates/GateA" method="lock" binds= [1.25]]
 
 [editable path="WindVents/WindP3Left1"]
 [editable path="WindVents/WindP3Left2"]
