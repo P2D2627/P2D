@@ -5,8 +5,8 @@ const TEMPLATE_SCENE: PackedScene = preload("res://scenes/levels/background/leve
 const RAMP_SHADER: Shader = preload("res://scenes/others/shaders/color_ramp.gdshader")
 ## Camera limits as wide and as tall as the test room's, in px.
 const LIMITS: Rect2 = Rect2(0.0, -1164.0, 5824.0, 2244.0)
-## The game's screen, 16:9, and the widest the game is made for, 21:9, in px.
-const SCREENS: Array = [Vector2i(1920, 1080), Vector2i(2520, 1080)]
+## The game's screen, 16:9, and the tallest the test covers, 4:3, in px.
+const SCREENS: Array = [Vector2i(1920, 1080), Vector2i(1920, 1440)]
 ## A picture as big as the 16:9 screen, in px.
 const PICTURE_SIZE: Vector2i = Vector2i(1920, 1080)
 ## A picture smaller than the screen, for REPEAT to grow, in px.

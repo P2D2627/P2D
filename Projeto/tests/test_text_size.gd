@@ -9,6 +9,7 @@ const OPTIONS_SCENE: PackedScene = preload("res://scenes/screens/options_menu.ts
 const LEVEL_SCENE_PATH: String = "res://scenes/levels/lust/level1.tscn"
 const SCREEN: Vector2i = Vector2i(1920, 1080)
 const WIDE_SCREEN: Vector2i = Vector2i(2560, 1080)
+const TALL_SCREEN: Vector2i = Vector2i(1920, 1200)
 const LARGEST: float = 1.4
 const NOT_ON_OFFER: float = 1.3
 const SCALE_TOLERANCE: float = 0.001
@@ -29,8 +30,11 @@ func _initialize() -> void:
 	results.append(await _every_world_text_of_level_1_keeps_its_bottom_centre())
 	results.append(await _the_band_grows_with_the_option())
 	results.append(await _the_balloon_grows_whole_and_keeps_its_box_on_screen())
-	results.append(await _the_open_balloon_follows_the_option_and_a_wider_screen())
-	results.append(await _the_left_balloon_keeps_its_margin_as_the_screen_changes_with_no_new_line())
+	results.append(await _the_open_balloon_follows_the_option_and_the_window_shape(root.content_scale_aspect, 0.0))
+	results.append(await _the_open_balloon_follows_the_option_and_the_window_shape(
+			Window.CONTENT_SCALE_ASPECT_EXPAND, (WIDE_SCREEN.x - SCREEN.x) / 2.0))
+	for aspect: Window.ContentScaleAspect in [root.content_scale_aspect, Window.CONTENT_SCALE_ASPECT_EXPAND]:
+		results.append(await _the_left_balloon_keeps_its_margin_as_the_screen_changes_with_no_new_line(aspect))
 	results.append(await _the_accessibility_page_has_a_text_size_row())
 	_set_size(GameSettings.DEFAULT_TEXT_SIZE)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_PATH))
@@ -206,20 +210,31 @@ func _the_balloon_grows_whole_and_keeps_its_box_on_screen() -> bool:
 			% [at_first, grown, LARGEST, inside, sides, back.is_equal_approx(right_at_first)])
 
 
-func _the_open_balloon_follows_the_option_and_a_wider_screen() -> bool:
+func _the_open_balloon_follows_the_option_and_the_window_shape(aspect: Window.ContentScaleAspect,
+		wide_shift: float) -> bool:
+	var game_aspect: Window.ContentScaleAspect = root.content_scale_aspect
+	root.content_scale_aspect = aspect
 	var balloon: DialogueBalloon = BALLOON_SCENE.instantiate()
 	root.add_child(balloon)
 	await process_frame
 	balloon._place_side(false)
 	var stage: Control = balloon.get_node(^"Balloon/Stage") as Control
 	var box: Control = balloon.get_node(^"%Box") as Control
-	var narrow_box: Rect2 = box.get_global_rect()
-	root.size = WIDE_SCREEN
-	await process_frame
-	await process_frame
-	balloon._place_side(false)
-	var wide_shift: float = box.get_global_rect().position.x - narrow_box.position.x
-	var expected_shift: float = (WIDE_SCREEN.x - SCREEN.x) / 2.0
+	var first_box: Rect2 = box.get_global_rect()
+	var expected_shifts: Dictionary[Vector2i, Vector2] = {
+		WIDE_SCREEN: Vector2(wide_shift, 0.0),
+		TALL_SCREEN: Vector2(0.0, (TALL_SCREEN.y - SCREEN.y) / 2.0),
+	}
+	var moved_as_expected: bool = true
+	var shifts: Array[String] = []
+	for window: Vector2i in expected_shifts:
+		root.size = window
+		await process_frame
+		await process_frame
+		balloon._place_side(false)
+		var shift: Vector2 = box.get_global_rect().position - first_box.position
+		moved_as_expected = moved_as_expected and shift.is_equal_approx(expected_shifts[window])
+		shifts.append("%s by %s (expected %s)" % [window, shift, expected_shifts[window]])
 	root.size = SCREEN
 	await process_frame
 	await process_frame
@@ -231,17 +246,20 @@ func _the_open_balloon_follows_the_option_and_a_wider_screen() -> bool:
 	_set_size(GameSettings.DEFAULT_TEXT_SIZE)
 	var back: Rect2 = box.get_global_rect()
 	balloon.queue_free()
+	root.content_scale_aspect = game_aspect
 	await process_frame
-	return report(is_equal_approx(wide_shift, expected_shift)
+	return report(moved_as_expected
 			and is_equal_approx(live_scale, DRAWN_STAGE_SCALE * LARGEST) and live_inside
-			and back.is_equal_approx(narrow_box),
-			("on a %d px screen a new line moves the box %.1f px (expected %.1f); with the balloon open, "
+			and back.is_equal_approx(first_box),
+			("in other windows a new line moves the box %s; with the balloon open, "
 			+ "the option at %.2f makes the stage %.2f and the box %.0f to %.0f, inside %s; back where it was %s")
-			% [WIDE_SCREEN.x, wide_shift, expected_shift, LARGEST, live_scale, live_box.position.x,
-			live_box.end.x, live_inside, back.is_equal_approx(narrow_box)])
+			% [shifts, LARGEST, live_scale, live_box.position.x,
+			live_box.end.x, live_inside, back.is_equal_approx(first_box)])
 
 
-func _the_left_balloon_keeps_its_margin_as_the_screen_changes_with_no_new_line() -> bool:
+func _the_left_balloon_keeps_its_margin_as_the_screen_changes_with_no_new_line(aspect: Window.ContentScaleAspect) -> bool:
+	var game_aspect: Window.ContentScaleAspect = root.content_scale_aspect
+	root.content_scale_aspect = aspect
 	root.size = WIDE_SCREEN
 	await process_frame
 	await process_frame
@@ -255,19 +273,22 @@ func _the_left_balloon_keeps_its_margin_as_the_screen_changes_with_no_new_line()
 	var margin: float = wanted - SCALE_TOLERANCE
 	var seen: Array[String] = []
 	var inside: bool = true
-	for width: int in [WIDE_SCREEN.x, SCREEN.x, WIDE_SCREEN.x, SCREEN.x]:
-		root.size = Vector2i(width, SCREEN.y)
+	for window: Vector2i in [WIDE_SCREEN, SCREEN, WIDE_SCREEN, TALL_SCREEN, SCREEN]:
+		root.size = window
 		await process_frame
 		await process_frame
 		var rect: Rect2 = box.get_global_rect()
-		inside = inside and rect.position.x >= margin and rect.end.x <= width - margin
-		seen.append("%d px: %.0f to %.0f" % [width, rect.position.x, rect.end.x])
+		var shown: Vector2 = root.get_visible_rect().size
+		inside = (inside and rect.position.x >= margin and rect.end.x <= shown.x - margin
+				and rect.end.y <= shown.y)
+		seen.append("%.0f x %.0f shown: %.0f to %.0f" % [shown.x, shown.y, rect.position.x, rect.end.x])
 	_set_size(GameSettings.DEFAULT_TEXT_SIZE)
 	balloon.queue_free()
+	root.content_scale_aspect = game_aspect
 	await process_frame
 	return report(inside,
-			"on the left at %.2f, with no new line, the box at least %.0f px from each edge: %s"
-			% [LARGEST, wanted, seen])
+			"on the left at %.2f, with no new line and the aspect at %d, the box at least %.0f px from each edge: %s"
+			% [LARGEST, aspect, wanted, seen])
 
 
 func _the_accessibility_page_has_a_text_size_row() -> bool:
