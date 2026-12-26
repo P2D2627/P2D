@@ -31,7 +31,7 @@ const Scaler = preload("res://scenes/others/text_size/text_scaler.gd")
 @export var gates: Array[Gate] = []
 ## What the man presses next to it to use it.
 @export var use_action: StringName = &"interact"
-## Plays when it is used, to show the gates opening; with none, it makes one that shows them.
+## Plays when it is used and its gates are not whole on the screen; with none, it makes one that shows them.
 @export var cutscene: CameraCutscene
 ## Seconds each of the flame's cells shows, once it is used.
 @export_range(0.02, 0.5, 0.01, "suffix:s") var flame_frame_time: float = 0.11

@@ -9,6 +9,7 @@ const LEVEL3_SCENE: String = "res://scenes/levels/greed/level3.tscn"
 const SETTLE_FRAMES: int = 120
 const WATCH_FRAMES: int = 240
 const FRAME_TOLERANCE: int = 2
+const CHANGE: int = 5000
 
 
 ## Counts the physics frames it runs: none while the level is paused.
@@ -33,6 +34,7 @@ func _initialize() -> void:
 	await physics_frame
 	for number: int in [1, 2, 3]:
 		results.append(await _a_paid_toll_of_level_3_opens_with_no_cut(number))
+		results.append(await _a_paid_toll_of_level_3_opens_with_no_cut(number, CHANGE))
 	finish(results)
 
 
@@ -70,7 +72,18 @@ func _use_a_lever(camera: GameCamera, gate_x: float) -> Array:
 	return [at_once, made, seen[0], seen[1], seen[2]]
 
 
-func _a_paid_toll_of_level_3_opens_with_no_cut(number: int) -> bool:
+func _keep_the_change(toll: TollGate) -> bool:
+	if not await wait_until(toll.is_asking):
+		return false
+	await wait_frames(SETTLE_FRAMES)
+	toll.keep_the_change()
+	for child: Node in toll.get_children():
+		if child is DialogueBalloon:
+			child.queue_free()
+	return true
+
+
+func _a_paid_toll_of_level_3_opens_with_no_cut(number: int, change: int = 0) -> bool:
 	var state: GameProgress = root.get_node(^"GameState") as GameProgress
 	state.reset()
 	(root.get_node(^"RunStats") as GameRunStats).reset()
@@ -86,11 +99,12 @@ func _a_paid_toll_of_level_3_opens_with_no_cut(number: int) -> bool:
 	level.player.reset_physics_interpolation()
 	await wait_until_on_floor(level.player)
 	await wait_frames(SETTLE_FRAMES)
-	state.ledger.receive(toll.price - state.ledger.man_total(), false)
+	state.ledger.receive(toll.price + change - state.ledger.man_total(), false)
 	Input.action_press(&"interact")
 	await wait_frames(PRESS_DELAY_FRAMES)
 	Input.action_release(&"interact")
 	var counted: bool = toll.is_counting()
+	var asked: bool = await _keep_the_change(toll) if change > 0 else false
 	var opened: bool = await wait_until(toll.gates[0].is_unlocked)
 	var seen: Array = await _watch_the_slide(toll.gates[0], camera)
 	var left: int = state.ledger.man_total()
@@ -98,9 +112,11 @@ func _a_paid_toll_of_level_3_opens_with_no_cut(number: int) -> bool:
 	level.queue_free()
 	await physics_frame
 	await physics_frame
-	return report(counted and opened and left == 0 and not made and not seen[0] and _is_the_shown_slide(seen[1]),
-			("Level 3's toll %d: counted %s, opened %s with %d coins left, cutscene made %s, camera taken or level paused "
-			+ "%s, slid for %d frames") % [number, counted, opened, left, made, seen[0], seen[1]])
+	return report(counted and asked == (change > 0) and opened and left == change and not made and not seen[0]
+			and _is_the_shown_slide(seen[1]),
+			("Level 3's toll %d: counted %s, Mammon asked about the change %s, opened %s with %d coins left (%d), cutscene "
+			+ "made %s, camera taken or level paused %s, slid for %d frames")
+			% [number, counted, asked, opened, left, change, made, seen[0], seen[1]])
 
 
 func _watch_the_slide(gate: Gate, camera: GameCamera) -> Array:
