@@ -7,7 +7,7 @@ const MapTexture := preload("res://scenes/screens/level_map/map_texture.gd")
 const Minimap := preload("res://scenes/screens/level_map/minimap.gd")
 const COIN_COUNTER: PackedScene = preload("res://scenes/screens/coin_counter/coin_counter.tscn")
 const LEVEL_PATH: String = "res://scenes/levels/lust/level1.tscn"
-const SCREENS: Array[Vector2i] = [Vector2i(1920, 1080), Vector2i(1920, 1200), Vector2i(2560, 1080)]
+const SCREENS: Array[Vector2i] = [Vector2i(1920, 1080), Vector2i(1920, 1200), Vector2i(1440, 1080), Vector2i(2560, 1080)]
 const A_SOURCE: StringName = &"test_minimap"
 const STEP: float = 0.08
 const CLOSE: float = 0.01
@@ -174,19 +174,25 @@ func _it_keeps_to_the_corner(main: Node) -> bool:
 	var radius: float = _uniform(minimap, &"radius")
 	var inside: bool = true
 	var clear: float = INF
-	for screen: Vector2i in SCREENS:
-		root.size = screen
-		await wait_frames(2)
-		var seen: Rect2 = root.get_visible_rect()
-		var middle: Vector2 = disc.get_global_rect().get_center()
-		inside = (inside and seen.encloses(Rect2(middle - Vector2.ONE * radius, Vector2.ONE * radius * 2.0))
-				and middle.x > seen.get_center().x and middle.y < seen.get_center().y)
-		clear = minf(clear, count.get_global_rect().position.y - middle.y - radius)
+	var shown: Array[Vector2] = []
+	var game_aspect: Window.ContentScaleAspect = root.content_scale_aspect
+	for aspect: Window.ContentScaleAspect in [game_aspect, Window.CONTENT_SCALE_ASPECT_EXPAND]:
+		root.content_scale_aspect = aspect
+		for screen: Vector2i in SCREENS:
+			root.size = screen
+			await wait_frames(2)
+			var seen: Rect2 = root.get_visible_rect()
+			var middle: Vector2 = disc.get_global_rect().get_center()
+			inside = (inside and seen.encloses(Rect2(middle - Vector2.ONE * radius, Vector2.ONE * radius * 2.0))
+					and middle.x > seen.get_center().x and middle.y < seen.get_center().y)
+			clear = minf(clear, count.get_global_rect().position.y - middle.y - radius)
+			shown.append(seen.size)
+	root.content_scale_aspect = game_aspect
 	counter.queue_free()
 	await process_frame
 	return report(inside and clear >= 0.0,
-			"at %s it stays whole in the top right corner %s, and the coin counter is %.0f px below it (expected 0 or more)"
-			% [SCREENS, inside, clear])
+			"with %s of the game on screen it stays whole in the top right corner %s, and the coin counter is %.0f px below it (expected 0 or more)"
+			% [shown, inside, clear])
 
 
 func _it_goes_with_the_level(main: Node) -> bool:

@@ -1226,10 +1226,11 @@ O desenho dos níveis deve ter em conta quatro consequências deste comportament
 - A fronteira entre uma zona fixa e uma zona em que a câmara segue a personagem deve ficar numa
   porta, num poço ou numa queda, e não no chão onde se anda. A passagem desloca a câmara até 900 px,
   e uma personagem que andasse para trás e para a frente sobre a fronteira faria a câmara ir e vir.
-- Uma zona mais estreita do que o ecrã deixa ver a zona vizinha. Os ecrãs mais largos (21:9) mostram
-  2520 px: nesses ecrãs, uma zona fixa de 1920 px mostra 600 px da zona ao
-  lado. Na vertical, a âncora da zona escolhe se o que fica à vista é o que está por cima ou por
-  baixo; na horizontal, o excesso divide-se sempre pelos dois lados.
+- Uma zona mais estreita do que o ecrã deixa ver a zona vizinha. Com zoom 1, todos os ecrãs mostram
+  1920 px na horizontal, porque os mais largos do que 16:9 ficam com barras pretas dos lados (secção
+  «Resolução»). Os mais altos mostram mais na vertical: 1200 px em 16:10, contra 1080 px em 16:9. Na
+  vertical, a âncora da zona escolhe se o que fica à vista é o que está por cima ou por baixo; na
+  horizontal, o excesso divide-se sempre pelos dois lados.
 - Em chaminés com mais de 228 px, a antecipação muda de lado a cada salto da parede, porque o
   balanço da personagem ultrapassa os 180 px do limiar. Estas chaminés já ficam fora do caminho
   obrigatório (ver "Medidas para o desenho de níveis").
@@ -1418,7 +1419,8 @@ câmara, no campo Sustain Duck Share.
 O fundo de cada nível é formado por camadas a distâncias diferentes da câmara. Quanto mais distante a
 camada, mais devagar se desloca no ecrã (efeito de parallax), o que dá profundidade ao cenário sem
 desenhos adicionais. Na sala de teste, a camada distante desloca-se 0,25 px por cada pixel que a
-câmara percorre e cobre o ecrã em qualquer ponto da sala, tanto nos ecrãs 16:9 como nos 21:9.
+câmara percorre e cobre o ecrã em qualquer ponto da sala, tanto nos ecrãs 16:9 como nos mais altos
+(16:10 e 4:3). Num ecrã mais largo, a imagem é a de 16:9.
 
 O fundo de cada nível parte do modelo `scenes/levels/background/level_background.tscn`, que já contém as quatro
 camadas previstas, da mais distante para a mais próxima:
@@ -2650,8 +2652,24 @@ voltem, sem aviso, ao renderer Mobile.
 A arte é 2D ilustrada, e não pixel art, pelo que não há restrições de escala inteira nem filtro
 Nearest. Com 1920×1080, um pixel de arte corresponde a um pixel num monitor Full HD, o que
 simplifica o dimensionamento de sprites e cenários. O modo de stretch é `canvas_items` com aspeto
-`expand`: em ecrãs com outra proporção mostra-se mais ou menos mundo na horizontal, sem barras
-pretas, o que serve os telemóveis (16:9, 19.5:9, 20:9).
+`keep_width`: a largura mostrada é sempre de 1920 px, e a altura nunca é menor do que 1080 px.
+
+| Ecrã | O que se vê do jogo | Barras pretas |
+|---|---|---|
+| 16:9 (1920 × 1080, 2560 × 1440) | 1920 × 1080 | nenhuma |
+| 16:10 (1920 × 1200, 2560 × 1600) | 1920 × 1200 | nenhuma |
+| 21:9 (2560 × 1080, 3440 × 1440) | 1920 × 1080 | dos lados |
+| 32:9 (5120 × 1440) | 1920 × 1080 | dos lados |
+| telemóveis 19.5:9 e 20:9, na horizontal | 1920 × 1080 | dos lados |
+
+Até 26 de dezembro de 2026, o aspeto era `expand`, que num ecrã mais largo mostrava mais nível para os
+lados. Isso alterava a dificuldade: os cães só começam a perseguir o homem dentro do ecrã, e num 21:9
+faziam-no a uma distância um terço maior (cerca de 985 px em vez de 740 px, com o homem ao centro e o
+zoom de 1,3). Mostrava também a sala do lado nas zonas fixas, desenhadas para 1920 px. O aspeto `keep`
+resolvia o mesmo, mas punha barras em cima e em baixo nos ecrãs 16:10, que são 10,8 % dos ecrãs do
+[inquérito do Steam](https://store.steampowered.com/hwsurvey/) de novembro de 2026; os mais largos do
+que 16:9 são 4,4 %. O teste `test_screen_shapes.gd` verifica o que cada proporção mostra e que a
+imagem fica ao centro.
 
 #### Physics interpolation
 
@@ -4161,7 +4179,7 @@ Com várias zonas há dois casos conhecidos em que o corpo sai do ecrã, ambos a
 correção: na passagem entre duas zonas encostadas sem parede, até 16 px durante 2 passos, e com os pés
 logo abaixo do limite superior de uma zona com outra por cima, até 86 px, porque a zona se escolhe pela
 posição dos pés. Sem janela, o Godot cria uma janela de 64 × 64 px, e o
-modo de proporção Expand transforma-a num ecrã de 1920 × 1920; por isso, os testes da câmara fixam o
+modo de proporção Keep Width transforma-a num ecrã de 1920 × 1920; por isso, os testes da câmara fixam o
 ecrã em 1920 × 1080 antes de começar.
 
 O tremor do ecrã não altera a posição da câmara. Um nó filho, `CameraShake`, desloca o `offset` da
@@ -4256,7 +4274,7 @@ movimento da câmara; a extensão acrescenta-lhe o que todas as camadas do jogo 
 - O modo de cobertura (Cover). Em FIT, a imagem é ampliada, sem deformar, até ao tamanho do ecrã
   somado ao percurso da camada (o percurso da câmara dentro dos seus limites, menos o ecrã, vezes a
   Scroll Scale), e começa no limite superior esquerdo da câmara. Na sala de teste (5824 × 2244 px), a
-  0,25, uma imagem de 1920 × 1080 é ampliada 1,508 vezes em 16:9 e 1,743 vezes em 21:9. Em REPEAT, a
+  0,25, uma imagem de 1920 × 1080 é ampliada 1,508 vezes em 16:9 e 1,519 vezes em 4:3. Em REPEAT, a
   imagem é ampliada até ao tamanho do ecrã, se for menor, e repete-se de imagem em imagem; o Repeat
   Size do Godot ignora a escala, pelo que recebe o tamanho já ampliado. Em NONE, as peças ficam onde
   foram colocadas. O cálculo repete-se quando a janela muda de tamanho e quando a Scroll Scale, o
@@ -4395,10 +4413,10 @@ assento verifica-se em cada uma das 147 salas (zonas de câmara), só nas posiç
 sala alcança e só nas colunas que ela mostra. A primeira regra usava para todas a vista mais larga do
 nível (1920 px do mundo) e exigia chão em posições que nenhuma sala mostra: dava 211 chamas, contra
 as 230 de agora. A conta não depende do zoom do momento em que o fundo se constrói, que numa partida
-nova chega a 3,0 na abertura. Depende da forma da janela, porque num ecrã mais largo cada sala mostra
-mais para os lados: as 230 chamas são as de 16:9 e 16:10, e em 21:9 ficam 215. Quando a janela muda
-de forma, o assento volta a verificar-se (8 a 12 ms, só nesse momento) e apaga-se a chama que ficaria
-sobre um vazio; sem isto, passar de 16:9 para 21:9 com o nível aberto deixava 15 nessa situação. O
+nova chega a 3,0 na abertura. As 230 chamas são as mesmas em todas as proporções de ecrã, porque a
+largura mostrada é sempre de 1920 px. O assento volta a verificar-se quando a imagem muda de tamanho
+(8 a 12 ms, só nesse momento): se o jogo passasse a mostrar mais para os lados, a chama que ficaria
+sobre um vazio apagava-se (com 2560 px à vista, sobravam 214). O
 clarão e o fumo desenham-se em folhas atrás e à frente das rochas, e uma delas faz tremer o ar por
 cima, a partir de uma cópia do ecrã. As brasas comportam-se como o pó do nível: no máximo 5 na Far e
 8 na Mid, uma por cada 100 px de chama à vista, levadas pelo vento à velocidade da camada, com 5 a
@@ -4465,9 +4483,10 @@ do nível e chamas à vista em 5 das 8 salas que já estiveram apagadas (nas out
 passa na verificação do assento). Depois liga a opção só no teste, nas 8: nenhuma chama à vista em
 nenhum ponto de câmara delas, e falha se o nome de uma zona deixar de existir. O
 `test_backdrop_fires.gd` percorre as posições de câmara de cada sala e exige cada chama sobre tiles
-sólidos em todas; repete-o com a janela em 4:3, 21:9 e 32:9, com o nível já aberto, e exige as mesmas
-chamas ao voltar a 16:9; constrói também o fundo com a câmara presa na abertura e exige as mesmas
-chamas. O `test_sound_emitter.gd` exige que nenhuma fogueira traga uma camada de desenho (`CanvasLayer`)
+sólidos em todas; repete-o com a janela em 16:10, 4:3, 21:9 e 32:9, com o nível já aberto, e exige as
+mesmas chamas em todas; repete-o ainda com vistas de 2560 e 3840 px, que o jogo não mostra, e exige que
+se apaguem as que ficariam sobre um vazio; constrói também o fundo com a câmara presa na abertura e
+exige as mesmas chamas. O `test_sound_emitter.gd` exige que nenhuma fogueira traga uma camada de desenho (`CanvasLayer`)
 sua. O
 da colocação, o do campo, o do fundo e o do modo por propagação escrevem uma impressão digital do que
 construíram. Sozinhos não a comparam com nada: quem reorganiza o código corre-os antes, guarda a
@@ -4909,8 +4928,7 @@ da fala ocupa 1864 dos 1920 px do ecrã. O
 pede que o texto se possa ampliar até 200 % do mínimo. A 140 %, os textos ampliados têm pelo menos
 36,4 px de tinta, o que cumpre esse critério para PC (2 × 18 px), mas fica em 70 % do de consola
 (2 × 26 = 52 px). Ir além, e ampliar também os menus, fica para a #369. A caixa desliza para dentro do ecrã com 16 px de margem
-(Screen Margin) e volta ao lugar quando a opção desce ou a largura do ecrã muda, também sem uma fala
-nova. Cada texto do nível recebe um componente, o `TextScaler`, que o amplia a partir do centro de
+(Screen Margin) e volta ao lugar quando a opção desce, também sem uma fala nova. Cada texto do nível recebe um componente, o `TextScaler`, que o amplia a partir do centro de
 baixo dos seus textos, para crescer para cima e não tapar o que assinala. Nos avisos do tutorial, a
 origem do nó fica até 780 px acima do texto; o componente compensa a posição para o fundo do texto
 ficar no mesmo sítio. Medido a 140 % nos 10 grupos de texto do nível 1: deslocam-se menos de 1 px
