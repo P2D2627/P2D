@@ -274,6 +274,14 @@ func _get_save_points() -> Array[SavePoint]:
 	return save_points
 
 
+func _get_gates() -> Array[Gate]:
+	var gates: Array[Gate] = []
+	for node: Node in get_tree().get_nodes_in_group(Gate.GROUP):
+		if is_ancestor_of(node):
+			gates.append(node as Gate)
+	return gates
+
+
 ## How many of save_points, from the first, are behind the man at the start of phase.
 func _save_points_behind(phase: int, save_points: Array[SavePoint]) -> int:
 	if phase < first_phase:
@@ -371,7 +379,7 @@ func _cover_the_other_paths() -> void:
 		return
 	_path_cover = PATH_COVER_SCENE.instantiate() as PathCover
 	add_child(_path_cover)
-	_path_cover.set_up(stretches, tiles, _man_body, LevelStretches.gates_in(self))
+	_path_cover.set_up(stretches, tiles, _man_body, _get_gates())
 
 
 ## Whether this copy takes the place of one that has just restarted.
