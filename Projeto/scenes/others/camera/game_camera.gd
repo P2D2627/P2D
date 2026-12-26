@@ -105,6 +105,7 @@ var _brain: CameraBrain = null
 ## Optional children: what keeps the world near the screen awake, and the streak of a fast move.
 @onready var _activity: ActivityTracker = get_node_or_null(^"%ActivityTracker") as ActivityTracker
 @onready var _motion_blur: MotionBlur = get_node_or_null(^"%MotionBlur") as MotionBlur
+@onready var _shake: CameraShake = get_node_or_null(^"CameraShake") as CameraShake
 ## The autoload Settings, for the Motion blur option; null where there is none.
 @onready var _settings: GameSettings = get_node_or_null(SETTINGS_PATH) as GameSettings
 
@@ -287,6 +288,11 @@ func set_motion_blur(streak: Vector2) -> void:
 		return
 	var blurs: bool = _settings == null or _settings.is_motion_blur_on()
 	_motion_blur.set_streak(streak if blurs else Vector2.ZERO)
+
+
+func hold_shake(trauma: float) -> void:
+	if _shake != null:
+		_shake.raise_trauma(trauma)
 
 
 ## The screens a cutscene's move is about to show, in the level: its ActivityTracker.

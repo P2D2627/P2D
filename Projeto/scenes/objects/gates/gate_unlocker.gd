@@ -24,6 +24,7 @@ const SHOT_TRAVEL_TIME: float = 0.9
 const SHOT_HOLD_TIME: float = 1.2
 const SHOT_RETURN_TIME: float = 0.9
 const SHOT_MOTION_BLUR: float = 0.2
+const SHOWN_SLIDE_TIME: float = 1.25
 const Scaler = preload("res://scenes/others/text_size/text_scaler.gd")
 
 ## The gates it opens.
@@ -112,7 +113,7 @@ func activate() -> void:
 		cutscene.keep_running.assign(gates.filter(is_instance_valid))
 		cutscene.keep_running.append(self)
 	if cutscene != null and cutscene.play():
-		cutscene.shot_reached.connect(_unlock_gates.unbind(1), CONNECT_ONE_SHOT)
+		cutscene.shot_reached.connect(_unlock_gates.bind(SHOWN_SLIDE_TIME).unbind(1), CONNECT_ONE_SHOT)
 	else:
 		_unlock_gates()
 
@@ -198,10 +199,10 @@ func _make_cutscene() -> CameraCutscene:
 	return made
 
 
-func _unlock_gates() -> void:
+func _unlock_gates(seconds: float = 0.0) -> void:
 	for gate: Gate in gates:
 		if is_instance_valid(gate):
-			gate.unlock()
+			gate.unlock(seconds)
 
 
 func _man_is_held() -> bool:
