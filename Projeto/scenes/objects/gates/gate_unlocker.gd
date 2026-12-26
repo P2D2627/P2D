@@ -106,6 +106,9 @@ func activate() -> void:
 	activated.emit()
 	if _run_stats != null:
 		_run_stats.note_gate_opened(str(get_path()))
+	if _gates_are_on_the_screen():
+		_unlock_gates(SHOWN_SLIDE_TIME)
+		return
 	if cutscene == null:
 		cutscene = _make_cutscene()
 	if cutscene != null:
@@ -116,6 +119,13 @@ func activate() -> void:
 		cutscene.shot_reached.connect(_unlock_gates.bind(SHOWN_SLIDE_TIME).unbind(1), CONNECT_ONE_SHOT)
 	else:
 		_unlock_gates()
+
+
+func _gates_are_on_the_screen() -> bool:
+	var camera: GameCamera = get_viewport().get_camera_2d() as GameCamera
+	var standing: Array = gates.filter(is_instance_valid)
+	return (camera != null and not standing.is_empty()
+			and standing.all(func(gate: Gate) -> bool: return camera.shows_whole(gate.shut_rect())))
 
 
 func open_as_before() -> void:
@@ -182,7 +192,6 @@ func _make_cutscene() -> CameraCutscene:
 	made.camera = camera
 	made.player = camera.player
 	made.return_time = SHOT_RETURN_TIME
-	# A quick look, as the opening of gate B: the zoom it has, no pull back on the way.
 	made.zoom_out_to_travel = false
 	made.motion_blur = SHOT_MOTION_BLUR
 	var shot: CameraShot = CameraShot.new()

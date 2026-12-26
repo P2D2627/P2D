@@ -311,6 +311,11 @@ func zoom_to_show(view: Rect2) -> float:
 	return minf(screen.x / maxf(view.size.x, 1.0), screen.y / maxf(view.size.y, 1.0))
 
 
+func shows_whole(view: Rect2) -> bool:
+	var size: Vector2 = _screen_size() / zoom.x
+	return Rect2(global_position - size / 2.0, size).encloses(view)
+
+
 ## Where the camera goes to show view at zoom level: its middle.
 func centre_to_show(view: Rect2, level: float) -> Vector2:
 	var centres: CentreRange = _range_in_box(_own_limits(), 0.5, 0.5, level)
