@@ -113,17 +113,22 @@ func get_zoom() -> float:
 
 
 func cut_to_framing() -> void:
-	_zoom = stats.zoom_level
 	_focus = _man()
 	_last_man = _focus
 	_lead = 0.0
 	_below = stats.below_centre
-	_peek = 0.0
 	_peek_floor = NAN
 	_peek_key = Vector3i.MAX
-	_speed = Vector2.ZERO
-	_centre = _aim(_view(), _chimney_axis(_focus), Vector2.ZERO)
+	if _player.is_on_floor():
+		_find_peek_floor()
+	_zoom = _wanted_zoom()
+	var view: Vector2 = _view()
+	_peek = _peek_target(view)
+	_centre = _aim(view, _chimney_axis(_focus), Vector2.ZERO)
 	_holding_body = true
+	_keep_body_on_screen(view)
+	_keep_inside_limits(view)
+	_speed = Vector2.ZERO
 	_cut = true
 
 
@@ -172,15 +177,22 @@ func _ease_peek(view: Vector2, falling: bool, delta: float) -> void:
 		_peek_floor = NAN
 		_peek_key = Vector3i.MAX
 	elif _player.is_on_floor():
-		var feet: Vector2i = _feet_cell()
-		var key: Vector3i = Vector3i(feet.x, feet.y, int(_player.get_facing()))
-		if key != _peek_key:
-			_peek_key = key
-			_peek_floor = _floor_past_edge()
-	var target: float = 0.0
-	if not is_nan(_peek_floor):
-		target = maxf(_peek_floor + stats.peek_margin - (_focus.y - _below * view.y + view.y / 2.0), 0.0)
-	_peek = lerpf(_peek, target, 1.0 - exp(-stats.peek_sharpness * delta))
+		_find_peek_floor()
+	_peek = lerpf(_peek, _peek_target(view), 1.0 - exp(-stats.peek_sharpness * delta))
+
+
+func _find_peek_floor() -> void:
+	var feet: Vector2i = _feet_cell()
+	var key: Vector3i = Vector3i(feet.x, feet.y, int(_player.get_facing()))
+	if key != _peek_key:
+		_peek_key = key
+		_peek_floor = _floor_past_edge()
+
+
+func _peek_target(view: Vector2) -> float:
+	if is_nan(_peek_floor):
+		return 0.0
+	return maxf(_peek_floor + stats.peek_margin - (_focus.y - _below * view.y + view.y / 2.0), 0.0)
 
 
 ## Zoom Level, or while peeking as far out as needed, down to Peek Zoom, to show his jump up and the floor below.

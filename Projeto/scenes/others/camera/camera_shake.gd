@@ -48,6 +48,11 @@ func raise_trauma(level: float) -> void:
 	_trauma.raise_to(level)
 
 
+func stop() -> void:
+	_trauma.stop()
+	camera.offset = Vector2.ZERO
+
+
 func get_trauma() -> float:
 	return _trauma.get_trauma()
 

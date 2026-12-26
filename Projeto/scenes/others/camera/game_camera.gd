@@ -209,7 +209,7 @@ func let_be_taken() -> void:
 
 
 ## Gives the camera back to the player.
-func release() -> void:
+func release(at_rest: bool = false) -> void:
 	_directed = false
 	_yielding = false
 	_released_frame = Engine.get_physics_frames()
@@ -221,6 +221,13 @@ func release() -> void:
 	if _brain != null:
 		_brain.end()
 		_begin_brain()
+	if not at_rest:
+		return
+	_peek = 0.0
+	if _shake != null:
+		_shake.stop()
+	if _brain != null:
+		_cut_to_the_brain()
 
 
 ## True while something moves the camera and keeps it: not while it lets it be taken.
@@ -264,10 +271,7 @@ func use_framing(framing_name: String, at_once: bool = false) -> void:
 		if String(brain.name) == framing_name:
 			use_brain(brain)
 			if at_once and _brain == brain:
-				brain.cut_to_framing()
-				global_position = brain.get_centre()
-				zoom = Vector2.ONE * brain.get_zoom()
-				reset_physics_interpolation()
+				_cut_to_the_brain()
 			return
 
 
@@ -363,6 +367,13 @@ func _preview(centres: CentreRange, level: float) -> Dictionary:
 func _begin_brain() -> void:
 	_brain.camera_limits = _own_limits()
 	_brain.begin(player, level_tiles, global_position, zoom.x)
+
+
+func _cut_to_the_brain() -> void:
+	_brain.cut_to_framing()
+	global_position = _brain.get_centre()
+	zoom = Vector2.ONE * _brain.get_zoom()
+	reset_physics_interpolation()
 
 
 ## One step with a brain: the screen goes where the brain says, at its zoom.

@@ -29,8 +29,20 @@ const PRESS_FRAMES: int = 4
 ## Where the man respawns in level 1's phase 2: inside ZoneP2StartRoom.
 const PHASE_2_START: Vector2 = Vector2(16872.0, 11856.0)
 ## How long level 1's quick looks at gate B last in all, phase 2's and unlocker B's, in s.
-const PHASE_2_TOTAL: float = 3.5
+const PHASE_2_TOTAL: float = 3.2
 const TOTAL_TOLERANCE: float = 0.05
+const LEAN_TIME: float = 0.5
+const LEAN_DISTANCE: float = 220.0
+const FIXED_NAME: String = "Fixed"
+const ASIDE: float = 60.0
+const FAR_AWAY: float = 1000.0
+const REST_FRAMES: int = 120
+const AFTER_FRAMES: int = 60
+const HALFWAY_FRAMES: int = 60
+const SKIP_BEFORE_IT_OPENS: float = 0.6
+const SKIP_WHILE_IT_SLIDES: float = 1.2
+const LONG_SETTLE: float = 1.0
+const SHORT_CLOSE_IN: float = 0.8
 ## The streak for the small world's look with no zoom.
 const BLUR: float = 0.5
 const MAX_BLUR: float = 30.0
@@ -50,6 +62,26 @@ class FarThing:
 
 	func get_activity_rect() -> Rect2:
 		return Rect2(global_position - Vector2(50.0, 50.0), Vector2(100.0, 100.0))
+
+
+class ErrorLog extends Logger:
+	var _mutex: Mutex = Mutex.new()
+	var _errors: PackedStringArray = []
+
+	func _log_error(_function: String, file: String, line: int, code: String, rationale: String,
+			_editor_notify: bool, error_type: int, _script_backtraces: Array[ScriptBacktrace]) -> void:
+		if error_type == ERROR_TYPE_WARNING:
+			return
+		_mutex.lock()
+		_errors.append("%s:%d %s" % [file, line, rationale if not rationale.is_empty() else code])
+		_mutex.unlock()
+
+	func take() -> PackedStringArray:
+		_mutex.lock()
+		var taken: PackedStringArray = _errors.duplicate()
+		_errors.clear()
+		_mutex.unlock()
+		return taken
 
 
 func _initialize() -> void:
@@ -81,6 +113,12 @@ func _initialize() -> void:
 	results.append(await _it_leans_cuts_and_closes_in_while_the_gate_shakes_the_screen(player))
 	results.append(await _with_reduce_motion_the_cut_has_no_lean_and_no_close_in(player))
 	results.append(await _after_a_talk_it_leans_from_the_talks_framing(player))
+	results.append(await _back_on_the_man_the_camera_is_at_rest(player, stand_in, 0.0))
+	results.append(await _back_on_the_man_the_camera_is_at_rest(player, stand_in, SKIP_BEFORE_IT_OPENS))
+	results.append(await _back_on_the_man_the_camera_is_at_rest(player, stand_in, SKIP_WHILE_IT_SLIDES))
+	results.append(await _reduce_motion_changed_halfway_never_moves_the_zoom(player))
+	results.append(await _a_settle_time_past_the_close_in_still_opens_the_gate(player))
+	results.append(await _a_gate_freed_halfway_logs_no_error(player))
 	results.append(await _an_unlocker_opens_its_gates_when_the_camera_gets_there(player))
 	await remove_player(player)
 	_camera.queue_free()
@@ -337,6 +375,8 @@ func _it_leans_cuts_and_closes_in_while_the_gate_shakes_the_screen(player: Playe
 	var only_a: Array[Rect2] = [VIEW_A]
 	var cutscene: CameraCutscene = _make_cutscene(player, null, &"", only_a)
 	cutscene.cuts_to_the_shots = true
+	cutscene.lean_time = LEAN_TIME
+	cutscene.lean_distance = LEAN_DISTANCE
 	var home: Vector2 = _camera.global_position
 	var home_zoom: float = _camera.zoom.x
 	var first_zoom: float = minf(_zoom_for(VIEW_A), home_zoom * cutscene.cut_zoom)
@@ -351,6 +391,8 @@ func _it_leans_cuts_and_closes_in_while_the_gate_shakes_the_screen(player: Playe
 	var zooms: Array[float] = []
 	var woke_before_the_cut: bool = false
 	var least_shake: float = INF
+	var early_shake: float = 0.0
+	var last_shake: float = 0.0
 	var start_frame: int = Engine.get_physics_frames()
 	cutscene.play()
 	while cutscene.is_playing() and Engine.get_physics_frames() - start_frame < MAX_FRAMES:
@@ -358,6 +400,9 @@ func _it_leans_cuts_and_closes_in_while_the_gate_shakes_the_screen(player: Playe
 		await process_frame
 		if not cutscene.is_playing():
 			break
+		last_shake = shake.get_trauma()
+		if arrived[0] < 0:
+			early_shake = maxf(early_shake, last_shake)
 		var from_home: float = _camera.global_position.distance_to(home)
 		if from_home <= cutscene.lean_distance:
 			leaned = maxf(leaned, from_home)
@@ -383,12 +428,15 @@ func _it_leans_cuts_and_closes_in_while_the_gate_shakes_the_screen(player: Playe
 			and absf(ends.x - first_zoom) < 0.01 and absf(ends.y - first_zoom * cutscene.close_in) < 0.01
 			and closer_each_frame and absf(to_the_gate - cutscene.lean_time - cutscene.settle_time) <= tolerance
 			and absf(seconds - cutscene.lean_time - cutscene.close_in_time) <= tolerance
-			and is_equal_approx(gate.slide_time, 0.8) and least_shake > 0.0 and least_shake <= 1.0 and back and still_after,
+			and is_equal_approx(gate.slide_time, 0.8) and least_shake > 0.0 and least_shake <= 1.0
+			and early_shake == 0.0 and last_shake == 0.0 and back and still_after,
 			("Cut: far thing asleep first %s, awake before the cut %s, leaned %.0f px of %.0f, %d frames between the man "
 			+ "and the shot (0), zoom %.3f to %.3f (expected %.3f to %.3f) and never back %s, shot reached after %.2f s, "
-			+ "over after %.2f s, least trauma while the gate slid %.2f, back on the man %s, still after %s")
+			+ "over after %.2f s, least trauma while the gate slid %.2f, before it %.2f and as the shot ends %.2f (0), "
+			+ "back on the man %s, still after %s")
 			% [slept, woke_before_the_cut, leaned, cutscene.lean_distance, on_the_way, ends.x, ends.y, first_zoom,
-			first_zoom * cutscene.close_in, closer_each_frame, to_the_gate, seconds, least_shake, back, still_after])
+			first_zoom * cutscene.close_in, closer_each_frame, to_the_gate, seconds, least_shake, early_shake, last_shake,
+			back, still_after])
 	for node: Node in [cutscene, gate, thing]:
 		node.queue_free()
 	await wait_frames(MOVE_FRAMES)
@@ -402,6 +450,11 @@ func _with_reduce_motion_the_cut_has_no_lean_and_no_close_in(player: Player) -> 
 	var only_a: Array[Rect2] = [VIEW_A]
 	var cutscene: CameraCutscene = _make_cutscene(player, null, &"", only_a)
 	cutscene.cuts_to_the_shots = true
+	var shake: CameraShake = _camera.get_node(^"CameraShake") as CameraShake
+	var gate: Gate = _make_gate(VIEW_A.get_center() + Vector2(0.0, 96.0))
+	(cutscene.get_child(0) as CameraShot).arrived.connect(gate.unlock.bind(GATE_SLIDE))
+	var most_shake: float = 0.0
+	var slid: int = 0
 	settings.set_reduce_motion(true)
 	var home: Vector2 = _camera.global_position
 	var home_zoom: float = _camera.zoom.x
@@ -413,6 +466,8 @@ func _with_reduce_motion_the_cut_has_no_lean_and_no_close_in(player: Player) -> 
 		await physics_frame
 		if not cutscene.is_playing():
 			break
+		slid += int(gate.is_sliding())
+		most_shake = maxf(most_shake, shake.get_trauma())
 		if _camera.global_position.distance_to(_camera.centre_to_show(VIEW_A, first_zoom)) <= PLACE_TOLERANCE \
 				and absf(_camera.zoom.x - first_zoom) < 0.001:
 			on_the_shot += 1
@@ -421,16 +476,20 @@ func _with_reduce_motion_the_cut_has_no_lean_and_no_close_in(player: Player) -> 
 	settings.set_reduce_motion(GameSettings.DEFAULT_REDUCE_MOTION)
 	var expected: int = roundi(cutscene.close_in_time * Engine.physics_ticks_per_second)
 	cutscene.queue_free()
+	gate.queue_free()
 	await wait_frames(MOVE_FRAMES)
-	return report(elsewhere == 0 and absi(on_the_shot - expected) <= FRAME_TOLERANCE,
-			"Reduce motion, cut: %d frames still on the shot (%d expected), %d frames moving (0)"
-			% [on_the_shot, expected, elsewhere])
+	return report(elsewhere == 0 and absi(on_the_shot - expected) <= FRAME_TOLERANCE and _is_the_shown_slide(slid)
+			and most_shake == 0.0,
+			("Reduce motion, cut: %d frames still on the shot (%d expected), %d frames moving (0), the gate slid for "
+			+ "%d frames, most trauma %.2f (0)") % [on_the_shot, expected, elsewhere, slid, most_shake])
 
 
 func _after_a_talk_it_leans_from_the_talks_framing(player: Player) -> bool:
 	var only_a: Array[Rect2] = [VIEW_A]
 	var cutscene: CameraCutscene = _make_cutscene(player, null, &"", only_a)
 	cutscene.cuts_to_the_shots = true
+	cutscene.lean_time = LEAN_TIME
+	cutscene.lean_distance = LEAN_DISTANCE
 	var home: Vector2 = _camera.global_position
 	var home_zoom: float = _camera.zoom.x
 	var talk_centre: Vector2 = home + TALK_ASIDE
@@ -464,6 +523,138 @@ func _after_a_talk_it_leans_from_the_talks_framing(player: Player) -> bool:
 	cutscene.queue_free()
 	await wait_frames(MOVE_FRAMES)
 	return passed
+
+
+func _back_on_the_man_the_camera_is_at_rest(player: Player, stand_in: StandInInput, skip_after: float) -> bool:
+	_camera.use_framing(FIXED_NAME, true)
+	player.global_position = START
+	await wait_frames(REST_FRAMES)
+	player.global_position.x += ASIDE
+	await wait_frames(REST_FRAMES)
+	var gate: Gate = _make_gate(VIEW_A.get_center() + Vector2(0.0, 96.0))
+	var only_a: Array[Rect2] = [VIEW_A]
+	var cutscene: CameraCutscene = _make_cutscene(player, null, &"", only_a)
+	cutscene.cuts_to_the_shots = true
+	var reached: Array[int] = [0]
+	cutscene.shot_reached.connect(func(_shot: CameraShot) -> void:
+		reached[0] += 1
+		gate.unlock(GATE_SLIDE))
+	var back_at: Array[Vector2] = []
+	cutscene.finished.connect(func() -> void: back_at.append_array([_camera.global_position, _camera.zoom]))
+	var home: Vector2 = _camera.global_position
+	var start_frame: int = Engine.get_physics_frames()
+	var before: float = 0.0
+	cutscene.play()
+	_camera._peek = ASIDE
+	for _frame: int in MAX_FRAMES:
+		var moved: float = _camera.global_position.distance_to(home)
+		if moved > FAR_AWAY:
+			break
+		before = maxf(before, moved)
+		await physics_frame
+	if skip_after > 0.0:
+		var skip_frame: int = start_frame + roundi(skip_after * Engine.physics_ticks_per_second)
+		await wait_until(func() -> bool: return Engine.get_physics_frames() >= skip_frame, MAX_FRAMES)
+		await _press_jump(stand_in)
+	var back: bool = await wait_until(func() -> bool: return back_at.size() == 2, MAX_FRAMES)
+	var drift: float = 0.0
+	var zoomed: float = 0.0
+	for _frame: int in AFTER_FRAMES if back else 0:
+		await physics_frame
+		await process_frame
+		drift = maxf(drift, (_camera.global_position + _camera.offset).distance_to(back_at[0]))
+		zoomed = maxf(zoomed, absf(_camera.zoom.x - back_at[1].x))
+	var man_x: float = player.global_position.x + (player.get_node(^"CollisionShape2D") as Node2D).position.x
+	var off_him: float = absf(_camera.global_position.x - man_x)
+	await wait_until(func() -> bool: return not gate.is_sliding(), MAX_FRAMES)
+	var open: bool = gate.is_unlocked()
+	cutscene.queue_free()
+	gate.queue_free()
+	_camera.use_framing(GameCamera.OWN_FRAMING_NAME)
+	player.global_position = START
+	await wait_frames(REST_FRAMES)
+	return report(back and before == 0.0 and drift == 0.0 and zoomed == 0.0 and off_him <= PLACE_TOLERANCE
+			and reached[0] == 1 and open,
+			("Back on the man, %s: the camera moved %.2f px before the cut (0) and %.2f px, shake included, with %.4f of "
+			+ "zoom in the %d frames after the return (0), %.2f px off him, shot reached %d time(s), gate open %s")
+			% ["skipped after %.1f s" % skip_after if skip_after > 0.0 else "to the end", before, drift, zoomed,
+			AFTER_FRAMES, off_him, reached[0], open])
+
+
+func _reduce_motion_changed_halfway_never_moves_the_zoom(player: Player) -> bool:
+	var settings: GameSettings = root.get_node_or_null(^"Settings") as GameSettings
+	if settings == null:
+		return report(false, "Reduce motion changed halfway: the autoload Settings is missing")
+	var only_a: Array[Rect2] = [VIEW_A]
+	var zoomed: Array[float] = []
+	for on_at_the_cut: bool in [true, false]:
+		settings.set_reduce_motion(on_at_the_cut)
+		var cutscene: CameraCutscene = _make_cutscene(player, null, &"", only_a)
+		cutscene.cuts_to_the_shots = true
+		cutscene.play()
+		await wait_until(_is_on_a, MAX_FRAMES)
+		await wait_frames(HALFWAY_FRAMES)
+		settings.set_reduce_motion(not on_at_the_cut)
+		var at_the_change: float = _camera.zoom.x
+		var most: float = 0.0
+		for _frame: int in HALFWAY_FRAMES:
+			await physics_frame
+			most = maxf(most, absf(_camera.zoom.x - at_the_change) if _is_on_a() else INF)
+		zoomed.append(most)
+		await wait_until(func() -> bool: return not cutscene.is_playing(), MAX_FRAMES)
+		cutscene.queue_free()
+		await wait_frames(MOVE_FRAMES)
+	settings.set_reduce_motion(GameSettings.DEFAULT_REDUCE_MOTION)
+	return report(zoomed == [0.0, 0.0],
+			"Reduce motion changed halfway: the zoom moved %.4f after it went off and %.4f after it went on (0)" % zoomed)
+
+
+func _is_on_a() -> bool:
+	return _camera.global_position.distance_to(_camera.centre_to_show(VIEW_A, _camera.zoom.x)) <= PLACE_TOLERANCE
+
+
+func _a_settle_time_past_the_close_in_still_opens_the_gate(player: Player) -> bool:
+	var gate: Gate = _make_gate(VIEW_A.get_center() + Vector2(0.0, 96.0))
+	var only_a: Array[Rect2] = [VIEW_A]
+	var cutscene: CameraCutscene = _make_cutscene(player, null, &"", only_a)
+	cutscene.cuts_to_the_shots = true
+	cutscene.settle_time = LONG_SETTLE
+	cutscene.close_in_time = SHORT_CLOSE_IN
+	var reached: Array[int] = [0]
+	cutscene.shot_reached.connect(func(_shot: CameraShot) -> void:
+		reached[0] += 1
+		gate.unlock(GATE_SLIDE))
+	cutscene.play()
+	var finished: bool = await wait_until(func() -> bool: return not cutscene.is_playing(), MAX_FRAMES)
+	var open: bool = gate.is_unlocked()
+	cutscene.queue_free()
+	gate.queue_free()
+	await wait_frames(MOVE_FRAMES)
+	return report(finished and reached[0] == 1 and open,
+			"Settle Time %.1f s with Close In Time %.1f s: finished %s, shot reached %d time(s), gate open %s"
+			% [LONG_SETTLE, SHORT_CLOSE_IN, finished, reached[0], open])
+
+
+func _a_gate_freed_halfway_logs_no_error(player: Player) -> bool:
+	var errors: ErrorLog = ErrorLog.new()
+	var gate: Gate = _make_gate(VIEW_A.get_center() + Vector2(0.0, 96.0))
+	var only_a: Array[Rect2] = [VIEW_A]
+	var cutscene: CameraCutscene = _make_cutscene(player, null, &"", only_a)
+	cutscene.cuts_to_the_shots = true
+	(cutscene.get_child(0) as CameraShot).arrived.connect(gate.unlock.bind(GATE_SLIDE))
+	cutscene.play()
+	var slid: bool = await wait_until(gate.is_sliding, MAX_FRAMES)
+	await wait_frames(MOVE_FRAMES)
+	OS.add_logger(errors)
+	gate.free()
+	var finished: bool = await wait_until(func() -> bool: return not cutscene.is_playing(), MAX_FRAMES)
+	OS.remove_logger(errors)
+	var logged: PackedStringArray = errors.take()
+	cutscene.queue_free()
+	await wait_frames(MOVE_FRAMES)
+	return report(slid and finished and logged.is_empty(),
+			"A gate freed as it slides: slid first %s, finished %s, %d error(s) logged %s"
+			% [slid, finished, logged.size(), logged.slice(0, 1)])
 
 
 func _an_unlocker_opens_its_gates_when_the_camera_gets_there(player: Player) -> bool:
@@ -663,10 +854,14 @@ func _unlocker_b_pans(level: Node2D) -> bool:
 	var gate: Gate = level.get_node(^"Gates/GateB") as Gate
 	var camera: GameCamera = level.get_node(^"GameCamera") as GameCamera
 	var home_zoom: float = camera.zoom.x
+	var sliding: Array[int] = [0]
+	var count: Callable = _count_the_slide(gate, sliding)
 	unlocker.activate()
 	var playing: bool = opening.is_playing()
 	var finished: bool = await wait_until(func() -> bool: return not opening.is_playing(), MAX_FRAMES * 3)
-	return playing and finished and absf(camera.zoom.x - home_zoom) < 0.001 and gate.is_unlocked() and not camera.is_directed()
+	physics_frame.disconnect(count)
+	return (playing and finished and absf(camera.zoom.x - home_zoom) < 0.001 and gate.is_unlocked()
+			and not camera.is_directed() and _is_the_shown_slide(sliding[0]))
 
 
 ## Whether cutscene cuts to one shot and back, lasting total seconds in all.

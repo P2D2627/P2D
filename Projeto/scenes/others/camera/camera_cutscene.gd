@@ -32,7 +32,7 @@ const WAY_MOST: int = 64
 @export var talk_cue: String = ""
 ## The GameState event that says it was seen, so it plays once in the game.
 @export var event: StringName = &""
-## Seconds the camera takes to come back to the man after the last shot.
+## With Cuts To The Shots off, seconds the camera takes to come back to the man after the last shot.
 @export_range(0.1, 10.0, 0.1, "suffix:s") var return_time: float = 2.0
 ## What ends it at once.
 @export var skip_action: StringName = &"jump"
@@ -42,13 +42,13 @@ const WAY_MOST: int = 64
 var keep_running: Array[Node] = []
 ## Seconds before Skip Action can end it, so a press made just before it started does not.
 @export_range(0.0, 3.0, 0.05, "suffix:s") var skip_delay: float = 0.5
-## On: a move between places too far apart for one screen pulls back half way, so both show.
+## On, with Cuts To The Shots off: a move between places too far apart for one screen pulls back half way.
 @export var zoom_out_to_travel: bool = true
 
 @export_group("Cut")
 @export var cuts_to_the_shots: bool = true
-@export_range(0.0, 2.0, 0.05, "suffix:s") var lean_time: float = 0.5
-@export_range(0.0, 600.0, 10.0, "suffix:px") var lean_distance: float = 220.0
+@export_range(0.0, 2.0, 0.05, "suffix:s") var lean_time: float = 0.2
+@export_range(0.0, 600.0, 10.0, "suffix:px") var lean_distance: float = 0.0
 @export_range(0.5, 1.0, 0.01) var cut_zoom: float = 0.9
 @export_range(1.0, 2.0, 0.01) var close_in: float = 1.3
 @export_range(0.5, 10.0, 0.05, "suffix:s") var close_in_time: float = 3.0
@@ -56,9 +56,9 @@ var keep_running: Array[Node] = []
 @export_range(0.0, 1.0, 0.01) var gate_shake: float = 0.3
 
 @export_group("Motion Blur")
-## How much of each frame's move the screen streaks along, as a camera's shutter left open.
+## With Cuts To The Shots off, how much of each frame's move the screen streaks along.
 @export_range(0.0, 2.0, 0.05) var motion_blur: float = 0.0
-## The longest streak, in px of the screen, however fast the camera goes.
+## With Cuts To The Shots off, the longest streak, in px of the screen.
 @export_range(0.0, 200.0, 1.0, "suffix:px") var max_blur: float = 40.0
 
 @export_group("Replay")
@@ -77,6 +77,7 @@ var _shots: Array[CameraShot] = []
 ## The shot the camera goes to or stays on; the number of shots while it goes back to the man.
 var _index: int = 0
 var _leaning: bool = false
+var _is_still: bool = false
 var _shown_gates: Array[Gate] = []
 ## True while the camera stays on the shot at _index.
 var _holding: bool = false
@@ -246,7 +247,7 @@ func _advance(delta: float) -> void:
 	if done < 1.0:
 		return
 	if _index >= _shots.size():
-		_finish()
+		_finish(_cuts())
 		return
 	_holding = true
 	_time = 0.0
@@ -261,13 +262,14 @@ func _advance_by_cuts() -> void:
 		_leaning = false
 		_cut_to_the_shot()
 		return
-	if not _holding and _time >= settle_time:
+	_is_still = _is_still or _cuts()
+	if not _holding and _time >= minf(settle_time, close_in_time):
 		_holding = true
 		_reach(_shots[_index])
-	if _shown_gates.any(func(gate: Gate) -> bool: return is_instance_valid(gate) and gate.is_sliding()):
+	if not _is_still and _a_shown_gate_slides():
 		camera.hold_shake(gate_shake)
 	if _time < close_in_time:
-		if not _cuts():
+		if not _is_still:
 			_close_in()
 		return
 	_index += 1
@@ -275,7 +277,14 @@ func _advance_by_cuts() -> void:
 		_cut_to_the_shot()
 		return
 	_cut_to(_home_centre, _home_zoom)
-	_finish()
+	_finish(true)
+
+
+func _a_shown_gate_slides() -> bool:
+	for index: int in _shown_gates.size():
+		if is_instance_valid(_shown_gates[index]) and _shown_gates[index].is_sliding():
+			return true
+	return false
 
 
 func _lean() -> void:
@@ -290,6 +299,7 @@ func _cut_to_the_shot() -> void:
 	var view: Rect2 = _shots[_index].get_view()
 	_time = 0.0
 	_holding = false
+	_is_still = _cuts()
 	_from_zoom = _zoom_at_the_cut(view)
 	_from_centre = camera.centre_to_show(view, _from_zoom)
 	_to_zoom = _from_zoom * close_in
@@ -416,14 +426,14 @@ func _skip() -> void:
 	for index: int in range(first, _shots.size()):
 		_reach(_shots[index])
 	_cut_to(_home_centre, _home_zoom)
-	_finish()
+	_finish(true)
 
 
-func _finish() -> void:
+func _finish(at_rest: bool) -> void:
 	_playing = false
 	_unpause_the_level()
 	set_physics_process(false)
-	camera.release()
+	camera.release(at_rest)
 	finished.emit()
 	_let_the_man_go()
 

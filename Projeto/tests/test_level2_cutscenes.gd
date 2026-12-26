@@ -49,7 +49,8 @@ func _the_looks_are_level_1s() -> bool:
 				else "GateBOpening")) as CameraCutscene
 		# Not Replay Phase: level 1 stopped replaying (#352), level 2 replays once (_only_the_first_death_shows_it_again).
 		for key: StringName in [&"return_time", &"zoom_out_to_travel", &"motion_blur", &"max_blur",
-				&"replay_delay", &"skip_action", &"skip_delay"]:
+				&"replay_delay", &"skip_action", &"skip_delay", &"cuts_to_the_shots", &"lean_time", &"lean_distance",
+				&"cut_zoom", &"close_in", &"close_in_time", &"settle_time", &"gate_shake"]:
 			if cutscene.get(key) != model.get(key):
 				wrong.append("%s %s" % [look, key])
 		var shot: CameraShot = cutscene.get_child(0) as CameraShot
