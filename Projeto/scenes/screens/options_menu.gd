@@ -190,6 +190,13 @@ const SHOW_HIDDEN_DESCRIPTION: String = "Demons and spikes show even out of sigh
 		if is_node_ready():
 			_style_the_tabs()
 
+@export_group("Rows")
+@export var motion_blur_shown: bool = false:
+	set(shown):
+		motion_blur_shown = shown
+		if is_node_ready():
+			_show_motion_blur_row()
+
 @export_group("Keep display")
 ## How long the question waits for a key before it brings back the mode or size kept before.
 @export_range(3, 30, 1, "suffix:s") var keep_seconds: int = 10
@@ -216,6 +223,7 @@ var _crucifix_check: CheckButton
 ## The last switch of the Audio, Display and Accessibility pages, over Reset, Apply and Back.
 var _background_sound_check: CheckButton
 var _fewer_particles_check: CheckButton
+var _motion_blur_check: CheckButton
 var _show_hidden_check: CheckButton
 ## Each switch with the Settings getter it shows.
 var _switch_getters: Dictionary[CheckButton, Callable] = {}
@@ -360,8 +368,8 @@ func _ready() -> void:
 	_display.get_parent().add_child(_calibration)
 	_brightness_slider.focus_entered.connect(_calibration.show)
 	_brightness_slider.focus_exited.connect(_calibration.hide)
-	var motion_blur_check: CheckButton = _add_switch_row(_display, MOTION_BLUR_TITLE,
-			MOTION_BLUR_DESCRIPTION, _settings.is_motion_blur_on, _settings.set_motion_blur)
+	_motion_blur_check = _add_switch_row(_display, MOTION_BLUR_TITLE, MOTION_BLUR_DESCRIPTION,
+			_settings.is_motion_blur_on, _settings.set_motion_blur)
 	_fewer_particles_check = _add_switch_row(_display, FEWER_PARTICLES_TITLE,
 			FEWER_PARTICLES_DESCRIPTION, _settings.is_reduced_particles_on, _settings.set_reduced_particles)
 	var pause_unfocused_check: CheckButton = _add_switch_row(_display, PAUSE_UNFOCUSED_TITLE,
@@ -369,7 +377,8 @@ func _ready() -> void:
 			_settings.set_pause_on_focus_loss)
 	_arrange(_display, [WINDOW_HEADING, _window_mode_option, _window_size_option, pause_unfocused_check,
 			FRAMES_HEADING, _vsync_check, _fps_cap_option,
-			PICTURE_HEADING, _brightness_slider, motion_blur_check, _fewer_particles_check])
+			PICTURE_HEADING, _brightness_slider, _motion_blur_check, _fewer_particles_check])
+	_show_motion_blur_row()
 	_line_up_titles()
 	_sample_rumble = ControllerRumble.new()
 	_sample_rumble.process_mode = Node.PROCESS_MODE_ALWAYS
@@ -1003,6 +1012,11 @@ func _row_cells(control: Control, grid: GridContainer) -> Array[Node]:
 		cell = cell.get_parent()
 	var first: int = cell.get_index() - cell.get_index() % grid.columns
 	return grid.get_children().slice(first, first + grid.columns)
+
+
+func _show_motion_blur_row() -> void:
+	for cell: Node in _row_cells(_motion_blur_check, _display):
+		(cell as Control).visible = motion_blur_shown
 
 
 ## The vibration's row of grid, the Controls tab's options: its name.
