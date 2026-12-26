@@ -100,7 +100,9 @@ func is_sliding() -> bool:
 
 func shut_rect() -> Rect2:
 	var box: Rect2 = _box()
-	box.position += global_position - position + _shut_position
+	box.position += global_position
+	if is_node_ready():
+		box.position += _shut_position - position
 	return box
 
 
