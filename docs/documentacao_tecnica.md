@@ -4301,7 +4301,7 @@ o fundo de cada nível herda-o (`test_room_background.tscn`, na sala de teste).
 
 O `Parallax2D` tem a physics interpolation desligada por omissão, porque segue a câmara, que já é
 interpolada. O modo FIT supõe uma câmara sem zoom, como a do jogo. O `test_background_layer.gd`
-verifica a cobertura nos quatro cantos dos limites e no centro, em 16:9 e em 21:9, a espera por uma
+verifica a cobertura nos quatro cantos dos limites e no centro, em 16:9 e em 4:3, a espera por uma
 câmara que chega depois da camada, a nova cobertura quando os limites da câmara crescem, a
 repetição, a rampa e a estrutura do modelo.
 

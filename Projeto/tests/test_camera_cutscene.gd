@@ -50,7 +50,7 @@ class FarThing:
 
 
 func _initialize() -> void:
-	# Without a window the root is 64 x 64 px and the Expand aspect makes it 1920 x 1920.
+	# Without a window the root is 64 x 64 px and the Keep Width aspect makes it 1920 x 1920.
 	await process_frame
 	root.size = Vector2i(int(ProjectSettings.get_setting("display/window/size/viewport_width")),
 			int(ProjectSettings.get_setting("display/window/size/viewport_height")))

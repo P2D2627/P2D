@@ -93,8 +93,8 @@ esforço de cada uma: uma oferta feita a um jogador descansado não constitui um
 
 ## 4. Medidas
 
-Grelha de 48 px. O ecrã tem 1920 × 1080 px, ou 40 × 22,5 tiles; em 21:9, até 2520 px, ou
-52,5 tiles. Os valores vêm do README (secção Medidas para o desenho de níveis) e dos ficheiros de
+Grelha de 48 px. O ecrã tem 1920 × 1080 px, ou 40 × 22,5 tiles; em 16:10, 1200 px de
+altura, ou 25 tiles. Um ecrã mais largo do que 16:9 mostra o mesmo que um 16:9. Os valores vêm do README (secção Medidas para o desenho de níveis) e dos ficheiros de
 afinação indicados, e são provisórios até serem afinados em jogo.
 
 **Homem e cão**
@@ -395,7 +395,7 @@ o teto; num poço, as duas paredes.
 | altura livre de um corredor | até cerca de 16 tiles (o ecrã tem 22,5) |
 | largura de um poço | até cerca de 30 tiles (o ecrã tem 40) |
 | espessura da rocha entre passagens | 2 a 6 tiles, para que o ecrã seja quase todo jogo |
-| rocha à volta do nível | meio ecrã: 20 tiles na horizontal (26 em 21:9) e 12 na vertical; em alternativa, zonas de câmara que nunca ultrapassam o limite |
+| rocha à volta do nível | meio ecrã: 20 tiles na horizontal e 12 na vertical (13 em 16:10); em alternativa, zonas de câmara que nunca ultrapassam o limite |
 | salas maiores do que o ecrã nos dois eixos | não existem; uma sala grande tem câmara fixa |
 
 Numa zona com zoom superior a 1, os limites de altura e largura reduzem-se na mesma proporção. Cada
@@ -536,7 +536,7 @@ regras o pode confirmar a partir da cena, e "à mão" que exige leitura do desen
 | 22 | Altura livre de um corredor e largura de um poço, com zoom 1 (reduzidas na proporção do zoom da zona) | até 16 e 30 tiles | teste |
 | 23 | Espessura da rocha entre passagens | 2 a 6 tiles | teste |
 | 24 | A sala não é maior do que o ecrã nos dois eixos, ou tem câmara fixa | 40 × 22,5 tiles | teste |
-| 25 | A sala funciona em 21:9 sem mostrar o exterior do nível | 2520 px de largura | teste |
+| 25 | A sala funciona em 16:10 sem mostrar o exterior do nível | 1200 px de altura | teste |
 | | **Cães, ritmo e risco** | | |
 | 26 | Cães ativos no ecrã ao mesmo tempo | até 8 | teste |
 | 27 | Nenhum cão começa a perseguir fora do ecrã | `chases_only_on_screen` ligado | teste |
