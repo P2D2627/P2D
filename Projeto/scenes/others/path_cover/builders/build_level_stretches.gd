@@ -3,12 +3,11 @@ extends SceneTree
 const LevelStretches := preload("res://scenes/others/path_cover/level_stretches.gd")
 const StretchSplitter := preload("res://scenes/others/path_cover/stretch_splitter.gd")
 const StretchReach := preload("res://scenes/others/path_cover/stretch_reach.gd")
-const LEVELS: PackedStringArray = [
-	"res://scenes/levels/lust/level1.tscn",
-	"res://scenes/levels/gluttony/level2.tscn",
-	"res://scenes/levels/greed/level3.tscn",
-]
-const FILE_END: String = "_stretches.res"
+const LEVELS: Dictionary[String, String] = {
+	"res://scenes/levels/lust/level1_lit.tscn": "res://scenes/levels/lust/level1_stretches.res",
+	"res://scenes/levels/gluttony/level2_lit.tscn": "res://scenes/levels/gluttony/level2_stretches.res",
+	"res://scenes/levels/greed/level3_lit.tscn": "res://scenes/levels/greed/level3_stretches.res",
+}
 const FACE_CELLS: float = 1.25
 const FADE_CELLS: float = 1.3
 const LOOK_CELLS: int = 3
@@ -31,7 +30,7 @@ func _initialize() -> void:
 		var start: int = Time.get_ticks_msec()
 		var stretches: LevelStretches = stretches_of(level)
 		level.free()
-		var file: String = path.get_basename() + FILE_END
+		var file: String = LEVELS[path]
 		var error: Error = ResourceSaver.save(stretches, file, ResourceSaver.FLAG_COMPRESS)
 		failed = failed or error != OK
 		print("%s: %d stretches, %d links, %d gates, %d numbers in the table, %.1f s, %s" % [file, stretches.count,

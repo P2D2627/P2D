@@ -4,9 +4,9 @@ const LevelStretches := preload("res://scenes/others/path_cover/level_stretches.
 const StretchReach := preload("res://scenes/others/path_cover/stretch_reach.gd")
 const StretchSplitter := preload("res://scenes/others/path_cover/stretch_splitter.gd")
 const LEVELS: Dictionary[String, String] = {
-	"res://scenes/levels/lust/level1.tscn": "res://scenes/levels/lust/level1_stretches.res",
-	"res://scenes/levels/gluttony/level2.tscn": "res://scenes/levels/gluttony/level2_stretches.res",
-	"res://scenes/levels/greed/level3.tscn": "res://scenes/levels/greed/level3_stretches.res",
+	"res://scenes/levels/lust/level1_lit.tscn": "res://scenes/levels/lust/level1_stretches.res",
+	"res://scenes/levels/gluttony/level2_lit.tscn": "res://scenes/levels/gluttony/level2_stretches.res",
+	"res://scenes/levels/greed/level3_lit.tscn":"res://scenes/levels/greed/level3_stretches.res",
 }
 const BUILD_AGAIN: String = "run scenes/others/path_cover/builders/build_level_stretches.gd"
 const SAMPLE: int = 400

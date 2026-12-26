@@ -4,9 +4,9 @@ const LevelStretches := preload("res://scenes/others/path_cover/level_stretches.
 const PathRule := preload("res://scenes/others/path_cover/path_rule.gd")
 const StretchReach := preload("res://scenes/others/path_cover/stretch_reach.gd")
 const LEVELS: Dictionary[String, String] = {
-	"res://scenes/levels/lust/level1.tscn": "res://scenes/levels/lust/level1_stretches.res",
-	"res://scenes/levels/gluttony/level2.tscn": "res://scenes/levels/gluttony/level2_stretches.res",
-	"res://scenes/levels/greed/level3.tscn": "res://scenes/levels/greed/level3_stretches.res",
+	"res://scenes/levels/lust/level1_lit.tscn": "res://scenes/levels/lust/level1_stretches.res",
+	"res://scenes/levels/gluttony/level2_lit.tscn": "res://scenes/levels/gluttony/level2_stretches.res",
+	"res://scenes/levels/greed/level3_lit.tscn":"res://scenes/levels/greed/level3_stretches.res",
 }
 const DOG_SIGHT: float = 1100.0
 const SCREEN: Vector2 = Vector2(1920.0, 1080.0)
