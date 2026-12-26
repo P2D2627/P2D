@@ -17105,4 +17105,4 @@ border_width = 24.0
 
 [connection signal="talk_ended" from="Asmodeus" to="Cutscenes/Phase2Intro" method="play_after_talk"]
 [connection signal="started" from="Cutscenes/Phase2Intro" to="Gates/GateB" method="open_now"]
-[connection signal="arrived" from="Cutscenes/Phase2Intro/GateB" to="Gates/GateB" method="lock"]
+[connection signal="arrived" from="Cutscenes/Phase2Intro/GateB" to="Gates/GateB" method="lock" binds= [1.25]]

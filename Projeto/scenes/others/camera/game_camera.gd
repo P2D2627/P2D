@@ -105,6 +105,7 @@ var _brain: CameraBrain = null
 ## Optional children: what keeps the world near the screen awake, and the streak of a fast move.
 @onready var _activity: ActivityTracker = get_node_or_null(^"%ActivityTracker") as ActivityTracker
 @onready var _motion_blur: MotionBlur = get_node_or_null(^"%MotionBlur") as MotionBlur
+@onready var _shake: CameraShake = get_node_or_null(^"CameraShake") as CameraShake
 ## The autoload Settings, for the Motion blur option; null where there is none.
 @onready var _settings: GameSettings = get_node_or_null(SETTINGS_PATH) as GameSettings
 
@@ -208,7 +209,7 @@ func let_be_taken() -> void:
 
 
 ## Gives the camera back to the player.
-func release() -> void:
+func release(at_rest: bool = false) -> void:
 	_directed = false
 	_yielding = false
 	_released_frame = Engine.get_physics_frames()
@@ -217,9 +218,16 @@ func release() -> void:
 	_zoom_speed = 0.0
 	set_motion_blur(Vector2.ZERO)
 	show_the_way([])
+	if not at_rest:
+		if _brain != null:
+			_brain.end()
+			_begin_brain()
+		return
+	_peek = 0.0
+	if _shake != null:
+		_shake.stop()
 	if _brain != null:
-		_brain.end()
-		_begin_brain()
+		_cut_to_the_brain()
 
 
 ## True while something moves the camera and keeps it: not while it lets it be taken.
@@ -263,10 +271,7 @@ func use_framing(framing_name: String, at_once: bool = false) -> void:
 		if String(brain.name) == framing_name:
 			use_brain(brain)
 			if at_once and _brain == brain:
-				brain.cut_to_framing()
-				global_position = brain.get_centre()
-				zoom = Vector2.ONE * brain.get_zoom()
-				reset_physics_interpolation()
+				_cut_to_the_brain()
 			return
 
 
@@ -289,6 +294,11 @@ func set_motion_blur(streak: Vector2) -> void:
 	_motion_blur.set_streak(streak if blurs else Vector2.ZERO)
 
 
+func hold_shake(trauma: float) -> void:
+	if _shake != null:
+		_shake.raise_trauma(trauma)
+
+
 ## The screens a cutscene's move is about to show, in the level: its ActivityTracker.
 func show_the_way(screens: Array[Rect2]) -> void:
 	if _activity != null:
@@ -299,6 +309,11 @@ func show_the_way(screens: Array[Rect2]) -> void:
 func zoom_to_show(view: Rect2) -> float:
 	var screen: Vector2 = _screen_size()
 	return minf(screen.x / maxf(view.size.x, 1.0), screen.y / maxf(view.size.y, 1.0))
+
+
+func shows_whole(view: Rect2) -> bool:
+	var size: Vector2 = _screen_size() / zoom.x
+	return Rect2(global_position - size / 2.0, size).encloses(view)
 
 
 ## Where the camera goes to show view at zoom level: its middle.
@@ -357,6 +372,13 @@ func _preview(centres: CentreRange, level: float) -> Dictionary:
 func _begin_brain() -> void:
 	_brain.camera_limits = _own_limits()
 	_brain.begin(player, level_tiles, global_position, zoom.x)
+
+
+func _cut_to_the_brain() -> void:
+	_brain.cut_to_framing()
+	global_position = _brain.get_centre()
+	zoom = Vector2.ONE * _brain.get_zoom()
+	reset_physics_interpolation()
 
 
 ## One step with a brain: the screen goes where the brain says, at its zoom.

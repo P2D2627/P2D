@@ -24,13 +24,14 @@ const SHOT_TRAVEL_TIME: float = 0.9
 const SHOT_HOLD_TIME: float = 1.2
 const SHOT_RETURN_TIME: float = 0.9
 const SHOT_MOTION_BLUR: float = 0.2
+const SHOWN_SLIDE_TIME: float = 1.25
 const Scaler = preload("res://scenes/others/text_size/text_scaler.gd")
 
 ## The gates it opens.
 @export var gates: Array[Gate] = []
 ## What the man presses next to it to use it.
 @export var use_action: StringName = &"interact"
-## Plays when it is used, to show the gates opening; with none, it makes one that shows them.
+## Plays when it is used and its gates are not whole on the screen; with none, it makes one that shows them.
 @export var cutscene: CameraCutscene
 ## Seconds each of the flame's cells shows, once it is used.
 @export_range(0.02, 0.5, 0.01, "suffix:s") var flame_frame_time: float = 0.11
@@ -105,6 +106,9 @@ func activate() -> void:
 	activated.emit()
 	if _run_stats != null:
 		_run_stats.note_gate_opened(str(get_path()))
+	if _gates_are_on_the_screen():
+		_unlock_gates(SHOWN_SLIDE_TIME)
+		return
 	if cutscene == null:
 		cutscene = _make_cutscene()
 	if cutscene != null:
@@ -112,9 +116,16 @@ func activate() -> void:
 		cutscene.keep_running.assign(gates.filter(is_instance_valid))
 		cutscene.keep_running.append(self)
 	if cutscene != null and cutscene.play():
-		cutscene.shot_reached.connect(_unlock_gates.unbind(1), CONNECT_ONE_SHOT)
+		cutscene.shot_reached.connect(_unlock_gates.bind(SHOWN_SLIDE_TIME).unbind(1), CONNECT_ONE_SHOT)
 	else:
 		_unlock_gates()
+
+
+func _gates_are_on_the_screen() -> bool:
+	var camera: GameCamera = get_viewport().get_camera_2d() as GameCamera
+	var standing: Array = gates.filter(is_instance_valid)
+	return (camera != null and not standing.is_empty()
+			and standing.all(func(gate: Gate) -> bool: return camera.shows_whole(gate.shut_rect())))
 
 
 func open_as_before() -> void:
@@ -162,7 +173,7 @@ func _teach_that_its_gates_shut() -> void:
 func _lock_gates() -> void:
 	for gate: Gate in gates:
 		if is_instance_valid(gate):
-			gate.lock()
+			gate.lock(SHOWN_SLIDE_TIME)
 
 
 ## A cutscene that shows its gates, on the level's camera; null with no camera to move.
@@ -181,7 +192,6 @@ func _make_cutscene() -> CameraCutscene:
 	made.camera = camera
 	made.player = camera.player
 	made.return_time = SHOT_RETURN_TIME
-	# A quick look, as the opening of gate B: the zoom it has, no pull back on the way.
 	made.zoom_out_to_travel = false
 	made.motion_blur = SHOT_MOTION_BLUR
 	var shot: CameraShot = CameraShot.new()
@@ -198,10 +208,10 @@ func _make_cutscene() -> CameraCutscene:
 	return made
 
 
-func _unlock_gates() -> void:
+func _unlock_gates(seconds: float = 0.0) -> void:
 	for gate: Gate in gates:
 		if is_instance_valid(gate):
-			gate.unlock()
+			gate.unlock(seconds)
 
 
 func _man_is_held() -> bool:

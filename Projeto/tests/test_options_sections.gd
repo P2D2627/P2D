@@ -18,7 +18,7 @@ const EXPECTED: Dictionary[String, Array] = {
 	"Display": [
 		["WINDOW", ["Display mode", "Window size", "Pause when unfocused"]],
 		["FRAMES", ["V-Sync", "Frame rate limit"]],
-		["PICTURE", ["Brightness", "Motion blur", "Fewer particles"]],
+		["PICTURE", ["Brightness", "Fewer particles"]],
 	],
 	"Controls": [
 		["PLAYING", ["Crucifix", "Hold to escape"]],
@@ -31,6 +31,7 @@ const EXPECTED: Dictionary[String, Array] = {
 		["HELP", ["Show hidden dangers"]],
 	],
 }
+const PICTURE_WITH_MOTION_BLUR: Array = ["PICTURE", ["Brightness", "Motion blur", "Fewer particles"]]
 
 
 func _initialize() -> void:
@@ -46,6 +47,7 @@ func _initialize() -> void:
 	results.append(_each_tab_groups_its_rows_under_headings(options))
 	results.append(_no_heading_takes_the_focus(options))
 	results.append(_the_screen_fits_1080_px(options))
+	results.append(_motion_blur_shows_only_switched_on(options))
 	options.queue_free()
 	await process_frame
 	finish(results)
@@ -83,6 +85,30 @@ func _the_screen_fits_1080_px(options: OptionsMenu) -> bool:
 			% [height, ", ".join(pages)])
 
 
+func _motion_blur_shows_only_switched_on(options: OptionsMenu) -> bool:
+	var page: Control = options.get_node(PAGES["Display"]) as Control
+	var grid: GridContainer = options.get_node(^"%Display") as GridContainer
+	var whole_rows: Array[bool] = [_shows_whole_rows(grid)]
+	options.motion_blur_shown = true
+	var shown: Array = _sections_in(page).back()
+	var height: float = options.get_combined_minimum_size().y
+	whole_rows.append(_shows_whole_rows(grid))
+	options.motion_blur_shown = false
+	var hidden_again: bool = _sections_in(page) == EXPECTED["Display"]
+	return report(shown == PICTURE_WITH_MOTION_BLUR and height <= SCREEN_HEIGHT and hidden_again
+			and whole_rows == [true, true],
+			"Motion Blur Shown on: %s, the screen %.0f px tall; off again, hidden %s; whole rows off and on %s"
+			% [shown, height, hidden_again, whole_rows])
+
+
+func _shows_whole_rows(grid: GridContainer) -> bool:
+	for first: int in range(0, grid.get_child_count(), grid.columns):
+		var row: Array[Node] = grid.get_children().slice(first, first + grid.columns)
+		if not row.all(func(cell: Control) -> bool: return cell.visible == (row[0] as Control).visible):
+			return false
+	return true
+
+
 func _sections_in(page: Control) -> Array:
 	var sections: Array = []
 	for child: Node in page.get_children():
@@ -104,7 +130,7 @@ func _sections_in(page: Control) -> Array:
 			continue
 		for first: int in range(0, grid.get_child_count(), grid.columns):
 			var title: Label = grid.get_child(first) as Label
-			if title == null:
+			if title == null or not title.visible:
 				continue
 			if title.theme_type_variation == SECTION_LOOK:
 				sections.append([title.text, []])

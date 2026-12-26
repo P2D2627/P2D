@@ -14,6 +14,7 @@ const LOOK_FRAMES: int = 240
 const RESTART_FRAMES: int = 300
 const REPLAY_FRAMES: int = 120
 const CENTRE_TOLERANCE: float = 1.0
+const FRAME_TOLERANCE: int = 2
 const LOOKS: Dictionary[String, String] = {"Phase2Intro": "GateA", "GateAOpening": "GateA", "GateBOpening": "GateB"}
 ## Beelzebub's phase 2 offer: frames to wait for his talk or a line, choices answered at most, and the first refusal.
 const TALK_FRAMES: int = 180
@@ -48,7 +49,8 @@ func _the_looks_are_level_1s() -> bool:
 				else "GateBOpening")) as CameraCutscene
 		# Not Replay Phase: level 1 stopped replaying (#352), level 2 replays once (_only_the_first_death_shows_it_again).
 		for key: StringName in [&"return_time", &"zoom_out_to_travel", &"motion_blur", &"max_blur",
-				&"replay_delay", &"skip_action", &"skip_delay"]:
+				&"replay_delay", &"skip_action", &"skip_delay", &"cuts_to_the_shots", &"lean_time", &"lean_distance",
+				&"cut_zoom", &"close_in", &"close_in_time", &"settle_time", &"gate_shake"]:
 			if cutscene.get(key) != model.get(key):
 				wrong.append("%s %s" % [look, key])
 		var shot: CameraShot = cutscene.get_child(0) as CameraShot
@@ -73,14 +75,21 @@ func _phase_2_starts_with_gate_a_locking() -> bool:
 	var early: bool = look.is_playing()
 	_put(level, ON_THE_LEDGE)
 	var talked: bool = await _his_offer_refused(level, look)
-	var watched: Array[bool] = await _watch(look, _gate(level, "A"))
+	var gate: Gate = _gate(level, "A")
+	var sliding: Array[int] = [0]
+	var count: Callable = func() -> void: sliding[0] += int(gate.is_sliding())
+	physics_frame.connect(count)
+	var watched: Array[bool] = await _watch(look, gate)
+	physics_frame.disconnect(count)
+	var slide: int = roundi(GateUnlocker.SHOWN_SLIDE_TIME * Engine.physics_ticks_per_second)
 	var again: bool = await wait_until(look.is_playing, START_FRAMES)
 	var alive: bool = not level.player.is_dead()
 	await _remove(level)
-	return report(not early and talked and watched == [true, true, true, false] and alive and not again,
+	return report(not early and talked and watched == [true, true, true, false] and alive and not again
+			and absi(sliding[0] - slide) <= FRAME_TOLERANCE,
 			"Phase 2's start: at the level's start %s; on the ledge Beelzebub's offer first, refused %s; then played, "
 			% [early, talked] + "gate A open first, on the screen and shut at the end, open at the end %s; alive %s; "
-			% [watched, alive] + "again %s" % again)
+			% [watched, alive] + "again %s; gate A slid shut in %d frames of %d" % [again, sliding[0], slide])
 
 
 func _in_the_air_it_waits_for_the_floor() -> bool:

@@ -35,6 +35,10 @@ func raise_to(level: float) -> void:
 	_trauma = maxf(_trauma, minf(level, 1.0))
 
 
+func stop() -> void:
+	_trauma = 0.0
+
+
 ## Lets delta seconds go by: the noise runs on and the trauma falls.
 func advance(delta: float) -> void:
 	_time += delta

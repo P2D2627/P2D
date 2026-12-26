@@ -110,7 +110,8 @@ func _add_the_looks(root: Node2D, player: Player) -> void:
 	intro.replay_phase = INTRO_PHASE
 	intro.replay_event = INTRO_REPLAY_EVENT
 	intro.started.connect(intro_gate.open_now, CONNECT_PERSIST)
-	(intro.get_child(0) as CameraShot).arrived.connect(intro_gate.lock, CONNECT_PERSIST)
+	(intro.get_child(0) as CameraShot).arrived.connect(
+			intro_gate.lock.bind(GateUnlocker.SHOWN_SLIDE_TIME), CONNECT_PERSIST)
 	cutscenes.add_child(intro)
 	for letter: String in _gate_letters():
 		var gate: Gate = root.get_node("Gates/Gate%s" % letter) as Gate
@@ -120,7 +121,7 @@ func _add_the_looks(root: Node2D, player: Player) -> void:
 		(root.get_node("GateUnlockers/Unlocker%s" % letter) as GateUnlocker).cutscene = opening
 
 
-## A quick look at gate and back, straight and with no zoom.
+## A look at gate and back.
 func _look(gate: Gate, player: Player, camera: GameCamera) -> CameraCutscene:
 	var look: CameraCutscene = CameraCutscene.new()
 	look.camera = camera

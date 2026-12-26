@@ -24,12 +24,12 @@ var camera_limits: Rect2 = Rect2()
 @abstract func get_zoom() -> float
 
 
-## The camera stops using the brain, for good or until a cutscene gives the screen back.
+## The camera stops using the brain, for good or as a cutscene that moved gives the screen back.
 func end() -> void:
 	pass
 
 
-## Right after begin(), when a new copy of the level starts with the brain already chosen.
+## Puts the screen at once where it would settle: as a new copy of the level starts, or as a cutscene cuts back.
 func cut_to_framing() -> void:
 	pass
 

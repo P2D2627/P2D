@@ -17,6 +17,7 @@ signal shut
 enum SlideWay { UP, LEFT, RIGHT }
 
 const TILE: float = 48.0
+const GROUP: StringName = &"gates"
 
 ## How wide it is, in tiles.
 @export_range(1, 8) var width_tiles: int = 2:
@@ -51,28 +52,32 @@ var _slide: Tween = null
 func _ready() -> void:
 	_apply_size()
 	_shut_position = position
+	if not Engine.is_editor_hint():
+		add_to_group(GROUP)
 
 
 ## Slides the gate out of the way, Slide Way.
-func unlock() -> void:
+func unlock(seconds: float = 0.0) -> void:
 	if _is_unlocked:
 		return
 	_is_unlocked = true
 	unlocked.emit()
-	_art.play_open(slide_time)
+	var time: float = seconds if seconds > 0.0 else slide_time
+	_art.play_open(time)
 	_move_sound.play()
-	_slide_to(_shut_position + slide_offset(), _finish_opening)
+	_slide_to(_shut_position + slide_offset(), time, _finish_opening)
 
 
-## Slides the gate back into the passage, in Slide Time, so it bars it again.
-func lock() -> void:
+## Slides the gate back into the passage, so it bars it again.
+func lock(seconds: float = 0.0) -> void:
 	if not _is_unlocked:
 		return
 	_is_unlocked = false
 	locked.emit()
-	_art.play_close(slide_time)
+	var time: float = seconds if seconds > 0.0 else slide_time
+	_art.play_close(time)
 	_move_sound.play()
-	_slide_to(_shut_position, _finish_shutting)
+	_slide_to(_shut_position, time, _finish_shutting)
 
 
 ## Puts the gate out of the way at once, with no slide and no signal, as if it had opened long ago.
@@ -87,6 +92,10 @@ func open_now() -> void:
 
 func is_unlocked() -> bool:
 	return _is_unlocked
+
+
+func is_sliding() -> bool:
+	return _slide != null and _slide.is_running()
 
 
 func shut_rect() -> Rect2:
@@ -106,13 +115,13 @@ func slide_offset() -> Vector2:
 			return Vector2(0.0, -height_tiles * TILE)
 
 
-## Slides to target in Slide Time, from wherever it is, and calls done there.
-func _slide_to(target: Vector2, done: Callable) -> void:
+## Slides to target in seconds, from wherever it is, and calls done there.
+func _slide_to(target: Vector2, seconds: float, done: Callable) -> void:
 	_stop_slide()
 	_slide = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
-	_slide.tween_property(self, ^"position", target, slide_time) \
+	_slide.tween_property(self, ^"position", target, seconds) \
 			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	_slide.parallel().tween_property(_art, ^"position", _art_place(target), slide_time) \
+	_slide.parallel().tween_property(_art, ^"position", _art_place(target), seconds) \
 			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	_slide.tween_callback(done)
 

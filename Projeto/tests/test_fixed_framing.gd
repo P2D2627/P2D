@@ -76,6 +76,8 @@ const WALL_GAP: float = 1.0
 const CAMERA_LIMIT_RIGHT: int = 3648
 ## A follow far too slow to keep up with a fall, per second.
 const SLOW_FOLLOW: float = 0.5
+const EDGE_SPOT: Vector2i = Vector2i(8, 49)
+const PEEK_DEPTH: int = 16
 
 var _camera: GameCamera
 var _player: Player
@@ -110,6 +112,7 @@ func _initialize() -> void:
 	results.append(await _check_the_switch_glides())
 	results.append(await _check_standing_frames_him())
 	results.append(await _check_the_dead_zone())
+	results.append(await _check_a_cut_by_an_edge_is_where_it_settles())
 	results.append(await _check_running_leads(stand_in))
 	results.append(await _check_a_jump_keeps_the_screen(stand_in))
 	results.append(await _check_a_fall_looks_down())
@@ -492,6 +495,33 @@ func _check_a_step_without_time() -> bool:
 	var zoomed: float = _fixed.get_zoom() - zoom_level
 	return report(moved.is_finite() and moved.length() <= PLACE_TOLERANCE and absf(zoomed) <= ZOOM_TOLERANCE,
 			"A step of no time moves the screen by %s and the zoom by %.4f (expected nothing)" % [moved, zoomed])
+
+
+func _check_a_cut_by_an_edge_is_where_it_settles() -> bool:
+	var faced: float = _player.get_facing()
+	var peeking: FixedFramingStats = STATS.duplicate() as FixedFramingStats
+	peeking.peek_depth = PEEK_DEPTH
+	_put(EDGE_SPOT)
+	_player.face(1.0)
+	await wait_frames(SETTLE_FRAMES)
+	var level_centre: Vector2 = _fixed.get_centre()
+	_put(ROOM_SPOT)
+	await wait_frames(SETTLE_FRAMES)
+	_fixed.stats = peeking
+	_put(EDGE_SPOT)
+	await wait_frames(SETTLE_FRAMES)
+	var settled: Vector2 = _fixed.get_centre()
+	var settled_zoom: float = _fixed.get_zoom()
+	_fixed.cut_to_framing()
+	var off: float = _fixed.get_centre().distance_to(settled)
+	var zoom_off: float = absf(_fixed.get_zoom() - settled_zoom)
+	_fixed.stats = STATS
+	_player.face(faced)
+	_put(ROOM_SPOT)
+	await wait_frames(SETTLE_FRAMES)
+	return report(settled.y > level_centre.y + BIG_STEP and off <= PLACE_TOLERANCE and zoom_off <= ZOOM_TOLERANCE,
+			("By the well's edge the screen settles %.0f px lower than with no peek, at zoom %.3f; a cut puts it %.2f px "
+			+ "and %.4f of zoom from there (0)") % [settled.y - level_centre.y, settled_zoom, off, zoom_off])
 
 
 ## A new copy of the level, with Fixed already chosen with F10.

@@ -333,6 +333,7 @@ func _after_the_mouse_left_the_rows_a_first_key_only_shows_the_focus() -> bool:
 	var band: OptionsMenu = _options_in_the_main_menu(main) as OptionsMenu
 	var steps: Array[String] = []
 	if band != null:
+		band.motion_blur_shown = true
 		await _click_on(band.get_node(^"%DisplayTab") as Control)
 		var heading: Control = band.get_node(^"Heading") as Control
 		var blur: Control = _control_titled(band, ^"%Display", OptionsMenu.MOTION_BLUR_TITLE)
@@ -1840,7 +1841,7 @@ func _tabs_at_default() -> Array[String]:
 
 ## Accessibility holds its seven rows in order under their headings; Audio ends with the SOUND
 ## heading, Mono and Sound in background; Display has Pause when unfocused last under WINDOW and ends
-## with the PICTURE heading, Brightness, Motion blur and Fewer particles.
+## with the PICTURE heading, Brightness and Fewer particles.
 func _the_new_rows_sit_in_their_tabs_and_each_changes_settings() -> bool:
 	var main: Node = await _new_main_with_defaults()
 	await _open_options_in_the_main_menu(main)
@@ -1848,15 +1849,15 @@ func _the_new_rows_sit_in_their_tabs_and_each_changes_settings() -> bool:
 	var display_titles: Array[String] = _row_titles(options, ^"%Display")
 	var titles: Array = [_row_titles(options, ^"%Accessibility"),
 			_row_titles(options, ^"%Volumes").slice(-3), display_titles.slice(3, 4),
-			display_titles.slice(-4)]
+			display_titles.slice(-3)]
 	var expected_titles: Array = [[OptionsMenu.MOTION_HEADING, OptionsMenu.SCREEN_SHAKE_TITLE,
 			OptionsMenu.REDUCE_MOTION_TITLE, OptionsMenu.BACKGROUND_MOTION_TITLE,
 			OptionsMenu.SCREEN_HEADING, OptionsMenu.FLASHES_TITLE, OptionsMenu.CINEMATIC_BARS_TITLE,
 			OptionsMenu.TEXT_SIZE_TITLE, OptionsMenu.HELP_HEADING, OptionsMenu.SHOW_HIDDEN_TITLE],
 			[OptionsMenu.SOUND_HEADING, OptionsMenu.MONO_TITLE, OptionsMenu.BACKGROUND_SOUND_TITLE],
 			[OptionsMenu.PAUSE_UNFOCUSED_TITLE],
-			[OptionsMenu.PICTURE_HEADING, OptionsMenu.BRIGHTNESS_TITLE, OptionsMenu.MOTION_BLUR_TITLE,
-			OptionsMenu.FEWER_PARTICLES_TITLE]]
+			[OptionsMenu.PICTURE_HEADING, OptionsMenu.BRIGHTNESS_TITLE, OptionsMenu.FEWER_PARTICLES_TITLE]]
+	(options as OptionsMenu).motion_blur_shown = true
 	await press_on(options, ^"%AccessibilityTab", KEY_ENTER)
 	var flashes: Control = _control_titled(options, ^"%Accessibility", OptionsMenu.FLASHES_TITLE)
 	var flashes_lowered: bool = false
@@ -2254,6 +2255,8 @@ func _row_titles(options: Control, grid_path: NodePath) -> Array[String]:
 		return titles
 	for index: int in range(0, grid.get_child_count(), grid.columns):
 		var title: Label = grid.get_child(index) as Label
+		if title != null and not title.visible:
+			continue
 		titles.append(title.text if title != null else "")
 	return titles
 
