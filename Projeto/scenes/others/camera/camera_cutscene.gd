@@ -209,6 +209,7 @@ func _begin(mark: StringName) -> void:
 		_pause_the_level()
 	if cuts_to_the_shots:
 		_leaning = true
+		_from_centre = camera.global_position
 		_show_the_shots()
 	else:
 		_start_move()
@@ -280,9 +281,9 @@ func _advance_by_cuts() -> void:
 func _lean() -> void:
 	if _cuts():
 		return
-	var way: Vector2 = (_shots[0].get_view().get_center() - _home_centre).limit_length(lean_distance)
+	var way: Vector2 = (_shots[0].get_view().get_center() - _from_centre).limit_length(lean_distance)
 	var done: float = _time / lean_time
-	camera.global_position = _home_centre + way * done * done
+	camera.global_position = _from_centre + way * done * done
 
 
 func _cut_to_the_shot() -> void:

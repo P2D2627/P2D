@@ -35,6 +35,8 @@ const TOTAL_TOLERANCE: float = 0.05
 const BLUR: float = 0.5
 const MAX_BLUR: float = 30.0
 const GATE_SLIDE: float = 1.25
+const TALK_ASIDE: Vector2 = Vector2(-320.0, -200.0)
+const TALK_ZOOM: float = 0.8
 
 var _camera: GameCamera
 
@@ -78,6 +80,7 @@ func _initialize() -> void:
 	results.append(await _with_reduce_motion_it_cuts_to_the_shot_and_back(player))
 	results.append(await _it_leans_cuts_and_closes_in_while_the_gate_shakes_the_screen(player))
 	results.append(await _with_reduce_motion_the_cut_has_no_lean_and_no_close_in(player))
+	results.append(await _after_a_talk_it_leans_from_the_talks_framing(player))
 	results.append(await _an_unlocker_opens_its_gates_when_the_camera_gets_there(player))
 	await remove_player(player)
 	_camera.queue_free()
@@ -422,6 +425,45 @@ func _with_reduce_motion_the_cut_has_no_lean_and_no_close_in(player: Player) -> 
 	return report(elsewhere == 0 and absi(on_the_shot - expected) <= FRAME_TOLERANCE,
 			"Reduce motion, cut: %d frames still on the shot (%d expected), %d frames moving (0)"
 			% [on_the_shot, expected, elsewhere])
+
+
+func _after_a_talk_it_leans_from_the_talks_framing(player: Player) -> bool:
+	var only_a: Array[Rect2] = [VIEW_A]
+	var cutscene: CameraCutscene = _make_cutscene(player, null, &"", only_a)
+	cutscene.cuts_to_the_shots = true
+	var home: Vector2 = _camera.global_position
+	var home_zoom: float = _camera.zoom.x
+	var talk_centre: Vector2 = home + TALK_ASIDE
+	var talk_zoom: float = home_zoom * TALK_ZOOM
+	_camera.direct()
+	_camera.global_position = talk_centre
+	_camera.zoom = Vector2.ONE * talk_zoom
+	_camera.let_be_taken()
+	var end_pose: Array = []
+	cutscene.finished.connect(func() -> void: end_pose.append_array([_camera.global_position, _camera.zoom.x]))
+	cutscene.play()
+	var lean_frames: float = cutscene.lean_time * Engine.physics_ticks_per_second
+	var last: Vector2 = talk_centre
+	var biggest_step: float = 0.0
+	var kept_zoom: bool = true
+	for frame: int in int(lean_frames) - FRAME_TOLERANCE:
+		await physics_frame
+		biggest_step = maxf(biggest_step, _camera.global_position.distance_to(last))
+		last = _camera.global_position
+		kept_zoom = kept_zoom and is_equal_approx(_camera.zoom.x, talk_zoom)
+	var fastest_lean: float = 2.0 * cutscene.lean_distance / lean_frames
+	var leaned: float = last.distance_to(talk_centre)
+	await wait_until(func() -> bool: return not end_pose.is_empty(), MAX_FRAMES)
+	var back: bool = (end_pose.size() == 2 and (end_pose[0] as Vector2).distance_to(home) <= PLACE_TOLERANCE
+			and absf(end_pose[1] - home_zoom) < 0.001)
+	var passed: bool = report(biggest_step <= fastest_lean and leaned > cutscene.lean_distance * 0.8 and kept_zoom
+			and back,
+			("Cut after a talk: biggest step %.1f px a frame (%.1f at most), leaned %.0f px of %.0f from the talk's "
+			+ "framing, its zoom kept %s, back on the man %s")
+			% [biggest_step, fastest_lean, leaned, cutscene.lean_distance, kept_zoom, back])
+	cutscene.queue_free()
+	await wait_frames(MOVE_FRAMES)
+	return passed
 
 
 func _an_unlocker_opens_its_gates_when_the_camera_gets_there(player: Player) -> bool:
