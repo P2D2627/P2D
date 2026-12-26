@@ -78,6 +78,10 @@ func amount_of(label: int) -> float:
 	return _amounts[label]
 
 
+func amount_at(point: Vector2) -> float:
+	return _amounts[_stretches.label_at(_cell_at(point))] if is_on() else 1.0
+
+
 func _process(delta: float) -> void:
 	var cell: Vector2i = _his_cell()
 	var shut: int = _shut_gates()
