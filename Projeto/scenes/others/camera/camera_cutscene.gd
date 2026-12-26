@@ -151,6 +151,13 @@ static func holds_the_game(tree: SceneTree) -> bool:
 	return false
 
 
+static func playing_in(tree: SceneTree) -> CameraCutscene:
+	for node: Node in tree.get_nodes_in_group(GROUP):
+		if (node as CameraCutscene).is_playing():
+			return node as CameraCutscene
+	return null
+
+
 ## True once it was seen in the game: its Event is marked in GameState.
 func was_seen() -> bool:
 	return not event.is_empty() and _progress != null and _progress.has_event(event)
@@ -158,6 +165,16 @@ func was_seen() -> bool:
 
 func is_playing() -> bool:
 	return _playing
+
+
+func is_a_cut() -> bool:
+	return cuts_to_the_shots or _cuts()
+
+
+func get_shown_view() -> Rect2:
+	if not _playing or _leaning:
+		return Rect2()
+	return _shots[mini(_index, _shots.size() - 1)].get_view()
 
 
 ## For a talk_ended(cue) signal: plays it when the talk was from Talk Cue (any.

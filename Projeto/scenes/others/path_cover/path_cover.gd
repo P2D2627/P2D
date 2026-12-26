@@ -25,6 +25,9 @@ var _man: Node2D
 var _gates: Array[Gate] = []
 var _cell: Vector2i = NOWHERE
 var _shut: int = 0
+var _view: Rect2 = Rect2()
+var _view_is_cut_to: bool = false
+var _view_cells: Array[Vector2i] = []
 var _amounts: PackedFloat32Array = PackedFloat32Array()
 var _changing: Dictionary[int, bool] = {}
 var _shown_image: Image
@@ -78,12 +81,21 @@ func amount_of(label: int) -> float:
 func _process(delta: float) -> void:
 	var cell: Vector2i = _his_cell()
 	var shut: int = _shut_gates()
+	var cutscene: CameraCutscene = CameraCutscene.playing_in(get_tree())
+	var view: Rect2 = cutscene.get_shown_view() if cutscene != null else Rect2()
 	var time: float = delta
-	if cell != NOWHERE and (cell != _cell or shut != _shut):
+	if cell != NOWHERE and (cell != _cell or shut != _shut or view != _view):
 		if Vector2(cell - _cell).length() > jump_tiles:
 			time = INF
 		_cell = cell
 		_shut = shut
+		if view != _view:
+			if cutscene != null:
+				_view_is_cut_to = cutscene.is_a_cut()
+			if _view_is_cut_to:
+				time = INF
+			_view = view
+			_view_cells = _cells_shown_in(view)
 		_look()
 	_fade(time)
 	_aim()
@@ -100,7 +112,7 @@ static func _are_of(stretches: LevelStretches, tiles: TileMapLayer, gates: Array
 
 
 func _his_cell() -> Vector2i:
-	var cell: Vector2i = _tiles.local_to_map(_tiles.to_local(_man.global_position + TO_HIS_MIDDLE)) - _origin
+	var cell: Vector2i = _cell_at(_man.global_position + TO_HIS_MIDDLE)
 	return cell if _stretches.label_at(cell) > 0 else _cell
 
 
@@ -112,6 +124,37 @@ func _shut_gates() -> int:
 	return shut
 
 
+func _cells_shown_in(view: Rect2) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	if not view.has_area():
+		return cells
+	for index: int in _gates.size():
+		if view.intersects(_gates[index].shut_rect()):
+			cells.append(_rule.side_of_gate(index, _cell))
+	if cells.is_empty():
+		var middle: Vector2i = _open_cell_nearest_the_middle_of(view)
+		if middle != NOWHERE:
+			cells.append(middle)
+	return cells
+
+
+func _open_cell_nearest_the_middle_of(view: Rect2) -> Vector2i:
+	var low: Vector2i = _cell_at(view.position)
+	var high: Vector2i = _cell_at(view.end)
+	var middle: Vector2i = _cell_at(view.get_center())
+	var nearest: Vector2i = NOWHERE
+	for y: int in range(low.y, high.y + 1):
+		for x: int in range(low.x, high.x + 1):
+			var cell: Vector2i = Vector2i(x, y)
+			if _stretches.label_at(cell) > 0 and middle.distance_squared_to(cell) < middle.distance_squared_to(nearest):
+				nearest = cell
+	return nearest
+
+
+func _cell_at(point: Vector2) -> Vector2i:
+	return _tiles.local_to_map(_tiles.to_local(point)) - _origin
+
+
 func _look() -> void:
 	var shut: Dictionary[int, bool] = {}
 	for index: int in _gates.size():
@@ -119,6 +162,7 @@ func _look() -> void:
 			shut[_stretches.gate_labels[index]] = true
 	var before: Dictionary[int, bool] = _rule.shown
 	var cells: Array[Vector2i] = [_cell]
+	cells.append_array(_view_cells)
 	_rule.look_from(cells, shut)
 	for label: int in before:
 		if not _rule.shown.has(label):

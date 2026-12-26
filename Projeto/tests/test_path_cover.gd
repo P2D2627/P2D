@@ -14,6 +14,10 @@ const SETTLE_FRAMES: int = 5
 const A_FEW_TILES: int = 4
 const FAR_TILES: float = 100.0
 const OPEN_GATES: Dictionary[int, bool] = {}
+const TILE: float = 48.0
+const ALWAYS_SHOWN_TILES: float = 8.0
+const SHOT_SIZE: Vector2 = Vector2(1536.0, 864.0)
+const CUTSCENE_FRAMES: int = 400
 
 var _level: Level
 var _cover: PathCover
@@ -28,11 +32,15 @@ func _initialize() -> void:
 	results.append(await _a_level_without_stretches_has_no_cover())
 	for path: String in PLAYED_LEVELS:
 		results.append(await _it_covers_a_played_level(path))
+		results.append(await _each_lever_lights_the_side_of_its_gates_he_can_walk_to(path))
+		results.append(await _who_talks_to_him_stands_where_it_shows(path))
 	await _start(LEVEL_1)
 	results.append(await _a_stretch_near_him_fades_in_and_out())
 	results.append(await _far_away_it_changes_at_once())
 	results.append(await _a_gate_hides_once_it_is_shut())
 	results.append(await _in_a_wall_he_keeps_his_last_stretch())
+	results.append(await _a_cut_to_a_gate_lights_it_and_him_at_once())
+	results.append(await _a_shot_with_no_gate_lights_its_middle())
 	results.append(await _turned_off_it_draws_nothing())
 	await _stop()
 	results.append(await _old_stretches_cover_nothing())
@@ -123,6 +131,149 @@ func _a_gate_hides_once_it_is_shut() -> bool:
 	return report(false, "no gate hides a stretch from the floor beside it")
 
 
+func _each_lever_lights_the_side_of_its_gates_he_can_walk_to(path: String) -> bool:
+	await _start(path)
+	var rule: PathRule = PathRule.new(_stretches)
+	var wrong: PackedStringArray = []
+	var tried: int = 0
+	for node: Node in _level.find_children("*", "", true, false):
+		if not node is GateUnlocker:
+			continue
+		var lever: Vector2i = _cell_of((node as GateUnlocker).global_position)
+		for gate: Gate in (node as GateUnlocker).gates:
+			tried += 1
+			var index: int = _stretches.gates.find(LevelStretches.cells_of([gate], _rocks)[0])
+			var side: Vector2i = rule.side_of_gate(index, lever)
+			var gate_label: int = _stretches.gate_labels[index]
+			rule.look_from([side], {gate_label: true})
+			if _stretches.label_at(lever) == 0 or _stretches.label_at(side) in [0, gate_label] or not rule.shown.has(gate_label) \
+					or not _walk_without(gate_label, _stretches.label_at(lever)).has(_stretches.label_at(side)):
+				wrong.append("%s from %s at %s lights %s" % [gate.name, node.name, lever, side])
+	await _stop()
+	return report(tried > 0 and wrong.is_empty(), "%s: from its lever, each of %d gates shows from the side he can walk to: %s"
+			% [path.get_file(), tried, "yes" if wrong.is_empty() else "; ".join(wrong)])
+
+
+func _who_talks_to_him_stands_where_it_shows(path: String) -> bool:
+	await _start(path)
+	var wrong: PackedStringArray = []
+	var tried: int = 0
+	for node: Node in _level.find_children("*", "", true, false):
+		if node is Asmodeus:
+			tried += 1
+			if (node as Asmodeus).appear_distance > ALWAYS_SHOWN_TILES * TILE:
+				wrong.append("%s comes %.0f px from him" % [node.name, (node as Asmodeus).appear_distance])
+		elif node is AsmodeusDirector and (node as AsmodeusDirector).home != null:
+			var home: Vector2i = _cell_of((node as AsmodeusDirector).home.global_position)
+			var way_out: Vector2i = _cell_of((node as AsmodeusDirector).exit.global_position)
+			var rule: PathRule = PathRule.new(_stretches)
+			rule.look_from([way_out], OPEN_GATES)
+			tried += 1
+			if _stretches.label_at(home) == 0 or not rule.shown.has(_stretches.label_at(home)):
+				wrong.append("%s's home at %s does not show from the way out at %s" % [node.name, home, way_out])
+	await _stop()
+	return report(tried > 0 and wrong.is_empty(), "%s: who talks to him (%d) stands in a stretch that shows: %s"
+			% [path.get_file(), tried, "yes" if wrong.is_empty() else "; ".join(wrong)])
+
+
+func _a_cut_to_a_gate_lights_it_and_him_at_once() -> bool:
+	var cutscene: CameraCutscene = _level.get_node(^"Cutscenes/GateBOpening") as CameraCutscene
+	var gate: Gate = _level.get_node(^"Gates/GateB") as Gate
+	var his: Vector2i = _cell_of((_level.get_node(^"GateUnlockers/UnlockerB") as Node2D).global_position)
+	await _put(his)
+	await _wait(_fade_frames())
+	var rect: Rect2i = LevelStretches.cells_of([gate], _rocks)[0]
+	var side: Vector2i = PathRule.new(_stretches).side_of_gate(_stretches.gates.find(rect), his)
+	var labels: PackedInt32Array = [_stretches.label_at(his), _stretches.label_at(side), _stretches.gate_label(rect), _past(gate, rect, side)]
+	gate.process_mode = Node.PROCESS_MODE_ALWAYS
+	cutscene.shot_reached.connect(gate.unlock.unbind(1), CONNECT_ONE_SHOT)
+	_let_run(cutscene)
+	cutscene.play()
+	await _wait(1)
+	var leaning: Array = _amounts_of(labels)
+	await wait_until(func() -> bool: return cutscene.get_shown_view().has_area(), CUTSCENE_FRAMES)
+	await _wait(1)
+	var at_the_cut: Array = _amounts_of(labels)
+	await wait_until(gate.is_unlocked, CUTSCENE_FRAMES)
+	await _wait(_fade_frames())
+	var opened: Array = _amounts_of(labels)
+	await wait_until(func() -> bool: return not cutscene.is_playing(), CUTSCENE_FRAMES)
+	await _wait(1)
+	var back: Array = _amounts_of(labels)
+	return report(labels[3] > 0 and leaning == [1.0, 0.0, 0.0, 0.0] and at_the_cut == [1.0, 1.0, 1.0, 0.0]
+			and opened == [1.0, 1.0, 1.0, 1.0] and back == [1.0, 0.0, 0.0, 0.0] and _wrong_amounts() == 0,
+			"him, the near side, the gate and past it: %s before the cut, %s at it, %s once it opens, %s back on him"
+			% [leaning, at_the_cut, opened, back])
+
+
+func _a_shot_with_no_gate_lights_its_middle() -> bool:
+	var here: Vector2i = _floors()[0]
+	await _put(here)
+	await _wait(_fade_frames())
+	var gates: Array[Gate] = LevelStretches.gates_in(_level)
+	var there: Vector2i = Vector2i.ZERO
+	var view: Rect2 = Rect2()
+	for cell: Vector2i in _floors():
+		view = Rect2(_middle_of(cell) - SHOT_SIZE / 2.0, SHOT_SIZE)
+		if Vector2(cell - here).length() > FAR_TILES and gates.all(func(gate: Gate) -> bool: return not view.intersects(gate.shut_rect())):
+			there = cell
+			break
+	var shot: CameraShot = CameraShot.new()
+	var frame: ReferenceRect = ReferenceRect.new()
+	shot.add_child(frame)
+	var cutscene: CameraCutscene = CameraCutscene.new()
+	cutscene.camera = _level.get_node(^"GameCamera") as GameCamera
+	cutscene.player = _level.player
+	cutscene.add_child(shot)
+	_level.add_child(cutscene)
+	frame.global_position = view.position
+	frame.size = view.size
+	_let_run(cutscene)
+	cutscene.play()
+	await wait_until(func() -> bool: return cutscene.get_shown_view().has_area(), CUTSCENE_FRAMES)
+	await _wait(1)
+	var labels: PackedInt32Array = [_stretches.label_at(here), _stretches.label_at(there)]
+	var at_the_cut: Array = _amounts_of(labels)
+	await wait_until(func() -> bool: return not cutscene.is_playing(), CUTSCENE_FRAMES)
+	await _wait(1)
+	var back: Array = _amounts_of(labels)
+	cutscene.queue_free()
+	return report(at_the_cut == [1.0, 1.0] and back == [1.0, 0.0],
+			"him and the middle of a shot with no gate, %d tiles away: %s at the cut, %s back on him"
+			% [roundi(Vector2(there - here).length()), at_the_cut, back])
+
+
+func _let_run(cutscene: CameraCutscene) -> void:
+	cutscene.process_mode = Node.PROCESS_MODE_ALWAYS
+	cutscene.camera.process_mode = Node.PROCESS_MODE_ALWAYS
+
+
+func _amounts_of(labels: PackedInt32Array) -> Array:
+	return Array(labels).map(func(label: int) -> float: return _cover.amount_of(label))
+
+
+func _walk_without(gate_label: int, from: int) -> Dictionary[int, bool]:
+	var reached: Dictionary[int, bool] = {from: true}
+	var to_visit: PackedInt32Array = [from]
+	while not to_visit.is_empty():
+		var at: int = to_visit[-1]
+		to_visit.resize(to_visit.size() - 1)
+		for index: int in _stretches.links.size():
+			var other: int = _stretches.links[index ^ 1]
+			if _stretches.links[index] == at and other != gate_label and not reached.has(other):
+				reached[other] = true
+				to_visit.append(other)
+	return reached
+
+
+func _middle_of(cell: Vector2i) -> Vector2:
+	return _rocks.tiles.to_global(_rocks.tiles.map_to_local(cell + _rocks.origin))
+
+
+func _cell_of(feet: Vector2) -> Vector2i:
+	return _rocks.cell_at(feet + PathCover.TO_HIS_MIDDLE) - _rocks.origin
+
+
 func _in_a_wall_he_keeps_his_last_stretch() -> bool:
 	var here: Vector2i = _floors()[0]
 	await _put(here)
@@ -180,8 +331,7 @@ func _wait(frames: int) -> void:
 
 
 func _put(cell: Vector2i) -> void:
-	var middle: Vector2 = _rocks.tiles.to_global(_rocks.tiles.map_to_local(cell + _rocks.origin))
-	_level.player.global_position += middle - PathCover.TO_HIS_MIDDLE - _level.get_man_body().global_position
+	_level.player.global_position += _middle_of(cell) - PathCover.TO_HIS_MIDDLE - _level.get_man_body().global_position
 	await _wait(2)
 
 
