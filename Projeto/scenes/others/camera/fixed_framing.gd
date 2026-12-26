@@ -113,18 +113,21 @@ func get_zoom() -> float:
 
 
 func cut_to_framing() -> void:
-	_focus = _man()
-	_last_man = _focus
+	var man: Vector2 = _man()
+	var in_a_jump: bool = not _player.is_on_floor() and man.distance_to(_last_man) <= PLACED_DISTANCE
+	_focus = Vector2(man.x, _height_in_the_air(man) if in_a_jump else man.y)
+	_last_man = man
 	_lead = 0.0
 	_below = stats.below_centre
-	_peek_floor = NAN
-	_peek_key = Vector3i.MAX
+	if not in_a_jump:
+		_peek_floor = NAN
+		_peek_key = Vector3i.MAX
 	if _player.is_on_floor():
 		_find_peek_floor()
 	_zoom = _wanted_zoom()
 	var view: Vector2 = _view()
 	_peek = _peek_target(view)
-	_centre = _aim(view, _chimney_axis(_focus), Vector2.ZERO)
+	_centre = _aim(view, _chimney_axis(man), Vector2.ZERO)
 	_holding_body = true
 	_keep_body_on_screen(view)
 	_keep_inside_limits(view)
@@ -152,10 +155,14 @@ func _move_focus(man: Vector2, delta: float) -> Vector2:
 	if _player.is_on_floor():
 		_focus.y = man.y
 	else:
-		var y: float = clampf(_focus.y, man.y - stats.dead_zone_down, man.y + _jump_up)
+		var y: float = _height_in_the_air(man)
 		drag.y = (y - _focus.y) / delta
 		_focus.y = y
 	return drag
+
+
+func _height_in_the_air(man: Vector2) -> float:
+	return clampf(_focus.y, man.y - stats.dead_zone_down, man.y + _jump_up)
 
 
 ## Leads to the side he runs, unless he is in a chimney, and back to nothing when he stops.

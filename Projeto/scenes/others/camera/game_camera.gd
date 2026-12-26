@@ -218,10 +218,10 @@ func release(at_rest: bool = false) -> void:
 	_zoom_speed = 0.0
 	set_motion_blur(Vector2.ZERO)
 	show_the_way([])
-	if _brain != null:
-		_brain.end()
-		_begin_brain()
 	if not at_rest:
+		if _brain != null:
+			_brain.end()
+			_begin_brain()
 		return
 	_peek = 0.0
 	if _shake != null:

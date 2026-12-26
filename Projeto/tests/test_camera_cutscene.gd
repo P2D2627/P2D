@@ -36,6 +36,8 @@ const LEAN_DISTANCE: float = 220.0
 const FIXED_NAME: String = "Fixed"
 const ASIDE: float = 60.0
 const FAR_AWAY: float = 1000.0
+const JUMPED: float = 60.0
+const LANDING_TOLERANCE: float = 0.1
 const REST_FRAMES: int = 120
 const AFTER_FRAMES: int = 60
 const HALFWAY_FRAMES: int = 60
@@ -116,6 +118,7 @@ func _initialize() -> void:
 	results.append(await _back_on_the_man_the_camera_is_at_rest(player, stand_in, 0.0))
 	results.append(await _back_on_the_man_the_camera_is_at_rest(player, stand_in, SKIP_BEFORE_IT_OPENS))
 	results.append(await _back_on_the_man_the_camera_is_at_rest(player, stand_in, SKIP_WHILE_IT_SLIDES))
+	results.append(await _back_on_the_man_the_camera_is_at_rest(player, stand_in, 0.0, true))
 	results.append(await _reduce_motion_changed_halfway_never_moves_the_zoom(player))
 	results.append(await _a_settle_time_past_the_close_in_still_opens_the_gate(player))
 	results.append(await _a_gate_freed_halfway_logs_no_error(player))
@@ -525,7 +528,8 @@ func _after_a_talk_it_leans_from_the_talks_framing(player: Player) -> bool:
 	return passed
 
 
-func _back_on_the_man_the_camera_is_at_rest(player: Player, stand_in: StandInInput, skip_after: float) -> bool:
+func _back_on_the_man_the_camera_is_at_rest(player: Player, stand_in: StandInInput, skip_after: float,
+		jumping: bool = false) -> bool:
 	_camera.use_framing(FIXED_NAME, true)
 	player.global_position = START
 	await wait_frames(REST_FRAMES)
@@ -541,6 +545,14 @@ func _back_on_the_man_the_camera_is_at_rest(player: Player, stand_in: StandInInp
 		gate.unlock(GATE_SLIDE))
 	var back_at: Array[Vector2] = []
 	cutscene.finished.connect(func() -> void: back_at.append_array([_camera.global_position, _camera.zoom]))
+	var floor_y: float = player.global_position.y
+	if jumping:
+		cutscene.pauses_the_level = true
+		cutscene.keep_running.append(gate)
+		stand_in.hold_jump = true
+		stand_in.press_jump()
+		await wait_until(func() -> bool: return player.global_position.y < floor_y - JUMPED, MAX_FRAMES)
+	var in_the_air: float = floor_y - player.global_position.y
 	var home: Vector2 = _camera.global_position
 	var start_frame: int = Engine.get_physics_frames()
 	var before: float = 0.0
@@ -568,17 +580,21 @@ func _back_on_the_man_the_camera_is_at_rest(player: Player, stand_in: StandInInp
 	var off_him: float = absf(_camera.global_position.x - man_x)
 	await wait_until(func() -> bool: return not gate.is_sliding(), MAX_FRAMES)
 	var open: bool = gate.is_unlocked()
+	var height_off: float = absf(back_at[0].y - home.y) if back else INF
+	stand_in.hold_jump = false
 	cutscene.queue_free()
 	gate.queue_free()
 	_camera.use_framing(GameCamera.OWN_FRAMING_NAME)
 	player.global_position = START
 	await wait_frames(REST_FRAMES)
-	return report(back and before == 0.0 and drift == 0.0 and zoomed == 0.0 and off_him <= PLACE_TOLERANCE
-			and reached[0] == 1 and open,
-			("Back on the man, %s: the camera moved %.2f px before the cut (0) and %.2f px, shake included, with %.4f of "
-			+ "zoom in the %d frames after the return (0), %.2f px off him, shot reached %d time(s), gate open %s")
-			% ["skipped after %.1f s" % skip_after if skip_after > 0.0 else "to the end", before, drift, zoomed,
-			AFTER_FRAMES, off_him, reached[0], open])
+	var most_drift: float = LANDING_TOLERANCE if jumping else 0.0
+	return report(back and before == 0.0 and drift <= most_drift and zoomed == 0.0 and off_him <= PLACE_TOLERANCE
+			and height_off <= PLACE_TOLERANCE and reached[0] == 1 and open,
+			("Back on the man, %s, %.0f px off the floor: the camera moved %.2f px before the cut (0) and %.2f px, shake "
+			+ "included, with %.4f of zoom in the %d frames after the return (0), %.2f px off him, %.2f px off the height "
+			+ "it left, shot reached %d time(s), gate open %s")
+			% ["skipped after %.1f s" % skip_after if skip_after > 0.0 else "to the end", in_the_air, before, drift, zoomed,
+			AFTER_FRAMES, off_him, height_off, reached[0], open])
 
 
 func _reduce_motion_changed_halfway_never_moves_the_zoom(player: Player) -> bool:
