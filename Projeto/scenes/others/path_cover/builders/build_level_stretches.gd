@@ -92,7 +92,11 @@ func _fill_the_table() -> void:
 	starts.resize(_stretches.labels.size())
 	for row: Dictionary in _near_by_row:
 		for cell: int in row:
-			var entries: PackedInt32Array = row[cell]
+			var around: Array[PackedInt32Array] = []
+			for other: int in _reach.touching(cell):
+				@warning_ignore("integer_division")
+				around.append(_near_by_row[other / _stretches.size.x][other])
+			var entries: PackedInt32Array = StretchReach.held(row[cell], around, _stretches.labels[cell])
 			if not known.has(entries):
 				known[entries] = near.size()
 				near.append(entries.size())

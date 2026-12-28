@@ -6683,8 +6683,8 @@ O preto levanta-se em 0,3 s quando o homem se aproxima de um caminho novo.
 3. Um troço é uma sala, um corredor ou um poço, e vê-se inteiro ou não se vê, para que nenhum fique
 cortado a meio. A divisão, as ligações entre troços e o que se vê de cada célula calculam-se uma vez e
 ficam gravados num recurso por nível (`level1_stretches.res`, `level2_stretches.res` e
-`level3_stretches.res`, de 127 a 430 KB). Calcular tudo ao abrir o nível não era opção: o cálculo
-demora 4 a 7 s por nível.
+`level3_stretches.res`, de 137 a 450 KB). Calcular tudo ao abrir o nível não era opção: o cálculo
+demora 5 a 10 s por nível.
 
 **Depois de mudar a rocha ou um portão de um destes níveis, é preciso gravar os troços de novo**, com um
 só comando, que demora cerca de 20 s:
@@ -6699,15 +6699,18 @@ nenhum e o erro aparece na consola, porque um preto no sítio errado esconderia 
 
 **O que se vê.** Um troço abre quando está a 9 tiles a pé ou menos, ou quando o caminho até ele não é um
 desvio grande: no máximo 1,5 vezes a distância em linha reta, mais 8 tiles. Fecha só depois dos 12 tiles
-ou de um desvio com mais 11, para não piscar quando o homem anda para trás e para a frente no limite. As
+ou de um desvio com mais 11, para não piscar quando o homem anda para trás e para a frente no limite. Como
+o desvio pode saltar mais do que isso de uma célula para a do lado, um troço que abre numa célula mantém-se
+sempre nas que lhe tocam; o `test_path_rule.gd` atravessa todos os pares de células dos três níveis. As
 distâncias medem-se pelo espaço aberto e não através da parede. Um portão fechado tapa o que está atrás
 dele; a descer, só tapa quando chega ao fundo, para se ver se um cão ficou do outro lado. Se o homem
 renasce a mais de 8 tiles, o preto muda de repente, sem os 0,3 s.
 
-**Porque é justo.** Em 700 sítios de cada nível, com os portões abertos, nenhuma célula de chão escondida
-que estivesse no ecrã, ao alcance da visão dos cães (1100 px), tinha linha de vista para o homem. Um cão
-escondido não começa, por isso, uma perseguição. Um troço abre a 8,4 tiles a pé, no mínimo, que o homem
-percorre em cerca de 0,7 s à velocidade máxima.
+**Porque é justo.** Em 700 sítios de cada nível, com os portões abertos, a câmara centrada no homem e um
+zoom de 1,3, nenhuma célula de chão escondida que estivesse no ecrã, ao alcance da visão dos cães
+(1100 px), tinha linha de vista para ele. Nessas condições, um cão escondido não começa uma perseguição.
+Um troço abre a 8,4 tiles a pé, no mínimo, que o homem percorre em cerca de 0,7 s a correr; a cair, demora
+menos.
 
 **Cenas de câmara e moedas.** Quando uma cena corta para um portão, mostra-se também o lado dele a que o
 homem chega, e o preto muda no mesmo frame que a imagem. Uma cena sem portão mostra o troço mais perto do

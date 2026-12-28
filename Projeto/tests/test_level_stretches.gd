@@ -63,8 +63,11 @@ func _the_table_is_the_walk(file: String, stretches: LevelStretches) -> bool:
 	var reach: StretchReach = StretchReach.new(stretches.labels, stretches.size)
 	var wrong: int = 0
 	for cell: Vector2i in _some_cells(stretches):
-		if stretches.near_to(cell) != reach.from(cell.y * stretches.size.x + cell.x):
-			wrong += 1
+		var index: int = cell.y * stretches.size.x + cell.x
+		var around: Array[PackedInt32Array] = []
+		for other: int in reach.touching(index):
+			around.append(reach.from(other))
+		wrong += int(stretches.near_to(cell) != StretchReach.held(reach.from(index), around, stretches.labels[index]))
 	return report(wrong == 0, "%s: in %d of %d cells the table is not what the walk gives" % [file, wrong, SAMPLE])
 
 

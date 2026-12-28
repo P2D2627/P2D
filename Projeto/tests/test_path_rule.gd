@@ -15,6 +15,7 @@ const LEAST_WALK: float = 8.0
 const SPOT_STEP: int = 6
 const LINE_STEPS_PER_TILE: float = 4.0
 const SIDES: Array[Vector2i] = [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]
+const CROSSINGS: Array[Vector2i] = [Vector2i.RIGHT, Vector2i.DOWN, Vector2i(1, 1), Vector2i(1, -1)]
 const OPEN_GATES: Dictionary[int, bool] = {}
 
 
@@ -41,10 +42,41 @@ func _initialize() -> void:
 		var name_of_it: String = path.get_file().get_basename()
 		results.append(_a_shut_gate_hides_what_is_past_it(name_of_it, stretches))
 		results.append(_what_shows_stays_longer_than_it_takes_to_open(name_of_it, stretches))
+		results.append(_going_back_and_forth_does_not_blink(name_of_it, stretches))
 		results.append(_no_dog_in_the_dark_sees_him(name_of_it, rocks, stretches))
 		results.append(_a_stretch_opens_well_before_he_gets_there(name_of_it, rocks, stretches))
 		level.free()
 	finish(results)
+
+
+func _going_back_and_forth_does_not_blink(level: String, stretches: LevelStretches) -> bool:
+	var rule: PathRule = PathRule.new(stretches)
+	var pairs: int = 0
+	var blinks: PackedStringArray = []
+	for y: int in range(1, stretches.size.y - 1):
+		for x: int in range(1, stretches.size.x - 1):
+			var one: Vector2i = Vector2i(x, y)
+			if stretches.label_at(one) == 0:
+				continue
+			for step: Vector2i in CROSSINGS:
+				var other: Vector2i = one + step
+				if stretches.label_at(other) == 0:
+					continue
+				if stretches.label_at(one + Vector2i(step.x, 0)) == 0 and stretches.label_at(one + Vector2i(0, step.y)) == 0:
+					continue
+				pairs += 1
+				if stretches.label_at(one) == stretches.label_at(other) and stretches.near_to(one) == stretches.near_to(other):
+					continue
+				rule.shown = {}
+				rule.look_from([one], OPEN_GATES)
+				rule.look_from([other], OPEN_GATES)
+				rule.look_from([one], OPEN_GATES)
+				var from_one: Dictionary[int, bool] = rule.shown
+				rule.look_from([other], OPEN_GATES)
+				if not rule.shown.has_all(from_one.keys()) or rule.shown.size() != from_one.size():
+					blinks.append("%s and %s" % [one, other])
+	return report(pairs > 0 and blinks.is_empty(), "%s: going back and forth between %d pairs of touching cells, a stretch blinks in %d %s"
+			% [level, pairs, blinks.size(), ", ".join(blinks.slice(0, 4))])
 
 
 func _a_shut_gate_hides_what_is_past_it(level: String, stretches: LevelStretches) -> bool:

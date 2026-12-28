@@ -48,6 +48,37 @@ static func opens(entry: int) -> bool:
 	return entry & 1 == 1
 
 
+static func held(entries: PackedInt32Array, around: Array[PackedInt32Array], own: int) -> PackedInt32Array:
+	var known: Dictionary[int, bool] = {own: true}
+	for entry: int in entries:
+		known[label_of(entry)] = true
+	var all: PackedInt32Array = entries.duplicate()
+	for others: PackedInt32Array in around:
+		if others == entries:
+			continue
+		for entry: int in others:
+			var label: int = label_of(entry)
+			if opens(entry) and not known.has(label):
+				known[label] = true
+				all.append(label << 1)
+	all.sort()
+	return all
+
+
+func touching(cell: int) -> PackedInt32Array:
+	@warning_ignore("integer_division")
+	var at: int = (cell / _grid_width + _reach.y) * _padded_width + cell % _grid_width + _reach.x
+	var cells: PackedInt32Array = PackedInt32Array()
+	for y: int in range(-1, 2):
+		for x: int in range(-1, 2):
+			var row: int = y * _padded_width
+			if (x == 0 and y == 0) or _padded[at + row + x] == 0:
+				continue
+			if _padded[at + x] > 0 or _padded[at + row] > 0:
+				cells.append(cell + y * _grid_width + x)
+	return cells
+
+
 func from(cell: int) -> PackedInt32Array:
 	var window: PackedInt32Array = _window_at(cell)
 	var width: int = _window_width
