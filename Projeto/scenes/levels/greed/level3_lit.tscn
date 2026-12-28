@@ -8,8 +8,10 @@
 [ext_resource type="PackedScene" path="res://scenes/others/level_fire/level_fire.tscn" id="level_fire"]
 [ext_resource type="PackedScene" path="res://scenes/others/level_fire/fire_light.tscn" id="fire_light"]
 [ext_resource type="PackedScene" path="res://scenes/others/level_fire/man_lights.tscn" id="man_lights"]
+[ext_resource type="Resource" path="res://scenes/levels/greed/level3_stretches.res" id="level_stretches"]
 
 [node name="Level3" unique_id=2082235019 instance=ExtResource("1_level3")]
+stretches = ExtResource("level_stretches")
 id = &"level3"
 
 [node name="ManLights" parent="Player" instance=ExtResource("man_lights")]

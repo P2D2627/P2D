@@ -1561,7 +1561,7 @@ Remote; os restantes valores são lidos sempre que são usados.
     │   ├── characters/  a personagem (player/), o crucifixo (crucifix/), os demónios (demon/, com os estados em states/, e os que falam, Velvet e Asmodeu) e os componentes que mais de um sistema usa (components/)
     │   ├── levels/      uma pasta por nível: a sala de teste (test_room/), a sala de treino (gym/) e o nível 1 (lust/, com os construtores e os mapas em texto em builders/); na raiz, as peças e os scripts comuns, o fundo de que os níveis partem (background/), a abertura de um nível (opening/), a lição do crucifixo (crucifix_lesson/), a do mapa (map_lesson/) e o homem a falar sozinho, que as três usam (solo_talk/)
     │   ├── objects/     peças com comportamento: portões (gates/), plataformas (platforms/) e armadilhas (traps/)
-    │   ├── others/      câmara (camera/), atividade fora do ecrã (activity/, o ActivityTracker, que adormece o que está parado longe do ecrã), som ambiente (ambience/, as camadas de sons soltos, os fundos e as brasas que o vento leva), depuração (debug/), resposta aos impactos (feedback/), o pré-aquecimento dos shaders (shader_warmup/), os fogos do nível 1 (fire_scatter/, a colocação; fire_field/, a luz no terreno, e backdrop_fires/, o fundo vivo, com os seus shaders), os outros shaders (shaders/) e conjuntos de tiles (tilesets/)
+    │   ├── others/      câmara (camera/), atividade fora do ecrã (activity/, o ActivityTracker, que adormece o que está parado longe do ecrã), som ambiente (ambience/, as camadas de sons soltos, os fundos e as brasas que o vento leva), depuração (debug/), resposta aos impactos (feedback/), o pré-aquecimento dos shaders (shader_warmup/), os fogos do nível 1 (fire_scatter/, a colocação; fire_field/, a luz no terreno, e backdrop_fires/, o fundo vivo, com os seus shaders), o preto que tapa os caminhos onde o homem não está (path_cover/, com o comando que divide os níveis em troços), os outros shaders (shaders/) e conjuntos de tiles (tilesets/)
     │   └── screens/     menus, ecrã das opções, o balão de diálogo, o ecrã do nome (name_entry/), indicador de gravação, a barra de alma (soul_hud/), o mapa do nível, o minimapa e o mapa grande (level_map/) e os créditos (credits/)
     ├── tests/         testes automáticos (test_*.gd), que correm sem janela
     │   ├── launchers/ abrem o jogo num ponto escolhido, para ver à mão (por agora, o fim da fase 2)
@@ -1945,6 +1945,10 @@ godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_minimap
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_map_icons.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_big_map.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_map_lesson.gd
+godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_stretch_splitter.gd
+godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_level_stretches.gd
+godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_path_rule.gd
+godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_path_cover.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_player_animation.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_player_cross_animations.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_footsteps.gd
@@ -2293,6 +2297,15 @@ mapa grande: o que mostram e como se descobrem".
 
 ```
 godot --path Projeto --script res://tests/measures/measure_minimap.gd
+```
+
+O `measure_path_cover.gd` também corre com janela e não verifica resultados. Nos três níveis, mede quanto
+demora o preto a abrir com o nível e a recomeçar, o script por frame e, em 15 rondas intercaladas de 40
+frames cada, o frame sem preto, com ele, com a máscara a redesenhar-se sempre e com uma máscara vazia, que
+diz que parte do tempo é só espera. Os números estão em "Só se vê o caminho onde o homem está".
+
+```
+godot --path Projeto --script res://tests/measures/measure_path_cover.gd
 ```
 
 O `shoot_minimap.gd` também corre com janela. Percorre o nível 1 pelo espaço aberto, para o mapa se
@@ -6658,6 +6671,91 @@ caminho no frame mais rápido), o fecho a meio, a volta que a abertura dá ao fu
 motion), o som que continua mais baixo e o que pára, as teclas que abrem e fecham, o M em todos os perfis, o
 jogo parado, os limites ao deslocar o mapa, a legenda, o Reduce motion sem viagem, a perda de foco, os
 casos em que o mapa não pode abrir e umas opções antigas com o M já ocupado.
+
+#### Só se vê o caminho onde o homem está
+
+Nos níveis 1, 2 e 3, o que está para lá da parede fica preto: só se veem o caminho onde o homem está e
+os que ele alcança em poucos passos (#462). Antes, o ecrã mostrava também os corredores do lado de lá
+da rocha, com chão, cães e fogos a que não se podia chegar dali, e não se percebia qual era o caminho.
+O preto levanta-se em 0,3 s quando o homem se aproxima de um caminho novo.
+
+**Os troços.** O espaço aberto de cada nível está dividido em troços: 257 no nível 1, 113 no 2 e 288 no
+3. Um troço é uma sala, um corredor ou um poço, e vê-se inteiro ou não se vê, para que nenhum fique
+cortado a meio. A divisão, as ligações entre troços e o que se vê de cada célula calculam-se uma vez e
+ficam gravados num recurso por nível (`level1_stretches.res`, `level2_stretches.res` e
+`level3_stretches.res`, de 137 a 450 KB). Calcular tudo ao abrir o nível não era opção: o cálculo
+demora 5 a 10 s por nível.
+
+**Depois de mudar a rocha ou um portão de um destes níveis, é preciso gravar os troços de novo**, com um
+só comando, que demora cerca de 20 s:
+
+```
+godot --headless --path Projeto --script res://scenes/others/path_cover/builders/build_level_stretches.gd
+```
+
+O comando lê as cenas que se jogam, `level1_lit.tscn`, `level2_lit.tscn` e `level3_lit.tscn`. Se alguém
+se esquecer, o `test_level_stretches.gd` falha e diz que comando correr. No jogo, o nível abre sem preto
+nenhum e o erro aparece na consola, porque um preto no sítio errado esconderia o caminho certo.
+
+**O que se vê.** Um troço abre quando está a 9 tiles a pé ou menos, ou quando o caminho até ele não é um
+desvio grande: no máximo 1,5 vezes a distância em linha reta, mais 8 tiles. Fecha só depois dos 12 tiles
+ou de um desvio com mais 11, para não piscar quando o homem anda para trás e para a frente no limite. Como
+o desvio pode saltar mais do que isso de uma célula para a do lado, um troço que abre numa célula mantém-se
+sempre nas que lhe tocam; o `test_path_rule.gd` atravessa todos os pares de células dos três níveis. As
+distâncias medem-se pelo espaço aberto e não através da parede. Um portão fechado tapa o que está atrás
+dele; a descer, só tapa quando chega ao fundo, para se ver se um cão ficou do outro lado. Se o homem
+renasce a mais de 8 tiles, o preto muda de repente, sem os 0,3 s.
+
+**Porque é justo.** Em 700 sítios de cada nível, com os portões abertos, a câmara centrada no homem e um
+zoom de 1,3, nenhuma célula de chão escondida que estivesse no ecrã, ao alcance da visão dos cães
+(1100 px), tinha linha de vista para ele. Nessas condições, um cão escondido não começa uma perseguição.
+Um troço abre a 8,4 tiles a pé, no mínimo, que o homem percorre em cerca de 0,7 s a correr; a cair, demora
+menos.
+
+**Cenas de câmara e moedas.** Quando uma cena corta para um portão, mostra-se também o lado dele a que o
+homem chega, e o preto muda no mesmo frame que a imagem. Uma cena sem portão mostra o troço mais perto do
+centro do plano. O brilho das moedas do nível 3, que se desenha por cima do escuro dos labirintos, não
+aparece num troço escondido, nem nas moedas que os imps largam.
+
+**Como se desenha.** O `path_cover.tscn` tem dois passos. Uma máscara pequena, com 4 texels por tile
+(128 × 96 texels na maior parte dos ecrãs), junta e suaviza os troços à vista, e só se volta a desenhar
+quando a câmara avança um texel ou um troço muda. O ecrã inteiro lê essa máscara com quatro leituras.
+Com um passo só, cada pixel do ecrã precisava de 36 leituras duplas. Em 42 sítios dos três níveis, em
+16:9, 16:10 e 21:9, a diferença entre as duas formas nunca passou de 5 em 255.
+
+O custo mede-se com o `measure_path_cover.gd`, numa janela de 1920 × 1080:
+
+| O que se mede | RTX 5090 (portátil) | Intel Arc 140T |
+|---|---|---|
+| Placa gráfica, por frame, com a câmara parada | 0,01 a 0,03 ms | 0,08 a 0,15 ms |
+| O mesmo, com a máscara a redesenhar-se em todos os frames | sem diferença mensurável | mais 0,03 a 0,04 ms |
+| Script, por frame | 3 a 4 µs | 3 a 4 µs |
+| Script, num frame em que o preto muda | 8 a 10 µs | 5 a 7 µs |
+| Abrir o nível pela primeira vez, com a verificação da rocha | 59 a 72 ms | 23 a 76 ms |
+| Recomeçar depois de uma morte | 2,2 a 3,0 ms | 0,6 a 0,7 ms |
+
+Na Arc mede-se em Vulkan (`--rendering-method mobile --rendering-driver vulkan --gpu-index 1`), porque o
+renderizador do jogo usa sempre a placa que o Windows escolher. Na RTX, em OpenGL, o tempo que o Godot dá
+à máscara (1,2 a 1,7 ms) é espera pelo frame anterior: uma máscara com um shader vazio dá o mesmo valor,
+e o frame completo não o mostra.
+
+| Valor | Onde está | Predefinição |
+|---|---|---|
+| Ligar e desligar o preto | `PathCover`, no `path_cover.tscn` (Enabled) | ligado |
+| Tempo que o preto demora a mudar | o mesmo (Fade Time) | 0,3 s |
+| Distância a que muda de repente | o mesmo (Jump Tiles) | 8 tiles |
+| Quando um troço abre e fecha | constantes do `stretch_reach.gd`; pedem o comando de cima | 9 e 12 tiles a pé, ou desvio de 8 e 11 |
+
+Não há uma opção para o jogador, porque o preto faz parte do desenho dos níveis; o mapa continua a
+mostrar o que ele já descobriu. Um nível novo só tem preto quando recebe os seus troços, no campo
+Stretches do `Level`.
+
+O `test_stretch_splitter.gd` verifica a divisão em mapas pequenos escritos em texto. O
+`test_level_stretches.gd` verifica, nos três níveis, que os troços são os da rocha e dos portões de hoje e
+que todas as células a que o homem chega têm troço. O `test_path_rule.gd` verifica a regra, e o
+`test_path_cover.gd`, o que muda no ecrã: a transição, o renascer longe, os portões, as cenas de câmara,
+quem fala com o homem e o desligar com troços antigos. O `test_coin_glint.gd` verifica que uma moeda só
+brilha à vista.
 
 #### Estatísticas da partida: mortes, zonas e tempo
 

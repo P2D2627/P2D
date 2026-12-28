@@ -18,6 +18,9 @@ const DeathIris := preload("res://scenes/levels/death_iris.gd")
 const DeathIrisPlan := preload("res://scenes/levels/death_iris_plan.gd")
 const DeathIrisStats := preload("res://scenes/levels/death_iris_stats.gd")
 const DEFAULT_IRIS_STATS: DeathIrisStats = preload("res://scenes/levels/death_iris_stats.tres")
+const PathCover := preload("res://scenes/others/path_cover/path_cover.gd")
+const LevelStretches := preload("res://scenes/others/path_cover/level_stretches.gd")
+const PATH_COVER_SCENE: PackedScene = preload("res://scenes/others/path_cover/path_cover.tscn")
 ## The man's body, whose middle the iris closes and opens on.
 const MAN_BODY_PATH := ^"CollisionShape2D"
 ## A copy made within this many frames of the old one's restart is that restart, and opens the iris.
@@ -38,6 +41,7 @@ static var _has_debug_checkpoint: bool = false
 @export var iris_stats: DeathIrisStats
 ## The level's colours, from its ramp, for the light, the air and the dust; none takes level 1's.
 @export var palette: LevelPalette
+@export var stretches: LevelStretches
 @export_group("Run stats")
 ## What RunStats files this level's deaths and times under; empty takes the scene's file name.
 @export var id: StringName = &""
@@ -56,6 +60,7 @@ var _camera_found: bool = false
 var _run_stats: GameRunStats
 var _iris: DeathIris
 var _iris_plan: DeathIrisPlan
+var _path_cover: PathCover
 ## His body's middle in the world when he died, where the iris closes.
 var _death_point: Vector2 = Vector2.ZERO
 ## Seconds into the iris's opening; below 0 when it is not opening.
@@ -90,6 +95,7 @@ func _ready() -> void:
 	for save_point: SavePoint in _get_save_points():
 		save_point.reached.connect(forget_debug_checkpoint)
 	_set_up_the_iris()
+	_cover_the_other_paths()
 
 
 func _process(delta: float) -> void:
@@ -109,6 +115,10 @@ func _physics_process(_delta: float) -> void:
 ## The iris of a restart, for the tests.
 func get_iris() -> DeathIris:
 	return _iris
+
+
+func get_path_cover() -> PathCover:
+	return _path_cover
 
 
 ## For the debug keys: the level starts over at the start of phase, behind the fade.
@@ -264,6 +274,14 @@ func _get_save_points() -> Array[SavePoint]:
 	return save_points
 
 
+func _get_gates() -> Array[Gate]:
+	var gates: Array[Gate] = []
+	for node: Node in get_tree().get_nodes_in_group(Gate.GROUP):
+		if is_ancestor_of(node):
+			gates.append(node as Gate)
+	return gates
+
+
 ## How many of save_points, from the first, are behind the man at the start of phase.
 func _save_points_behind(phase: int, save_points: Array[SavePoint]) -> int:
 	if phase < first_phase:
@@ -353,6 +371,15 @@ func _set_up_the_iris() -> void:
 	if _is_a_restart():
 		_opening_for = 0.0
 		_iris.cover(1.0, iris_stats)
+
+
+func _cover_the_other_paths() -> void:
+	var tiles: TileMapLayer = get_rock_tiles()
+	if stretches == null or tiles == null:
+		return
+	_path_cover = PATH_COVER_SCENE.instantiate() as PathCover
+	add_child(_path_cover)
+	_path_cover.set_up(stretches, tiles, _man_body, _get_gates())
 
 
 ## Whether this copy takes the place of one that has just restarted.

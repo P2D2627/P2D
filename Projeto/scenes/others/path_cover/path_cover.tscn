@@ -1,0 +1,50 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/others/path_cover/path_cover.gd" id="1_cover"]
+[ext_resource type="Shader" path="res://scenes/others/path_cover/path_mask.gdshader" id="2_mask"]
+[ext_resource type="Shader" path="res://scenes/others/path_cover/path_cover.gdshader" id="3_screen"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_mask"]
+resource_local_to_scene = true
+shader = ExtResource("2_mask")
+shader_parameter/corner = Vector2(0, 0)
+shader_parameter/cells = Vector2(128, 96)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_screen"]
+resource_local_to_scene = true
+shader = ExtResource("3_screen")
+shader_parameter/start = Vector2(0, 0)
+shader_parameter/span = Vector2(1, 1)
+shader_parameter/cells = Vector2(128, 96)
+
+[node name="PathCover" type="CanvasLayer"]
+process_mode = 3
+process_priority = 100000
+layer = 2
+script = ExtResource("1_cover")
+
+[node name="Mask" type="SubViewport" parent="."]
+unique_name_in_owner = true
+own_world_3d = true
+disable_3d = true
+handle_input_locally = false
+gui_disable_input = true
+size = Vector2i(128, 96)
+render_target_update_mode = 0
+
+[node name="MaskRect" type="ColorRect" parent="Mask"]
+unique_name_in_owner = true
+material = SubResource("ShaderMaterial_mask")
+offset_right = 128.0
+offset_bottom = 96.0
+mouse_filter = 2
+
+[node name="Screen" type="ColorRect" parent="."]
+unique_name_in_owner = true
+material = SubResource("ShaderMaterial_screen")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
