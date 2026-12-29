@@ -32,7 +32,7 @@ func _initialize() -> void:
 	results.append(await _in_easy_continue_after_a_gate_is_there())
 	results.append(await _in_easy_only_passing_through_the_open_gate_saves())
 	results.append(await _in_easy_turning_back_through_the_gate_saves_nothing())
-	results.append(await _in_easy_falling_through_a_hatch_saves_where_he_lands())
+	results.append(await _in_easy_falling_through_a_hatch_saves_as_he_passes())
 	results.append(await _in_easy_a_gate_no_longer_there_leaves_him_at_the_save_point())
 	results.append(await _in_easy_every_gate_of_the_level_saves_where_he_passes())
 	results.append(await _in_normal_passing_a_gate_saves_nothing())
@@ -399,7 +399,7 @@ func _in_easy_turning_back_through_the_gate_saves_nothing() -> bool:
 			% [lit, back_saves_nothing, saved, spot, beyond])
 
 
-func _in_easy_falling_through_a_hatch_saves_where_he_lands() -> bool:
+func _in_easy_falling_through_a_hatch_saves_as_he_passes() -> bool:
 	var main: Node = await _main_at_phase_2(GameProgress.Difficulty.EASY)
 	var level: Node = level_in(main)
 	var hatch: Gate = level.get_node(HATCH_PATH) as Gate
@@ -412,14 +412,24 @@ func _in_easy_falling_through_a_hatch_saves_where_he_lands() -> bool:
 	player.reset_physics_interpolation()
 	var saved: bool = await wait_until(func() -> bool:
 		return _saved_state().get("arrival_point") == String(id), PASS_FRAMES)
+	var in_the_air: bool = not player.is_on_floor() and player.global_position.y < shut.end.y + 2.0 * Gate.TILE
 	var spot: Vector2 = _saved_state().get("arrival_spot", Vector2.INF) as Vector2
-	var where_he_lands: bool = (spot.y > shut.end.y + Gate.TILE
-			and absf(spot.x - shut.get_center().x) < BY_THE_GATE)
+	level = await _die_and_wait_for_the_new_copy(main)
+	var highest: float = INF
+	var lowest: float = -INF
+	for frame: int in PASS_FRAMES:
+		await physics_frame
+		if frame >= SETTLE_FRAMES:
+			highest = minf(highest, (level as Level).player.global_position.y)
+			lowest = maxf(lowest, (level as Level).player.global_position.y)
+	var back_below: bool = (spot.y > shut.end.y and absf(highest - spot.y) < NEAR
+			and absf(lowest - spot.y) < NEAR and not (level as Level).player.is_dead())
 	await remove_main(main)
 	_delete_slots()
-	return report(saved and where_he_lands,
-			"Easy, down through the hatch %s: saves %s at %s, where he lands below it %s"
-			% [id, saved, spot, where_he_lands])
+	return report(saved and in_the_air and back_below,
+			("Easy, down through the hatch %s: saves as he passes %s, still in the air %s; after a death "
+			+ "he stands on the floor below it, at %s, %s")
+			% [id, saved, in_the_air, spot, back_below])
 
 
 func _in_easy_every_gate_of_the_level_saves_where_he_passes() -> bool:

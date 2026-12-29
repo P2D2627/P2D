@@ -7003,9 +7003,19 @@ nada. O Back, o Esc e o B do comando voltam ao slot escolhido ou, sem slots, ao 
 fica na gravação e não muda até ao fim da partida; a possibilidade de a baixar a meio fica como
 proposta ao grupo.
 
-- **Easy:** passar um portão aberto grava. O jogo espera que o homem fique 0,3 s vivo e no chão do
-  outro lado e grava esse sítio: depois de uma porta, é logo a seguir a ela; depois de um alçapão,
-  é onde ele aterra. Conta só a passagem pelo vão: a mudança de lado tem de acontecer dentro do
+- **Easy:** passar um portão aberto grava. Numa porta, o jogo espera que o homem fique 0,3 s vivo e
+  em rocha do outro lado, e grava esse sítio, logo a seguir a ela. Num alçapão (Slide Way em Left ou
+  Right; só há dois, na fase 3 do nível 1), grava no momento em que ele passa o vão a descer, ainda
+  no ar, e o sítio onde renasce é outro: o `safe_floor.gd` procura, a partir do vão e pelo espaço
+  aberto, o primeiro chão com três tiles de largura, sem picos nem demónios a nascer em cima. Se não
+  encontrar nenhum, vale a regra das portas. Ao renascer junto a um portão, fica 4 px acima do chão (`ARRIVAL_LIFT`),
+  porque o chão só entra na física um frame depois, e fica protegido dos demónios enquanto
+  não se afastar 144 px (`Shield Radius`), sem limite de tempo, para quem não está a olhar não
+  morrer. Ao afastar-se, tem mais 1 s (`Leave Grace`), nunca menos de 2 s no total
+  (`Arrival Grace`), e a proteção não volta. Os picos matam na mesma. Também não grava a menos de
+  96 px do sítio onde nasce um demónio (`Demon Distance`). O `test_checkpoints_are_safe.gd`
+  verifica todos os checkpoints dos três níveis.
+  Conta só a passagem pelo vão: a mudança de lado tem de acontecer dentro do
   retângulo do portão fechado, alargado 48 px (`Reach`), e não grava se o portão voltar a fechar
   antes dos 0,3 s nem se o chão for uma plataforma em movimento. Voltar para trás pelo vão antes
   de gravar anula a passagem. A morte e o Continue voltam lá,
