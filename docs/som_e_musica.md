@@ -154,6 +154,32 @@ Os 10 minutos servem para apanhar algum desvio que se acumule a cada troca de va
 ficar alinhada, cada variação passa a levar as outras camadas, e a lista troca blocos completos. Os
 resultados do teste registam-se nesta secção.
 
+### 3.8 O que está feito: áreas, relógio e eventos
+
+O sistema está em `Projeto/scenes/others/music/`. Ainda nenhum nível o usa: faltam as músicas e as áreas. A sala
+`music_room.tscn` (F6) mostra-o a funcionar, com camadas provisórias.
+
+- **Música (`MusicSong`)**: um ficheiro `.tres` com a lista das camadas (nome, OGG e volume) e o andamento, sempre em
+  4/4. O botão Find BPM ouve as camadas e propõe o andamento; pode confundi-lo com a metade ou o dobro, e o valor do
+  FL Studio é o mais seguro. As camadas têm de ser OGG: medido a 2026-12-29, um WAV dá um estalido em cada volta do
+  loop no Godot 4.7.2, e um OGG não.
+- **Área (`MusicArea`)**: retângulos desenhados no nível, com as camadas que tocam lá. A mudança espera pelo início do
+  compasso seguinte. Com Crossfade ligado, as camadas que mudam cruzam-se em Fade Time (1,5 s); desligado, trocam logo.
+  Uma camada comum às duas áreas não se interrompe. Fora de todas as áreas não há música, só o ambiente.
+- **Evento (`MusicEvent`)**: dá um nome a algo que acontece no nível. O `MusicChaseEvent` segue as perseguições, o
+  `MusicSignalEvent` usa qualquer sinal de qualquer nó, e o código pode chamar `start_event` e `stop_event`. As regras
+  da área, ou da música, dizem que camadas cada evento junta e tira: logo, no tempo seguinte ou no compasso seguinte,
+  sempre com fade.
+- **Leitor (`MusicPlayer`)**: um por nível. Metronome e Show Clock, no Inspector, servem para testar.
+
+Diferenças em relação às secções anteriores:
+
+- Cada camada toca no seu `AudioStreamPlayer`, e não num `AudioStreamSynchronized` (secção 3.6). Num
+  `AudioStreamSynchronized`, o volume muda em degraus, um por frame. Todas arrancam na mesma mistura e ficaram alinhadas
+  nos testes, também depois de pausas.
+- Uma morte recomeça a música, porque o leitor pertence ao nível, que recomeça. A secção 3.1 propunha o contrário.
+- As variações sorteadas da melodia (secção 3.4) ainda não existem.
+
 ## 4. Regras técnicas
 
 | Tipo | Formato | Notas |

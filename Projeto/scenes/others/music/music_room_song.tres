@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="MusicSong" format=3]
+
+[ext_resource type="Script" path="res://scenes/others/music/music_event_rule.gd" id="1_ea6hm"]
+[ext_resource type="Script" path="res://scenes/others/music/music_song.gd" id="2_ypu7g"]
+[ext_resource type="Script" path="res://scenes/others/music/music_stem.gd" id="3_c18sb"]
+[ext_resource type="AudioStream" path="res://assets/audio/music/placeholder/music_placeholder_piano.ogg" id="4_n24vs"]
+[ext_resource type="AudioStream" path="res://assets/audio/music/placeholder/music_placeholder_bass.ogg" id="5_ruect"]
+[ext_resource type="AudioStream" path="res://assets/audio/music/placeholder/music_placeholder_drums.ogg" id="6_xrcea"]
+[ext_resource type="AudioStream" path="res://assets/audio/music/placeholder/music_placeholder_strings.ogg" id="7_bitif"]
+
+[sub_resource type="Resource" id="Resource_0h6co"]
+script = ExtResource("1_ea6hm")
+event = &"danger"
+adds = PackedStringArray("Strings")
+removes = PackedStringArray("Piano")
+
+[sub_resource type="Resource" id="Resource_0qla7"]
+script = ExtResource("3_c18sb")
+name = "Piano"
+stream = ExtResource("4_n24vs")
+
+[sub_resource type="Resource" id="Resource_ntxc2"]
+script = ExtResource("3_c18sb")
+name = "Bass"
+stream = ExtResource("5_ruect")
+
+[sub_resource type="Resource" id="Resource_6du7x"]
+script = ExtResource("3_c18sb")
+name = "Drums"
+stream = ExtResource("6_xrcea")
+
+[sub_resource type="Resource" id="Resource_4hvao"]
+script = ExtResource("3_c18sb")
+name = "Strings"
+stream = ExtResource("7_bitif")
+
+[resource]
+script = ExtResource("2_ypu7g")
+stems = Array[ExtResource("3_c18sb")]([SubResource("Resource_0qla7"), SubResource("Resource_ntxc2"), SubResource("Resource_6du7x"), SubResource("Resource_4hvao")])
+bpm = 100.0
+event_rules = Array[ExtResource("1_ea6hm")]([SubResource("Resource_0h6co")])

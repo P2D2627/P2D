@@ -1,0 +1,195 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/others/music/music_area.gd" id="1_m0p56"]
+[ext_resource type="Resource" path="res://scenes/others/music/music_room_song.tres" id="2_l4ioo"]
+[ext_resource type="PackedScene" path="res://scenes/characters/player/player.tscn" id="3_3co3h"]
+[ext_resource type="Script" path="res://scenes/others/music/music_signal_event.gd" id="6_83a41"]
+[ext_resource type="Script" path="res://scenes/others/music/music_player.gd" id="7_oikcn"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_a0m3p"]
+size = Vector2(1920, 100)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_v0lak"]
+size = Vector2(80, 1000)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ghxtc"]
+size = Vector2(80, 1000)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_7e2a7"]
+size = Vector2(500, 500)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_4hmq2"]
+size = Vector2(500, 500)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wc43g"]
+size = Vector2(450, 500)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_510bi"]
+size = Vector2(160, 300)
+
+[node name="MusicRoom" type="Node2D" unique_id=1380550274]
+
+[node name="PianoBack" type="ColorRect" parent="." unique_id=1351546136]
+offset_left = 100.0
+offset_top = 300.0
+offset_right = 600.0
+offset_bottom = 800.0
+mouse_filter = 2
+color = Color(0.25, 0.2, 0.4, 1)
+
+[node name="Label" type="Label" parent="PianoBack" unique_id=1042124851]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 12.0
+offset_right = 16.0
+offset_bottom = 12.0
+theme_override_font_sizes/font_size = 28
+text = "Piano"
+
+[node name="BassBack" type="ColorRect" parent="." unique_id=301557778]
+offset_left = 600.0
+offset_top = 300.0
+offset_right = 1100.0
+offset_bottom = 800.0
+mouse_filter = 2
+color = Color(0.2, 0.3, 0.4, 1)
+
+[node name="Label" type="Label" parent="BassBack" unique_id=246388367]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 12.0
+offset_right = 16.0
+offset_bottom = 12.0
+theme_override_font_sizes/font_size = 28
+text = "Piano + bass, crossfade"
+
+[node name="DangerBack" type="ColorRect" parent="." unique_id=20811162]
+offset_left = 780.0
+offset_top = 500.0
+offset_right = 940.0
+offset_bottom = 800.0
+mouse_filter = 2
+color = Color(0.5, 0.15, 0.15, 1)
+
+[node name="Label" type="Label" parent="DangerBack" unique_id=1851758125]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 12.0
+offset_right = 16.0
+offset_bottom = 12.0
+theme_override_font_sizes/font_size = 28
+text = "Danger"
+
+[node name="DrumsBack" type="ColorRect" parent="." unique_id=470758247]
+offset_left = 1350.0
+offset_top = 300.0
+offset_right = 1800.0
+offset_bottom = 800.0
+mouse_filter = 2
+color = Color(0.2, 0.35, 0.25, 1)
+
+[node name="Label" type="Label" parent="DrumsBack" unique_id=2040702038]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 12.0
+offset_right = 16.0
+offset_bottom = 12.0
+theme_override_font_sizes/font_size = 28
+text = "Bass + drums, no crossfade"
+
+[node name="Floor" type="StaticBody2D" parent="." unique_id=315301439]
+position = Vector2(960, 850)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Floor" unique_id=40132497]
+shape = SubResource("RectangleShape2D_a0m3p")
+
+[node name="Look" type="ColorRect" parent="Floor" unique_id=1464886758]
+offset_left = -960.0
+offset_top = -50.0
+offset_right = 960.0
+offset_bottom = 50.0
+mouse_filter = 2
+color = Color(0.3, 0.3, 0.3, 1)
+
+[node name="LeftWall" type="StaticBody2D" parent="." unique_id=968026767]
+position = Vector2(40, 500)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="LeftWall" unique_id=444241181]
+shape = SubResource("RectangleShape2D_v0lak")
+
+[node name="Look" type="ColorRect" parent="LeftWall" unique_id=1797026372]
+offset_left = -40.0
+offset_top = -500.0
+offset_right = 40.0
+offset_bottom = 500.0
+mouse_filter = 2
+color = Color(0.3, 0.3, 0.3, 1)
+
+[node name="RightWall" type="StaticBody2D" parent="." unique_id=652582931]
+position = Vector2(1880, 500)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="RightWall" unique_id=1278081425]
+shape = SubResource("RectangleShape2D_ghxtc")
+
+[node name="Look" type="ColorRect" parent="RightWall" unique_id=162342974]
+offset_left = -40.0
+offset_top = -500.0
+offset_right = 40.0
+offset_bottom = 500.0
+mouse_filter = 2
+color = Color(0.3, 0.3, 0.3, 1)
+
+[node name="PianoArea" type="Area2D" parent="." unique_id=1588492813]
+position = Vector2(350, 550)
+script = ExtResource("1_m0p56")
+song = ExtResource("2_l4ioo")
+playing = PackedStringArray("Piano")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PianoArea" unique_id=745376957]
+shape = SubResource("RectangleShape2D_7e2a7")
+
+[node name="PianoBassArea" type="Area2D" parent="." unique_id=1701439171]
+position = Vector2(850, 550)
+script = ExtResource("1_m0p56")
+song = ExtResource("2_l4ioo")
+playing = PackedStringArray("Piano", "Bass")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PianoBassArea" unique_id=544038889]
+shape = SubResource("RectangleShape2D_4hmq2")
+
+[node name="DrumsArea" type="Area2D" parent="." unique_id=1278765177]
+position = Vector2(1575, 550)
+script = ExtResource("1_m0p56")
+song = ExtResource("2_l4ioo")
+crossfade = false
+playing = PackedStringArray("Bass", "Drums")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="DrumsArea" unique_id=1633824657]
+shape = SubResource("RectangleShape2D_wc43g")
+
+[node name="DangerBox" type="Area2D" parent="." unique_id=1941508211]
+position = Vector2(860, 650)
+collision_layer = 0
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="DangerBox" unique_id=2133034782]
+shape = SubResource("RectangleShape2D_510bi")
+
+[node name="Player" type="CharacterBody2D" parent="." unique_id=1108148048 instance=ExtResource("3_3co3h")]
+position = Vector2(200, 700)
+
+[node name="Camera" type="Camera2D" parent="." unique_id=1222290269]
+position = Vector2(960, 540)
+
+[node name="DangerEvent" type="Node" parent="." unique_id=1734666920 node_paths=PackedStringArray("source")]
+script = ExtResource("6_83a41")
+source = NodePath("../DangerBox")
+start_signal = &"body_entered"
+end_signal = &"body_exited"
+event = &"danger"
+
+[node name="MusicPlayer" type="Node" parent="." unique_id=1128498817 node_paths=PackedStringArray("ear")]
+script = ExtResource("7_oikcn")
+ear = NodePath("../Player")
+metronome = true
+show_clock = true

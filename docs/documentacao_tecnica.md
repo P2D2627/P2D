@@ -7887,6 +7887,9 @@ da equipa sem dizer quem fez cada peça (decisão do grupo, 3 de dezembro de 202
 - `demon_alert.wav`, `demon_search.wav`, `demon_take_off.wav` e `demon_land.wav`, em
   `Projeto/assets/audio/sfx/`: bips provisórios gerados por síntese de ondas sinusoidais, sem
   material de terceiros. Saem quando chegarem os sons definitivos.
+- `music_placeholder_*.ogg`, em `Projeto/assets/audio/music/placeholder/`: quatro camadas provisórias, só para
+  testar o sistema de música, geradas por um script escrito com IA (Claude), sem material de terceiros.
+  Saem quando chegarem as músicas definitivas.
 - `demon_dog_jump.wav` e `demon_dog_attack.wav`, em `Projeto/assets/audio/sfx/demons/velvet/`: cópias
   provisórias de `player_jump.wav` e `hard_land.wav`, tocadas 1,3 vezes mais depressa e cortadas,
   feitas com o ffmpeg. Saem quando chegarem os sons definitivos.
