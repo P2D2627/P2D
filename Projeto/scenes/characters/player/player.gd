@@ -27,6 +27,7 @@ const FLOOR_ANGLE_THRESHOLD: float = 0.01
 const RAMP_SNAP_SHARE: float = 0.001
 ## Px a frame the player is moved into a wall of the level beside him while no run input pushes.
 const WALL_HUG_STEP: float = 1.0
+const CORNER_SLIP: float = 0.25
 ## The sides a wall beside him may be on: -1 left, 1 right.
 const WALL_SIDES: Array[float] = [-1.0, 1.0]
 ## The brambles' hold on him (ADR 0067).
@@ -175,8 +176,10 @@ func _physics_process(delta: float) -> void:
 	_assist_onto_a_ledge(delta)
 	# Off only while the engine has him on a wall's side as on a floor: on a real one he needs it (#443).
 	floor_block_on_wall = _is_on_a_real_floor() or not is_on_floor()
+	var wanted: Vector2 = velocity
 	move_and_slide()
 	_end_the_hug()
+	_slip_past_a_corner(wanted, delta)
 	_update_facing()
 
 
@@ -585,6 +588,25 @@ func _end_the_hug() -> void:
 	if _hugging:
 		velocity.x = 0.0
 		_hugging = false
+
+
+func _slip_past_a_corner(wanted: Vector2, delta: float) -> void:
+	var left_to_fall: float = wanted.y * delta - get_position_delta().y
+	if wanted.y <= 0.0 or _was_on_floor or (left_to_fall < CORNER_SLIP and not is_on_floor()):
+		return
+	left_to_fall = maxf(left_to_fall, CORNER_SLIP)
+	for side: float in WALL_SIDES:
+		var out: Vector2 = Vector2(side * CORNER_SLIP, 0.0)
+		if wanted.x * side < 0.0 or test_move(global_transform, out):
+			continue
+		if test_move(global_transform.translated(out), Vector2(0.0, left_to_fall)):
+			continue
+		var across: float = velocity.x
+		global_position += out
+		velocity = Vector2(0.0, left_to_fall / delta)
+		move_and_slide()
+		velocity = Vector2(across, 0.0 if is_on_floor() else wanted.y)
+		return
 
 
 ## Noclip's flight: the move keys set his velocity at Noclip Speed, in eight directions.
