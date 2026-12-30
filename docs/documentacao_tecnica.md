@@ -1038,11 +1038,12 @@ por `scenes/levels/lust/builders/build_level1.gd`, que acrescenta as 124 zonas d
 corredor da cena onde o tutorial foi feito, que fica como estava. Desde então, a cena é o nível: os tiles, os cães,
 os espigões, as plataformas e as zonas editam-se à mão no editor do Godot, tile a tile e peça a peça. O construtor
 recusa-se a escrever por cima de uma cena que já existe; só o faz com a opção `-- --force`, que descarta as
-edições feitas à mão (a arte e o fundo são preservados mesmo nesse caso). O contorno de pedras segue o mesmo
-princípio: `scenes/levels/lust/builders/build_stone_rim.gd` gera-o uma vez a partir dos tiles (uma faixa por cada troço reto de
-chão, teto ou parede e uma peça por cada canto, 2628 peças) e grava as peças na cena, onde passam a editar-se pedra
-a pedra. O script também se recusa a escrever por cima das peças já gravadas, salvo com `-- --force`. Depois de uma
-mudança grande nos tiles, volta a gerar-se o contorno com essa opção, o que descarta os retoques feitos às pedras. O tutorial liga à fase 1 por um corredor de 12
+edições feitas à mão (a arte e o fundo são preservados mesmo nesse caso). O contorno de pedras não está
+gravado na cena: o nó `StoneRim` dispõe-no a partir dos tiles sempre que o nível abre (uma faixa por cada troço reto de
+chão, teto ou parede e uma peça por cada canto), pelo que acompanha sozinho qualquer mudança nos tiles. Para retocar as
+pedras uma a uma, o botão Bake do nó ou o script `scenes/levels/lust/builders/build_stone_rim.gd` gravam-nas na cena e
+desligam a disposição automática (`auto_build`); a partir daí, o script só as refaz com `-- --force`, o que descarta os
+retoques. O tutorial liga à fase 1 por um corredor de 12
 tiles, e a fase 1 liga à fase 2 por uma chaminé de 8 tiles de altura e 3 de largura. Dois pontos de gravação
 definem onde a morte recomeça: depois do tutorial, no início da fase 1; dentro da fase 2, no início da fase 2. A
 cópia da fase 2 tem três plataformas deslocadas um tile, porque deixavam exatamente a altura da personagem por
@@ -1214,6 +1215,16 @@ para o primeiro portão, que se vê fechar, e corta de volta; ao usar o desbloqu
 abre à vista. A primeira só se vê uma vez, a segunda sempre que o desbloqueador é usado, e o
 salto termina-as. Antes, a câmara deslizava até ao portão e de volta, em 3 s. Uma primeira versão afastava a câmara sobre a fase inteira, durava 13,5 e 16 s e começava a
 de fase 2 ao entrar na sala, ao mesmo tempo que a conversa, que imobiliza os cães: no caminho, viam-se cães parados.
+
+Na fase 2, o poço que desce de trás do portão B até à sala inicial foi alargado para servir só para descer (#473). Com
+as paredes irregulares que tinha, subia-se de parede em parede e passava-se o portão sem o abrir. Tem agora paredes
+direitas, sempre com 11 tiles (528 px) ou mais entre elas: abriram-se as colunas 350 a 360, das linhas 168 a 200, de
+onde saíram 59 tiles de rocha e a plataforma de sentido único da linha 192, que apanhava quem caía. Um salto de parede podia ganhar 239 px de altura; com
+a largura nova, qualquer salto chega à parede seguinte pelo menos 102 px abaixo do sítio de onde partiu, e nenhuma
+sequência de saltos sobe. Quem cai sem premir nada chega à sala inicial ou, pelo buraco do chão dela, que ficou aberto,
+ao fim da fase 1; a carregar para a esquerda, sai para o corredor ao lado, na linha 201. O `test_gate_b_shaft.gd`
+verifica-o com a personagem real e sem cães: 153 quedas e 504 saltos de parede. A sombra do fundo foi redesenhada só à
+volta do poço, com o desfoque que a imagem já tinha, e a tabela dos troços do nível foi gravada de novo.
 
 O fundo da caverna (`level1_cave_map.png` e `level1_cave_shade.png`, um píxel por 8 px do mundo) estava desalinhado com
 a rocha no tutorial e em quase toda a fase 1. Quando o poço S da fase 3 passou para o triplo, a imagem foi esticada 32
@@ -1890,6 +1901,7 @@ godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_lust_ph
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_lust_phase_2_route.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_level1.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_level1_route.gd
+godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_gate_b_shaft.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_big_dog.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_biggest_dog.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_level1_phase3.gd
@@ -6718,7 +6730,7 @@ os que ele alcança em poucos passos (#462). Antes, o ecrã mostrava também os 
 da rocha, com chão, cães e fogos a que não se podia chegar dali, e não se percebia qual era o caminho.
 O preto levanta-se em 0,3 s quando o homem se aproxima de um caminho novo.
 
-**Os troços.** O espaço aberto de cada nível está dividido em troços: 257 no nível 1, 113 no 2 e 288 no
+**Os troços.** O espaço aberto de cada nível está dividido em troços: 259 no nível 1, 113 no 2 e 288 no
 3. Um troço é uma sala, um corredor ou um poço, e vê-se inteiro ou não se vê, para que nenhum fique
 cortado a meio. A divisão, as ligações entre troços e o que se vê de cada célula calculam-se uma vez e
 ficam gravados num recurso por nível (`level1_stretches.res`, `level2_stretches.res` e
@@ -7985,6 +7997,7 @@ da equipa sem dizer quem fez cada peça (decisão do grupo, 3 de dezembro de 202
   terceiros. A primeira dá a cor de cada área do fundo e a segunda escurece o fundo junto à rocha.
   Na zona da fase 3 e na sala da Asmodeu, foram repintadas por scripts fora do repositório que
   ajustam um modelo às imagens das fases 1 e 2 e só alteram os píxeis por onde essas zonas passam.
+  A segunda foi também repintada, da mesma forma, à volta do poço do portão B (#473).
   Saem ou refazem-se quando o mapa ou as áreas mudarem.
 - `fire_low_sheet.png`, `fire_bonfire_sheet.png`, `fire_leaning_sheet.png` e
   `fire_creeping_sheet.png`, em `Projeto/assets/sprites/fire/`: fogos animados desenhados
