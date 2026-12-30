@@ -451,7 +451,7 @@ size = Vector2(96, 144)
 size = Vector2(240, 192)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_yeobu"]
-size = Vector2(720, 192)
+size = Vector2(768, 192)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_w6504"]
 size = Vector2(192, 192)
@@ -33753,6 +33753,7 @@ starts_phase = 2
 position = Vector2(0, 96)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="SavePoints/Phase2Save" unique_id=1332666826]
+position = Vector2(24, 0)
 shape = SubResource("RectangleShape2D_yeobu")
 
 [node name="Phase3Save" type="Area2D" parent="SavePoints" unique_id=1138378222 node_paths=PackedStringArray("player", "respawn")]

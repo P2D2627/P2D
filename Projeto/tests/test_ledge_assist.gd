@@ -27,6 +27,17 @@ const FAR_FLOOR_REACH: float = 400.0
 ## The face of a far ledge of tiles whose top is REST_PEAK_DEPTH px over a full jump's peak from.
 const FAR_HIGH_LEDGE_FACE: float = 12000.0
 const REST_PEAK_DEPTH: float = 8.0
+## Where he got stuck in level 1 (#443): under a ceiling, the lower corner of a wall as tall as he is.
+## Blocks built here never did it: it takes the shapes the engine merges the level's own tiles into.
+const STUCK_LEVEL_PATH: String = "res://scenes/levels/lust/level1.tscn"
+const STUCK_CORNER: Vector2i = Vector2i(180, 327)
+## He is put against it at each of these px off it and under its end, pushing into it.
+const STUCK_GAPS: Array[float] = [0.1, 0.08, 0.06, 0.04, 0.02, 0.0]
+const STUCK_DEPTHS: Array[float] = [0.0, 0.04, 0.08, 0.12, 0.16]
+const STUCK_PUSH_SPEED: float = 39.0
+## Frames he then has to fall in, and how far, in px.
+const STUCK_FRAMES: int = 50
+const STUCK_FALL: float = 100.0
 ## Frames a player pushing against a face on the floor keeps pushing once he touches it.
 const SETTLE_FRAMES: int = 3
 const STOP_FRAMES: int = 10
@@ -123,6 +134,7 @@ func _initialize() -> void:
 	results.append(await _pushing_away_falls_along_the_side())
 	results.append(await _a_demon_is_never_climbed())
 	results.append(await _a_ceiling_with_no_room_stops_the_lift())
+	results.append(await _under_a_ceiling_against_a_wall_his_height_he_falls())
 	results.append(await _falling_fast_while_drifting_into_a_ledge_climbs_onto_it())
 	results.append(await _going_up_into_a_ledge_keeps_rising())
 	results.append(await _jump_just_after_the_lift_jumps_from_the_ledge())
@@ -256,6 +268,38 @@ func _a_ceiling_with_no_room_stops_the_lift() -> bool:
 			"Under a ceiling %.1f px over the head, falling into a ledge %.1f px below its top"
 			% [CEILING_ROOM, depth])
 
+
+## #443: the wall ends at his feet and the ceiling is on his head, so there is no ledge to get onto.
+func _under_a_ceiling_against_a_wall_his_height_he_falls() -> bool:
+	var level: Node = (load(STUCK_LEVEL_PATH) as PackedScene).instantiate()
+	var tiles: TileMapLayer = level.get_node(^"Tiles") as TileMapLayer
+	tiles.owner = null
+	level.remove_child(tiles)
+	level.free()
+	root.add_child(tiles)
+	await physics_frame
+	var still_there: bool = (_is_solid(tiles, STUCK_CORNER + Vector2i(0, -1))
+			and not _is_solid(tiles, STUCK_CORNER) and _is_solid(tiles, STUCK_CORNER + Vector2i(-1, -3)))
+	var corner: Vector2 = Vector2(STUCK_CORNER) * TILE_SIZE
+	var player: Player = spawn_player(corner)
+	var stand_in: StandInInput = put_a_stand_in(player)
+	stand_in.run_direction = 1.0
+	var stuck: int = 0
+	for gap: float in STUCK_GAPS:
+		for depth: float in STUCK_DEPTHS:
+			player.global_position = corner + Vector2(-_half_width - gap, depth)
+			player.velocity = Vector2(STUCK_PUSH_SPEED, 0.0)
+			await wait_frames(STUCK_FRAMES)
+			stuck += 1 if player.global_position.y < corner.y + STUCK_FALL else 0
+	await remove_player(player)
+	tiles.queue_free()
+	return report(still_there and stuck == 0,
+			"Under a ceiling, pushing into a wall of level 1 as tall as he is: stuck %d of %d times; the corner is still in the level %s"
+			% [stuck, STUCK_GAPS.size() * STUCK_DEPTHS.size(), still_there])
+
+
+func _is_solid(tiles: TileMapLayer, cell: Vector2i) -> bool:
+	return tiles.get_cell_source_id(cell) != -1
 
 ## The assist stops the fall as it lifts: falling at Max Fall Speed.
 func _falling_fast_while_drifting_into_a_ledge_climbs_onto_it() -> bool:

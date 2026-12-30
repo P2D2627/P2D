@@ -16,6 +16,14 @@ const MIDDLE_X: float = 1500.0
 const CLEAR_X: float = 3000.0
 const INTO_X: float = 4500.0
 const TWO_AREAS_X: float = 6000.0
+const TIPS_X: float = 7500.0
+const PAST_THE_END_X: float = 9000.0
+const ABOVE_X: float = 10500.0
+const IN_THE_TIPS: float = 32.0
+const ABOVE_THE_TIPS: float = 37.0
+const PAST_THE_END: float = 10.0
+const HEAD_CORNER := Vector2(22.0, -84.0)
+const HEAD_TOP := Vector2(10.0, -84.0)
 const MIDDLE_FLOOR_HALF: float = 400.0
 const FALL_HEIGHT: float = 200.0
 const AWAY: float = 1000.0
@@ -35,6 +43,12 @@ func _initialize() -> void:
 			false, true))
 	results.append(await _standing_by_the_zone("On the floor, into the shape", INTO_X, INTO_THE_SHAPE, true, true))
 	results.append(await _a_fall_into_the_middle_kills())
+	var half_strip: float = WIDTH_TILES * LethalSpikes.TILE / 2.0
+	results.append(await _feet_in_the_drawing("Feet in the tips", TIPS_X, 0.0, IN_THE_TIPS, true))
+	results.append(await _feet_in_the_drawing("Feet above the drawing", ABOVE_X, 0.0, ABOVE_THE_TIPS, false))
+	results.append(await _feet_in_the_drawing("Beside the rounded end", PAST_THE_END_X,
+			half_strip + _base_half_width(shape) - PAST_THE_END, IN_THE_TIPS, false))
+	results.append(_his_head_has_no_corners(shape))
 	results.append(await _two_of_his_areas_count_as_one())
 	results.append(_every_strip_kills_below_the_cut(_cut_height(shape)))
 	finish(results)
@@ -82,6 +96,33 @@ func _a_fall_into_the_middle_kills() -> bool:
 			"Middle: died %s of %s, at (%.1f, %.1f)" % [died, cause, at.x, at.y])
 
 
+## He stands off the strip's middle by aside, his feet feet_up above its base.
+func _feet_in_the_drawing(what: String, strip_x: float, aside: float, feet_up: float, should_die: bool) -> bool:
+	var man_x: float = strip_x + aside
+	var ledge: StaticBody2D = make_platform(man_x - LEDGE_BACK, man_x + LEDGE_BACK, -feet_up)
+	var player: Player = await spawn_on_floor(Vector2(man_x, -feet_up))
+	if player == null:
+		ledge.queue_free()
+		return report(false, "%s: the man never landed" % what)
+	var spikes: LethalSpikes = SPIKES_SCENE.instantiate() as LethalSpikes
+	spikes.width_tiles = WIDTH_TILES
+	spikes.position = Vector2(strip_x, 0.0)
+	root.add_child(spikes)
+	var died: bool = await wait_until(player.is_dead, WATCH_FRAMES)
+	var feet: Vector2 = player.position - spikes.position
+	spikes.queue_free()
+	ledge.queue_free()
+	await remove_player(player)
+	return report(died == should_die, "%s: died %s (expected %s), feet %.1f px above the base, %.1f px from the middle"
+			% [what, died, should_die, -feet.y, feet.x])
+
+
+func _his_head_has_no_corners(shape: PackedVector2Array) -> bool:
+	var corner: bool = Geometry2D.is_point_in_polygon(HEAD_CORNER, shape)
+	var top: bool = Geometry2D.is_point_in_polygon(HEAD_TOP, shape)
+	return report(top and not corner, "Head: top in the shape %s, empty corner in it %s" % [top, corner])
+
+
 func _two_of_his_areas_count_as_one() -> bool:
 	var floor_body: StaticBody2D = make_platform(TWO_AREAS_X - MIDDLE_FLOOR_HALF, TWO_AREAS_X + MIDDLE_FLOOR_HALF)
 	var player: Player = await spawn_on_floor(Vector2(TWO_AREAS_X, -DEPTH))
@@ -123,8 +164,8 @@ func _every_strip_kills_below_the_cut(cut: float) -> bool:
 			if strip == null:
 				continue
 			strips += 1
-			if strip.hit_height > tallest:
-				tallest = strip.hit_height
+			if maxf(strip.hit_height, strip.tips_height) > tallest:
+				tallest = maxf(strip.hit_height, strip.tips_height)
 				where = "%s in %s" % [strip.name, entry.scene.resource_path]
 		level.free()
 	main.free()

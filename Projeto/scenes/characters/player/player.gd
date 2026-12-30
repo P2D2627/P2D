@@ -173,6 +173,8 @@ func _physics_process(delta: float) -> void:
 			State.GRABBED:
 				_physics_grabbed(delta)
 	_assist_onto_a_ledge(delta)
+	# Off only while the engine has him on a wall's side as on a floor: on a real one he needs it (#443).
+	floor_block_on_wall = _is_on_a_real_floor() or not is_on_floor()
 	move_and_slide()
 	_end_the_hug()
 	_update_facing()
@@ -398,9 +400,14 @@ func _on_grab_escape_died() -> void:
 	die(grab_escape.get_hold_cause() if grab_escape != null else UNKNOWN_CAUSE)
 
 
+## The engine takes a wall he runs into off a ledge for a floor, and he would sink a px a frame (#443).
+func _is_on_a_real_floor() -> bool:
+	return is_on_floor() and get_floor_angle(up_direction) <= floor_max_angle + FLOOR_ANGLE_THRESHOLD
+
+
 ## Changes the state from what the last move_and_slide() found.
 func _update_state() -> void:
-	var on_floor: bool = is_on_floor()
+	var on_floor: bool = _is_on_a_real_floor()
 	var touched_down: bool = on_floor and not _was_on_floor
 	_was_on_floor = on_floor
 	var on_ceiling: bool = is_on_ceiling()
@@ -493,6 +500,9 @@ func _assist_onto_a_ledge(delta: float) -> void:
 		return
 	for lift: int in range(1, floori(stats.ledge_assist_height) + 1):
 		var up: Vector2 = up_direction * lift
+		# A ceiling on his head: past it, test_move() finds room that is not there and he hangs (#443).
+		if test_move(global_transform, up):
+			return
 		if not test_move(global_transform.translated(up), step):
 			global_position += up + Vector2(side, 0.0)
 			velocity.y = 0.0
