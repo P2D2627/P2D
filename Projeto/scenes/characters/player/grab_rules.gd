@@ -25,8 +25,9 @@ func _init(stats: GrabStats) -> void:
 	_stats = stats
 
 
-## One physics frame of the grab: pressed on a frame the escape button went down.
-func advance(delta: float, pressed: bool, holding: bool) -> void:
+## One physics frame of the grab: pressed on a frame the escape button went down; his time to die
+## runs only while sinking.
+func advance(delta: float, pressed: bool, holding: bool, sinking: bool = true) -> void:
 	assert(delta >= 0.0, "GrabRules: delta can't be negative.")
 	if _state != State.HELD:
 		return
@@ -41,6 +42,8 @@ func advance(delta: float, pressed: bool, holding: bool) -> void:
 		_drain(minf(delta, _idle_time - _stats.drain_delay) * _stats.drain_per_second)
 	if _reached(get_escape_progress(), 1.0):
 		_state = State.FREE
+		return
+	if not sinking:
 		return
 	_elapsed += delta
 	if _reached(_elapsed, _stats.time_to_die):
