@@ -79,6 +79,7 @@ func _ready() -> void:
 	_settings = get_node_or_null(SETTINGS_PATH) as GameSettings
 	_log_events_to(get_node_or_null(RUN_STATS_PATH) as GameRunStats)
 	_repel_area.area_entered.connect(_on_repel_area_entered)
+	player.died.connect(_lower_for_good)
 	_spent_per_frame = _spend_per_frame()
 	_charge = _full_charge()
 	_apply_stats()
@@ -199,11 +200,15 @@ func get_cooldown_left() -> float:
 func lose() -> void:
 	if is_queued_for_deletion():
 		return
+	_lower_for_good()
+	lost.emit()
+	queue_free()
+
+
+func _lower_for_good() -> void:
 	set_physics_process(false)
 	if _phase == Phase.RAISED:
 		_lower()
-	lost.emit()
-	queue_free()
 
 
 ## Fills the charge, and goes up with a kept press, on the floor, while Crucifix is still held.

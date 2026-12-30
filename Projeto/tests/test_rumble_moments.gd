@@ -65,7 +65,6 @@ const SOUL_RADIUS: float = 16.0
 const FAR_AWAY: Vector2 = Vector2(0.0, -5000.0)
 const INSIDE_THE_LIGHT: float = 50.0
 const OVERLAP_FRAMES: int = 2
-## How long the crucifix stays up once Death is over, in s, in the case of his death with it up.
 const AFTER_DEATH_TIME: float = 0.5
 ## Where lethal spikes stand on the floor, to his right.
 const SPIKES_FROM_START: float = 200.0
@@ -512,40 +511,51 @@ func _something_coming_into_the_crucifix_s_light_knocks_once() -> bool:
 			strikes_put_back, last_knock, knock])
 
 
-## His death with the crucifix up leaves it up until the room starts over.
 func _after_his_death_the_crucifix_vibrates_nothing() -> bool:
 	var scene: Scene = await _spawn_scene(START)
 	if scene == null:
 		return report(false, "the player never landed")
 	var pulses: RumbleStats = scene.impacts.rumble_stats
 	var crucifix: Crucifix = scene.player.get_node(^"Crucifix") as Crucifix
-	var use: CrucifixStats = crucifix.stats.duplicate() as CrucifixStats
-	use.max_use_time = pulses.death.duration + AFTER_DEATH_TIME
-	crucifix.stats = use
 	var input: StandInInput = put_a_stand_in(scene.player)
 	var soul: Node2D = _add_soul()
-	var said: Array[int] = [0, 0]
-	crucifix.struck.connect(func() -> void: said[0] += 1)
-	crucifix.ran_out.connect(func() -> void: said[1] += 1)
+	await physics_frame
+	crucifix.struck.emit()
+	var struck_alive: Vector2 = _asked_of(PAD)
+	await _frames(_frames_of(pulses.crucifix_struck))
+	crucifix.ran_out.emit()
+	var ran_out_alive: Vector2 = _asked_of(PAD)
+	await _frames(_frames_of(pulses.crucifix_ran_out))
 	await physics_frame
 	input.crucifix_held = true
 	var raised: bool = await wait_until(crucifix.is_raised)
 	scene.player.die()
+	var lowered: bool = not crucifix.is_raised()
+	input.crucifix_held = false
 	await _frames(_frames_of(pulses.death))
-	var still_up: bool = crucifix.is_raised()
-	var after_death: Vector2 = _asked_of(PAD)
+	var said: Array[StringName] = []
+	crucifix.raised.connect(func() -> void: said.append(&"raised"))
+	crucifix.struck.connect(func() -> void: said.append(&"struck"))
+	crucifix.ran_out.connect(func() -> void: said.append(&"ran_out"))
 	soul.global_position = crucifix.global_position + Vector2(INSIDE_THE_LIGHT, 0.0)
+	await physics_frame
+	input.crucifix_held = true
 	var most: Vector2 = Vector2.ZERO
 	for frame: int in ceili(AFTER_DEATH_TIME * Engine.physics_ticks_per_second) + END_MARGIN_FRAMES:
 		await physics_frame
 		most = most.max(_asked_of(PAD))
+	var said_dead: Array[StringName] = said.duplicate()
+	crucifix.struck.emit()
+	crucifix.ran_out.emit()
+	var by_hand: Vector2 = _asked_of(PAD)
 	soul.queue_free()
 	await _free_scene(scene)
-	return report(raised and still_up and after_death == Vector2.ZERO and said[0] > 0
-			and said[1] == 1 and most == Vector2.ZERO,
-			("raised: %s; dead, with Death over, the crucifix is still up: %s, asking %s; then it is "
-			+ "struck %d time(s) and runs out %d time(s), asking at most %s (nothing)") % [raised,
-			still_up, after_death, said[0], said[1], most])
+	return report(struck_alive != Vector2.ZERO and ran_out_alive != Vector2.ZERO and raised and lowered
+			and said_dead.is_empty() and most == Vector2.ZERO and by_hand == Vector2.ZERO,
+			("alive, struck asks %s and running out %s; raised: %s, and his death lowers it: %s; pressed "
+			+ "again once dead, with a soul in its light, it says %s (nothing), asking at most %s "
+			+ "(nothing); struck and run out by hand it asks %s (nothing)") % [struck_alive,
+			ran_out_alive, raised, lowered, said_dead, most, by_hand])
 
 
 ## Held up until its use runs out, SHORT_USE_TIME here.
