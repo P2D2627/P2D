@@ -293,6 +293,12 @@ func is_knocked_back() -> bool:
 	return _knockback_frames_left > 0
 
 
+## True while his feet are on a demon, which is no floor to raise the crucifix on.
+func is_on_a_demon() -> bool:
+	var floor_body: CollisionObject2D = KnockOff.floor_body_of(self)
+	return floor_body != null and floor_body.collision_layer & knock_off_layers != 0
+
+
 ## True while a shove carries him off a body he can't stand on (ADR 0022).
 func is_shoved_off() -> bool:
 	return _knock_off.is_shoving()

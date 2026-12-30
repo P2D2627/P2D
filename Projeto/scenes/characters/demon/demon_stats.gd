@@ -81,9 +81,12 @@ const MIN_BACK_BITE_INTERVAL: float = 0.34
 		emit_changed()
 ## On, the crucifix does not reach the demon (#284): its Repellable is on no layer.
 @export var ignores_crucifix: bool = false
-## How far, in px along the floor away from the demon.
-@export_range(0.0, 1000.0, 10.0, "suffix:px") var back_bite_knockback_distance: float = 0.0
+## The least the bite throws the man, in px along the floor and up; further to clear the dogs beside.
+@export_range(0.0, 1000.0, 10.0, "suffix:px") var back_bite_knockback_distance: float = 120.0
 @export_range(1.0, 400.0, 1.0, "suffix:px") var back_bite_knockback_height: float = 48.0
+## The furthest it throws him over a pack, in px, and how high that throw goes.
+@export_range(0.0, 1000.0, 10.0, "suffix:px") var back_bite_max_distance: float = 480.0
+@export_range(1.0, 400.0, 1.0, "suffix:px") var back_bite_max_height: float = 90.0
 ## Seconds between two bites on a back, of this demon or any other, while the man stays on backs.
 @export_range(MIN_BACK_BITE_INTERVAL, 2.0, 0.01, "suffix:s") var back_bite_interval: float = 0.4
 

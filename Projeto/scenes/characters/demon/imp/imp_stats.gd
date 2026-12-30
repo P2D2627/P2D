@@ -107,6 +107,11 @@ extends Resource
 @export_range(0.0, 3.0, 0.05, "suffix:s") var stunned_time: float = 0.5
 
 
+@export_group("On The Man")
+## How fast, in px/s, it is shoved off the man when it lands on his head, as a dog.
+@export_range(10.0, 2000.0, 10.0, "suffix:px/s") var knock_off_speed: float = 600.0
+
+
 ## A count of share of the way from Count Time Min to Max, share from 0 to 1.
 func get_count_frames(share: float) -> int:
 	return _to_frames(lerpf(count_time_min, count_time_max, share))
