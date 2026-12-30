@@ -6,6 +6,9 @@ extends Node
 ## A hit that grabs instead of hurting, from the Hitbox that landed it.
 signal grab_hit(hitbox: Hitbox)
 
+## SP left to the man by a hit that would hold him, but not where they are.
+const LEAST_SP_LEFT: float = 1.0
+
 @export var player: Player
 @export var hurtbox: Hurtbox
 ## Seconds after a hit in which no other hit lands, so two demons together take SP once.
@@ -28,10 +31,16 @@ func _on_hurtbox_hit_received(hitbox: Hitbox) -> void:
 		player.die(hitbox.get_cause())
 		return
 	var soul_points: SoulPoints = player.soul_points
+	var damage: float = hitbox.damage
 	if hitbox.grabs and (_held or soul_points.is_low() or hitbox.damage >= soul_points.get_sp() + soul_points.get_extra()):
-		grab_hit.emit(hitbox)
-		return
-	player.lose_sp(hitbox.damage)
+		if hitbox.can_hold(player):
+			grab_hit.emit(hitbox)
+			return
+		if _held:
+			return
+		# It would hold him but can't here: it hurts and throws him, and leaves him alive.
+		damage = clampf(soul_points.get_sp() + soul_points.get_extra() - LEAST_SP_LEFT, 0.0, damage)
+	player.lose_sp(damage)
 	# A hit that never grabs (the imp's snatch) kills him itself once his SP run out.
 	if soul_points.is_depleted():
 		player.die(hitbox.get_cause())

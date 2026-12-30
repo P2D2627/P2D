@@ -39,6 +39,11 @@ const SIDE_JUMP_FRAMES: int = 20
 const SIDE_JUMP_AGAIN_FRAME: int = 6
 ## Frames the glutton is left to settle after the first drop of the press case.
 const SETTLE_FRAMES: int = 60
+## The case of the same height: how far off its middle he falls, from how high, and how far apart, in px,
+## the tops may be.
+const SAME_HEIGHT_XS: Array[float] = [0.0, 30.0, -44.0, 50.0]
+const SAME_HEIGHT_DROPS: Array[float] = [-130.0, -180.0, -307.0, -500.0, -900.0]
+const SAME_HEIGHT_TOLERANCE: float = 3.0
 
 
 func _initialize() -> void:
@@ -48,6 +53,7 @@ func _initialize() -> void:
 	results.append(await _a_jump_pressed_about_the_throw_never_takes_its_place(-PRESS_FRAMES))
 	results.append(await _a_jump_pressed_about_the_throw_never_takes_its_place(PRESS_FRAMES))
 	results.append(await _landing_off_its_middle_throws_him_straight_up())
+	results.append(await _every_throw_tops_out_at_the_same_height())
 	results.append(await _leaning_on_its_side_never_throws_him())
 	results.append(await _its_side_is_no_wall())
 	results.append(await _landing_on_it_he_steers_on_the_way_up())
@@ -135,6 +141,9 @@ func _landing_off_its_middle_throws_him_straight_up() -> bool:
 		put_a_stand_in(man)
 		var measured: Array[float] = await _throw_of(man, glutton)
 		var expected: float = glutton.stats.bounce_jump_share * man.stats.jump_height
+		if not measured.is_empty():
+			# From its top, not from where on its slope he came down.
+			measured[0] += glutton.position.y - KnockOff.box_of(glutton).size.y - measured[3]
 		await _clear([ground, glutton, man])
 		var straight: bool = not measured.is_empty() and absf(measured[1]) <= STRAIGHT_SPEED \
 				and absf(measured[0] - expected) <= HEIGHT_TOLERANCE
@@ -142,6 +151,31 @@ func _landing_off_its_middle_throws_him_straight_up() -> bool:
 		lines.append("%d px off: %s px up, %s px/s across %s" % [x, _height_text(measured),
 				"%.0f" % measured[1] if not measured.is_empty() else "none", straight])
 	return report(all_straight, "Landing off its middle: " + "; ".join(lines))
+
+
+## From near and far falls, on its middle and its edges, each throw tops out at the same height over it.
+func _every_throw_tops_out_at_the_same_height() -> bool:
+	var ground: StaticBody2D = make_platform(-600.0, 600.0)
+	var glutton: Glutton = await _spawn_glutton(Vector2(0.0, SPAWN_Y))
+	var lowest: float = INF
+	var highest: float = 0.0
+	var missed: int = 0
+	for x: float in SAME_HEIGHT_XS:
+		for drop: float in SAME_HEIGHT_DROPS:
+			var man: Player = spawn_player(Vector2(x, drop))
+			put_a_stand_in(man)
+			var measured: Array[float] = await _throw_of(man, glutton)
+			if measured.is_empty():
+				missed += 1
+			else:
+				var top: float = glutton.position.y - (measured[3] - measured[0])
+				lowest = minf(lowest, top)
+				highest = maxf(highest, top)
+			await remove_player(man)
+	await _clear([ground, glutton])
+	return report(missed == 0 and highest - lowest <= SAME_HEIGHT_TOLERANCE,
+			"%d falls at %s px across: each throw tops out %.1f to %.1f px over its feet, %d not thrown"
+			% [SAME_HEIGHT_XS.size() * SAME_HEIGHT_DROPS.size(), SAME_HEIGHT_XS, lowest, highest, missed])
 
 
 ## Running into the glutton's side on its floor, the man leans on it, its body stopping him.

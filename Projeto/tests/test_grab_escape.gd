@@ -3,6 +3,8 @@ extends "res://tests/support/player_test.gd"
 
 const HITBOX_SCENE: PackedScene = preload("res://scenes/characters/components/hitbox.tscn")
 const CAMERA_SCENE: PackedScene = preload("res://scenes/others/camera/game_camera.tscn")
+const DOG_SCENE: PackedScene = preload("res://scenes/characters/demon/demon.tscn")
+const DOG_STATS: DemonStats = preload("res://scenes/characters/demon/lust_demon_stats.tres")
 const SETTINGS_SCRIPT: GDScript = preload("res://scenes/autoload/settings.gd")
 ## The file a settings node of the test's own keeps its options in, never the player's.
 const TEST_PATH: String = "user://test_grab_escape.cfg"
@@ -59,6 +61,11 @@ const MOST_FRAMES: int = 600
 ## Share of the full depth the drawing may be off at half Time To Die: a few frames' worth.
 const SINK_TOLERANCE: float = 0.1
 
+## The dog in a fall: how high, how far left of the man, and how far apart two dogs hold him.
+const FALL_HEIGHT: float = 900.0
+const DOG_GAP: float = 80.0
+const DOGS_APART: float = 20.0
+
 
 func _initialize() -> void:
 	make_platform(FLOOR_LEFT, FLOOR_RIGHT)
@@ -95,6 +102,9 @@ func _initialize() -> void:
 	results.append(await _grabbed_high_up_he_falls_slowly())
 	results.append(await _holding_to_escape_plays_escape_and_shakes_nothing())
 	results.append(await _dead_from_something_else_while_held_he_cannot_break_free())
+	results.append(await _bitten_by_a_dog_in_a_fall_he_is_thrown_and_not_held())
+	results.append(await _grabbed_in_the_air_he_sinks_only_once_he_lands())
+	results.append(await _the_dog_holding_him_stands_still_on_the_floor())
 	finish(results)
 
 
@@ -1156,6 +1166,106 @@ func _dead_from_something_else_while_held_he_cannot_break_free() -> bool:
 	bite.queue_free()
 	await remove_player(man)
 	return verdict
+
+
+## A dog and a man falling side by side, with no floor near: its bite hurts and throws him, and one
+## that would leave him with no SP leaves him alive.
+func _bitten_by_a_dog_in_a_fall_he_is_thrown_and_not_held() -> bool:
+	var man: Player = await _low_sp_man()
+	if man == null:
+		return report(false, "Dog in a fall: the man never landed")
+	var escape: GrabEscape = _escape_of(man)
+	man.soul_points.take_damage(man.soul_points.get_sp() - 1.0)
+	man.position.y = -FALL_HEIGHT
+	var dog: Demon = _dog_at(Vector2(-DOG_GAP, -FALL_HEIGHT))
+	dog._attack = dog.stats.attacks[0]
+	var held: bool = false
+	var thrown: bool = false
+	for _frame: int in WATCH_FRAMES:
+		if dog.get_state() != Demon.State.LUNGE:
+			dog.change_state(Demon.State.LUNGE)
+		await physics_frame
+		held = held or escape.is_held()
+		thrown = thrown or man.velocity.x > 0.0
+	var passed: bool = not held and thrown and not man.is_dead()
+	var verdict: bool = report(passed, "Bitten by a dog in a fall: held %s, thrown %s, dead %s"
+			% [held, thrown, man.is_dead()])
+	dog.queue_free()
+	await remove_player(man)
+	return verdict
+
+
+## Grabbed high up, he starts to sink, and his time to run, only with his feet on the floor.
+func _grabbed_in_the_air_he_sinks_only_once_he_lands() -> bool:
+	var man: Player = await _low_sp_man()
+	if man == null:
+		return report(false, "Sinking in the air: the man never landed")
+	var escape: GrabEscape = _escape_of(man)
+	var sunk: Array[float] = [0.0]
+	escape.sink_changed.connect(func(sink: float) -> void: sunk[0] = sink)
+	man.position.y = -LIFT
+	await physics_frame
+	var bite: Hitbox = await _bite_and_wait_for_the_grab(man)
+	var held: bool = escape.is_held()
+	var most_in_the_air: float = 0.0
+	var frames_in_the_air: int = 0
+	while not man.is_on_floor() and frames_in_the_air < MOST_FRAMES:
+		most_in_the_air = maxf(most_in_the_air, sunk[0])
+		frames_in_the_air += 1
+		await physics_frame
+	await wait_frames(WATCH_FRAMES)
+	var passed: bool = held and frames_in_the_air > SETTLE_FRAMES and most_in_the_air == 0.0 \
+			and sunk[0] > 0.0
+	var verdict: bool = report(passed,
+			"Grabbed in the air: held %s, %d frames in the air, sunk %.3f there and %.3f on the floor"
+			% [held, frames_in_the_air, most_in_the_air, sunk[0]])
+	bite.queue_free()
+	await remove_player(man)
+	return verdict
+
+
+## Two dogs on top of each other bite him: one holds him and stands still, sunk only on the floor.
+func _the_dog_holding_him_stands_still_on_the_floor() -> bool:
+	var man: Player = await _low_sp_man()
+	if man == null:
+		return report(false, "Dogs standing still: the man never landed")
+	var escape: GrabEscape = _escape_of(man)
+	var dogs: Array[Demon] = [_dog_at(Vector2(-DOG_GAP, START.y)),
+			_dog_at(Vector2(-DOG_GAP - DOGS_APART, START.y))]
+	await wait_frames(SETTLE_FRAMES)
+	for dog: Demon in dogs:
+		var teeth: Hitbox = dog.get_node(^"%Hitbox")
+		teeth.damage = BITE_DAMAGE
+		escape.hurtbox.hit_received.emit(teeth)
+	var holders: int = escape.get_holders().size()
+	var from: float = dogs[0].position.x
+	var moved: float = 0.0
+	var sunk_dog: Array[float] = [0.0]
+	(dogs[0].get_node(^"%Hitbox") as Hitbox).hold_sink_changed.connect(
+			func(sink: float) -> void: sunk_dog[0] = sink)
+	for _frame: int in WATCH_FRAMES:
+		await physics_frame
+		moved = maxf(moved, absf(dogs[0].position.x - from))
+	var sunk_on_the_floor: float = sunk_dog[0]
+	dogs[0].position.y = -LIFT
+	await wait_frames(SETTLE_FRAMES)
+	var passed: bool = holders == 1 and moved <= HELD_DRIFT and sunk_on_the_floor > 0.0 \
+			and sunk_dog[0] == 0.0
+	var verdict: bool = report(passed,
+			"Two dogs bite him from one side: %d holding, moved %.1f px, one sunk %.3f on the floor and %.3f lifted"
+			% [holders, moved, sunk_on_the_floor, sunk_dog[0]])
+	for dog: Demon in dogs:
+		dog.queue_free()
+	await remove_player(man)
+	return verdict
+
+
+func _dog_at(where: Vector2) -> Demon:
+	var dog: Demon = DOG_SCENE.instantiate() as Demon
+	dog.stats = DOG_STATS.duplicate()
+	dog.position = where
+	root.add_child(dog)
+	return dog
 
 
 func _state_name(state: Player.State) -> String:

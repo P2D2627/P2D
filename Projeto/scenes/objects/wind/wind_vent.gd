@@ -71,8 +71,9 @@ var _phase: Phase = Phase.REST
 var _phase_elapsed: float = 0.0
 ## How long this phase lasts: Rest Time, or a jittered one, and the others as set.
 var _phase_length: float = 0.0
-## How far each lane reaches, in px from the mouth, as of the last physics frame of WARN or BLOW.
+## How far each lane reaches, in px from the mouth, and the physics frame each was last measured on.
 var _lane_lengths: PackedFloat32Array = PackedFloat32Array()
+var _lane_frames: PackedInt64Array = PackedInt64Array()
 ## Who it is to the man, so two vents blowing on him add up.
 var _source: StringName = &""
 ## The ray query, kept, so no frame makes a new one.
@@ -104,8 +105,6 @@ func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint():
 		return
 	_advance(delta)
-	if _phase != Phase.REST:
-		_cast_lanes()
 	_blow_on_the_man()
 
 
@@ -165,8 +164,13 @@ func get_lane_center(lane: int) -> float:
 	return -width / 2.0 + lane_width * (lane + 0.5)
 
 
-## How far lane reaches from the mouth, in px, as of the last frame it breathed.
+## How far lane reaches from the mouth, in px, as of the last frame it breathed. Measured when asked,
+## once a frame, so a vent with no man in its column and off the screen casts no ray.
 func get_lane_length(lane: int) -> float:
+	var frame: int = Engine.get_physics_frames()
+	if _phase != Phase.REST and _lane_frames[lane] != frame and not Engine.is_editor_hint():
+		_lane_frames[lane] = frame
+		_cast_lane(lane)
 	return _lane_lengths[lane]
 
 
@@ -219,17 +223,14 @@ func _play(stream: AudioStream) -> void:
 	sound.play()
 
 
-## One ray down the middle of each lane, from the mouth to the first thing in its way.
-func _cast_lanes() -> void:
-	var space: PhysicsDirectSpaceState2D = get_world_2d().direct_space_state
-	var direction: Vector2 = get_blow_direction()
-	for lane: int in get_lane_count():
-		var start: Vector2 = to_global(Vector2(get_lane_center(lane), -MOUTH_GAP))
-		_query.from = start
-		_query.to = start + direction * max_range
-		var hit: Dictionary = space.intersect_ray(_query)
-		_lane_lengths[lane] = max_range if hit.is_empty() \
-				else start.distance_to(hit.position) + MOUTH_GAP
+## One ray down the middle of lane, from the mouth to the first thing in its way.
+func _cast_lane(lane: int) -> void:
+	var start: Vector2 = to_global(Vector2(get_lane_center(lane), -MOUTH_GAP))
+	_query.from = start
+	_query.to = start + get_blow_direction() * max_range
+	var hit: Dictionary = get_world_2d().direct_space_state.intersect_ray(_query)
+	_lane_lengths[lane] = max_range if hit.is_empty() \
+			else start.distance_to(hit.position) + MOUTH_GAP
 
 
 ## Puts on the man the share of the gust his body is in, or takes it off.
@@ -261,16 +262,18 @@ func _stop_pushing_the_man() -> void:
 func _reaches(point: Vector2) -> bool:
 	var local: Vector2 = to_local(point)
 	var along: float = -local.y
-	if along < 0.0 or absf(local.x) > width / 2.0:
+	if along < 0.0 or along > max_range or absf(local.x) > width / 2.0:
 		return false
 	var lane: int = mini(int((local.x + width / 2.0) / (width / get_lane_count())), get_lane_count() - 1)
-	return along <= _lane_lengths[lane]
+	return along <= get_lane_length(lane)
 
 
 func _resize_lanes() -> void:
 	var count: int = maxi(1, ceili(width / lane_spacing))
 	_lane_lengths.resize(count)
 	_lane_lengths.fill(max_range)
+	_lane_frames.resize(count)
+	_lane_frames.fill(-1)
 
 
 ## The height of the man's collision box, in px; 96 if he has none to read.

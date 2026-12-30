@@ -2,6 +2,7 @@
 extends "res://tests/support/player_test.gd"
 
 const DEMON_SCENE: PackedScene = preload("res://scenes/characters/demon/demon.tscn")
+const SPIKES_SCENE: PackedScene = preload("res://scenes/objects/traps/lethal_spikes.tscn")
 ## The stats of the game's dogs, which must bite who lands on them.
 const DOG_STATS_PATHS: Array[String] = [
 	"res://scenes/characters/demon/lust_demon_stats.tres",
@@ -9,12 +10,19 @@ const DOG_STATS_PATHS: Array[String] = [
 ]
 ## A little above the floor, so a body lands on its own before a case starts.
 const SPAWN_Y: float = -2.0
+## Past the end of a row of dogs: floor before the hole or the spikes, too narrow for the man, and the spikes.
+const ROOM_BY_THE_ROW: float = 20.0
+const SPIKE_TILES: int = 6
 ## The floor of every case, wide enough that nothing walks off it.
 const FLOOR_LEFT: float = -2000.0
 const FLOOR_RIGHT: float = 2000.0
 ## How far to one side of a dog's middle the man is dropped, and from how high above its top, in px.
 const DROP_OFF_CENTRE: float = 8.0
 const DROP_HEIGHT: float = 24.0
+## The pack too wide for one throw, on each side of the dog he lands on, and the most bites to leave it.
+const MORE_DOGS: int = 6
+const FEWER_DOGS: int = 5
+const MOST_WIDE_PACK_BITES: int = 3
 ## How far apart the feet of the upper body and the top of the lower one.
 const STACK_TOLERANCE: float = 2.0
 ## How many frames a case watches for: three seconds.
@@ -33,8 +41,11 @@ const WALK_ON_FRAMES: int = 120
 ## A bite on the back that throws the man along the floor.
 const THROW_DISTANCE: float = 300.0
 const THROW_HEIGHT: float = 100.0
-## How far the man may drift along the floor while a pack's bites hop him in place, in px.
-const MOST_DRIFT: float = 1.0
+## In a pack: the most bites, frames to the floor, frames on a back and px carried on backs.
+const MOST_PACK_BITES: int = 1
+const MOST_PACK_FRAMES: int = 45
+const MOST_FRAMES_ON_BACKS: int = 8
+const MOST_CARRIED: float = 60.0
 ## Without the bite, the most frames in a row the man rests on a demon (test_stacked_bodies.gd).
 const MOST_FRAMES_STACKED: int = 20
 ## Share of a knockback's height the man must rise above the top he was thrown from.
@@ -48,6 +59,8 @@ const SIDE_RUN_FRAMES: int = 60
 const SIDE_JUMP_FRAMES: int = 60
 ## Frames after a press of Jump in which the man must jump.
 const JUMP_FRAMES: int = PRESS_DELAY_FRAMES + 2
+## Frames between presses of Crucifix.
+const PRESS_AGAIN_FRAMES: int = 12
 ## Frames the case where the man and a dog pass through each other on the floor watches for.
 const THROUGH_FRAMES: int = 30
 ## SP damage taken before the cases at low SP, to leave the man at 20 of 100, under Low Threshold.
@@ -86,6 +99,8 @@ const BOUNCE_HEIGHT: float = 16.0
 ## The knockback of the knock-off case, a bite's.
 const KNOCK_DISTANCE: float = 150.0
 const KNOCK_HEIGHT: float = 40.0
+## The least a bite must throw him along the floor to clear the back he was on, in px.
+const CLEAR_OF_A_BACK: float = 100.0
 ## The SP of the bites in the case of the damage on the back: the first bite's is the one taken.
 const FIRST_BITE_DAMAGE: float = 15.0
 const SECOND_BITE_DAMAGE: float = 30.0
@@ -105,6 +120,8 @@ func _initialize() -> void:
 	var results: Array[bool] = []
 	results.append(await _landing_on_a_dog_bites_once_and_throws_the_man_off())
 	results.append(await _a_pack_does_not_carry_the_man_across())
+	results.append(await _the_bite_throws_the_man_to_the_nearest_free_floor())
+	results.append(await _in_a_pack_too_wide_for_one_throw_he_leaves_by_the_side_with_fewer_dogs())
 	results.append(await _landing_between_two_dogs_bites_once())
 	results.append(await _landing_on_a_dog_s_edge_bites_from_any_height())
 	results.append(await _landing_on_either_end_of_a_dog_s_back_bites())
@@ -113,6 +130,7 @@ func _initialize() -> void:
 	results.append(await _walking_onto_a_dog_s_back_bites())
 	results.append(await _touching_a_dog_s_side_or_passing_through_it_does_not_bite())
 	results.append(await _standing_on_a_ledge_above_a_dog_does_not_bite())
+	results.append(await _on_a_demon_s_top_the_crucifix_stays_down())
 	results.append(await _a_dog_without_the_bite_only_shoves_the_man_off())
 	results.append(await _with_low_sp_the_bite_grabs_and_the_man_falls_through_the_dog())
 	results.append(await _held_on_two_backs_the_man_falls_through_both())
@@ -127,6 +145,35 @@ func _initialize() -> void:
 	results.append(await _the_bite_turns_on_and_off_with_its_stats())
 	results.append(_both_dogs_bite_who_lands_on_them())
 	finish(results)
+
+
+## The man, held still on a dog that does not bite so nothing takes him off it, keeps Crucifix pressed.
+func _on_a_demon_s_top_the_crucifix_stays_down() -> bool:
+	var ground: StaticBody2D = make_platform(FLOOR_LEFT, FLOOR_RIGHT)
+	var dog: Demon = await _spawn_dog_on_floor(0.0, _make_stats(true))
+	(dog.get_node(^"BackBite") as DemonBackBite).hold_back(true)
+	var top: float = dog.position.y - _height(dog)
+	var man: Player = spawn_player(Vector2(DROP_OFF_CENTRE, top - DROP_HEIGHT))
+	var input: StandInInput = put_a_stand_in(man)
+	var crucifix: Crucifix = man.get_node(^"Crucifix") as Crucifix
+	var frames_on: int = 0
+	var frames_raised_on: int = 0
+	for frame: int in WATCH_FRAMES:
+		input.crucifix_held = frame % PRESS_AGAIN_FRAMES != 0
+		await physics_frame
+		if man.is_on_a_demon():
+			frames_on += 1
+			if crucifix.is_raised():
+				frames_raised_on += 1
+	man.position = Vector2(PARKED_X, SPAWN_Y)
+	input.crucifix_held = false
+	await wait_frames(PRESS_AGAIN_FRAMES)
+	input.crucifix_held = true
+	var raised_on_floor: bool = await wait_until(crucifix.is_raised, JUMP_FRAMES)
+	await _clear([ground, dog, man])
+	return report(frames_on > WATCH_FRAMES / 2 and frames_raised_on == 0 and raised_on_floor,
+			"Crucifix pressed over and over on a dog's top: %d frames on it, up on %d of them (none); on the floor it goes up %s"
+			% [frames_on, frames_raised_on, raised_on_floor])
 
 
 ## The man is dropped onto a dog whose bite on the back throws (_make_throwing_stats).
@@ -161,7 +208,7 @@ func _landing_on_a_dog_bites_once_and_throws_the_man_off() -> bool:
 	return passed
 
 
-## PACK_SIZE dogs stand in a row, Pack Spacing apart, with the bite on the back of the game's dogs.
+## PACK_SIZE dogs in a row, with the bite of the game's dogs: one bite, which throws him over them to the floor.
 func _a_pack_does_not_carry_the_man_across() -> bool:
 	var passed: bool = true
 	for side: float in [1.0, -1.0]:
@@ -186,22 +233,101 @@ func _a_pack_does_not_carry_the_man_across() -> bool:
 		_record_hits(man, hits, sp_after)
 		var hit_frames: Array[int] = _record_hit_frames(man)
 		var frames_shoved: int = 0
-		var drift: float = 0.0
-		for _frame: int in WATCH_FRAMES:
+		var frames_on: int = 0
+		var carried: float = 0.0
+		var last_x: float = man.position.x
+		var down_after: int = WATCH_FRAMES
+		for frame: int in WATCH_FRAMES:
 			await physics_frame
 			if man.is_shoved_off():
 				frames_shoved += 1
-			drift = maxf(drift, absf(man.position.x - side * DROP_OFF_CENTRE))
+			if man.is_on_a_demon():
+				frames_on += 1
+				carried += absf(man.position.x - last_x)
+			last_x = man.position.x
+			if _is_on_the_floor(man):
+				down_after = frame
+				break
 		var interval: int = pack[0].stats.get_back_bite_interval_frames()
 		var closest: int = _closest(hit_frames)
 		await _clear(made)
-		passed = report(hits.size() >= BITES_ON_THE_BACK and closest >= interval
-				and frames_shoved == 0 and drift <= MOST_DRIFT,
-				("Man dropped onto the middle of %d dogs %.0f px apart, %+.0f px off its middle, for "
-				+ "%d frames: %d hits (at least %d), the closest %d frames apart (at least %d), "
-				+ "shoved %d frames (none), drifted %.1f px (at most %.0f)") % [PACK_SIZE,
-				PACK_SPACING, side * DROP_OFF_CENTRE, WATCH_FRAMES, hits.size(), BITES_ON_THE_BACK,
-				closest, interval, frames_shoved, drift, MOST_DRIFT]) and passed
+		passed = report(not hits.is_empty() and hits.size() <= MOST_PACK_BITES
+				and (hits.size() < 2 or closest >= interval) and frames_shoved == 0
+				and down_after <= MOST_PACK_FRAMES and frames_on <= MOST_FRAMES_ON_BACKS
+				and carried <= MOST_CARRIED,
+				("Man dropped onto the middle of %d dogs %.0f px apart, %+.0f px off its middle: %d hits "
+				+ "(1 to %d), shoved %d frames (none), on the floor after %d frames (at most %d), %d of "
+				+ "them on a back (at most %d), carried %.0f px on them (at most %.0f)") % [PACK_SIZE,
+				PACK_SPACING, side * DROP_OFF_CENTRE, hits.size(), MOST_PACK_BITES, frames_shoved,
+				down_after, MOST_PACK_FRAMES, frames_on, MOST_FRAMES_ON_BACKS, carried, MOST_CARRIED]) \
+				and passed
+	return passed
+
+
+## Onto the dog at one end of a row, he goes off that end; with a wall, a hole or spikes there, off the far one.
+func _the_bite_throws_the_man_to_the_nearest_free_floor() -> bool:
+	var passed: bool = true
+	for side: float in [1.0, -1.0]:
+		for blocked: String in ["nothing", "a wall", "a hole", "spikes"]:
+			var apart: float = _body_width() + PACK_SPACING
+			# The near end of the row, and where the floor ends past it when there is a hole.
+			var end: float = side * (apart + _body_width() / 2.0)
+			var far: float = side * FLOOR_RIGHT
+			var ground_end: float = end + side * ROOM_BY_THE_ROW if blocked == "a hole" else far
+			var made: Array[Node] = [make_platform(minf(-far, ground_end), maxf(-far, ground_end))]
+			if blocked == "a wall":
+				made.append(make_wall(minf(end + side * 10.0, end + side * 42.0),
+						maxf(end + side * 10.0, end + side * 42.0), WALL_TOP))
+			elif blocked == "spikes":
+				var spikes: LethalSpikes = SPIKES_SCENE.instantiate() as LethalSpikes
+				spikes.width_tiles = SPIKE_TILES
+				spikes.position = Vector2(end + side * (ROOM_BY_THE_ROW + SPIKE_TILES * LethalSpikes.TILE / 2.0), 0.0)
+				root.add_child(spikes)
+				made.append(spikes)
+			for index: int in 3:
+				var stats: DemonStats = _make_stats(true)
+				stats.pack_spacing = PACK_SPACING
+				made.append(await _spawn_dog_on_floor((index - 1) * apart, stats))
+			var man: Player = spawn_player(Vector2(side * apart, -_demon_box().y - DROP_HEIGHT))
+			made.append(man)
+			var hits: Array[Hitbox] = []
+			var sp_after: Array[float] = []
+			_record_hits(man, hits, sp_after)
+			var landed: bool = await _wait_to_land_on_the_floor(man)
+			var past: float = man.position.x * side - absf(end)
+			var out: bool = past > 0.0 if blocked == "nothing" else man.position.x * side < -absf(end)
+			var alive: bool = not man.is_dead()
+			await _clear(made)
+			passed = report(landed and out and alive and hits.size() == 1,
+					("Man dropped onto the %s dog of three, %s past it: %d hits (1), landed on the floor %s, "
+					+ "alive %s, off the %s end %s") % ["right" if side > 0.0 else "left", blocked, hits.size(),
+					landed, alive, "near" if blocked == "nothing" else "far", out]) and passed
+	return passed
+
+
+## MORE_DOGS on one side of the dog he lands on and FEWER_DOGS on the other: big throws, all the same way.
+func _in_a_pack_too_wide_for_one_throw_he_leaves_by_the_side_with_fewer_dogs() -> bool:
+	var passed: bool = true
+	for side: float in [1.0, -1.0]:
+		var apart: float = _body_width() + PACK_SPACING
+		var made: Array[Node] = [make_platform(FLOOR_LEFT, FLOOR_RIGHT)]
+		for index: int in range(-MORE_DOGS, FEWER_DOGS + 1):
+			var stats: DemonStats = _make_stats(true)
+			stats.pack_spacing = PACK_SPACING
+			made.append(await _spawn_dog_on_floor(side * index * apart, stats))
+		var man: Player = spawn_player(Vector2(0.0, -_demon_box().y - DROP_HEIGHT))
+		made.append(man)
+		var sides: Array[float] = []
+		(man.get_node(^"Hurtbox") as Hurtbox).hit_received.connect(
+				func(hitbox: Hitbox) -> void: sides.append(hitbox.knockback_side))
+		var landed: bool = await _wait_to_land_on_the_floor(man)
+		var out: bool = man.position.x * side > FEWER_DOGS * apart
+		await _clear(made)
+		passed = report(landed and out and sides.size() <= MOST_WIDE_PACK_BITES
+				and sides.all(func(thrown_to: float) -> bool: return thrown_to == side),
+				"Man on a dog with %d dogs on one side and %d on the %s: thrown to %s (at most %d times, all %+.0f), on the floor past the fewer %s"
+				% [MORE_DOGS, FEWER_DOGS, "right" if side > 0.0 else "left", sides, MOST_WIDE_PACK_BITES, side,
+				landed and out]) and passed
 	return passed
 
 
@@ -303,7 +429,7 @@ func _landing_again_on_the_same_dog_bites_again() -> bool:
 			second_landed, hits.size()])
 
 
-## The bite on a dog's back throws the man only BOUNCE_HEIGHT up, straight up.
+## Each bite throws the man off the dog to the floor, and he is put back on the back each time.
 func _staying_on_a_dog_s_back_is_bitten_every_interval() -> bool:
 	var stats: DemonStats = _make_stats(true)
 	var passed: bool = await _stay_on_a_back(stats.back_bite_interval, stats.back_bite_interval)
@@ -318,7 +444,6 @@ func _stay_on_a_back(interval: float, expected: float) -> bool:
 	stats.back_bite_knockback_height = BOUNCE_HEIGHT
 	stats.back_bite_interval = interval
 	var dog: Demon = await _spawn_dog_on_floor(0.0, stats)
-	var back: Area2D = dog.get_node(^"BackBite") as Area2D
 	var top: float = dog.position.y - _height(dog)
 	var man: Player = spawn_player(Vector2(DROP_OFF_CENTRE, top - DROP_HEIGHT))
 	var hits: Array[Hitbox] = []
@@ -326,14 +451,16 @@ func _stay_on_a_back(interval: float, expected: float) -> bool:
 	_record_hits(man, hits, sp_after)
 	var hit_frames: Array[int] = _record_hit_frames(man)
 	var damage: Array[float] = _record_damage(man)
-	var stayed: bool = true
+	var falls: int = 0
 	var frames_shoved: int = 0
 	for _frame: int in WATCH_FRAMES:
 		await physics_frame
 		if hits.size() >= BITES_ON_THE_BACK:
 			break
-		if not hits.is_empty():
-			stayed = stayed and back.overlaps_body(man)
+		if _is_on_the_floor(man):
+			falls += 1
+			man.position = Vector2(DROP_OFF_CENTRE, top - DROP_HEIGHT)
+			man.velocity = Vector2.ZERO
 		if man.is_shoved_off():
 			frames_shoved += 1
 	await _clear([ground, dog, man])
@@ -341,15 +468,15 @@ func _stay_on_a_back(interval: float, expected: float) -> bool:
 	var apart: int = roundi(expected * ticks) + ARM_TO_LAND_FRAMES
 	var gaps: Array[int] = _gaps(hit_frames)
 	var timed: bool = gaps.size() == BITES_ON_THE_BACK - 1 and gaps.all(func(gap: int) -> bool:
-			return gap == apart and gap * MOST_BITES_A_SECOND >= ticks)
+			return gap >= apart - ARM_TO_LAND_FRAMES and gap * MOST_BITES_A_SECOND >= ticks)
 	var each: bool = damage.size() == BITES_ON_THE_BACK and damage.all(func(amount: float) -> bool:
 			return amount == BITE_DAMAGE)
-	return report(timed and stayed and frames_shoved == 0 and each,
+	return report(timed and falls >= BITES_ON_THE_BACK - 1 and frames_shoved == 0 and each,
 			("Man thrown %.0f px straight up by a dog's back with Back Bite Interval %.2f s and "
-			+ "staying on it: bitten %d times, %s frames apart (%d each, at most %d bites a "
-			+ "second), never left the space above it between bites %s, shoved %d frames (none), "
+			+ "put back on it from the floor: bitten %d times, %s frames apart (%d or more, at most %d bites "
+			+ "a second), thrown off it to the floor %d times, shoved %d frames (none), "
 			+ "SP taken %s (%.0f each)") % [BOUNCE_HEIGHT, interval, hits.size(), gaps, apart,
-			MOST_BITES_A_SECOND, stayed, frames_shoved, damage, BITE_DAMAGE])
+			MOST_BITES_A_SECOND, falls, frames_shoved, damage, BITE_DAMAGE])
 
 
 ## A floor at the height of a dog's back runs up to its side, and the man.
@@ -824,7 +951,7 @@ func _the_bite_turns_on_and_off_with_its_stats() -> bool:
 			landed_off])
 
 
-## Both dogs' stats bite who lands on them, with the SP of their bite, and hop him in place: up.
+## Both dogs' stats bite who lands on them, with the SP of their bite, and throw him off to the side.
 func _both_dogs_bite_who_lands_on_them() -> bool:
 	var passed: bool = true
 	for path: String in DOG_STATS_PATHS:
@@ -835,12 +962,12 @@ func _both_dogs_bite_who_lands_on_them() -> bool:
 				bite_damage = attack.damage
 		passed = report(stats.bites_who_lands_on_it and bite_damage > 0.0
 				and stats.get_back_bite_damage() == bite_damage
-				and stats.back_bite_knockback_distance == 0.0
+				and stats.back_bite_knockback_distance >= CLEAR_OF_A_BACK
 				and stats.back_bite_knockback_height > 0.0,
 				("%s: bites who lands on it %s, with %.0f SP (its bite's %.0f), throwing him %.0f px "
-				+ "away (none) and %.0f px high (above 0)") % [path.get_file(),
+				+ "away (at least %.0f) and %.0f px high (above 0)") % [path.get_file(),
 				stats.bites_who_lands_on_it, stats.get_back_bite_damage(), bite_damage,
-				stats.back_bite_knockback_distance, stats.back_bite_knockback_height]) and passed
+				stats.back_bite_knockback_distance, CLEAR_OF_A_BACK, stats.back_bite_knockback_height]) and passed
 	var no_attacks: DemonStats = DemonStats.new()
 	var lunge_only: DemonStats = DemonStats.new()
 	lunge_only.attacks.append(_make_attack(&"lunge", LUNGE_DAMAGE))

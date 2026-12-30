@@ -269,6 +269,7 @@ func _on_sight_area_body_exited(body: Node2D) -> void:
 		_man = null
 
 
-## The man came down on it: it bounces him.
+## The man came down on it: it bounces him, as high over its top from wherever on it he came down.
 func _on_bounce_pad_touched(man: Player) -> void:
-	man.bounce(stats.bounce_jump_share * man.stats.jump_height)
+	var under_its_top: float = man.global_position.y - (global_position.y - 2.0 * _half_size.y)
+	man.bounce(under_its_top + stats.bounce_jump_share * man.stats.jump_height)

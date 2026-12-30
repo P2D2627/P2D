@@ -24,6 +24,8 @@ const Scaler = preload("res://scenes/others/text_size/text_scaler.gd")
 @export var stats: ImpStats
 ## The man's key to take its bag, from behind its back.
 @export var use_action: StringName = &"interact"
+## The bodies it cannot stand on, as the man: it is shoved off his head.
+@export_flags_2d_physics var knock_off_layers: int = 2
 ## Its drawing's tint while charmed, until it has a charmed look of its own.
 @export var charmed_tint: Color = Color(1.0, 0.55, 0.85)
 
@@ -54,6 +56,8 @@ var _rival: Imp = null
 var _thief: Imp = null
 ## Physics frames of fury left since it was robbed.
 var _fury_frames_left: int = 0
+## Says which way to shove it off a body on Knock Off Layers.
+var _knock_off: KnockOff = KnockOff.new(self)
 
 ## Sees ahead of it only: the code puts it on the side it faces.
 @onready var _sight_area: Area2D = %SightArea
@@ -117,7 +121,10 @@ func _physics_process(delta: float) -> void:
 			_hand.damage = _hand_damage()
 	if not is_on_floor():
 		velocity += _current.get_gravity() * delta
+	var shove: float = _knock_off.update(knock_off_layers, false)
 	_current.physics_update(delta)
+	if shove != 0.0:
+		velocity = Vector2(shove * stats.knock_off_speed, 0.0)
 	move_and_slide()
 	# Charmed, its reach is a distance to the man, not an area that says when he comes in.
 	if _state == State.CHARMED:
@@ -469,9 +476,9 @@ func _on_steal_area_body_exited(body: Node2D) -> void:
 		_show_steal_key()
 
 
-## The crucifix at origin touched it: thrown off away from it, unless already flying.
+## The crucifix at origin touched it: thrown off away from it, unless flying or still stunned by it.
 func _on_repellable_repelled(origin: Vector2) -> void:
-	if _state == State.THROWN:
+	if _state == State.THROWN or _state == State.STUNNED:
 		return
 	_crucifix_x = origin.x
 	var away: float = 1.0 if global_position.x >= origin.x else -1.0

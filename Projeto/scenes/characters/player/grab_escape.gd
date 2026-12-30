@@ -61,7 +61,7 @@ func _physics_process(delta: float) -> void:
 	_pressed_in_grab = _pressed_in_grab or pressed
 	var hold: bool = is_hold_to_escape()
 	var holding: bool = hold and _pressed_in_grab and player.input.is_jump_held()
-	_rules.advance(delta, pressed and not hold, holding)
+	_rules.advance(delta, pressed and not hold, holding, _all_on_the_floor())
 	if (pressed and not hold) or holding:
 		struggled.emit(not hold)
 	match _rules.get_state():
@@ -166,9 +166,22 @@ func force_break_free() -> void:
 	_rules = null
 
 
-## Tells the man's drawing and the demons holding him how far he has sunk.
+## Tells the man's drawing and the demons holding him how far he has sunk; in the air, none is sunk.
 func _sink(sink: float) -> void:
-	sink_changed.emit(sink)
+	sink_changed.emit(sink if player.is_on_floor() else 0.0)
 	for holder: Hitbox in _holders:
 		if is_instance_valid(holder):
-			holder.sink_hold(sink)
+			holder.sink_hold(sink if _is_on_the_floor(holder) else 0.0)
+
+
+## True while the man and every demon holding him stand on the floor.
+func _all_on_the_floor() -> bool:
+	return player.is_on_floor() and _holders.all(_is_on_the_floor)
+
+
+## True unless a body that moves, as a demon, holds him with holder from the air; untyped, as it may be freed.
+func _is_on_the_floor(holder: Variant) -> bool:
+	if not is_instance_valid(holder):
+		return true
+	var body: CharacterBody2D = (holder as Hitbox).owner as CharacterBody2D
+	return body == null or body.is_on_floor()

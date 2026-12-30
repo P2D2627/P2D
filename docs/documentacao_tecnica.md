@@ -254,6 +254,12 @@ ameaça pede.
 Erguido, o crucifixo:
 
 - abranda a personagem: a velocidade máxima desce de 600 px/s para 150 px/s (25 %);
+- só se ergue com os pés no chão do nível: em cima de um demónio não, e baixa se ela lhe subir para
+  cima (#442). Um demónio contava como chão, e o crucifixo empurrava-o com ela às costas;
+- afasta também os imps do nível 3. Atirado, o imp fica 0,5 s atordoado antes de poder ser atirado
+  outra vez, para não saltar sem parar contra uma parede (10 vezes em 3 s antes, 4 agora). Um imp que
+  caia na cabeça da personagem é empurrado para o lado a 600 px/s (Knock Off Speed), como um cão;
+  antes ficava lá de pé. Teste: `test_imp_repel.gd`;
 - impede o salto. Um salto pedido com o crucifixo erguido é descartado, e não acontece quando o
   crucifixo baixa;
 - afasta os demónios e as almas perdidas que estiverem a menos de 200 px; o que estiver mais longe
@@ -400,25 +406,28 @@ Em grupo, cada demónio decide sozinho, mas o conjunto lê-se como uma matilha:
   seu vaivém (Attacks Invulnerable Man, ADR 0055). Sem esse valor, como nos outros demónios,
   nenhum ataca enquanto ela pisca;
 - mordem quem lhes está em cima. A personagem que aterra num cão, mesmo só na ponta das costas,
-  leva logo a mordida dele (10 SP) e um pequeno salto no sítio, 48 px para cima (24 px até à #284,
-  pouco para se sentir), e leva outra a
-  cada 0,4 s enquanto lá ficar, deste cão ou de outro (Back Bite Interval, #271). Nada a empurra
-  para fora: tem de sair a andar ou a saltar. Se ficar, o SP baixa e a mordida agarra-a como
-  qualquer pancada, e ela cai através do cão até ao chão, onde se afunda, nunca em cima dele. Em
-  cima de cinco cães seguidos, leva 8 mordidas em 3 s, sempre a 25 passos de física umas das
-  outras, sem sair do sítio. O intervalo nunca desce de 0,34 s, para que os clarões das mordidas
-  fiquem abaixo de três por segundo (WCAG 2.3.1). Antes, o empurrão fazia-a deslizar pelas costas
-  da matilha, e cada aterragem dava uma só mordida, que a atirava 300 px para longe. Com as
-  mordidas seguidas, esse arremesso levava-a de costas em costas numa matilha cerrada e, em campo
-  aberto, tirava-a do meio dos cães: a matilha do `test_demon.gd` deixava-a com o SP baixo ao fim
-  de 245 passos de física. Com o salto no sítio, são 138, contra 127 antes da mudança. A mordida entra em qualquer piscar, também no segundo depois de a
+  leva logo a mordida dele (10 SP), que a atira num salto por cima dos cães até ao chão livre mais
+  perto (#442): conta os cães de cada lado e escolhe a saída mais curta, sem parede, buraco nem
+  picos. A mesma situação dá sempre o mesmo salto. O salto tem pelo menos 120 px (Back Bite
+  Knockback Distance) e no máximo 480 px (Back Bite Max Distance), e quanto mais longo, mais alto,
+  de 48 a 90 px. Se os cães forem demais para um só salto, dá o maior, cai mais perto da
+  saída, em cima de outro cão, e é atirada outra vez para o mesmo lado: com 6 cães de um lado e 5 do
+  outro, sai pelo dos 5 em 2 ou 3 saltos. Sem saída de nenhum dos lados, atira-a 120 px para o lado com espaço. Duas mordidas
+  nas costas, deste cão ou de outro, têm sempre pelo menos 0,4 s entre elas
+  (Back Bite Interval, #271), e o intervalo nunca desce de 0,34 s, para que os clarões das mordidas
+  fiquem abaixo de três por segundo (WCAG 2.3.1). Com o SP baixo, a mordida agarra-a como qualquer
+  pancada, e ela cai através do cão até ao chão, onde se afunda, nunca em cima dele. Antes, a
+  mordida fazia-a saltar no sítio e ela voltava a cair no mesmo cão: parada 3 s em cima de um,
+  passava 62 % do tempo sem controlo e levava 7 mordidas, e a correr sobre três cães grandes
+  andava 368 px em cima deles. Um arremesso sempre igual não chegava: numa matilha de cinco,
+  ainda a levava uns 250 px de costas em costas. Medido com 1, 2, 3 e 5 cães, normais e grandes,
+  leva agora uma só mordida e está no chão 0,6 s depois de cair, no máximo. A mordida entra em qualquer piscar, também no segundo depois de a
   personagem se soltar de um agarrão. Entre dois cães, em cima dos dois, só um morde de cada vez.
   A área que a procura cobre as costas todas: antes tinha os 48 px do demónio de pé para que foi
   feita, e nas pontas das costas do cão ninguém era mordido. Só morde quem está em cima do cão:
   encostar-se a ele, saltar ao lado dele ou atravessá-lo, mesmo a saltar para fora dele, não
-  (Bites Who Lands On It, ADR 0056). Um demónio pode ainda atirar a personagem ao longo do chão
-  (Back Bite Knockback Distance), e junto a uma parede que não lhe deixa espaço ao lado atira-a
-  para o lado aberto. Sem a mordida, como nos outros demónios, a personagem é só empurrada para
+  (Bites Who Lands On It, ADR 0056). Junto a uma parede que não lhe deixa espaço ao lado, atira-a para o lado
+  aberto. Sem a mordida, como nos outros demónios, a personagem é só empurrada para
   fora de cima dele (ADR 0022).
 
 Todos os saltos de um demónio caem com a mesma gravidade e com o mesmo ângulo, como um salto dado
@@ -483,7 +492,7 @@ controlo até aterrar. A seguir, a personagem fica 1 s invulnerável, a piscar, 
 demónios do nível 1 acertam na mesma (ADR 0055).
 
 Com o SP baixo (25 SP ou menos), ou quando a pancada a deixaria a 0, o demónio agarra-a em vez de
-lhe tirar SP. Agarrada, a personagem para logo, não corre nem salta, e o crucifixo baixa; se for
+lhe tirar SP, se houver chão por perto (ver abaixo). Agarrada, a personagem para logo, não corre nem salta, e o crucifixo baixa; se for
 agarrada no ar, mesmo encostada a uma parede, cai a direito até ao chão. Solta-se premindo o salto
 repetidamente: 8 vezes, com um demónio. A animação de fuga corre durante todo o agarrão, e cada
 toque troca a mão que a personagem tem levantada, para que cada toque se veja. Um segundo demónio
@@ -493,6 +502,14 @@ da barra por segundo, pelo que quem prime 4 vezes por segundo não perde nada. S
 3 s, a personagem morre, o aviso sai com a névoa, o ecrã escurece e o nível recomeça 0,7 s depois. Se
 morrer por outra causa enquanto está agarrada, como nos picos letais, o agarrão acaba da mesma forma:
 os toques deixam de contar e o aviso sai. A morte não leva texto: a animação e o escurecer dizem-no.
+
+O demónio só agarra com chão por perto: até 64 px por baixo dele e com a personagem sobre o mesmo
+chão (até 48 px de diferença). O salto do ataque cumpre isto; uma queda de uma plataforma não. A
+cair, a mordida que a agarraria tira-lhe SP e atira-a, mas deixa-a sempre com 1 SP pelo menos. O
+tempo do agarrão só conta, e o desenho só se afunda, com a personagem e os demónios que a agarram
+pousados no chão; os toques para se soltar contam sempre. Um demónio que agarra fica parado, e
+só um agarra de cada lado: um segundo do mesmo lado não ataca e espera à distância; do outro lado,
+junta-se (`test_grab_escape.gd`).
 
 Durante o agarrão, a personagem e os demónios que a agarram afundam-se no chão, até 96 px, ao ritmo
 do tempo que passa: o jogador vê quanto tempo lhe resta sem olhar para um número. O afundar é só
@@ -806,6 +823,10 @@ basta rodá-lo no editor para mudar a direção.
   depressa, e por isso veem-se em qualquer ponto dela, mesmo com o vulcão fora do ecrã. À volta da
   boca, pedras saltitam e o cone treme. O início no ciclo (Start Offset) desfasa respiradouros
   vizinhos, e Random Rest torna as pausas irregulares.
+
+Um respiradouro só trabalha quando faz falta (#484). Mede uma faixa quando a personagem está nela ou
+quando a coluna se pode ver, no máximo uma vez por passo, e fora do ecrã não mexe nem desenha
+partículas. Antes, os 31 do nível 2 faziam as duas coisas em todos os passos, em qualquer sítio do mapa.
 
 A personagem não sabe que os respiradouros existem. Aceita ventos (`set_wind`), guardados pelo nome
 de quem os colocou e somados, como os modificadores de movimento do crucifixo. Os valores afinam-se
@@ -3414,8 +3435,9 @@ outra vez (`test_velvet_talk_again.gd`).
   entre dois cães, só um morde de cada vez. Enquanto a mordida está ligada, o cão está no grupo
   `can_be_stood_on` do `KnockOff`, e a personagem não é empurrada para fora dele. Só a personagem
   pede ao `KnockOff` que poupe esse grupo; os demónios só verificam a camada da personagem, que
-  nunca está no grupo. Ao ligar a mordida, vê se ela cabe ao lado do cão, do lado para onde seria
-  atirada; se uma parede não deixar, a `Hitbox` atira-a para o outro lado (`knockback_side`). A
+  nunca está no grupo. Ao ligar a mordida, o `_aim()` procura a saída mais curta de cada lado entre
+  os cães do grupo que estão no mesmo chão, com uma folga de 16 px porque eles se mexem, e dá à
+  `Hitbox` o lado, a distância e a altura do salto. Só faz estas contas quando morde. A
   `Hitbox` só entra na física enquanto está ligada, e num demónio sem a mordida o `DemonBackBite`
   fica todo fora da física. Um cão que ainda não a tinha visto e a agarra pelas costas fica com ela
   como alvo, porque o GRAB larga quem não tem alvo (ADR 0056).
@@ -3632,8 +3654,7 @@ outra vez (`test_velvet_talk_again.gd`).
   de pé, e o seguinte, se estiver em cima de dois, para que nenhum agarrão a segure em cima de um
   cão; cai até ao chão e afunda-se lá (ADR 0056). Por isso o `KnockOff` atravessa vários corpos ao
   mesmo tempo, cada um até as caixas se afastarem. A personagem também não é empurrada de cima de
-  um cão que morde quem lhe está em cima: leva uma mordida a cada 0,4 s até sair a andar ou a
-  saltar, e já não desliza pelas costas da matilha (#271).
+  um cão que morde quem lhe está em cima: a mordida atira-a para o chão livre mais perto (#442).
 
 Antes de decidir se a perseguição precisava de ser otimizada, fixaram-se dois limites para 50
 demónios a perseguir ao mesmo tempo, muitos mais do que um ecrã terá: um limite para a média por
@@ -3949,16 +3970,17 @@ descolar e aterrar. O `test_demon_path.gd` (6 casos) verifica a pilha do caminho
 `test_stacked_bodies.gd` (10 casos) verifica que nem a personagem nem um demónio ficam um em cima
 do outro: saem para o lado, nunca para cima, também num buraco de um corpo, num canto, durante um
 agarrão e com o demónio a andar, e com os corpos sobrepostos nenhum ataque acerta. O
-`test_dog_back_bite.gd` (23 casos) verifica a mordida nas costas dos cães: logo ao aterrar, com o
-SP certo, e outra a cada Back Bite Interval enquanto ela fica, nem antes nem depois, também de outro
-cão e sem empurrão; com um intervalo abaixo de 0,34 s nos Stats, as mordidas vêm a cada 0,34 s,
-nunca mais de três por segundo; subir para as costas a andar, de um chão à altura delas, também
+`test_dog_back_bite.gd` (26 casos) verifica a mordida nas costas dos cães: logo ao aterrar, com o
+SP certo, e outra a cada aterragem, nunca antes de Back Bite Interval, também de outro cão,
+e sempre com queda no chão; nunca mais de três mordidas por segundo, mesmo com um
+intervalo abaixo de 0,34 s nos Stats; o crucifixo, que não se ergue em cima de um cão; subir para as costas a andar, de um chão à altura delas, também
 morde; a matilha que não a leva por cima, nem pelo empurrão nem pela mordida; as duas pontas
 das costas, até 1 px; com um arremesso ao longo do chão, o arremesso certo, também entre dois cães
 e na borda das costas, de seis alturas, e outra mordida a cada aterragem no mesmo cão; nada de lado, a
 atravessar nem numa plataforma logo acima de um cão; o agarrão com o SP baixo, que a faz cair
 através do cão, também em cima de dois cães, onde só um a morde e a segura, e a fuga; o buraco
-fundo, onde as mordidas acabam num agarrão; o cão junto a uma parede, que a atira para o lado
+fundo, onde as mordidas acabam num agarrão; a saída mais curta de uma fila de três cães e, com uma
+parede, um buraco ou picos desse lado, a saída do outro; o cão junto a uma parede, que a atira para o lado
 aberto quando ela não cabe ao lado dele, mesmo por meio píxel, e por cima de uma parede mais baixa
 do que ele; qualquer piscar, a `Hurtbox` fechada, o arremesso que o empurrão já não apaga, a
 mordida ligada e desligada com o jogo a correr e os valores dos dois cães.
@@ -6889,7 +6911,9 @@ A Asmodeu é um nó próprio (`scenes/characters/demon/asmodeus.tscn`), desenhad
 visual novel de CDJ, com 150 px de altura, e com o nome por cima. Não combate. Quando fala, aparece ao lado do homem, prende-o
 como a Velvet (sem correr, saltar nem erguer o crucifixo), fala no balão do jogo e desaparece.
 Enquanto fala, os cães do nível ficam parados (Asmodeus › Stills), para que nenhum morda o homem
-preso. O que acontece a seguir decidem as falas, através das ofertas.
+preso. A paragem fica para o fim do passo (#436): a
+conversa da saída começa numa área, a meio da física, e o Godot recusava pôr os corpos dos 98 cães
+estáticos, com um erro por cada um (`test_asmodeus.gd`). O que acontece a seguir decidem as falas, através das ofertas.
 
 Atrás da figura há uma aura cor-de-rosa, a menos de 16 em 255 da cor do fogo do nível 1 (`fire`, na `LevelPalette`),
 pedida no playtest de 3/12 e feita depois do de 5/12 (#378): um brilho radial (`GradientTexture2D`),
@@ -7740,6 +7764,27 @@ para 2,253 s com Latch Gap 0,5 s e 0,133 s para 0,146 s depois do bip antigo, e 
 cães que voltaram ao posto, foram procurar ou foram atirados; que cada som se cala com Enabled
 desligado; que os limites por passo se cumprem; e que fazer um cão e tocar todos os seus sons não
 tira números do gerador global. Se os sons dos cães soam bem, só se confirma a jogar.
+
+#### A física do guloso: ressalto, jorro e poças
+
+- **Ressalto.** O topo do ressalto fica sempre à mesma altura acima do guloso, seja qual for a queda e
+  o ponto do corpo em que a personagem aterra. Antes contava-se de onde ela lhe tocava, e o topo
+  variava 26 px (`test_glutton_bounce.gd`).
+- **Jorro.** Procura o chão em troços de 512 px, a começar na boca. Antes procurava de uma vez até
+  20 000 px: o Godot divide a procura em 256 passos, cada um ficava com 78 px, e o jorro saltava
+  chãos com um tile de espessura e caía através deles (`test_glutton_vomit.gd`).
+- **Poças.** Ao nascer, uma poça procura o seu chão de meio em meio tile e só olha de 4 em 4 px onde
+  ele acaba. A forma é a mesma, com menos raios.
+
+Tempo de frame no nível 2 iluminado, com janela de 1920 × 1080, sem sincronização vertical, em duas
+séries de medições:
+
+| Sítio | Antes | Depois |
+|---|---|---|
+| Fase 3, com 8 gulosos a menos de 1000 px | 12,1 e 12,4 ms | 5,6 e 6,9 ms |
+| Fase 3, com 7 gulosos a menos de 1000 px | 11,8 e 11,6 ms | 5,5 e 7,0 ms |
+
+A maior parte do ganho vem dos respiradouros, que pesavam em todo o nível (ver "Vento: respiradouros").
 
 #### Sons no mundo: o guloso, os portões, os imps e as plataformas
 

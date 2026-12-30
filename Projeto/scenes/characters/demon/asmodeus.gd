@@ -263,7 +263,8 @@ func _still_the_stills() -> void:
 	for node: Node in stills:
 		if is_instance_valid(node):
 			_modes_before[node] = node.process_mode
-			node.process_mode = Node.PROCESS_MODE_DISABLED
+			# Deferred: a talk may start from an area, where the physics refuses to make a body static.
+			node.set_deferred(&"process_mode", Node.PROCESS_MODE_DISABLED)
 
 
 func _wake_the_stills() -> void:

@@ -28,6 +28,8 @@ var pierces_any_invulnerability: bool = false
 var knockback_side: float = 0.0
 ## Whether it grabs a man low on SP instead of hurting him; an imp's snatch never does.
 var grabs: bool = true
+## Asks its owner, with the body hit, if its hit can hold it where they are now; unset, it always can.
+var hold_check: Callable = Callable()
 
 var _active: bool = false
 ## The Hurtboxes this activation has landed on, so it lands once on each.
@@ -68,6 +70,11 @@ func can_land_on(hurtbox: Hurtbox) -> bool:
 func land_on(hurtbox: Hurtbox) -> void:
 	_landed_on.append(hurtbox)
 	hit_landed.emit(hurtbox)
+
+
+## True when its hit can hold body where the two are now.
+func can_hold(body: CharacterBody2D) -> bool:
+	return grabs and (not hold_check.is_valid() or hold_check.call(body))
 
 
 ## Its hit holds hurtbox, and says so.

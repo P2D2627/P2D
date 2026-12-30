@@ -44,6 +44,10 @@ const FLOOR_UNDER_REACH: float = DemonTrail.SAME_FLOOR_TOLERANCE + 1.0
 const PACK_TOLERANCE: float = 1.0
 ## The states in which the demon's own move carries it, a lunge, a throw or a leap.
 const STATES_THAT_CARRY_IT: Array[State] = [State.LUNGE, State.THROWN, State.JUMP, State.DROP]
+## How far under the demon's feet, in px, its floor may be for its hit to hold: over a lunge's height.
+const HOLD_REACH: float = 64.0
+## Most px between the floors under the demon and under the man for its hit to hold him.
+const HOLD_FLOOR_STEP: float = 48.0
 ## The states of the hunt, in which the demon goes after the man to attack him (_hunts).
 const HUNT_STATES: Array[State] = [State.CHASE, State.WARNING]
 ## The states in which the demon may hold a turn to attack the man: the chase.
@@ -168,6 +172,8 @@ func _ready() -> void:
 	_hitbox.hit_landed.connect(_on_hitbox_hit_landed)
 	_hitbox.hold_started.connect(_on_hitbox_hold_started)
 	_hitbox.hold_ended.connect(_on_hitbox_hold_ended)
+	_hitbox.hold_check = _can_hold
+	_back_bite.hitbox.hold_check = _can_hold
 	_back_bite.stats = stats
 	_back_bite.hold_started.connect(_on_back_bite_hold_started)
 	_back_bite.hold_ended.connect(_on_hitbox_hold_ended)
@@ -1328,6 +1334,8 @@ func _has_floor_along_lunge(attack: DemonAttack, distance: float) -> bool:
 
 ## For its states: true while the demon waits for the man to take hits, so it starts no attack.
 func waits_for_the_man_to_take_hits() -> bool:
+	if _is_its_side_taken():
+		return true
 	if not _target.takes_no_hits():
 		return false
 	return not stats.attacks_invulnerable_man or not _target.can_be_pierced()
@@ -1375,7 +1383,7 @@ func _update_hitbox() -> void:
 ## With Pack Spacing, on its floor, steps away at Pack Push Speed from the nearest other demon on.
 func _keep_apart_from_packmates() -> void:
 	if stats.pack_spacing <= 0.0 or not is_on_floor() or _state in STATES_THAT_CARRY_IT \
-			or _state == State.CHARMED or (velocity.x != 0.0 and _hunts()):
+			or _state in [State.CHARMED, State.GRAB] or (velocity.x != 0.0 and _hunts()):
 		return
 	var nearest: Demon = null
 	var most_inside: float = PACK_TOLERANCE
@@ -1453,6 +1461,33 @@ func _on_pack_area_body_exited(body: Node2D) -> void:
 
 func _on_hitbox_hit_landed(_hurtbox: Hurtbox) -> void:
 	attack_landed.emit(_attack)
+
+
+## True with the same floor close under the demon and the man, as in a lunge but not in a fall, and
+## no other demon holding him from its side.
+func _can_hold(man: CharacterBody2D) -> bool:
+	if _is_its_side_taken():
+		return false
+	var own_floor: float = _floor_under(self, HOLD_REACH, man)
+	var his_floor: float = _floor_under(man, HOLD_REACH + 2.0 * _half_size.y, man)
+	return own_floor != INF and his_floor != INF and absf(own_floor - his_floor) <= HOLD_FLOOR_STEP
+
+
+## True while another demon near holds the man from the side this one comes from: one holds per side.
+func _is_its_side_taken() -> bool:
+	for mate: Demon in _packmates:
+		if mate.get_state() == State.GRAB and mate.get_facing() == _facing:
+			return true
+	return false
+
+
+## The height of the level's floor at most reach px under body's feet, or INF.
+func _floor_under(body: CharacterBody2D, reach: float, man: CharacterBody2D) -> float:
+	var feet: Vector2 = body.global_position
+	var query := PhysicsRayQueryParameters2D.create(feet + Vector2.UP * _half_size.y,
+			feet + Vector2.DOWN * reach, man.collision_mask & ~collision_layer)
+	var hit: Dictionary = get_world_2d().direct_space_state.intersect_ray(query)
+	return INF if hit.is_empty() else (hit[&"position"] as Vector2).y
 
 
 ## Its hit holds the man: it stops where it is, falling from there in the middle of a lunge.

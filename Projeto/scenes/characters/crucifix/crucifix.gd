@@ -283,9 +283,10 @@ func _fill() -> void:
 	_charge = mini(_charge + _fill_per_frame(), _full_charge())
 
 
-## On the floor by both the player's state and the last move_and_slide().
+## On the floor by both the player's state and the last move_and_slide(), and not on a demon.
 func _is_on_floor() -> bool:
-	return player.get_state() == Player.State.ON_FLOOR and player.is_on_floor()
+	return player.get_state() == Player.State.ON_FLOOR and player.is_on_floor() \
+			and not player.is_on_a_demon()
 
 
 ## Puts the values of Stats that stay in place where they act: the radius.
