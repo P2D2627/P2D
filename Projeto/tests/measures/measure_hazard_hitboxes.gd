@@ -23,6 +23,7 @@ const FIELD_CHECKS: int = 200
 const FALL_FRAMES: Array[int] = [PlayerAnimation.FALL_FRAME, PlayerAnimation.FAST_FALL_FRAME]
 const BRAMBLE_SHAPE_PATH: NodePath = ^"BrambleHurtbox/BrambleHurtboxShape"
 const TOUCH_ENV: String = "PROBE_TOUCH"
+const LEVEL_ENV: String = "PROBE_LEVEL"
 const PROFILE_BAND: float = 12.0
 const PROFILE_BANDS: int = 8
 const PROFILE_ANIMATIONS: Array[StringName] = [PlayerAnimation.WALK, PlayerAnimation.JUMP, PlayerAnimation.WALL_SLIDE]
@@ -39,7 +40,9 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	var level: Node = (load(LEVEL_PATH) as PackedScene).instantiate()
+	var given: String = OS.get_environment(LEVEL_ENV)
+	var level_path: String = LEVEL_PATH if given.is_empty() else given
+	var level: Node = (load(level_path) as PackedScene).instantiate()
 	root.add_child(level)
 	for _frame: int in SETUP_FRAMES:
 		await process_frame
@@ -55,11 +58,11 @@ func _run() -> void:
 		if strip != null and strip.art != null:
 			strips.append(strip)
 	if strips.is_empty():
-		push_error("measure_hazard_hitboxes: no strip of lethal spikes with art in level 1")
+		push_error("measure_hazard_hitboxes: no strip of lethal spikes with art in %s" % level_path)
 		quit(1)
 		return
-	print(TAG + "Level 1: %d strips of lethal spikes with art, %d other hazards, %d pieces of rock art"
-			% [strips.size(), get_nodes_in_group(Hazard.GROUP).size(), covers.size()])
+	print(TAG + "%s: %d strips of lethal spikes with art, %d other hazards, %d pieces of rock art"
+			% [level_path.get_file(), strips.size(), get_nodes_in_group(Hazard.GROUP).size(), covers.size()])
 	_report_art(strips[0])
 	print(TAG + "strip | kind | tiles | brambles | kill px | rock drawn over | kill in the open px2 | open from the top px"
 			+ " (columns) | open from an end px | seen bramble top over the kill top px: median, least"
@@ -128,9 +131,9 @@ func _measure(strip: LethalSpikes, covers: Array[Cover], tiles: TileMapLayer) ->
 		row.kind = KINDS[1]
 	elif is_equal_approx(turn, -PI / 2.0):
 		row.kind = KINDS[2]
-	var shape_node := strip.get_node(^"Shape") as CollisionShape2D
-	row.kill_size = (shape_node.shape as RectangleShape2D).size
-	var kill := Rect2(shape_node.position - row.kill_size / 2.0, row.kill_size)
+	var kill: Rect2 = _part_of(strip, ^"Shape")
+	row.kill_size = kill.size
+	row.tips = _part_of(strip, ^"Tips")
 	var half: float = strip.width_tiles * LethalSpikes.TILE / 2.0
 	var left: float = -half - MARGIN
 	var columns: int = roundi(2.0 * half) + 2 * MARGIN
@@ -215,6 +218,11 @@ func _measure(strip: LethalSpikes, covers: Array[Cover], tiles: TileMapLayer) ->
 	row.kill = kill
 	row.seen = seen
 	return row
+
+
+func _part_of(strip: LethalSpikes, path: NodePath) -> Rect2:
+	var node := strip.get_node(path) as CollisionShape2D
+	return node.transform * node.shape.get_rect()
 
 
 func _bramble_cells(strip: LethalSpikes, left: float, columns: int) -> PackedByteArray:
@@ -409,6 +417,7 @@ func _contact(strip: LethalSpikes, row: Row, sprite: AnimatedSprite2D, box: Rect
 	var on_floor: bool = toward_base.y > MOSTLY
 	var field: Field = _field_of(row)
 	var kill: Rect2 = row.kill
+	var tips: Rect2 = row.tips
 	var jump_frames: Array[int] = _every_frame(sprite, PlayerAnimation.JUMP)
 	var facings: Array[bool] = [false, true]
 	if on_wall:
@@ -419,8 +428,7 @@ func _contact(strip: LethalSpikes, row: Row, sprite: AnimatedSprite2D, box: Rect
 	for step: int in steps + 1:
 		var x: float = minf(kill.position.x + TOUCH_DEPTH - reach.end.x + step * CONTACT_STEP,
 				kill.end.x - TOUCH_DEPTH - reach.position.x)
-		var deepest: float = _furthest(shape, Vector2.AXIS_Y, 1.0, kill.position.x - x, kill.end.x - x)
-		var origin := Vector2(x, kill.position.y + TOUCH_DEPTH - deepest)
+		var origin := Vector2(x, minf(_height_over(shape, kill, x), _height_over(shape, tips, x)))
 		var by_one_end: bool = (x + reach.position.x < kill.position.x) != (x + reach.end.x > kill.end.x)
 		_sample(contact, contact.near_end if by_one_end else contact.above,
 				contact.near_end_in if by_one_end else contact.above_in, field, from_above, origin, Vector2.UP, body,
@@ -431,27 +439,33 @@ func _contact(strip: LethalSpikes, row: Row, sprite: AnimatedSprite2D, box: Rect
 		var faces_right: bool = toward_base.x > 0.0 if on_wall else to_world.basis_xform(inward).x > 0.0
 		var end_name: String = "left" if from_left else "right"
 		var in_air: Array[Pose] = _poses_for(sprite, PlayerAnimation.JUMP, jump_frames, [faces_right], turn)
-		var bottom: float = kill.position.y + TOUCH_DEPTH
+		var bottom: float = minf(kill.position.y, tips.position.y) + TOUCH_DEPTH
 		while bottom < 0.0:
 			_sample(contact, contact.near_end, contact.near_end_in, field, in_air,
-					_at_end(shape, body, kill, from_left, bottom), -inward, body,
+					_at_end(shape, body, [kill, tips], from_left, bottom), -inward, body,
 					"%s, %s end, body %.0f px off the base" % [strip.name, end_name, -bottom])
 			bottom += CONTACT_STEP
 		if on_floor or on_wall:
 			var animation: StringName = PlayerAnimation.WALL_SLIDE if on_wall else PlayerAnimation.WALK
 			var resting: Array[Pose] = _poses_for(sprite, animation, _every_frame(sprite, animation), [faces_right], turn)
 			_sample(contact, contact.at_end, contact.at_end_in, field, resting,
-					_at_end(shape, body, kill, from_left, 0.0), -inward, body, "%s, %s end" % [strip.name, end_name])
+					_at_end(shape, body, [kill, tips], from_left, 0.0), -inward, body, "%s, %s end" % [strip.name, end_name])
 	return contact
 
 
-func _at_end(shape: PackedVector2Array, body: Rect2, kill: Rect2, from_left: bool, bottom: float) -> Vector2:
+func _height_over(shape: PackedVector2Array, part: Rect2, x: float) -> float:
+	return part.position.y + TOUCH_DEPTH - _furthest(shape, Vector2.AXIS_Y, 1.0, part.position.x - x, part.end.x - x)
+
+
+func _at_end(shape: PackedVector2Array, body: Rect2, parts: Array[Rect2], from_left: bool, bottom: float) -> Vector2:
 	var y: float = bottom - body.end.y
-	var foremost: float = _furthest(shape, Vector2.AXIS_X, 1.0 if from_left else -1.0, kill.position.y - y,
-			kill.end.y - y)
-	if from_left:
-		return Vector2(kill.position.x + TOUCH_DEPTH - foremost, y)
-	return Vector2(kill.end.x - TOUCH_DEPTH + foremost, y)
+	var way: float = 1.0 if from_left else -1.0
+	var first: float = INF
+	for part: Rect2 in parts:
+		var edge: float = part.position.x if from_left else part.end.x
+		var foremost: float = _furthest(shape, Vector2.AXIS_X, way, part.position.y - y, part.end.y - y)
+		first = minf(first, way * edge + TOUCH_DEPTH - foremost)
+	return Vector2(way * first, y)
 
 
 func _furthest(shape: PackedVector2Array, axis: int, way: float, from: float, to: float) -> float:
@@ -739,6 +753,7 @@ class Row:
 	var left: float
 	var columns: int
 	var kill: Rect2
+	var tips: Rect2
 	var seen: PackedByteArray
 
 

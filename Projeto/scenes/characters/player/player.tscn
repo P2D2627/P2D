@@ -51,10 +51,10 @@
 [ext_resource type="Script" path="res://scenes/characters/player/power_swap.gd" id="42_power_swap"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_player"]
-size = Vector2(48, 96)
+size = Vector2(47, 96)
 
 [sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_bramble_hurtbox"]
-points = PackedVector2Array(-24, -96, 24, -96, 24, -60, 14, 0, -14, 0, -24, -60)
+points = PackedVector2Array(-14, -86, 14, -86, 23, -76, 24, -60, 14, 0, -14, 0, -24, -60, -23, -76)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_eat0"]
 atlas = ExtResource("43_eat")

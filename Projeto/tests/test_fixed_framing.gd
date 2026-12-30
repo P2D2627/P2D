@@ -573,6 +573,8 @@ func _check_no_outline_no_limits() -> bool:
 	var out_of_rock: float = _camera.global_position.x - _view().x / 2.0
 	var limit: float = (ROOM.position.x - STATS.map_margin) * TILE
 	_swap_map(OPEN_MAP)
+	# The first map is still there until the frame ends, and its rock would push him out.
+	await physics_frame
 	_put(OPEN_LEFT_SPOT)
 	_camera.use_brain(null)
 	_camera.use_brain(_fixed)

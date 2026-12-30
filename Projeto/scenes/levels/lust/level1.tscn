@@ -37,17 +37,17 @@
 [ext_resource type="Texture2D" uid="uid://cyrx7s8hgmsye" path="res://assets/sprites/environment/rocha6.png" id="bd_rocha6"]
 [ext_resource type="Texture2D" uid="uid://bjlrc5hg2itgi" path="res://assets/sprites/environment/rocha7.png" id="bd_rocha7"]
 [ext_resource type="Texture2D" uid="uid://dvy8d8xp0tx6d" path="res://assets/sprites/environment/rocha8.png" id="bd_rocha8"]
+[ext_resource type="Script" uid="uid://b25cs3i036yay" path="res://scenes/levels/cave_backdrop.gd" id="cave_backdrop"]
+[ext_resource type="Script" uid="uid://tnipuu7vfcc7" path="res://scenes/characters/components/contact_dust/contact_dust.gd" id="contact_dust_script"]
+[ext_resource type="Resource" path="res://scenes/characters/components/contact_dust/lust_contact_dust_stats.tres" id="contact_dust_stats"]
 [ext_resource type="Script" uid="uid://bvio450dsgpu4" path="res://scenes/others/camera/camera_cutscene.gd" id="cs_cutscene"]
 [ext_resource type="Script" uid="uid://b56uwsmxam57t" path="res://scenes/others/camera/camera_shot.gd" id="cs_shot"]
 [ext_resource type="PackedScene" path="res://scenes/screens/soul_hud/soul_hud.tscn" id="hud_soul"]
-[ext_resource type="PackedScene" uid="uid://cvy8xvfcq7c5d" path="res://scenes/levels/lust/lust_ambience.tscn" id="lust_ambience"]
-[ext_resource type="Script" uid="uid://bgkod5pssmkft" path="res://scenes/levels/stone_rim.gd" id="st_rim"]
-[ext_resource type="PackedScene" path="res://scenes/levels/opening/level_opening.tscn" id="opening_scene"]
-[ext_resource type="Resource" path="res://dialogue/lust.dialogue" id="lust_dialogue"]
 [ext_resource type="PackedScene" path="res://scenes/levels/crucifix_lesson/crucifix_lesson.tscn" id="lesson_scene"]
-[ext_resource type="Script" path="res://scenes/characters/components/contact_dust/contact_dust.gd" id="contact_dust_script"]
-[ext_resource type="Resource" path="res://scenes/characters/components/contact_dust/lust_contact_dust_stats.tres" id="contact_dust_stats"]
-[ext_resource type="Script" path="res://scenes/levels/cave_backdrop.gd" id="cave_backdrop"]
+[ext_resource type="PackedScene" uid="uid://cvy8xvfcq7c5d" path="res://scenes/levels/lust/lust_ambience.tscn" id="lust_ambience"]
+[ext_resource type="Resource" uid="uid://cpsgq8t821mct" path="res://dialogue/lust.dialogue" id="lust_dialogue"]
+[ext_resource type="PackedScene" path="res://scenes/levels/opening/level_opening.tscn" id="opening_scene"]
+[ext_resource type="Script" uid="uid://bgkod5pssmkft" path="res://scenes/levels/stone_rim.gd" id="st_rim"]
 
 [sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_shade"]
 blend_mode = 3
@@ -13704,7 +13704,7 @@ gates = [NodePath("../../Gates/P3Gate1")]
 position = Vector2(5976, 8832)
 gates = [NodePath("../../Gates/P3Gate4")]
 
-[node name="P3DogStatue" parent="GateUnlockers" node_paths=PackedStringArray("gates") instance=ExtResource("6_m0evm")]
+[node name="P3DogStatue" parent="GateUnlockers" unique_id=232872804 node_paths=PackedStringArray("gates") instance=ExtResource("6_m0evm")]
 position = Vector2(7536, 10320)
 gates = [NodePath("../../Gates/P3Gate3")]
 
@@ -14079,9 +14079,11 @@ position = Vector2(4488, 7488)
 [node name="P3BiggestDog" parent="Dogs" unique_id=10669976 node_paths=PackedStringArray("statue") instance=ExtResource("20_582oy")]
 position = Vector2(7896, 10320)
 statue = NodePath("../../GateUnlockers/P3DogStatue")
+run_text_time = 1.5
+run_text_fade = 0.4
 faces_left = true
 
-[node name="GateFronts" type="Node2D" parent="." groups=["gate_fronts"]]
+[node name="GateFronts" type="Node2D" parent="." unique_id=925991292 groups=["gate_fronts"]]
 
 [node name="Spikes" type="Node2D" parent="." unique_id=1310913302]
 
@@ -14191,11 +14193,6 @@ width_tiles = 3
 
 [node name="P3Spikes30" parent="Spikes" unique_id=325111365 instance=ExtResource("5_4yepc")]
 position = Vector2(6840, 5808)
-width_tiles = 1
-
-[node name="P3Spikes64" parent="Spikes" unique_id=120694961 instance=ExtResource("5_4yepc")]
-position = Vector2(8857, 4717)
-rotation = 1.5707964
 width_tiles = 1
 
 [node name="P3Spikes31" parent="Spikes" unique_id=1351383197 instance=ExtResource("5_4yepc")]
@@ -14349,7 +14346,7 @@ position = Vector2(6772, 3640)
 rotation = -1.5707964
 
 [node name="P3Spikes67" parent="Spikes" unique_id=1677057580 instance=ExtResource("5_4yepc")]
-position = Vector2(6778, 4479)
+position = Vector2(6773, 4479)
 rotation = -1.5707964
 width_tiles = 3
 
@@ -14387,7 +14384,7 @@ rotation = -1.5707964
 position = Vector2(7728, 2881)
 rotation = -1.5707964
 
-[node name="ContactDust" type="Node2D" parent="." node_paths=PackedStringArray("player", "characters")]
+[node name="ContactDust" type="Node2D" parent="." unique_id=1143374653 node_paths=PackedStringArray("player", "characters")]
 script = ExtResource("contact_dust_script")
 stats = ExtResource("contact_dust_stats")
 player = NodePath("../Player")
@@ -16814,7 +16811,7 @@ band = NodePath("../PromptBand")
 [node name="WakePoint" type="Marker2D" parent="Tutorial" unique_id=815974862]
 position = Vector2(216, 960)
 
-[node name="Opening" parent="Tutorial" node_paths=PackedStringArray("player", "crucifix", "hud") instance=ExtResource("opening_scene")]
+[node name="Opening" parent="Tutorial" unique_id=1029810494 node_paths=PackedStringArray("player", "crucifix", "hud") instance=ExtResource("opening_scene")]
 player = NodePath("../../Player")
 crucifix = NodePath("../../Player/Crucifix")
 hud = NodePath("../../SoulHud")
@@ -16847,8 +16844,8 @@ position = Vector2(1672, 960)
 player = NodePath("../../Player")
 crucifix = NodePath("../../Player/Crucifix")
 first_cue = "velvet_first"
-walk_reach = 48.0
 game_states = [NodePath("../Opening")]
+walk_reach = 48.0
 
 [node name="Jump" type="Node2D" parent="Tutorial" unique_id=227052792]
 position = Vector2(552, 0)
@@ -16866,14 +16863,14 @@ text = "Jump"
 label_settings = SubResource("LabelSettings_caption")
 horizontal_alignment = 1
 
-[node name="HoldJump" type="Node2D" parent="Tutorial"]
+[node name="HoldJump" type="Node2D" parent="Tutorial" unique_id=1647946723]
 position = Vector2(1524, 0)
 
-[node name="HoldJumpKey" parent="Tutorial/HoldJump" instance=ExtResource("11_ij52g")]
+[node name="HoldJumpKey" parent="Tutorial/HoldJump" unique_id=2133625395 instance=ExtResource("11_ij52g")]
 position = Vector2(0, 780)
 action = &"jump"
 
-[node name="HoldJumpText" type="Label" parent="Tutorial/HoldJump"]
+[node name="HoldJumpText" type="Label" parent="Tutorial/HoldJump" unique_id=1765580791]
 offset_left = -300.0
 offset_top = 660.0
 offset_right = 300.0
@@ -16930,7 +16927,7 @@ position = Vector2(3624, 960)
 stats = ExtResource("13_84uny")
 faces_left = true
 
-[node name="CrucifixLesson" parent="Tutorial" node_paths=PackedStringArray("player", "crucifix", "hud", "demon", "hint") instance=ExtResource("lesson_scene")]
+[node name="CrucifixLesson" parent="Tutorial" unique_id=821788019 node_paths=PackedStringArray("player", "crucifix", "hud", "demon", "hint") instance=ExtResource("lesson_scene")]
 position = Vector2(3520, 760)
 player = NodePath("../../Player")
 crucifix = NodePath("../../Player/Crucifix")
@@ -17025,8 +17022,8 @@ limit_top = 0
 limit_right = 17808
 limit_bottom = 18192
 player = NodePath("../Player")
-start_framing = "Fixed"
 level_tiles = NodePath("../Tiles")
+start_framing = "Fixed"
 
 [node name="AsmodeusTent" type="Marker2D" parent="." unique_id=22923013]
 position = Vector2(10634, 10320)

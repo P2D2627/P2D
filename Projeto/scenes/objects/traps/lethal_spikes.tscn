@@ -8,6 +8,10 @@
 resource_local_to_scene = true
 size = Vector2(88, 24)
 
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_tips"]
+resource_local_to_scene = true
+size = Vector2(56, 34)
+
 [node name="LethalSpikes" type="Area2D"]
 z_index = 1
 collision_layer = 0
@@ -20,6 +24,11 @@ art = ExtResource("3_bramble")
 unique_name_in_owner = true
 position = Vector2(0, -12)
 shape = SubResource("RectangleShape2D_spikes")
+
+[node name="Tips" type="CollisionShape2D" parent="."]
+unique_name_in_owner = true
+position = Vector2(0, -17)
+shape = SubResource("RectangleShape2D_tips")
 
 [node name="SightReveal" type="Node" parent="." node_paths=PackedStringArray("look_box")]
 script = ExtResource("2_sight_reveal")
