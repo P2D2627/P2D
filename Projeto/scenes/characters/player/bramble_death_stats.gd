@@ -122,4 +122,4 @@ extends Resource
 ## How far he tilts once slumped on a wall or a ceiling hedge, into it: less.
 @export_range(0.0, 90.0, 1.0, "suffix:deg") var wall_tilt: float = 8.0
 ## The most he sinks into a floor hedge.
-@export_range(0.0, 96.0, 1.0, "suffix:px") var sink_px: float = 24.0
+@export_range(0.0, 96.0, 1.0, "suffix:px") var sink_px: float = 34.0

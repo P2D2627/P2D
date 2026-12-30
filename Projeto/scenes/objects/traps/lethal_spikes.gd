@@ -47,6 +47,16 @@ const MAN_BODY_PATH: NodePath = ^"CollisionShape2D"
 	set(value):
 		side_inset = value
 		_apply_size()
+## How tall the narrower part in the middle that kills too is, in px: just below the shortest bramble.
+@export_range(4.0, 96.0, 1.0, "suffix:px") var tips_height: float = 34.0:
+	set(value):
+		tips_height = value
+		_apply_size()
+## How far inside each end that part starts, in px, as the brambles at the ends are round.
+@export_range(0.0, 23.0, 1.0, "suffix:px") var tips_inset: float = 20.0:
+	set(value):
+		tips_inset = value
+		_apply_size()
 ## The teeth's colour, when there is no Art.
 @export var color: Color = Color(0.48, 0.17, 0.85):
 	set(value):
@@ -106,6 +116,7 @@ var _on_screen: VisibleOnScreenNotifier2D
 var _hit_player: AudioStreamPlayer2D
 
 @onready var _shape: CollisionShape2D = %Shape
+@onready var _tips: CollisionShape2D = %Tips
 
 
 func _ready() -> void:
@@ -289,11 +300,17 @@ func _man_of(area: Area2D) -> Player:
 func _apply_size() -> void:
 	if not is_node_ready():
 		return
-	var rectangle: RectangleShape2D = _shape.shape as RectangleShape2D
-	rectangle.size = Vector2(maxf(width_tiles * TILE - 2.0 * side_inset, 1.0), hit_height)
-	_shape.position = Vector2(0.0, -hit_height / 2.0)
+	_fit(_shape, side_inset, hit_height)
+	_fit(_tips, tips_inset, tips_height)
 	_rebuild_brambles()
 	queue_redraw()
+
+
+## A part that kills, inset px inside each end of the strip and height px up from its base.
+func _fit(part: CollisionShape2D, inset: float, height: float) -> void:
+	var rectangle: RectangleShape2D = part.shape as RectangleShape2D
+	rectangle.size = Vector2(maxf(width_tiles * TILE - 2.0 * inset, 1.0), height)
+	part.position = Vector2(0.0, -height / 2.0)
 
 
 ## The area that senses the man within the brambles' reach and the notice of being on screen.

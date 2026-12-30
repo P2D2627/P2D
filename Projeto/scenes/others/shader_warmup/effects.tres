@@ -18,8 +18,8 @@
 [ext_resource type="Shader" uid="uid://qlgk4yyb1r0u" path="res://scenes/others/shaders/cross_light.gdshader" id="16_cross_light"]
 [ext_resource type="Shader" uid="uid://ls8jceo0r7l1" path="res://scenes/screens/level_map/cave_map.gdshader" id="17_cave_map"]
 [ext_resource type="Shader" uid="uid://kf3mjt4wkti4" path="res://scenes/objects/wind/wind_column.gdshader" id="18_wind_column"]
-[ext_resource type="Shader" path="res://scenes/others/path_cover/path_mask.gdshader" id="19_path_mask"]
-[ext_resource type="Shader" path="res://scenes/others/path_cover/path_cover.gdshader" id="20_path_cover"]
+[ext_resource type="Shader" uid="uid://74yyuid2st6m" path="res://scenes/others/path_cover/path_mask.gdshader" id="19_path_mask"]
+[ext_resource type="Shader" uid="uid://c0f4bmu6m4al2" path="res://scenes/others/path_cover/path_cover.gdshader" id="20_path_cover"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_puff"]
 shader = ExtResource("5_puff")

@@ -105,7 +105,7 @@ E, A, S e D do perfil das setas ficam livres para os upgrades.
 
 ## Mecânicas implementadas
 
-A personagem mede 48 px de largura e 96 px de altura, e estas duas dimensões servem de unidade às
+A personagem ocupa 48 px de largura (o corpo tem 47, #443) e 96 px de altura, e estas duas dimensões servem de unidade às
 medidas desta secção. Todos os valores foram medidos no jogo, cuja física corre a 60 passos por
 segundo, seja qual for o monitor.
 
@@ -565,14 +565,14 @@ são silvas.
 | Portão | `scenes/objects/gates/gate.tscn` | barra uma passagem à personagem, aos demónios e à visão destes; desbloqueado, sobe a sua própria altura, por trás da rocha; com Slide Way em Left ou Right, é um alçapão e desliza para esse lado a sua própria largura; pode também ser posto aberto de imediato e trancado outra vez, deslizando de volta ao seu lugar, para uma cena de câmara o mostrar a fechar; desenha-se como uma porta de blocos de pedra num caixilho, com um poste atrás e um pilar à frente (`GateArt`, #284): ao abrir, a arte fica no seu lugar e a porta tomba durante o deslize, enquanto o corpo sobe por trás da rocha, e desaparece quando o portão dá a passagem por livre; ao fechar, volta a erguer-se; num alçapão, a porta aparece deitada, com o topo onde a personagem pisa, e desliza com ele, sem caixilho; o poste de trás desenha-se atrás da personagem e dos cães, como o portão, e a porta e o pilar da frente à frente deles, para a personagem passar entre o poste e o pilar (no jogo, passam para o nó `GateFronts` do próprio nível, depois dos cães e antes da rocha, e seguem a arte por um `RemoteTransform2D`; saem com o portão quando ele é libertado; `test_gate_fronts.gd`); tudo fica atrás da rocha | desliza em 0,8 s (48 passos de física), para abrir e para fechar, e em 1,25 s (75 passos), a duração do som, quando um desbloqueador o abre à vista, com ou sem corte, ou quando uma cena de câmara o mostra: a abrir, a de um desbloqueador; a fechar, a da entrada da fase 2 dos níveis 1 e 2 e a lição depois da primeira morte com um portão aberto; a porta tomba em 10 imagens e volta em 9, repartidas pelo tempo do deslize; tem a largura do portão (96 px com 2 tiles), à mesma escala nos dois eixos, e o que passa do topo fica escondido pela rocha |
 | Desbloqueador | `scenes/objects/gates/gate_unlocker.tscn` | ativa-se uma vez, com a ação de interagir (E, ou X no comando) ao pé dele, e abre os portões da lista Gates; enquanto a personagem está perto e ele ainda não foi usado, mostra por cima a tecla e a palavra "Unlock", como a Velvet mostra "Talk", desenhadas por cima da rocha (Z Index 10, como o aviso do agarrão), porque numa sala baixa ficam dentro do teto; o crucifixo já não o abre; quando é usado, a câmara corta para o portão, com o nível parado, e ele abre 0,6 s depois do corte (ver «Cenas de câmara»); se todos os portões da lista já estiverem inteiros no ecrã, abrem logo, sem corte nem paragem, porque o corte não mostraria nada de novo, como nas três portagens do nível 3 (`test_gate_cutscene.gd`); desenha-se como uma estátua de demónio, apagada até ser usada e com uma chama acesa depois (#284), para que usado e por usar se distingam pela forma e pela luz, e não só pela cor; acesa, ilumina a sala à volta como um fogo mais fraco, com a cor dos fogos e metade da energia e do alcance (luz do `LightingRig`, só no modo de luz do nível) | área de uso de 400 × 192 px, 200 px para cada lado, o alcance que tinha o crucifixo; a chama tem 9 imagens de 0,11 s (Flame Frame Time); a estátua, a 0,6 da escala do desenho, tem cerca de 215 px de altura com a chama e 163 px apagada; a tecla fica 19 px acima da cabeça da estátua apagada, a única que a mostra (estava a 99 px e parecia solta da estátua, #352; `test_unlocker_statue_layout.gd`, no máximo 32 px) |
 | Anel de proximidade | `scenes/objects/gates/proximity_unlocker.tscn` | ativa-se uma vez, na primeira vez que a personagem entra no círculo, sem crucifixo, e abre os portões da lista Gates | alcance (Reach) de 288 px por omissão |
-| Picos letais | `scenes/objects/traps/lethal_spikes.tscn` | um toque mata a personagem de imediato, com qualquer valor de SP, e as silvas puxam-na para dentro (por baixo da tabela). Com Catches ligado (desligado por defeito, ADR 0067), prendem-na em vez disso: corre a 10 % da velocidade, não salta, afunda e perde 150 SP por segundo, e morre se o SP acabar lá dentro (valores no nó `Snag` do `player.tscn`, `test_snag.gd`); os demónios passam por cima sem efeito; desenham-se como silvas, um arbusto e meio por tile, em média (Brambles Per Tile; com um só, a sebe ficava rala), para formarem uma sebe contínua, com a altura e o espelho escolhidos ao acaso a partir da posição da faixa, que fica sempre igual; sem arte (Art), voltam aos dentes; uma faixa no chão nasce entre as pedras da rocha, e uma virada para uma parede ou um teto desenha-se por cima da rocha (Turned Z Index, 2), para as silvas se verem (#284, `test_drawn_over_the_rock.gd`) | parte que mata com 24 px de altura e 4 px de folga em cada ponta, para um salto que passe à vista passar mesmo; cada arbusto com 40 px de altura, mais ou menos 10 %, que cobre a parte que mata de ponta a ponta (`test_lethal_spikes_art.gd`) |
+| Picos letais | `scenes/objects/traps/lethal_spikes.tscn` | um toque mata a personagem de imediato, com qualquer valor de SP, e as silvas puxam-na para dentro (por baixo da tabela). Com Catches ligado (desligado por defeito, ADR 0067), prendem-na em vez disso: corre a 10 % da velocidade, não salta, afunda e perde 150 SP por segundo, e morre se o SP acabar lá dentro (valores no nó `Snag` do `player.tscn`, `test_snag.gd`); os demónios passam por cima sem efeito; desenham-se como silvas, um arbusto e meio por tile, em média (Brambles Per Tile; com um só, a sebe ficava rala), para formarem uma sebe contínua, com a altura e o espelho escolhidos ao acaso a partir da posição da faixa, que fica sempre igual; sem arte (Art), voltam aos dentes; uma faixa no chão nasce entre as pedras da rocha, e uma virada para uma parede ou um teto desenha-se por cima da rocha (Turned Z Index, 2), para as silvas se verem (#284, `test_drawn_over_the_rock.gd`) | a parte que mata tem 24 px de altura, com 4 px de folga em cada ponta, e 34 px a partir de 20 px de cada ponta (#445), para um salto que passe à vista passar mesmo; cada arbusto com 40 px de altura, mais ou menos 10 %, que cobre a parte que mata de ponta a ponta (`test_lethal_spikes_art.gd`) |
 | Plataforma que desaba | `scenes/objects/platforms/collapsing_platform.tscn` | usa o mesmo tile das plataformas de sentido único; pousar nela faz com que estale e desapareça; saltar através dela, de baixo, não a ativa; volta ao fim de Come Back Time, com 0 fica desaparecida até o nível recomeçar; desenha-se como uma laje fina, mais fina do que a das plataformas que aguentam (`CollapsingPlatformArt`, #284), que racha enquanto aguenta e se parte quando desaparece; os tiles continuam a piscar por baixo, invisíveis no nível iluminado | desaparece em 0,6 s (36 passos) e volta ao fim de 3 s; racha em 5 imagens repartidas pelos 0,6 s, parte-se em 2 de 0,11 s e esbate-se em 0,2 s; volta inteira em 0,25 s; acima de 4 tiles leva uma laje por cada 4, a segunda espelhada |
 
 A largura e a altura destes elementos definem-se em tiles, no Inspector. A morte imediata é o método
 `die()` da personagem, que a imobiliza enquanto o nível recomeça.
 
 Os picos não detetam o corpo da personagem, mas uma caixa de dano só deles, a `BrambleHurtbox`
-(#368, ADR 0085). O corpo é um retângulo de 48 × 96 px, cujos cantos de baixo ficam vazios no
+(#368, ADR 0085). O corpo era um retângulo de 48 × 96 px (47 desde a #443), cujos cantos de baixo ficam vazios no
 desenho, e no playtest de 1/12 a personagem morria nas pontas das faixas sem tocar na silva que se
 vê. A `BrambleHurtbox` tem a largura do corpo até 60 px acima dos pés e estreita daí para baixo até
 28 px nos pés, 14 px para cada lado do meio; a andar, o pé desenhado chega a 11,9 px do meio à
@@ -603,12 +603,32 @@ a 36 px, 4 e 2,2 px; a 48 px, 3 e 3,6 px; a 72 px, 1 e 4,2 px. O de 60 px tem me
 o pior caso continua em 18 px. A deteção chega com até um passo de física de atraso: a andar, a
 personagem entra até mais 10 px antes de morrer; a cair depressa, até mais 23 px.
 
+No playtest de 18/12 a personagem atravessou silvas sem morrer (#445). Medidas uma a uma, com as silvas
+paradas, as 480 faixas dos três níveis tinham todas a mesma causa: um arbusto desenha-se com 36 a 44 px
+de altura e só matavam os 24 px de baixo, pelo que o pé entrava nas pontas e ela sobrevivia. Subir a
+parte que mata por igual para 34 px faria morrer sem tocar junto às pontas da faixa, onde os arbustos
+são redondos. Por isso a parte que mata tem agora duas zonas: a de 24 px (`Shape`) e uma segunda de
+34 px (`Tips`, com os valores Tips Height e Tips Inset), que começa 20 px para dentro de cada ponta. O
+topo da `BrambleHurtbox` desceu de 96 para 86 px e perdeu os cantos, porque ao lado da cabeça não há
+desenho e a personagem morria nas silvas das paredes até 17,6 px antes de lhes tocar. Nos três níveis:
+
+| Situação | Antes | Agora |
+|---|---|---|
+| A cair de cima, desenho dentro da silva | mediana 6 px, até 11,2 px | mediana 1 px, até 5,1 px |
+| A cair de cima, ar | 0 px | até 2,2 px no chão, 1 % dos casos com ar; até 5,3 px nas paredes |
+| No ar, junto a uma ponta de uma faixa no chão, ar | até 9,6 px | até 8,4 px |
+| No ar, junto a uma ponta de uma faixa na parede, ar | até 17,6 px | até 10,2 px |
+| A deslizar na parede contra uma ponta, desenho dentro da silva | até 4,5 px | até 8 px |
+| Num teto | ar até 6,6 px, dentro até 10 px | igual |
+
 O `test_bramble_fair_touch.gd` verifica que o canto vazio da caixa do corpo, 2 × 2 px dentro da
 parte que mata, não mata; que a base estreita da forma, lida da cena, 2 px dentro mata; que, de pé no
 chão, uma parte que mata a 19 px do meio da personagem não mata e a 17 px mata (falha com a caixa e
 com o corte a 24 px); que uma queda a meio da faixa mata; que duas áreas da personagem na mesma faixa
 contam como uma, para a faixa só a soltar quando sai a última; e que nenhuma faixa dos níveis da
-lista do `Main` tem a parte que mata mais alta do que o corte.
+lista do `Main` tem a parte que mata mais alta do que o corte. Verifica ainda (#445) que os pés 32 px
+acima da base matam a meio da faixa e não matam junto à ponta redonda, que a 37 px, acima do desenho,
+não matam, e que os cantos ao lado da cabeça ficam fora da forma.
 
 Quando as silvas a matam, o jogo congela 0,1 s, a única paragem do jogo, com a personagem desenhada
 a branco. Durante o congelamento, o jogo corre a 2 % da velocidade e não a zero: com o tempo parado,
@@ -1816,6 +1836,7 @@ godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_jump_bu
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_wall_slide.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_wall_jump.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_ledge_assist.gd
+godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_gap_by_a_wall.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_jump_signals.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_debug_overlay.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_lighting_debug_page.gd
@@ -2091,7 +2112,8 @@ ou a deslizar na parede contra uma ponta. Mede também, nas mesmas posições, q
 na silva enquanto a forma ainda está fora da parte que mata. Imprime ainda os pontos da `BrambleHurtbox` e a largura
 do desenho da personagem a cada 12 px de altura. Com a variável de ambiente `PROBE_TOUCH` (pontos
 `x,y` separados por espaços, a partir dos pés), mede outra forma sem mexer na cena. Os números
-estão em "Portões, picos letais e plataformas que desabam".
+estão em "Portões, picos letais e plataformas que desabam". A `PROBE_LEVEL`, com o caminho de uma
+cena, mede outro nível.
 
 ```
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/measures/measure_hazard_hitboxes.gd
@@ -2482,7 +2504,7 @@ godot --headless --path Projeto --script res://tests/tools/make_licenses.gd -- -
 ### A personagem por dentro
 
 A cena é `scenes/characters/player/player.tscn`, com o script `scenes/characters/player/player.gd`: um `CharacterBody2D` com uma
-caixa de colisão de 48 × 96 px e a origem nos pés, pelo que, num nível, a origem fica na linha do
+caixa de colisão de 47 × 96 px e a origem nos pés, pelo que, num nível, a origem fica na linha do
 chão. Está na camada `player` e colide com `world`, `one_way_platform` e `enemy`. Os valores vêm de um
 recurso `PlayerMovementStats` (`scenes/characters/player/player_movement_stats.gd`), guardado em
 `scenes/characters/player/player_movement_stats.tres`.
@@ -2612,10 +2634,18 @@ primeiro sistema que precise dele.
   qual esse passo fica livre. A personagem sobe essa altura, e mais 1 px para cima da borda, para
   pousar mesmo sem velocidade de lado; sem esse píxel, ficava a pairar junto à face, subida em
   cada passo. Deixa de cair, e a tolerância de parede esvazia-se, como ao
-  aterrar, para que a tecla de saltar não dê um salto da parede para trás. Um teto não precisa de
-  verificação própria: a personagem é mais alta do que qualquer subida, e o `test_move()`
-  empurra-a para fora do teto, para baixo, onde a parede ainda trava o passo. O
-  `test_ledge_assist.gd` verifica-o.
+  aterrar, para que a tecla de saltar não dê um salto da parede para trás. Antes de cada subida, um
+  `test_move()` para cima confirma que não há teto (#443). Sem isso, longe da origem do nível, debaixo de
+  um teto e contra uma parede da altura dela, o `test_move()` dava por livre um sítio dentro do teto: a
+  ajuda subia-a, o motor empurrava-a de volta e ela ficava parada no ar em cada passo. O
+  `test_ledge_assist.gd` verifica-o, com um canto do nível 1 onde acontecia em 30 de 30 tentativas.
+- O corpo tem 47 px de largura, menos 1 px do que um tile (#443). Com 48 px, num vão de um tile entre um
+  patamar e a parede não sobrava folga: a personagem ficava em cima do vão e o estado alternava em cada
+  passo entre o chão e a parede, o que fazia vibrar o desenho, como no playtest de 18/12. A empurrar
+  contra essa parede, o motor tomava-a ainda por chão e descia-a 1 px por passo: um chão com a inclinação
+  de uma parede não conta, e enquanto ele existe a opção `floor_block_on_wall` do `CharacterBody2D` fica
+  desligada. Desligada sempre, a personagem encostada a uma parede deixava de estar no chão. O
+  `test_gap_by_a_wall.gd` verifica as duas coisas.
 - A personagem emite um sinal em cada salto: `jumped` no salto do chão, incluindo os que usam as
   tolerâncias, e `wall_jumped` no salto da parede, que não emite o primeiro. Ambos enviam dois
   valores: os passos de física decorridos desde que a personagem deixou o chão ou a parede (0 se

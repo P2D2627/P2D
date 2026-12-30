@@ -130,6 +130,8 @@ func _play(step: Dictionary) -> void:
 			_player.global_position = Vector2(float(move["x"]), float(move["y"]))
 			_player.velocity = Vector2(float(move["vx"]), 0.0)
 	var stop: Variant = move.get("stop")
+	# The route was worked out with a body a whole tile wide: his sides now meet a wall this much later.
+	var later: float = (TILE - body_size(_player).x) / 2.0
 	var switch: Array = move.get("switch", [])
 	var moved: bool = false
 	for frame: int in MOVE_FRAMES:
@@ -140,7 +142,7 @@ func _play(step: Dictionary) -> void:
 		if _player.is_dead():
 			break
 		if stop != null and _stand_in.run_direction != 0.0:
-			if (_player.global_position.x - float(stop)) * _stand_in.run_direction >= 0.0:
+			if (_player.global_position.x - float(stop)) * _stand_in.run_direction >= later:
 				_stand_in.run_direction = 0.0
 		if _got_there(target):
 			moved = true
