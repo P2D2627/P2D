@@ -97,6 +97,14 @@ shader_parameter/lit = false
 [sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_unshaded"]
 light_mode = 1
 
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_unshaded_add"]
+blend_mode = 1
+light_mode = 1
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_unshaded_mul"]
+blend_mode = 3
+light_mode = 1
+
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_wind_column"]
 shader = ExtResource("18_wind_column")
 shader_parameter/light_colour = Color(1, 1, 1, 1)
@@ -256,10 +264,10 @@ shader_parameter/cells = Vector2(1, 1)
 [resource]
 script = ExtResource("1_list")
 lit_rects = Array[Material]([SubResource("ShaderMaterial_shard"), SubResource("ShaderMaterial_flash")])
-lit_polygons = Array[Material]([SubResource("ShaderMaterial_soul")])
+lit_polygons = Array[Material]([SubResource("ShaderMaterial_soul"), SubResource("CanvasItemMaterial_unshaded"), SubResource("CanvasItemMaterial_unshaded_mul")])
 unlit_rects = Array[Material]([SubResource("ShaderMaterial_iris"), SubResource("ShaderMaterial_motion_blur"), SubResource("ShaderMaterial_invert"), SubResource("ShaderMaterial_soft_shadow"), SubResource("ShaderMaterial_screen_blur"), SubResource("ShaderMaterial_row_shadow"), SubResource("ShaderMaterial_desaturate"), SubResource("ShaderMaterial_soul_bar_ink"), SubResource("ShaderMaterial_soul_bar_burn"), SubResource("ShaderMaterial_cross_light"), SubResource("ShaderMaterial_cave_map"), SubResource("ShaderMaterial_path_mask"), SubResource("ShaderMaterial_path_cover")])
-unlit_polygons = Array[Material]([SubResource("CanvasItemMaterial_unshaded"), SubResource("ShaderMaterial_wind_column")])
+unlit_polygons = Array[Material]([SubResource("CanvasItemMaterial_unshaded"), SubResource("CanvasItemMaterial_unshaded_mul"), SubResource("ShaderMaterial_wind_column")])
 unlit_ninepatches = Array[Material]([SubResource("ShaderMaterial_invert")])
-lit_particles = Array[Material]([SubResource("ShaderMaterial_puff"), SubResource("ShaderMaterial_puff_unshaded"), null])
+lit_particles = Array[Material]([SubResource("ShaderMaterial_puff"), SubResource("ShaderMaterial_puff_unshaded"), null, SubResource("CanvasItemMaterial_unshaded_add")])
 unlit_clipped = Array[Material]([null])
-unlit_particles = Array[Material]([null])
+unlit_particles = Array[Material]([null, SubResource("CanvasItemMaterial_unshaded_add")])
