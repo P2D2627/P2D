@@ -6855,7 +6855,9 @@ A Asmodeu é um nó próprio (`scenes/characters/demon/asmodeus.tscn`), desenhad
 visual novel de CDJ, com 150 px de altura, e com o nome por cima. Não combate. Quando fala, aparece ao lado do homem, prende-o
 como a Velvet (sem correr, saltar nem erguer o crucifixo), fala no balão do jogo e desaparece.
 Enquanto fala, os cães do nível ficam parados (Asmodeus › Stills), para que nenhum morda o homem
-preso. O que acontece a seguir decidem as falas, através das ofertas.
+preso. A paragem fica para o fim do passo (#436): a
+conversa da saída começa numa área, a meio da física, e o Godot recusava pôr os corpos dos 98 cães
+estáticos, com um erro por cada um (`test_asmodeus.gd`). O que acontece a seguir decidem as falas, através das ofertas.
 
 Atrás da figura há uma aura cor-de-rosa, a menos de 16 em 255 da cor do fogo do nível 1 (`fire`, na `LevelPalette`),
 pedida no playtest de 3/12 e feita depois do de 5/12 (#378): um brilho radial (`GradientTexture2D`),

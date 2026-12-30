@@ -3,6 +3,7 @@ extends "res://tests/support/player_test.gd"
 
 const ASMODEUS_SCENE: PackedScene = preload("res://scenes/characters/demon/asmodeus.tscn")
 const BRAMBLES_SCENE: PackedScene = preload("res://scenes/objects/traps/lethal_spikes.tscn")
+const DOG_SCENE: PackedScene = preload("res://scenes/characters/demon/demon.tscn")
 ## The one_way_platform physics layer (9), as a bit.
 const ONE_WAY_LAYER: int = 256
 ## Her last cue; the first answer at each of its choices runs it to the end.
@@ -14,6 +15,9 @@ const MAX_CHOICES: int = 8
 ## Presses of Crucifix made in her talk, and the physics frames each is held, then let go.
 const PRESSES: int = 3
 const PRESS_FRAMES: int = 4
+## Where the dog of the talk from an area stands, and how wide the area is, over the man.
+const DOG_X: float = 700.0
+const AREA_SIZE: float = 200.0
 
 
 func _initialize() -> void:
@@ -22,6 +26,7 @@ func _initialize() -> void:
 	make_platform(-2000.0, 2000.0)
 	var results: Array[bool] = []
 	results.append(await _a_talk_holds_the_man_and_lets_him_go_after())
+	results.append(await _a_talk_from_an_area_makes_the_dogs_static_until_it_ends())
 	results.append(await _a_press_in_her_talk_is_not_refused())
 	results.append(await _appear_at_puts_her_beside_a_point())
 	finish(results)
@@ -52,6 +57,46 @@ func _a_talk_holds_the_man_and_lets_him_go_after() -> bool:
 			("Talk: hidden at first %s; while talking shown, the man held, the crucifix down, one "
 			+ "balloon %s; after the last line it ended %s, the man let go and she hid %s; started %s, "
 			+ "ended %s") % [hidden_first, held, over, let_go, started, ended])
+
+
+## Her talk starts as the man enters an area, as at the exit of level 1, in the middle of the physics.
+func _a_talk_from_an_area_makes_the_dogs_static_until_it_ends() -> bool:
+	var player: Player = await spawn_on_floor(Vector2(0.0, -2.0))
+	if player == null:
+		return report(false, "From an area: the man never landed")
+	var dog: Demon = DOG_SCENE.instantiate() as Demon
+	dog.position = Vector2(DOG_X, -2.0)
+	root.add_child(dog)
+	var asmodeus: Asmodeus = _add_asmodeus(player)
+	asmodeus.stills = [dog]
+	var ended: Array[String] = []
+	asmodeus.talk_ended.connect(func(cue: String) -> void: ended.append(cue))
+	await wait_frames(PRESS_FRAMES)
+	var before: PhysicsServer2D.BodyMode = PhysicsServer2D.body_get_mode(dog.get_rid())
+	var area: Area2D = Area2D.new()
+	area.collision_mask = player.collision_layer
+	var shape: CollisionShape2D = CollisionShape2D.new()
+	shape.shape = RectangleShape2D.new()
+	(shape.shape as RectangleShape2D).size = Vector2.ONE * AREA_SIZE
+	area.add_child(shape)
+	area.body_entered.connect(func(_body: Node2D) -> void: asmodeus.talk(CUE), CONNECT_ONE_SHOT)
+	root.add_child(area)
+	var talking: bool = await wait_until(asmodeus.is_talking)
+	await wait_frames(PRESS_FRAMES)
+	var during: PhysicsServer2D.BodyMode = PhysicsServer2D.body_get_mode(dog.get_rid())
+	var still: bool = not dog.can_process()
+	await _talk_to_the_end(await _balloon_of(asmodeus), ended)
+	await wait_frames(PRESS_FRAMES)
+	var after: PhysicsServer2D.BodyMode = PhysicsServer2D.body_get_mode(dog.get_rid())
+	var passed: bool = talking and still and before == PhysicsServer2D.BODY_MODE_KINEMATIC \
+			and during == PhysicsServer2D.BODY_MODE_STATIC and after == before and dog.can_process()
+	var verdict: bool = report(passed, ("A talk started by an area: talking %s, the dog still %s, its body's mode "
+			+ "%d before, %d during (static is %d) and %d after, going again %s") % [talking, still, before, during,
+			PhysicsServer2D.BODY_MODE_STATIC, after, dog.can_process()])
+	for node: Node in [area, asmodeus, dog]:
+		node.queue_free()
+	await remove_player(player)
+	return verdict
 
 
 ## Her talk keeps the crucifix down silently: no press of Crucifix in it is refused.
