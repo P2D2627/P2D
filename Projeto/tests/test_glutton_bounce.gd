@@ -141,6 +141,9 @@ func _landing_off_its_middle_throws_him_straight_up() -> bool:
 		put_a_stand_in(man)
 		var measured: Array[float] = await _throw_of(man, glutton)
 		var expected: float = glutton.stats.bounce_jump_share * man.stats.jump_height
+		if not measured.is_empty():
+			# From its top, not from where on its slope he came down.
+			measured[0] += glutton.position.y - KnockOff.box_of(glutton).size.y - measured[3]
 		await _clear([ground, glutton, man])
 		var straight: bool = not measured.is_empty() and absf(measured[1]) <= STRAIGHT_SPEED \
 				and absf(measured[0] - expected) <= HEIGHT_TOLERANCE

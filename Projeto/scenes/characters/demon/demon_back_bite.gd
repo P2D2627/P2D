@@ -15,6 +15,8 @@ const LANDING_MARGIN: float = 16.0
 const LANDING_DROP: float = 48.0
 ## Two ways out this near, in px, are as short: he goes away from the demon's middle.
 const SAME_REACH: float = 2.0
+## How long, in px, the second look for a wall is: a look moves in 256 steps, too coarse over a long throw.
+const CLOSE_LOOK: float = 4.0
 
 @export var hitbox: Hitbox
 ## The demon whose back it is.
@@ -189,10 +191,19 @@ func _wall_toward(side: float, reach: float) -> float:
 	var feet: float = body.global_position.y + KnockOff.box_of(body).position.y
 	_room_query.transform = Transform2D(0.0, Vector2(_rider.global_position.x, feet - man.size.y / 2.0))
 	_room_query.collision_mask = wall_layers
-	_room_query.motion = Vector2(side * reach, 0.0)
+	var free: float = _free_way(side * reach)
+	if free < reach:
+		_room_query.transform.origin.x += side * free
+		free = minf(free + _free_way(side * CLOSE_LOOK), reach)
+	return free
+
+
+## How far, in px, the room asked for can go along motion, in px across.
+func _free_way(motion: float) -> float:
+	_room_query.motion = Vector2(motion, 0.0)
 	var share: float = get_world_2d().direct_space_state.cast_motion(_room_query)[0]
 	_room_query.motion = Vector2.ZERO
-	return reach if share >= 1.0 else share * reach
+	return share * absf(motion)
 
 
 ## True when there is floor at x, near the demon's, and no spikes by it.
