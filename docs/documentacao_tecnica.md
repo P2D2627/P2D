@@ -223,8 +223,8 @@ botão estiver premido e houver carga. A carga funciona como uma bateria de 5 s:
 erguido gasta um segundo, e largar o botão guarda o resto. Com o crucifixo em baixo, a carga volta a
 encher de vazia a cheia em 15 s, pelo que cada segundo gasto volta em 3 s. Um toque dado até 0,1 s
 antes de aterrar ainda o ergue na aterragem, se o botão continuar premido, à semelhança da
-tolerância do salto. Baixa quando o botão é largado, quando a personagem sai do chão ou quando a
-carga acaba. Se a carga acabar, o crucifixo fica bloqueado durante os 15 s em que volta a encher;
+tolerância do salto. Baixa quando o botão é largado, quando a personagem sai do chão ou morre, ou quando a
+carga acaba. Depois da morte, nenhum toque o ergue até o nível recomeçar (#471). Se a carga acabar, o crucifixo fica bloqueado durante os 15 s em que volta a encher;
 um toque dado até 0,1 s antes do fim do bloqueio também conta. Depois de baixar com carga, fica
 pelo menos 0,35 s em baixo, para que toques rápidos não façam a luz piscar mais de três vezes por
 segundo (medido: sem este tempo, toques a cada dois frames erguiam-no 60 vezes em 2 s).
@@ -238,7 +238,7 @@ para.
 Para quem não consegue manter um botão premido, a linha Crucifix do separador Controls (#340)
 troca Hold, o predefinido, por Toggle: um toque ergue o crucifixo e o seguinte baixa-o. A carga, o
 bloqueio e todos os tempos ficam iguais, e o crucifixo continua a baixar sozinho quando a carga
-acaba ou quando a personagem sai do chão; para o erguer outra vez é preciso um toque novo. O toque
+acaba ou quando a personagem sai do chão ou morre; para o erguer outra vez é preciso um toque novo. O toque
 que o baixa não fica guardado como pedido para o erguer, senão voltaria a subir passados os 0,35 s
 em baixo. A linha diz Hold ou Toggle, e não On ou Off, porque o nome da escolha explica o que faz.
 A alternativa segue as Game Accessibility Guidelines (s.d.-a), que pedem uma alternativa a manter
@@ -1368,8 +1368,8 @@ crucifixo dá lugar a um impulso que desce até zero ao longo de meio segundo, e
 repente, e assim o bloqueio sente-se sempre; largado antes, o crucifixo baixa sem impulso. Cada vez
 que algo que o crucifixo empurra entra na luz dele, como um cão que corre para a personagem, vibra uma pancada curta no motor
 fraco, por cima da vibração contínua. Vários a entrar no mesmo instante dão uma só pancada, e o
-desbloqueador de um portão, que já não responde ao crucifixo, não dá nenhuma. Depois da
-morte, o crucifixo fica erguido até a sala recomeçar, mas o que ele faz já não vibra. Um impulso faz
+desbloqueador de um portão, que já não responde ao crucifixo, não dá nenhuma. A
+morte baixa o crucifixo, e o que ele faz já não vibra. Um impulso faz
 a vibração contínua descer a 30 % só nos motores que ele usa, para que se sinta por cima dela, e ela
 volta a subir à medida que o impulso desce. Assim, os toques para se soltar, só no motor fraco, não
 escondem o afundar. Quando dois impulsos se juntam, cada motor fica no mais forte, sem os somar. A
@@ -4288,8 +4288,8 @@ mede para escolher o som, e não com a velocidade, porque a queda chega à veloc
 contacto, como o `landed`. Os picos letais matam sem sinal próprio: chamam a morte da personagem. O
 `ImpactFeedback` ouve a entrada da `BrambleHurtbox` da personagem nos picos e reconhece a morte nos picos quando essa
 entrada e a morte caem no mesmo passo de física, por qualquer ordem, sem mudar o script dos picos. A
-vibração contínua do crucifixo lê o aviso do próprio crucifixo, o mesmo que a luz segue. Depois da
-morte, o crucifixo fica erguido até a sala recomeçar, e o `ImpactFeedback` deixa de responder ao que
+vibração contínua do crucifixo lê o aviso do próprio crucifixo, o mesmo que a luz segue. A
+morte baixa o crucifixo, e o `ImpactFeedback` deixa de responder ao que
 ele diz. Ficaram de fora três alternativas: derivar a vibração do trauma do tremor,
 que dava a todos os momentos a mesma mistura de motores e fundia os toques rápidos do agarrão num
 zumbido; um segundo nó a ouvir os mesmos sinais por conta própria, que duplicava a procura dos
