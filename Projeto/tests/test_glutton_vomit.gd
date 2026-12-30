@@ -75,6 +75,9 @@ const INSIDE_SPIT_OFFSET: Vector2 = Vector2(120.0, -40.0)
 const INSIDE_SPIT_VELOCITY: Vector2 = Vector2(-300.0, 0.0)
 ## The spit's radius, in px: a drop is out of the crucifix's reach once that far past it.
 const SPIT_RADIUS: float = 12.0
+## The thin floors: a tile thick, and how far under the mouth each is.
+const TILE: float = 24.0
+const THIN_FLOOR_DEPTHS: Array[float] = [82.0, 500.0, 530.0, 1840.0, 6400.0]
 
 
 func _initialize() -> void:
@@ -89,6 +92,7 @@ func _initialize() -> void:
 	results.append(await _the_pour_falls_and_takes_its_sp_on_the_way())
 	results.append(await _it_stops_on_him_and_falls_on_once_he_steps_out())
 	results.append(await _with_no_limit_it_falls_to_a_far_floor())
+	results.append(await _it_never_falls_through_a_thin_floor())
 	results.append(await _it_pours_with_no_man_about())
 	results.append(await _it_never_pours_away_from_an_edge())
 	results.append(await _it_never_pours_into_a_wall())
@@ -288,6 +292,30 @@ func _the_stream_runs_along_its_foot_and_then_falls() -> bool:
 			"Stream along its L: %.1f px half way along its foot (%.1f), %.1f px at its end (%.0f), %.1f px %.1f s into the fall (%.1f)"
 			% [half_way, stats.pour_reach / 2.0, at_foot, stats.pour_reach, falling,
 			FALL_CHECK_TIME, expected_fall])
+
+
+## With no limit, over floors one tile thick, however far, and by a ledge it only brushes.
+func _it_never_falls_through_a_thin_floor() -> bool:
+	var stats: GluttonStats = _pouring_stats(SHORT_POUR)
+	var missed: Array[String] = []
+	for depth: float in THIN_FLOOR_DEPTHS:
+		for brushes: bool in [false, true]:
+			var pieces: Array[Node] = [make_wall(-FLOOR_HALF_WIDTH, FLOOR_HALF_WIDTH, depth, depth + TILE)]
+			if brushes:
+				pieces.append(make_wall(stats.pour_reach + stats.pour_width / 2.0, FLOOR_HALF_WIDTH,
+						depth - 2.0 * TILE, depth - TILE))
+			var stream: VomitPour = Glutton.POUR_SCENE.instantiate() as VomitPour
+			root.add_child(stream)
+			pieces.append(stream)
+			await physics_frame
+			await physics_frame
+			stream.start(stats, 1.0)
+			var fall: float = stream.get_length() - stats.pour_reach - VomitPour.CONTACT_DEPTH
+			if not stream.is_landing_on_floor() or absf(fall - depth) > LENGTH_TOLERANCE:
+				missed.append("%d px down, by a ledge %s: fell %.0f" % [depth, brushes, fall])
+			await _clear(pieces)
+	return report(missed.is_empty(), "Pour onto floors %d px thick, %s px down: missed %s"
+			% [TILE, THIN_FLOOR_DEPTHS, missed])
 
 
 ## A glutton at the edge of a ledge that only pours.

@@ -804,6 +804,10 @@ basta rodá-lo no editor para mudar a direção.
   boca, pedras saltitam e o cone treme. O início no ciclo (Start Offset) desfasa respiradouros
   vizinhos, e Random Rest torna as pausas irregulares.
 
+Um respiradouro só trabalha quando faz falta (#484). Mede uma faixa quando a personagem está nela ou
+quando a coluna se pode ver, no máximo uma vez por passo, e fora do ecrã não mexe nem desenha
+partículas. Antes, os 31 do nível 2 faziam as duas coisas em todos os passos, em qualquer sítio do mapa.
+
 A personagem não sabe que os respiradouros existem. Aceita ventos (`set_wind`), guardados pelo nome
 de quem os colocou e somados, como os modificadores de movimento do crucifixo. Os valores afinam-se
 no grupo Wind das Stats da personagem e no Inspector de cada respiradouro. O `test_wind.gd` verifica
@@ -7698,6 +7702,27 @@ para 2,253 s com Latch Gap 0,5 s e 0,133 s para 0,146 s depois do bip antigo, e 
 cães que voltaram ao posto, foram procurar ou foram atirados; que cada som se cala com Enabled
 desligado; que os limites por passo se cumprem; e que fazer um cão e tocar todos os seus sons não
 tira números do gerador global. Se os sons dos cães soam bem, só se confirma a jogar.
+
+#### A física do guloso: ressalto, jorro e poças
+
+- **Ressalto.** O topo do ressalto fica sempre à mesma altura acima do guloso, seja qual for a queda e
+  o ponto do corpo em que a personagem aterra. Antes contava-se de onde ela lhe tocava, e o topo
+  variava 26 px (`test_glutton_bounce.gd`).
+- **Jorro.** Procura o chão em troços de 512 px, a começar na boca. Antes procurava de uma vez até
+  20 000 px: o Godot divide a procura em 256 passos, cada um ficava com 78 px, e o jorro saltava
+  chãos com um tile de espessura e caía através deles (`test_glutton_vomit.gd`).
+- **Poças.** Ao nascer, uma poça procura o seu chão de meio em meio tile e só olha de 4 em 4 px onde
+  ele acaba. A forma é a mesma, com menos raios.
+
+Tempo de frame no nível 2 iluminado, com janela de 1920 × 1080, sem sincronização vertical, em duas
+séries de medições:
+
+| Sítio | Antes | Depois |
+|---|---|---|
+| Fase 3, com 8 gulosos a menos de 1000 px | 12,1 e 12,4 ms | 5,6 e 6,9 ms |
+| Fase 3, com 7 gulosos a menos de 1000 px | 11,8 e 11,6 ms | 5,5 e 7,0 ms |
+
+A maior parte do ganho vem dos respiradouros, que pesavam em todo o nível (ver "Vento: respiradouros").
 
 #### Sons no mundo: o guloso, os portões, os imps e as plataformas
 

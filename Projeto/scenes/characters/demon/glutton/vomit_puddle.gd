@@ -11,6 +11,8 @@ const ART_SIZE: Vector2 = Vector2(200.0, 26.0)
 const ART_HEIGHT: float = 30.0
 ## How far apart, in px, the puddle looks for its surface as it spreads: a sixth of a tile.
 const PROBE_STEP: float = 4.0
+## Of those looks, only one in this many is taken until one finds no surface: half a tile apart.
+const LOOKS_A_STRIDE: int = 3
 ## How far off and into its surface, in px, each look for it goes.
 const PROBE_DEPTH: float = 4.0
 ## The least width, in px, of what is left past an edge for it to spill: less is too little to see.
@@ -36,8 +38,8 @@ var held: bool = false
 var _frames: int = 0
 ## Where it lies, in its own space.
 var _rect: Rect2 = Rect2()
-## The bits of SURFACE_LAYERS, found as it comes in.
-var _surfaces: int = 0
+## The bits of SURFACE_LAYERS, the same for every puddle: found by the first.
+static var _surfaces: int = 0
 
 @onready var _shape: CollisionShape2D = $CollisionShape2D
 @onready var _art: AnimatedSprite2D = $Art
@@ -47,7 +49,8 @@ func _ready() -> void:
 	super()
 	assert(stats != null, "VomitPuddle: set its Stats before it goes in the tree.")
 	sp_per_second = stats.puddle_sp_per_second
-	_surfaces = _bits_of(SURFACE_LAYERS)
+	if _surfaces == 0:
+		_surfaces = _bits_of(SURFACE_LAYERS)
 	if width <= 0.0:
 		width = stats.puddle_width
 	_rect = _floor_rect() if is_on_a_floor() else _wall_rect()
@@ -153,18 +156,27 @@ func _reach(along: Vector2, most: float) -> Array:
 	var space: PhysicsDirectSpaceState2D = get_world_2d().direct_space_state
 	var off: Vector2 = Vector2.UP if is_on_a_floor() else Vector2(signf(normal.x), 0.0)
 	var lane: Vector2 = global_position + off * HEIGHT / 2.0
-	var reach: float = 0.0
-	var distance: float = 0.0
-	while reach < most:
-		distance = minf(distance + PROBE_STEP, most)
-		var spot: Vector2 = global_position + along * distance
-		var in_the_way: Dictionary = _ray(space, lane, spot + off * HEIGHT / 2.0)
-		if not in_the_way.is_empty():
-			return [minf(reach, (in_the_way.position as Vector2).distance_to(lane)), false]
-		if _ray(space, spot + off * PROBE_DEPTH, spot - off * PROBE_DEPTH).is_empty():
-			return [reach, true]
-		reach = distance
-	return [reach, false]
+	var in_the_way: Dictionary = _ray(space, lane, lane + along * most)
+	var room: float = most if in_the_way.is_empty() \
+			else (in_the_way.position as Vector2).distance_to(lane)
+	# The looks before what is in the way, the last one at most if nothing is.
+	var looks: int = ceili(most / PROBE_STEP) if in_the_way.is_empty() \
+			else maxi(ceili(room / PROBE_STEP) - 1, 0)
+	var found: int = 0
+	while found < looks:
+		var next: int = mini(found + LOOKS_A_STRIDE, looks)
+		if not _has_surface(space, along * minf(next * PROBE_STEP, most), off):
+			while _has_surface(space, along * minf((found + 1) * PROBE_STEP, most), off):
+				found += 1
+			return [found * PROBE_STEP, true]
+		found = next
+	return [minf(found * PROBE_STEP, room), false]
+
+
+## True when its surface goes on at at, from its origin; off is the way the surface faces.
+func _has_surface(space: PhysicsDirectSpaceState2D, at: Vector2, off: Vector2) -> bool:
+	var spot: Vector2 = global_position + at
+	return not _ray(space, spot + off * PROBE_DEPTH, spot - off * PROBE_DEPTH).is_empty()
 
 
 func _ray(space: PhysicsDirectSpaceState2D, from: Vector2, to: Vector2) -> Dictionary:

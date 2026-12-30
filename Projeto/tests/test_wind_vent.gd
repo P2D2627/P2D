@@ -6,6 +6,9 @@ const ENEMY_LAYER: int = 4
 ## The mouth, high over the floor at y = 0; the column runs right from it, 128 px tall.
 const MOUTH: Vector2 = Vector2(0.0, -3000.0)
 const WIDTH: float = 128.0
+## Where a vent is off every screen, and the frames of its gust it is watched there.
+const FAR_AWAY: Vector2 = Vector2(20000.0, 30000.0)
+const FAR_FRAMES: int = 10
 
 
 func _initialize() -> void:
@@ -18,6 +21,7 @@ func _initialize() -> void:
 	results.append(await _the_man_gets_the_gust())
 	results.append(await _half_in_takes_part())
 	results.append(await _the_gust_moves_its_particles())
+	results.append(await _far_from_all_it_does_nothing_until_the_man_comes())
 	finish(results)
 
 
@@ -116,6 +120,9 @@ func _the_man_gets_the_gust() -> bool:
 
 ## In a gust its particles of air run on, frame after frame, away from the mouth.
 func _the_gust_moves_its_particles() -> bool:
+	var camera: Camera2D = Camera2D.new()
+	camera.position = MOUTH
+	root.add_child(camera)
 	var player: Player = spawn_player(MOUTH + Vector2(-600.0, 400.0))
 	put_a_stand_in(player)
 	player.set_physics_process(false)
@@ -129,9 +136,37 @@ func _the_gust_moves_its_particles() -> bool:
 		if not is_equal_approx(before[i], after[i]):
 			moved += 1
 	vent.queue_free()
+	camera.queue_free()
 	await remove_player(player)
 	return report(before.size() > 0 and moved == before.size(),
 			"in a gust %d of its %d particles moved in 3 frames" % [moved, before.size()])
+
+
+## Far off the screen and with the man out of its column, a vent in a gust measures no lane and moves no
+## particle; once the man is in the column, it blows on him as any other.
+func _far_from_all_it_does_nothing_until_the_man_comes() -> bool:
+	var player: Player = spawn_player(MOUTH + Vector2(-600.0, 400.0))
+	put_a_stand_in(player)
+	player.set_physics_process(false)
+	var vent: WindVent = _make_vent(player)
+	vent.position = MOUTH + FAR_AWAY
+	var measured: int = 0
+	var particles: int = 0
+	await wait_until(func() -> bool: return vent.get_phase() == WindVent.Phase.BLOW)
+	for _frame: int in FAR_FRAMES:
+		await physics_frame
+		for frame: int in vent.get(&"_lane_frames") as PackedInt64Array:
+			measured += int(frame >= 0)
+		particles += ((vent.get_node(^"Look") as WindVentLook).get(&"_along") as PackedFloat32Array).size()
+	player.global_position = vent.position + Vector2(600.0, 48.0)
+	await wait_frames(2)
+	var wind: Vector2 = player.get_wind()
+	var passed: bool = measured == 0 and particles == 0 and vent.get_phase() == WindVent.Phase.BLOW \
+			and wind.x > 590.0
+	vent.queue_free()
+	await remove_player(player)
+	return report(passed, "far off, in %d frames of a gust: %d lanes measured, %d particles; the man in it gets %s"
+			% [FAR_FRAMES, measured, particles, wind])
 
 
 ## A vent at MOUTH blowing right, with a short loop: a moment's rest and warning, then a long gust.

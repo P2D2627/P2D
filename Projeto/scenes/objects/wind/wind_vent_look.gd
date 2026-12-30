@@ -128,6 +128,9 @@ func _process(delta: float) -> void:
 		_gap = _measure_gap()
 		if _base != null:
 			_fit_base()
+	if not _may_be_on_screen():
+		_rest_off_screen()
+		return
 	var phase: WindVent.Phase = vent.get_phase()
 	if phase != _last_phase:
 		_scatter(phase)
@@ -135,6 +138,24 @@ func _process(delta: float) -> void:
 	_move_motes(phase, delta)
 	_shake_base(vent.get_phase_progress() if phase == WindVent.Phase.WARN else 0.0)
 	_shape_column(phase, delta)
+	queue_redraw()
+
+
+## True while its pile, or its air blown as far as it could go, is on the screen.
+func _may_be_on_screen() -> bool:
+	var half: float = vent.width * maxf(base_width_share, 1.0) / 2.0 + particle_size
+	return _view_in_local().intersects(Rect2(-half, -vent.max_range, 2.0 * half, vent.max_range + MAX_GAP))
+
+
+## Off the screen it moves and draws nothing; its air starts over once it comes on.
+func _rest_off_screen() -> void:
+	if _last_phase == WindVent.Phase.REST:
+		return
+	_last_phase = WindVent.Phase.REST
+	_scatter(WindVent.Phase.REST)
+	if _column != null:
+		_column.visible = false
+		_column_copy.visible = false
 	queue_redraw()
 
 
@@ -248,8 +269,9 @@ func _scatter(phase: WindVent.Phase) -> void:
 	if phase == WindVent.Phase.REST:
 		return
 	var lane_width: float = vent.width / vent.get_lane_count()
+	var far: float = _far_enough()
 	for lane: int in vent.get_lane_count():
-		var length: float = minf(vent.get_lane_length(lane), _far_enough())
+		var length: float = minf(vent.get_lane_length(lane), far)
 		var count: int = maxi(1, ceili(length / MOTE_SPACING))
 		for _mote: int in count:
 			if _along.size() >= MAX_MOTES:
@@ -262,10 +284,16 @@ func _scatter(phase: WindVent.Phase) -> void:
 
 ## Sucked in toward the mouth in WARN, each mote back at its lane's end once in; blown out in BLOW.
 func _move_motes(phase: WindVent.Phase, delta: float) -> void:
+	if phase == WindVent.Phase.REST:
+		return
+	var lengths: PackedFloat32Array = PackedFloat32Array()
+	var far: float = _far_enough()
+	for lane: int in vent.get_lane_count():
+		lengths.append(minf(vent.get_lane_length(lane), far))
 	if phase == WindVent.Phase.WARN:
 		var speed: float = lerpf(suck_speed_start, suck_speed_end, vent.get_phase_progress())
 		for i: int in _along.size():
-			var length: float = minf(vent.get_lane_length(_lanes[i]), _far_enough())
+			var length: float = lengths[_lanes[i]]
 			if warn_flows_out:
 				_along[i] = fposmod(_along[i] + speed * _pace[i] * delta, maxf(length, 1.0))
 				continue
@@ -276,9 +304,9 @@ func _move_motes(phase: WindVent.Phase, delta: float) -> void:
 		var speed: float = vent.get_strength() * streak_speed_share
 		for i: int in _along.size():
 			_along[i] += speed * _pace[i] * delta
-			var length: float = vent.get_lane_length(_lanes[i])
-			if _along[i] > minf(length, _far_enough()):
-				_along[i] = fposmod(_along[i], maxf(minf(length, _far_enough()), 1.0))
+			var length: float = lengths[_lanes[i]]
+			if _along[i] > length:
+				_along[i] = fposmod(_along[i], maxf(length, 1.0))
 
 
 ## How far up the column a mote may go before it starts over.

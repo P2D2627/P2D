@@ -5,8 +5,11 @@ extends SpDrainArea
 
 ## How far into what it lands on, in px, the stream reaches, so the man it lands on is inside it.
 const CONTACT_DEPTH: float = 6.0
-## How long, in px, the second, close look for what the stream lands on is.
-const CLOSE_LOOK: float = 128.0
+## How long, in px, each look down is, one after another: a look moves in 256 steps, and in a long one a
+## step is over a tile and skips a thin floor.
+const LOOK: float = 512.0
+## How much narrower than the stream, in px each side, a look is, so a ledge it runs by does not stop it.
+const LOOK_INSET: float = 1.0
 const SPRAY_SCENE: PackedScene = preload("res://scenes/characters/demon/glutton/vomit_spit.tscn")
 ## The puddle it leaves where it lands on a floor; loaded as it lands, not with the pour.
 const PUDDLE_SCENE_PATH: String = "res://scenes/characters/demon/glutton/vomit_puddle.tscn"
@@ -88,7 +91,7 @@ func start(stats: GluttonStats, way: float) -> void:
 	_reach = stats.pour_reach
 	sp_per_second = stats.pour_sp_per_second
 	_landing.position = Vector2(_way * _reach, 0.0)
-	(_landing.shape as RectangleShape2D).size = Vector2(stats.pour_width, 2.0)
+	(_landing.shape as RectangleShape2D).size = Vector2(stats.pour_width - 2.0 * LOOK_INSET, 2.0)
 	_time = 0.0
 	_stopped_at = -1.0
 	_front = 0.0
@@ -220,12 +223,15 @@ func _find_the_landing() -> void:
 	var limit: float = _stats.get_pour_fall_limit()
 	_fall = limit
 	_lands_on_floor = false
-	if not _cast(0.0, limit):
-		return
-	var near: float = maxf(_landing.get_closest_collision_safe_fraction() * limit - CLOSE_LOOK / 2.0,
-			0.0)
-	if not _cast(near, CLOSE_LOOK):
-		_cast(0.0, limit)
+	var from: float = 0.0
+	var length: float = minf(LOOK, limit)
+	while not _cast(from, length):
+		# Stopped with nothing to land on, it brushed a corner: on from just past it.
+		var share: float = _landing.get_closest_collision_safe_fraction()
+		from += length if share >= 1.0 else share * length + CONTACT_DEPTH
+		if from >= limit:
+			return
+		length = minf(LOOK, limit - from)
 	var top: float = INF
 	var on: Object = null
 	for index: int in _landing.get_collision_count():
