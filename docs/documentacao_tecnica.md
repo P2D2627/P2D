@@ -223,8 +223,8 @@ botão estiver premido e houver carga. A carga funciona como uma bateria de 5 s:
 erguido gasta um segundo, e largar o botão guarda o resto. Com o crucifixo em baixo, a carga volta a
 encher de vazia a cheia em 15 s, pelo que cada segundo gasto volta em 3 s. Um toque dado até 0,1 s
 antes de aterrar ainda o ergue na aterragem, se o botão continuar premido, à semelhança da
-tolerância do salto. Baixa quando o botão é largado, quando a personagem sai do chão ou quando a
-carga acaba. Se a carga acabar, o crucifixo fica bloqueado durante os 15 s em que volta a encher;
+tolerância do salto. Baixa quando o botão é largado, quando a personagem sai do chão ou morre, ou quando a
+carga acaba. Depois da morte, nenhum toque o ergue até o nível recomeçar (#471). Se a carga acabar, o crucifixo fica bloqueado durante os 15 s em que volta a encher;
 um toque dado até 0,1 s antes do fim do bloqueio também conta. Depois de baixar com carga, fica
 pelo menos 0,35 s em baixo, para que toques rápidos não façam a luz piscar mais de três vezes por
 segundo (medido: sem este tempo, toques a cada dois frames erguiam-no 60 vezes em 2 s).
@@ -238,7 +238,7 @@ para.
 Para quem não consegue manter um botão premido, a linha Crucifix do separador Controls (#340)
 troca Hold, o predefinido, por Toggle: um toque ergue o crucifixo e o seguinte baixa-o. A carga, o
 bloqueio e todos os tempos ficam iguais, e o crucifixo continua a baixar sozinho quando a carga
-acaba ou quando a personagem sai do chão; para o erguer outra vez é preciso um toque novo. O toque
+acaba ou quando a personagem sai do chão ou morre; para o erguer outra vez é preciso um toque novo. O toque
 que o baixa não fica guardado como pedido para o erguer, senão voltaria a subir passados os 0,35 s
 em baixo. A linha diz Hold ou Toggle, e não On ou Off, porque o nome da escolha explica o que faz.
 A alternativa segue as Game Accessibility Guidelines (s.d.-a), que pedem uma alternativa a manter
@@ -946,20 +946,20 @@ tabela seguinte descreve a forma com as zonas.
 
 | Técnica | Comportamento | Medida |
 |---|---|---|
-| Janela | a câmara só se desloca quando a personagem sai de um retângulo à volta do ponto que segue: 64 px para cada lado, 250 px acima e nenhum abaixo | um salto completo (240 px) e o balanço numa chaminé de 120 px (72 px) não movem a câmara |
-| Suavização | em cada passo, a câmara percorre uma fração da distância que falta, independente da frequência de imagem | 95 % da distância em 0,5 s |
+| Janela | a câmara só se desloca quando a personagem sai de um retângulo à volta do ponto que segue: 64 px para cada lado, 250 px acima e 80 px abaixo | um salto completo (240 px) e o balanço numa chaminé de 120 px (72 px) não movem a câmara |
+| Suavização | em cada passo, a câmara percorre uma fração da distância que falta, independente da frequência de imagem | 95 % da distância em 1,0 s |
 | Antecipação | a câmara mostra 300 px a mais do lado para onde a personagem corre e só troca de lado depois de a personagem recuar 180 px a partir do ponto mais afastado | em corrida, 1,67 s de percurso visível à frente; a troca de lado conclui-se em cerca de 1,2 s, sem ultrapassar a posição final |
 | Reenquadramento | ao pousar num chão mais alto, a câmara centra-se nesse chão | numa escada de degraus de 200 px, a câmara sobe um degrau de cada vez |
-| Olhar para baixo | numa queda superior a um salto completo, a câmara mostra 400 px a mais abaixo da personagem | à velocidade máxima de queda, 0,51 s de queda visível abaixo dos pés |
-| Zonas | enquanto a personagem está numa zona de câmara, o ecrã não mostra nada acima nem abaixo dela e, com o limite horizontal ligado, nada para os lados | a correr para uma borda de uma zona com o limite horizontal ligado ou a cair para o fundo de uma zona, o ecrã para na borda; junto a uma parede, depois de uma inversão de sentido, o ecrã só se desloca quando a personagem se afasta o suficiente para precisar da antecipação (a partir de 200 px da parede, 0,9 s depois da inversão) |
-| Passagem entre zonas | ao mudar de zona, a câmara desloca-se como uma mola criticamente amortecida: parte da velocidade que já tinha e, a partir do repouso, começa devagar, acelera e para sem ultrapassar o destino, no máximo a 2000 px/s | uma passagem de 300 px fica 95 % concluída em 0,80 s; numa passagem de 1920 px, o primeiro passo é de 9 px, e não de 33 px, a velocidade máxima, como acontecia antes da mola |
+| Olhar para baixo | numa queda superior a um salto completo, a câmara mostra 400 px a mais abaixo da personagem | à velocidade máxima de queda, 405 px visíveis abaixo dos pés, ou 0,29 s de queda |
+| Zonas | enquanto a personagem está numa zona de câmara, o ecrã não mostra nada acima nem abaixo dela e, com o limite horizontal ligado, nada para os lados | a correr para uma borda de uma zona com o limite horizontal ligado ou a cair para o fundo de uma zona, o ecrã para na borda; junto a uma parede, depois de uma inversão de sentido, o ecrã só se desloca quando a personagem se afasta o suficiente para precisar da antecipação (a partir de 200 px da parede, 1,1 s depois da inversão) |
+| Passagem entre zonas | ao mudar de zona, a câmara desloca-se como uma mola criticamente amortecida: parte da velocidade que já tinha e, a partir do repouso, começa devagar, acelera e para sem ultrapassar o destino, no máximo a 2000 px/s | uma passagem lateral de 300 px fica 95 % concluída em 1,2 s, e uma vertical em cerca de 0,45 s, porque a Margem das bordas a apressa; numa passagem de 1920 px, o primeiro passo é de 4 px, e não de 33 px, a velocidade máxima, como acontecia antes da mola |
 | Margem inferior | a margem inferior de uma zona (Bottom Margin) deixa o ecrã mostrar mais abaixo dela, sem alterar o espaço que a zona ocupa | com 96 px, o fundo do ecrã fica 96 px abaixo do fundo da zona |
-| Zoom ao parar | parada no chão, sem pedir corrida, durante 1,5 s, a câmara fixa-se na personagem (a antecipação volta a zero) e aproxima-se para um zoom de 1,25; ao voltar a andar, regressa ao zoom normal e à antecipação, sempre como uma mola | 1 s depois de parar, zoom 1,000 e antecipação de 299 px; depois de assentar, zoom 1,250 e antecipação de 0 px; a andar de novo, zoom 1,000 e antecipação de 299 px |
-| Zoom por zona | cada zona pode ter o seu zoom (Zoom, no Inspector da zona), para um túnel ou um corredor encher mais o ecrã; a câmara passa para ele como uma mola, e a antecipação encolhe na mesma proporção, para a personagem ficar à mesma distância da borda do ecrã | numa zona com zoom 1,4, o zoom chega a 1,3998 com passos de 0,0061, no máximo, por frame, e a antecipação passa de 300 px para 214 px; parada nessa zona, o zoom fica em 1,749 (1,4 × 1,25) |
+| Zoom ao parar | parada no chão, sem pedir corrida, durante 1,5 s, a câmara fixa-se na personagem (a antecipação volta a zero) e aproxima-se para um zoom de 1,25; ao voltar a andar, regressa ao zoom normal e à antecipação, sempre como uma mola | 1 s depois de parar, zoom 1,000 e antecipação de 298 px; depois de assentar, zoom 1,246 e antecipação de 0 px; a andar de novo, zoom 1,005 e antecipação de 297 px |
+| Zoom por zona | cada zona pode ter o seu zoom (Zoom, no Inspector da zona), para um túnel ou um corredor encher mais o ecrã; a câmara passa para ele como uma mola, e a antecipação encolhe na mesma proporção, para a personagem ficar à mesma distância da borda do ecrã | numa zona com zoom 1,4, o zoom chega a 1,3965 com passos de 0,0042, no máximo, por frame, e a antecipação passa de 300 px para 214 px; parada nessa zona, o zoom fica em 1,744 (1,4 × 1,25 = 1,75) |
 | Zoom à altura da zona | com a opção Fit Height ligada, numa zona mais baixa do que o ecrã, a câmara aproxima-se até a zona, a sua margem inferior e uma folga de 96 px por cima (a altura da personagem, para a cabeça não sair do ecrã num salto) encherem a altura do ecrã, no máximo até ao zoom 2 | numa zona de 400 px de altura com margem de 96 px, o zoom fica em 1,824 e o ecrã mostra exatamente da folga acima da zona até ao fim da margem; numa zona de 200 px, o zoom para em 2,0, com o fundo do ecrã no mesmo sítio |
 | Zoom automático | com a opção Auto Zoom ligada (por omissão) e a câmara a conhecer os tiles do nível (Level Tiles, ou, se ficar vazio, a primeira camada de tiles com colisão do nível), numa zona com outra passagem por cima, separada por rocha, a câmara aproxima-se só o necessário para essa passagem deixar de se ver; uma abertura para fora da zona, como um poço que sobe do corredor, continua visível; no máximo até ao zoom 2; o zoom da própria zona funciona como mínimo | num corredor com outra passagem por cima, atrás de quatro filas de rocha, o zoom fica em 1,607 e o topo do ecrã coincide com o fundo da passagem; com o ar a subir diretamente do corredor, o zoom fica em 1 |
 | Âncora horizontal | com o limite horizontal ligado, numa zona mais estreita do que o ecrã, a âncora horizontal (Horizontal Anchor) escolhe onde fica o ecrã: com 1, a borda direita do ecrã coincide com a borda direita da zona e o excesso aparece à esquerda; com 0, o contrário; com 0,5 (por omissão), divide-se pelos dois lados | numa zona de 600 px de largura, com a âncora a 1, a borda direita do ecrã fica exatamente na borda direita da zona; com 0, a borda esquerda na borda esquerda |
-| Margem das bordas | se o corpo da personagem chegar a menos de 17 % do tamanho do ecrã de uma borda (184 px em cima e em baixo, 326 px dos lados), a câmara acompanha-o de imediato, sem esperar pela suavização, dentro dos limites da zona; durante a passagem entre zonas vale só na vertical, para a passagem lateral continuar suave | numa subida súbita de 600 px, logo no passo seguinte a cabeça está a 183,6 px do topo do ecrã |
+| Margem das bordas | se o corpo da personagem chegar a menos de 10 % do tamanho do ecrã de uma borda (108 px em cima e em baixo, 192 px dos lados), a câmara acompanha-o de imediato, sem esperar pela suavização, dentro dos limites da zona; durante a passagem entre zonas vale só na vertical, para a passagem lateral continuar suave | numa subida súbita de 600 px, logo no passo seguinte a cabeça está a 108,0 px do topo do ecrã |
 | Corpo sempre no ecrã | na vertical, a câmara desloca-se sempre o necessário para o corpo inteiro da personagem ficar no ecrã, mesmo que isso passe o limite de uma zona: uma câmara atrasada numa subida rápida, ou uma zona com o topo baixo demais, nunca cortam a cabeça. Na horizontal, o mesmo acontece enquanto a câmara muda de zona, se a personagem estava no ecrã e se deslocou, mas não ao entrar num miradouro, cuja Vista pode ficar ao lado da personagem; uma personagem que avança mais de 200 px num só passo foi colocada, não se deslocou, e a câmara continua a chegar até ela de forma suave. Dentro de uma zona, o lado da zona pode cortar até metade do corpo, antes de a personagem passar para a zona seguinte | com os pés 20 px abaixo do topo de uma zona ancorada em cima, a cabeça fica 76 px acima da zona, e o topo do ecrã sobe exatamente até ela; a correr a 720 px/s para um poço com zoom 2 e a parar a 120 px do lado oposto, o corpo chegava a ficar 205 px fora do ecrã e passou a ficar sempre dentro |
 | Limite horizontal | com a opção Limit Horizontally desligada (por omissão), a zona limita o ecrã só em cima e em baixo, e na horizontal a câmara segue a personagem como fora das zonas; ligada, limita-o dos quatro lados, para uma sala em que a câmara deve ficar parada | numa zona de 1200 px de largura, com a personagem a 1100 px da borda esquerda, a câmara fica no centro da zona (x 600) com a opção ligada e acompanha a personagem (x 1036) com a opção desligada, com o mesmo enquadramento vertical |
 | Âncora vertical | numa zona mais baixa do que o ecrã, a âncora da zona escolhe onde fica o ecrã: em baixo (1), o fundo do ecrã coincide com o fundo da zona; em cima (0), o topo do ecrã coincide com o topo da zona; ao centro (0,5, o valor por omissão), o excesso divide-se pelos dois lados | numa zona de 400 px de altura, o ecrã mostra 680 px acima da zona com a âncora em baixo e 340 px de cada lado com a âncora ao centro; numa zona mais alta do que o ecrã, a âncora não altera a posição da câmara |
@@ -1276,20 +1276,20 @@ Inspector do Godot, como os do movimento.
 |---|---|---|
 | Window Half Width | 64 px | a largura da janela para cada lado do ponto seguido |
 | Window Up | 250 px | a altura da janela acima do ponto seguido; o salto completo e 10 px de margem |
-| Edge Margin | 0,17 | a distância mínima do corpo da personagem às bordas do ecrã, em fração do ecrã, antes de a câmara a acompanhar de imediato; com 0, só fica a regra do corpo inteiro no ecrã |
-| Window Down | 0 px | a altura da janela abaixo do ponto seguido; com 0, a câmara acompanha logo qualquer descida |
-| Follow Sharpness | 6 /s | a rapidez da suavização |
+| Edge Margin | 0,1 | a distância mínima do corpo da personagem às bordas do ecrã, em fração do ecrã, antes de a câmara a acompanhar de imediato; com 0, só fica a regra do corpo inteiro no ecrã |
+| Window Down | 80 px | a altura da janela abaixo do ponto seguido; com 0, a câmara acompanha logo qualquer descida |
+| Follow Sharpness | 3 /s | a rapidez da suavização |
 | Look Ahead Distance | 300 px | a distância da antecipação |
 | Turn Threshold | 180 px | o recuo necessário para a antecipação trocar de lado; acima dos 163 px de balanço na chaminé mais larga que se sobe apenas com o salto |
 | Look Ahead Sharpness | 4 /s | a rapidez da troca de lado |
 | Look Down Threshold | 250 px | a queda, abaixo do último chão, a partir da qual a câmara olha para baixo |
 | Look Down Distance | 400 px | a distância do olhar para baixo |
 | Look Down Sharpness | 10 /s | a rapidez com que a câmara olha para baixo e regressa |
-| Zone Change Speed | 3000 px/s | a velocidade máxima da câmara ao passar para outra zona; acima da velocidade máxima de queda (1400 px/s), para nunca perder a personagem |
-| Zone Change Sharpness | 10,1 /s | a rapidez da mola na passagem entre zonas; uma passagem de 300 px fica 95 % concluída em 0,38 s (com o valor de referência de 6 /s, em 0,80 s) |
+| Zone Change Speed | 2000 px/s | a velocidade máxima da câmara ao passar para outra zona; acima da velocidade máxima de queda (1400 px/s), para nunca perder a personagem |
+| Zone Change Sharpness | 4 /s | a rapidez da mola na passagem entre zonas; uma passagem lateral de 300 px fica 95 % concluída em 1,2 s (com o valor de referência de 6 /s, em 0,80 s) |
 | Idle Delay | 1,5 s | quanto tempo a personagem tem de estar parada para a câmara se fixar nela e se aproximar |
 | Idle Zoom | 1,25 | quanto a câmara se aproxima com a personagem parada (o ecrã passa a mostrar 1536 × 864 px); multiplica o zoom da zona; com 1, nunca se aproxima |
-| Zoom Sharpness | 2,5 /s | a rapidez da mola do zoom; uma mudança fica 95 % concluída em 1,9 s |
+| Zoom Sharpness | 1,7 /s | a rapidez da mola do zoom; uma mudança fica 95 % concluída em 2,8 s |
 | Fit Headroom | 96 px | o espaço que o ecrã ainda mostra acima de uma zona com Fit Height |
 | Max Zone Zoom | 2 | o zoom máximo a que o Fit Height ou o Auto Zoom de uma zona podem levar a câmara; a 2, o ecrã mostra 960 × 540 px; o zoom definido à mão numa zona não tem este limite |
 | Min Lookout Zoom | 0,7 | o máximo que um miradouro pode afastar a câmara; a 0,7, o ecrã mostra 2743 × 1543 px; uma Vista maior é seguida por dentro |
@@ -1379,8 +1379,8 @@ crucifixo dá lugar a um impulso que desce até zero ao longo de meio segundo, e
 repente, e assim o bloqueio sente-se sempre; largado antes, o crucifixo baixa sem impulso. Cada vez
 que algo que o crucifixo empurra entra na luz dele, como um cão que corre para a personagem, vibra uma pancada curta no motor
 fraco, por cima da vibração contínua. Vários a entrar no mesmo instante dão uma só pancada, e o
-desbloqueador de um portão, que já não responde ao crucifixo, não dá nenhuma. Depois da
-morte, o crucifixo fica erguido até a sala recomeçar, mas o que ele faz já não vibra. Um impulso faz
+desbloqueador de um portão, que já não responde ao crucifixo, não dá nenhuma. A
+morte baixa o crucifixo, e o que ele faz já não vibra. Um impulso faz
 a vibração contínua descer a 30 % só nos motores que ele usa, para que se sinta por cima dela, e ela
 volta a subir à medida que o impulso desce. Assim, os toques para se soltar, só no motor fraco, não
 escondem o afundar. Quando dois impulsos se juntam, cada motor fica no mais forte, sem os somar. A
@@ -4309,8 +4309,8 @@ mede para escolher o som, e não com a velocidade, porque a queda chega à veloc
 contacto, como o `landed`. Os picos letais matam sem sinal próprio: chamam a morte da personagem. O
 `ImpactFeedback` ouve a entrada da `BrambleHurtbox` da personagem nos picos e reconhece a morte nos picos quando essa
 entrada e a morte caem no mesmo passo de física, por qualquer ordem, sem mudar o script dos picos. A
-vibração contínua do crucifixo lê o aviso do próprio crucifixo, o mesmo que a luz segue. Depois da
-morte, o crucifixo fica erguido até a sala recomeçar, e o `ImpactFeedback` deixa de responder ao que
+vibração contínua do crucifixo lê o aviso do próprio crucifixo, o mesmo que a luz segue. A
+morte baixa o crucifixo, e o `ImpactFeedback` deixa de responder ao que
 ele diz. Ficaram de fora três alternativas: derivar a vibração do trauma do tremor,
 que dava a todos os momentos a mesma mistura de motores e fundia os toques rápidos do agarrão num
 zumbido; um segundo nó a ouvir os mesmos sinais por conta própria, que duplicava a procura dos
@@ -6637,7 +6637,8 @@ linha, o desfoque e o fumo a passarem dos valores pequenos para os grandes (Big 
 `minimap.tscn`), sem trocar de imagem. Ao fechar, faz o caminho inverso. O movimento é o de uma mola
 amortecida com solução exata (`map_spring.gd`), igual a 30, 60 e 144 fps; fechar a meio da abertura
 aproveita a posição e a velocidade que o mapa leva, sem salto. Fecha-se com a mesma tecla, com o Esc,
-o B ou o Start, e o jogo retoma um pouco antes de o mapa chegar ao canto (Resume At). As teclas de
+o B ou o Start, e o jogo retoma um pouco antes de o mapa chegar ao canto (Resume At). A dica Back mostra
+a tecla do mapa e a de voltar atrás dos outros menus, Esc ou B (#447). As teclas de
 andar deslocam o mapa, até ao limite do que já foi descoberto; uma direção que já vinha premida ao
 abrir só conta depois de largada. Ao fechar, uma direção ainda premida põe o homem logo a andar. A
 legenda só mostra os ícones que se veem a mais de metade da opacidade (Named From), para não anunciar

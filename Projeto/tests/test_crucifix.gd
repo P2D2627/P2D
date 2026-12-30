@@ -95,7 +95,7 @@ func _initialize() -> void:
 	results.append(await _toggled_a_block_lowers_it_and_unblocked_it_waits_for_a_tap())
 	results.append(await _toggled_a_tap_while_blocked_is_refused_and_not_kept())
 	results.append(await _toggled_a_tap_while_blocked_silently_is_not_refused())
-	results.append(await _toggled_the_man_s_death_leaves_it_up_as_held())
+	results.append(await _toggled_the_man_s_death_lowers_it_for_good())
 	results.append(await _toggled_then_switched_to_hold_while_up_it_goes_down())
 	results.append(await _the_pause_stops_the_use_and_letting_go_in_it_lowers_it())
 	results.append(await _lost_it_goes_down_says_so_once_and_leaves_the_game())
@@ -688,8 +688,8 @@ func _a_toggled_tap_while_blocked(silent: bool, expected: int, case_name: String
 			% [case_name, refusals[0], expected, down])
 
 
-## Set to toggle, the man's death leaves the crucifix up until the room starts over.
-func _toggled_the_man_s_death_leaves_it_up_as_held() -> bool:
+## Set to toggle, the man's death lowers the crucifix, and a tap once dead does not raise it (#471).
+func _toggled_the_man_s_death_lowers_it_for_good() -> bool:
 	var settings: GameSettings = _autoload_settings()
 	if settings == null:
 		return report(false, "Toggle and death: the autoload Settings is missing")
@@ -706,13 +706,13 @@ func _toggled_the_man_s_death_leaves_it_up_as_held() -> bool:
 	await wait_frames(SETTLE_FRAMES)
 	var up_dead: bool = crucifix.is_raised()
 	await _tap(stand_in)
-	await wait_frames(SETTLE_FRAMES)
-	var down_after_a_tap: bool = not crucifix.is_raised()
+	var up_after_a_tap: bool = await wait_until(func() -> bool: return crucifix.is_raised(),
+			crucifix.stats.get_min_down_frames() + SETTLE_FRAMES)
 	settings.set_crucifix_toggle(GameSettings.DEFAULT_CRUCIFIX_TOGGLE)
 	await remove_player(player)
-	return report(up_before and up_dead and down_after_a_tap,
-			"Toggle and death: up before %s; up once dead %s; down after a tap %s"
-			% [up_before, up_dead, down_after_a_tap])
+	return report(up_before and not up_dead and not up_after_a_tap,
+			"Toggle and death: up before %s; up once dead %s; up after a tap %s"
+			% [up_before, up_dead, up_after_a_tap])
 
 
 ## Raised set to toggle, then switched to hold with Crucifix not held: it goes down, as when let go.
