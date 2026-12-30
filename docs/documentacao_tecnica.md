@@ -6616,7 +6616,8 @@ linha, o desfoque e o fumo a passarem dos valores pequenos para os grandes (Big 
 `minimap.tscn`), sem trocar de imagem. Ao fechar, faz o caminho inverso. O movimento é o de uma mola
 amortecida com solução exata (`map_spring.gd`), igual a 30, 60 e 144 fps; fechar a meio da abertura
 aproveita a posição e a velocidade que o mapa leva, sem salto. Fecha-se com a mesma tecla, com o Esc,
-o B ou o Start, e o jogo retoma um pouco antes de o mapa chegar ao canto (Resume At). As teclas de
+o B ou o Start, e o jogo retoma um pouco antes de o mapa chegar ao canto (Resume At). A dica Back mostra
+a tecla do mapa e a de voltar atrás dos outros menus, Esc ou B (#447). As teclas de
 andar deslocam o mapa, até ao limite do que já foi descoberto; uma direção que já vinha premida ao
 abrir só conta depois de largada. Ao fechar, uma direção ainda premida põe o homem logo a andar. A
 legenda só mostra os ícones que se veem a mais de metade da opacidade (Named From), para não anunciar

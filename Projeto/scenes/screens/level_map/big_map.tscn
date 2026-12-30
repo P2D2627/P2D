@@ -126,6 +126,10 @@ theme_type_variation = &"PromptRow"
 layout_mode = 2
 action = &"map"
 
+[node name="Cancel" parent="Words/Right/Row" instance=ExtResource("5_glyph")]
+layout_mode = 2
+action = &"ui_cancel"
+
 [node name="Caption" type="Label" parent="Words/Right/Row"]
 layout_mode = 2
 theme_type_variation = &"PromptCaption"
