@@ -1837,6 +1837,7 @@ godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_wall_sl
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_wall_jump.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_ledge_assist.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_gap_by_a_wall.gd
+godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_fall_past_a_corner.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_jump_signals.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_debug_overlay.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_lighting_debug_page.gd
@@ -2646,6 +2647,14 @@ primeiro sistema que precise dele.
   de uma parede não conta, e enquanto ele existe a opção `floor_block_on_wall` do `CharacterBody2D` fica
   desligada. Desligada sempre, a personagem encostada a uma parede deixava de estar no chão. O
   `test_gap_by_a_wall.gd` verifica as duas coisas.
+- A cair, a personagem não fica presa na quina de um tile em linha com o seu lado (#472). Nesse caso, o
+  motor trava a queda sem nenhuma parte do corpo estar sobre o tile. Se dá o contacto como lateral, a
+  velocidade de descida mantém-se e a personagem fica parada no ar, na pose do deslize; se o dá como
+  chão, fica de pé sobre nada. Acontecia sem direção premida, nos três níveis. Quando a queda é travada,
+  dois `test_move()` por lado verificam se, 0,25 px para fora (`CORNER_SLIP`), o caminho para baixo está
+  livre. Se estiver, a personagem desvia-se essa distância e acaba a queda no mesmo passo. Com 1 px ou
+  mais do corpo sobre o tile, continua a pousar nele. O `test_fall_past_a_corner.gd` verifica-o em 18
+  quinas dos níveis e em quinas construídas, com alturas de queda de 0,5 em 0,5 px.
 - A personagem emite um sinal em cada salto: `jumped` no salto do chão, incluindo os que usam as
   tolerâncias, e `wall_jumped` no salto da parede, que não emite o primeiro. Ambos enviam dois
   valores: os passos de física decorridos desde que a personagem deixou o chão ou a parede (0 se
