@@ -1,0 +1,152 @@
+extends "res://tests/support/map_test.gd"
+
+const GateCheckpoint := preload("res://scenes/objects/gates/gate_checkpoint.gd")
+const MapMarks := preload("res://scenes/screens/level_map/map_marks.gd")
+const LEVELS: Array[String] = [
+	"res://scenes/levels/lust/level1_lit.tscn",
+	"res://scenes/levels/gluttony/level2_lit.tscn",
+	"res://scenes/levels/greed/level3_lit.tscn",
+]
+const PAST_THE_OPENINGS: Array[StringName] = [&"velvet_met", &"lust_done", MapLesson.EVENT]
+const MODES: Array[GameProgress.Difficulty] = [GameProgress.Difficulty.EASY, GameProgress.Difficulty.NORMAL]
+const CLEAR: float = 0.95
+const SAME_GAP: float = 0.01
+
+var _main: Node = null
+var _level: Level = null
+var _marks: MapMarks = null
+var _progress: GameProgress = null
+var _gaps: Array[float] = []
+
+
+func _initialize() -> void:
+	await process_frame
+	var results: Array[bool] = []
+	_main = await new_main(_entries())
+	root.size = SCREEN
+	await wait_frames(1)
+	_progress = root.get_node(^"GameState") as GameProgress
+	_marks = minimap_of(_main).get_marks()
+	for index: int in LEVELS.size():
+		await _open_the_level(index)
+		results.append(await _every_gate_passed_in_easy_shows_a_star(index))
+		results.append(await _every_save_shows_only_once_used(index))
+		_main.call(&"_clear_level")
+		await wait_frames(3)
+	results.append(_the_star_sits_at_one_height_over_any_gate())
+	await remove_main(_main)
+	finish(results)
+
+
+func _every_gate_passed_in_easy_shows_a_star(index: int) -> bool:
+	_follow_in(GameProgress.Difficulty.EASY)
+	var gates: Array[Node] = _nodes_of("Gate")
+	var early: PackedStringArray = []
+	var missing: PackedStringArray = []
+	var unnamed: PackedStringArray = []
+	for node: Node in gates:
+		var gate: Gate = node as Gate
+		var id: StringName = GateCheckpoint.id_of(gate, _level)
+		var star: MapMarks.Spot = _star_of(gate)
+		await _bring_the_man(gate.shut_rect().get_center())
+		if star.then.visible or _marks.seen_icons().has(_marks.saved):
+			early.append(gate.name)
+		_progress.mark_event(id)
+		await _let_it_turn(star)
+		if not star.then.visible or star.then.modulate.a < CLEAR:
+			missing.append(gate.name)
+		if not _marks.seen_icons().has(_marks.saved):
+			unnamed.append(gate.name)
+		_gaps.append(map_of(_main).place_of(gate.shut_rect().get_center()).y - star.place.y)
+		_progress.forget_event(id)
+		await _let_it_turn(star, 0.0)
+	return report(not gates.is_empty() and early.is_empty() and missing.is_empty() and unnamed.is_empty(),
+			"level %d, Easy, %d gates: a star before he passes %s; none once he has %s; out of the legend %s"
+			% [index + 1, gates.size(), early, missing, unnamed])
+
+
+func _every_save_shows_only_once_used(index: int) -> bool:
+	var saves: Array[Node] = _nodes_of("SavePoint")
+	var early: PackedStringArray = []
+	var missing: PackedStringArray = []
+	for mode: GameProgress.Difficulty in MODES:
+		_follow_in(mode)
+		for node: Node in saves:
+			var save: SavePoint = node as SavePoint
+			var spot: MapMarks.Spot = _spot_of(save)
+			await _bring_the_man(save.respawn.global_position + HALF_A_TILE)
+			if spot.first != null or spot.then.visible or _marks.seen_icons().has(_marks.saved):
+				early.append("%s in mode %d" % [save.name, mode])
+			_progress.mark_event(save.event)
+			await _let_it_turn(spot)
+			if spot.then.modulate.a < CLEAR or not spot.then.visible or not _marks.seen_icons().has(_marks.saved):
+				missing.append("%s in mode %d" % [save.name, mode])
+			_progress.forget_event(save.event)
+			await _let_it_turn(spot, 0.0)
+	return report(not saves.is_empty() and early.is_empty() and missing.is_empty(),
+			"level %d, Easy and Normal, %d save points: on the map before he uses them %s; missing after %s"
+			% [index + 1, saves.size(), early, missing])
+
+
+func _the_star_sits_at_one_height_over_any_gate() -> bool:
+	return report(not _gaps.is_empty() and _gaps.min() > 0.0 and _gaps.max() - _gaps.min() < SAME_GAP,
+			"over %d gates the star sits %.2f to %.2f cells above the middle" % [_gaps.size(), _gaps.min(), _gaps.max()])
+
+
+func _entries() -> Array[LevelEntry]:
+	var entries: Array[LevelEntry] = []
+	for path: String in LEVELS:
+		var entry: LevelEntry = LevelEntry.new()
+		entry.title = path.get_file()
+		entry.scene = load(path) as PackedScene
+		entries.append(entry)
+	return entries
+
+
+func _open_the_level(index: int) -> void:
+	for event: StringName in PAST_THE_OPENINGS:
+		_progress.mark_event(event)
+	_main.call(&"_play_level", index, 1)
+	await wait_for_the_change(_main)
+	await play_through_the_opening(_main)
+	_level = level_in(_main) as Level
+	await wait_until(func() -> bool: return minimap_of(_main).get_opacity() >= 1.0)
+	for node: Node in _level.get_children():
+		node.process_mode = Node.PROCESS_MODE_DISABLED
+	for node: Node in _nodes_of("SavePoint"):
+		_progress.forget_event((node as SavePoint).event)
+
+
+func _follow_in(mode: GameProgress.Difficulty) -> void:
+	_progress.difficulty = mode
+	_marks.follow(map_of(_main), _level.find_children("*", "", true, false))
+
+
+func _bring_the_man(point: Vector2) -> void:
+	_level.player.global_position += point - _level.get_man_body().global_position
+	await wait_frames(3)
+	await wait_until(func() -> bool: return not map_of(_main).get_painted().is_moving())
+	await wait_frames(2)
+
+
+func _let_it_turn(spot: MapMarks.Spot, until: float = 1.0) -> void:
+	await wait_until(func() -> bool: return spot.turn == until)
+	await wait_frames(2)
+
+
+func _nodes_of(type: String) -> Array[Node]:
+	return _level.find_children("*", type, true, false)
+
+
+func _spot_of(node: Node2D) -> MapMarks.Spot:
+	for spot: MapMarks.Spot in _marks.get(&"_spots"):
+		if spot.node == node:
+			return spot
+	return null
+
+
+func _star_of(gate: Gate) -> MapMarks.Spot:
+	for spot: MapMarks.Spot in _marks.get(&"_spots"):
+		if spot.node == gate and spot.first == null:
+			return spot
+	return null
