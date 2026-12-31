@@ -5,6 +5,7 @@ extends Node
 const Opening = preload("res://scenes/levels/opening/level_opening.gd")
 const Lesson = preload("res://scenes/levels/crucifix_lesson/crucifix_lesson.gd")
 const Warmup = preload("res://scenes/others/shader_warmup/shader_warmup.gd")
+const TalkWarmup = preload("res://scenes/screens/talk_warmup.gd")
 const GateCheckpoint = preload("res://scenes/objects/gates/gate_checkpoint.gd")
 const LevelMap = preload("res://scenes/screens/level_map/level_map.gd")
 const Minimap = preload("res://scenes/screens/level_map/minimap.gd")
@@ -445,9 +446,11 @@ func _come_in(time: float = fade_time) -> void:
 
 
 func _warm_up() -> void:
-	if not warm_shaders or not Warmup.can_run() or not _has_level():
+	if not warm_shaders or not _has_level():
 		return
-	await _shader_warmup.run(_level_slot.get_child(0))
+	if Warmup.can_run():
+		await _shader_warmup.run(_level_slot.get_child(0))
+	TalkWarmup.run(self)
 
 
 func _add_shader_warmup() -> Warmup:

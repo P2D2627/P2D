@@ -1777,21 +1777,49 @@ durante o passo de física). Nesta máquina, os 13,7 ms ficavam abaixo dos
 O `test_shader_warmup.gd` verifica que a vista sem luz do pré-aquecimento desenha o material de cada
 partícula da barra de alma; sem as partículas sem luz na lista, falha.
 
+As faúlhas e o véu escuro do cenário de fundo compilavam um shader a meio do percurso (#383): a
+variante `Canvas/69fdbe50`, do material sem luz do próprio Godot. O pré-aquecimento só a desenhava com
+a mistura normal, em polígonos e sem uma luz por perto. A lista ganhou as combinações que faltavam:
+polígonos com luz, em mistura normal e de multiplicar, polígonos sem luz em multiplicar, e partículas
+aditivas com e sem luz. Medido a 2026-12-30 com a cache de shaders vazia, com uma sonda temporária que
+leva a personagem a 70 a 73 pontos de cada nível, em quatro arranques por nível e por versão: a
+variante compilou à vista em 12 de 12 arranques antes da correção e em nenhum depois.
+
+A primeira conversa de cada sessão prendia o jogo, porque o balão, as letras das falas e o som das
+letras se preparavam no frame em que abria (#475). O som passou a fazer-se quando o jogo carrega o
+script. O resto ensaia-se atrás do preto, a seguir ao pré-aquecimento: o `talk_warmup.gd` junta à
+árvore um balão escondido, que prepara as letras nos quatro tamanhos do texto, e retira-o. Acontece
+uma vez por sessão, também sem janela. Medido a 2026-12-31 na mesma placa, a 1920 × 1080, em sete
+arranques por nível e por versão, alternados: a mediana do frame em que o balão abre desceu de 28,4
+para 20,5 ms no nível 1, de 32,4 para 25,0 ms no nível 2 e de 32,4 para 27,4 ms no nível 3. A 2560 de
+largura, em três arranques, a descida foi semelhante (7 a 9 ms). O ensaio leva 11 ms, e a diferença no
+tempo de entrada ficou dentro da variação entre arranques. A medida correu no Godot do editor, mais lento do
+que o jogo exportado, e nela o frame continua acima de 16,6 ms nos três níveis; falta medi-lo no jogo
+exportado. Teste: `test_talk_warmup.gd`.
+
 Sem janela, como nos testes, nada se desenha, e o nível
 entra logo que o ecrã fica preto. O pré-aquecimento desliga-se no Inspector do Main (Warm Shaders). Testes: `test_shader_warmup.gd` e
 `test_level_entry.gd`.
 
-Cada shader novo tem de ficar classificado, ou o `test_shader_coverage.gd` falha. Dos 41 ficheiros
-`.gdshader` (contados pelo teste a 15/12), 30 contam como aquecidos: estão na lista de efeitos ou são
-desenhados pelo menu ou pelo nível 1. Dez ficam frios de propósito, cada um com o motivo escrito no
+Cada shader novo tem de ficar classificado, ou o `test_shader_coverage.gd` falha. Dos 50 ficheiros
+`.gdshader` (contados pelo teste a 30/12), 37 contam como aquecidos: estão na lista de efeitos ou são
+desenhados pelo menu ou pelo nível 1. Doze ficam frios de propósito, cada um com o motivo escrito no
 teste. O `stomach_vortex.gdshader`, do estômago, ainda não está em nenhum dos dois grupos, e por isso
 o teste falha desde que o estômago entrou no `dev` (issue #391).
 O `background_fire_blur` está desligado de vez. O `sink` é substituído pelo `proto_rim` no modo de
 luz do jogo. Seis só ligam na página de iluminação da depuração, que não existe no jogo exportado
 sem debug. O `bramble_cut_piece` só aparece se as silvas cortarem o homem (`cut_apart`), e no jogo
-puxam-no. O `depth_fade` não é usado por nenhuma cena nem script. Se alguém ligar um destes, um teste
-falha: este ou o `test_level1_lit.gd`, que fixa as opções da luz. O teste verifica cada ficheiro, mas não cada variante (com luz ou sem ela, retângulo
-ou polígono); para as variantes, a prova continua a ser a medida. Também não verifica onde o nível
+puxam-no. O `depth_fade` não é usado por nenhuma cena nem script. O `rim_fade` e o `distance_haze`
+também não se desenham: o contorno da pedra é desenhado pelo campo do fogo, e as rochas do cenário de
+fundo têm materiais próprios, que já levam a névoa. Se alguém ligar um destes, um teste
+falha: este ou o `test_level1_lit.gd`, que fixa as opções da luz.
+
+Além dos ficheiros, o teste verifica, nos três níveis, o material sem luz do próprio Godot
+(`CanvasItemMaterial`), que não tem ficheiro. Cada partícula, polígono ou objeto desenhado por código
+que o use tem de estar na lista de efeitos com a mesma mistura, sem luz e, se a máscara de uma luz o
+alcançar, também com luz. O motor escolhe o programa conforme uma luz toca ou não no objeto, mesmo
+quando o material a ignora. Para as variantes dos ficheiros `.gdshader`, a prova continua a ser a
+medida. O teste também não verifica onde o nível
 desenha cada shader: a vista do pré-aquecimento cobre o mundo dentro dos limites dos
 `TileMapLayer`, e o que está numa `CanvasLayer`, ou fora desses limites, só compila atrás do preto
 se estiver no ecrã à entrada.

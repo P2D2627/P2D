@@ -74,6 +74,7 @@ var temporary_game_states: Array = []
 var is_waiting_for_input: bool = false
 ## A long mutation hides the balloon until the next line.
 var will_hide_balloon: bool = false
+var rehearses: bool = false
 ## The line on screen; null closes the balloon.
 var dialogue_line: DialogueLine:
 	set(value):
@@ -382,7 +383,7 @@ func _on_option_changed(section: String, key: String) -> void:
 
 ## Hides, or shows again, what the box would cover, as the soul bar.
 func _hide_others(hidden: bool) -> void:
-	if is_inside_tree():
+	if is_inside_tree() and not rehearses:
 		get_tree().call_group(HIDDEN_DURING_DIALOGUE, &"set_visible", not hidden)
 
 
@@ -421,6 +422,12 @@ func _fit_text() -> void:
 	_dialogue_label.add_theme_font_size_override(&"normal_font_size", size)
 	_dialogue_label.add_theme_font_size_override(&"italics_font_size", size)
 	_dialogue_label.add_theme_font_size_override(&"bold_font_size", size)
+
+
+func cut_the_letters(letters: String) -> void:
+	var font: Font = _dialogue_label.get_theme_font(&"normal_font")
+	for size: int in range(min_text_size, max_text_size + 1):
+		font.get_multiline_string_size(letters, HORIZONTAL_ALIGNMENT_LEFT, _text_area.size.x, size)
 
 
 static func _strip_bbcode(text: String) -> String:

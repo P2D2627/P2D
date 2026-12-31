@@ -14,7 +14,7 @@ const LETTER_STEPS: int = 5
 @export_range(0.0, 6.0, 0.25, "suffix:semitones") var letter_spread: float = 1.5
 @export_range(0.0, 0.3, 0.005, "suffix:s") var letter_gap: float = 0.06
 
-static var _made: AudioStream
+static var _made: AudioStream = Synth.letter()
 
 var speaker_pitch: float = 1.0
 
@@ -23,8 +23,6 @@ var _since_last: float = INF
 
 func _ready() -> void:
 	if letter_stream == null:
-		if _made == null:
-			_made = Synth.letter()
 		letter_stream = _made
 	stream = letter_stream
 
