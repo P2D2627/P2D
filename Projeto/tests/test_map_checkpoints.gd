@@ -1,12 +1,15 @@
 extends "res://tests/support/map_test.gd"
 
 const GateCheckpoint := preload("res://scenes/objects/gates/gate_checkpoint.gd")
+const MapIcon := preload("res://scenes/screens/level_map/map_icon.gd")
 const MapMarks := preload("res://scenes/screens/level_map/map_marks.gd")
+const ICONS_FOLDER: String = "res://scenes/screens/level_map/icons"
 const LEVELS: Array[String] = [
 	"res://scenes/levels/lust/level1_lit.tscn",
 	"res://scenes/levels/gluttony/level2_lit.tscn",
 	"res://scenes/levels/greed/level3_lit.tscn",
 ]
+const SINS: Array[String] = ["lust", "gluttony", "greed"]
 const PAST_THE_OPENINGS: Array[StringName] = [&"velvet_met", &"lust_done", MapLesson.EVENT]
 const MODES: Array[GameProgress.Difficulty] = [GameProgress.Difficulty.EASY, GameProgress.Difficulty.NORMAL]
 const CLEAR: float = 0.95
@@ -31,9 +34,11 @@ func _initialize() -> void:
 		await _open_the_level(index)
 		results.append(await _every_gate_passed_in_easy_shows_a_star(index))
 		results.append(await _every_save_shows_only_once_used(index))
+		results.append(await _every_statue_wears_its_levels_face(index))
 		_main.call(&"_clear_level")
 		await wait_frames(3)
 	results.append(_the_star_sits_at_one_height_over_any_gate())
+	results.append(_the_statues_differ_by_their_outline())
 	await remove_main(_main)
 	finish(results)
 
@@ -88,9 +93,46 @@ func _every_save_shows_only_once_used(index: int) -> bool:
 			% [index + 1, saves.size(), early, missing])
 
 
+func _every_statue_wears_its_levels_face(index: int) -> bool:
+	var statues: Array[Node] = _nodes_of("GateUnlocker")
+	var unlit: MapIcon = _icon_of(SINS[index])
+	var lit: MapIcon = _icon_of(SINS[index] + "_lit")
+	var wrong: PackedStringArray = []
+	for node: Node in statues:
+		var statue: GateUnlocker = node as GateUnlocker
+		var spot: MapMarks.Spot = _spot_of(statue)
+		if spot == null or spot.first == null or spot.then == null:
+			wrong.append("%s has no icon" % statue.name)
+			continue
+		await _bring_the_man(statue.global_position + HALF_A_TILE)
+		if spot.first.icon != unlit or not spot.first.visible or spot.then.visible:
+			wrong.append("%s unlit" % statue.name)
+		statue.open_as_before()
+		await _let_it_turn(spot)
+		if spot.then.icon != lit or not spot.then.visible or spot.first.visible:
+			wrong.append("%s lit" % statue.name)
+	return report(unlit != null and lit != null and not statues.is_empty() and wrong.is_empty(),
+			"level %d, %d statues with the face of %s; wrong: %s" % [index + 1, statues.size(), SINS[index], wrong])
+
+
 func _the_star_sits_at_one_height_over_any_gate() -> bool:
 	return report(not _gaps.is_empty() and _gaps.min() > 0.0 and _gaps.max() - _gaps.min() < SAME_GAP,
 			"over %d gates the star sits %.2f to %.2f cells above the middle" % [_gaps.size(), _gaps.min(), _gaps.max()])
+
+
+func _the_statues_differ_by_their_outline() -> bool:
+	var outlines: Array[PackedVector2Array] = []
+	var flames: int = 0
+	for sin_name: String in SINS:
+		var unlit: MapIcon = _icon_of(sin_name)
+		var lit: MapIcon = _icon_of(sin_name + "_lit")
+		if unlit == null or lit == null:
+			continue
+		if not outlines.has(unlit.layers[0].points):
+			outlines.append(unlit.layers[0].points)
+		flames += 1 if lit.layers.size() > unlit.layers.size() else 0
+	return report(outlines.size() == SINS.size() and flames == SINS.size(),
+			"%d outlines for %d statues, and %d of them get a flame when lit" % [outlines.size(), SINS.size(), flames])
 
 
 func _entries() -> Array[LevelEntry]:
@@ -136,6 +178,11 @@ func _let_it_turn(spot: MapMarks.Spot, until: float = 1.0) -> void:
 
 func _nodes_of(type: String) -> Array[Node]:
 	return _level.find_children("*", type, true, false)
+
+
+func _icon_of(sin_name: String) -> MapIcon:
+	var path: String = ICONS_FOLDER.path_join("statue_%s.tres" % sin_name)
+	return load(path) as MapIcon if ResourceLoader.exists(path) else null
 
 
 func _spot_of(node: Node2D) -> MapMarks.Spot:

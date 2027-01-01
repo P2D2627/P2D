@@ -2,9 +2,13 @@
 
 [ext_resource type="PackedScene" path="res://scenes/objects/gates/gate_unlocker.tscn" id="1_base"]
 [ext_resource type="Texture2D" path="res://assets/sprites/gates/unlocker_statue_gluttony_sheet.png" id="2_art"]
+[ext_resource type="Resource" path="res://scenes/screens/level_map/icons/statue_gluttony.tres" id="3_map_icon"]
+[ext_resource type="Resource" path="res://scenes/screens/level_map/icons/statue_gluttony_lit.tres" id="4_map_icon_lit"]
 
 [node name="GateUnlocker" instance=ExtResource("1_base")]
 editor_description = "Level 2's gate statue, gluttony (Beelzebub): Gate Unlocker with unlocker_statue_gluttony_sheet.png."
+map_icon = ExtResource("3_map_icon")
+map_icon_lit = ExtResource("4_map_icon_lit")
 
 [node name="Statue" parent="." index="0"]
 texture = ExtResource("2_art")

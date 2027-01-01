@@ -12,8 +12,6 @@ const ABOVE_THE_FLOOR: Vector2 = Vector2(0.0, -0.5)
 @export var velvet: MapIcon
 @export var gate_shut: MapIcon
 @export var gate_open: MapIcon
-@export var statue: MapIcon
-@export var statue_lit: MapIcon
 @export var saved: MapIcon
 @export var tent: MapIcon
 @export_group("Feel")
@@ -88,7 +86,8 @@ func _add_the_gate(gate: Gate) -> void:
 
 
 func _add_the_statue(unlocker: GateUnlocker) -> void:
-	_add(unlocker, unlocker.global_position, ABOVE_THE_FLOOR, statue, statue_lit, unlocker.is_activated)
+	_add(unlocker, unlocker.global_position, ABOVE_THE_FLOOR, unlocker.map_icon, unlocker.map_icon_lit,
+			unlocker.is_activated)
 
 
 func _add_the_save(save: SavePoint) -> void:
