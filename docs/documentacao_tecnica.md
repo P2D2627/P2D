@@ -1977,6 +1977,7 @@ godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_level_m
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_level_map.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_minimap.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_map_icons.gd
+godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_map_checkpoints.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_big_map.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_map_lesson.gd
 godot --headless --fixed-fps 60 --path Projeto --script res://tests/test_stretch_splitter.gd
@@ -6617,12 +6618,26 @@ do disco do minimapa. No minimapa, um fumo mais fraco (Smoke 0,34) e com rolos m
 130 px) mudava só 2 %, e a olho parecia parado.
 
 **Ícones.** Sobre o contorno ficam os portões (fechado ou aberto), as estátuas que os abrem (apagada
-ou acesa), os pontos de gravação (`SavePoint`) a que ele já chegou, a Velvet e a tenda da Asmodeu. A
-gravação que o modo Easy faz ao passar um portão não tem ícone próprio. Cada um só
+ou acesa), os pontos de gravação já usados, a Velvet e a tenda da Asmodeu. Cada um só
 aparece quando o homem já viu o sítio onde está, e vem dos nós do próprio nível (`MapMarks`): pôr um
 portão num nível basta para ele entrar no mapa. Quando um portão abre ou uma estátua se acende, o
 ícone velho apaga-se e o novo aparece no mesmo lugar, em 0,5 s. Os desenhos são polígonos em ficheiros
 `.tres` (pasta `icons/`), com contorno preto, e por isso mantêm-se nítidos em qualquer tamanho.
+
+**Estátuas.** Cada nível tem o seu símbolo, com a cabeça da estátua que lá está: a Asmodeu no nível 1, o
+Beelzebub no nível 2 e o Mammon no nível 3 (#474). São silhuetas de uma só cor, que se distinguem pelos
+cornos e pela forma da cabeça. Acesa, a estátua ganha uma chama, pelo que o estado se percebe pela forma e
+não só pela cor. Uma versão com cara e sombras ficou de lado, porque um símbolo deste tamanho se lê pelo
+contorno. A borda preta já vem nos pontos do desenho, com o Grow a 0, para gastar menos pontos; o Grow
+continua a engrossá-la, mas volta a somar pontos. O símbolo está na cena de cada estátua (Map Icon e Map Icon Lit, no `GateUnlocker`), junto da
+textura que ela mostra no jogo, e por isso o mapa não precisa de uma lista de níveis. Uma cena nova, herdada
+da `gate_unlocker.tscn`, começa com o símbolo do nível 1 e precisa de receber o seu par.
+
+**Gravações.** Um ponto de gravação só aparece depois de usado, com uma estrela; por usar, o mapa não mostra
+nada. Os `SavePoint` contam em todos os modos. No Easy juntam-se os portões já passados, que também gravam,
+e a estrela fica 3,1 células acima do meio do portão, para não tapar o símbolo dele. Aparece quando o homem
+já viu o portão, e não a célula onde a estrela assenta: em 9 dos 11 portões dos três níveis essa célula é
+rocha, que nunca se descobre, e a estrela ficava escondida.
 
 **Inimigos.** Cada cão que o homem vê é um ponto vermelho; quando deixa de o ver, o ponto some. O
 `MapEnemies` usa a opacidade que o `SightReveal` já dá ao cão, pelo que o ponto aparece e some com ele,
@@ -6684,6 +6699,22 @@ reabertura depois de uma morte acontecem com o ecrã a preto. Como uma
 morte monta o mesmo nível outra vez, o `LevelMap` guarda a última leitura e só a repete se os tiles
 forem outros; antes disso, cada morte pagava os 126 ms.
 
+Um ícone volta a desenhar-se sempre que muda de tamanho, ou seja, em todos os frames em que o mapa grande
+abre ou fecha. Por isso, a estrela dos portões e as estátuas por nível (#474) foram medidas à parte, a
+1/1/2027: nível 1, modo Easy, no sítio com mais estátuas à vista (três, acesas) e com o mapa todo descoberto.
+Os valores por frame são medianas de duas execuções, de 15 e 16 aberturas; as três últimas colunas alternam
+os símbolos na mesma execução:
+
+| Medida | Antes da #474 | Com as estrelas, símbolo anterior | Símbolo por nível, com todos os pontos | Como ficou |
+|---|---|---|---|---|
+| Processador, por frame da abertura | 0,96 a 0,98 ms | 1,06 a 1,07 ms | 1,42 a 1,47 ms | 1,20 a 1,22 ms |
+| Frame completo da abertura | 3,31 ms | 3,43 a 3,51 ms | 3,88 a 3,93 ms | 3,62 a 3,71 ms |
+
+Desenhar uma estátua acesa passou de 61 µs (129 pontos) para 90 a 98 µs (197 a 221 pontos); com todos os
+pontos (293 a 395) eram 121 a 172 µs (medianas de 1200 desenhos, numa execução). Os pontos a menos afastam o
+contorno no máximo 0,18 px, com o ícone nos 34 px do mapa grande. Ao todo, a abertura gasta mais 0,3 a 0,4 ms
+por frame do que antes da #474, num frame que tem 16,6 ms.
+
 O minimapa usa a opacidade da barra de alma: esconde-se com ela na abertura do nível, na lição do
 crucifixo e nas conversas. Num jogo novo, só aparece na lição do mapa. Pára na pausa. Com Reduce motion
 ligado, ou Background Motion desligado, o fumo fica parado; o mapa continua a seguir o homem, porque é
@@ -6700,6 +6731,8 @@ informação.
 | Ícone do homem | `Man`, no `minimap.tscn` (Icon Size) | 21 px |
 | Ponto de um inimigo: raio, contorno, cor | `Enemies`, no `minimap.tscn` (Dot Radius, Edge, Color) | 0,2 e 0,09 do ícone, (1; 0,31; 0,25) |
 | Troca de um ícone por outro, opacidade a que entra na legenda | `Marks`, no `minimap.tscn` (Turn Time, Named From) | 0,5 s, 0,5 |
+| Altura da estrela sobre o meio de um portão, no Easy | o mesmo (Star Lift) | 3,1 células |
+| Símbolo de uma estátua, apagada e acesa | a cena da estátua, em `scenes/objects/gates/` (Map Icon, Map Icon Lit) | um par por nível |
 | Os mesmos valores do mapa, em grande | `Minimap`, no `minimap.tscn` (Big Look) | raio 620 px, célula 7 px, linha 2,3 px |
 | Abrir, fechar, aparecer sem viajar | `BigMap`, no `big_map.tscn` (Open Time, Close Time, Still Time) | 0,5 s, 0,4 s, 0,35 s |
 | Quando o jogo retoma, ao fechar | o mesmo (Resume At) | a 10 % do caminho do canto |
@@ -6718,6 +6751,9 @@ formatos de ecrã, o lugar do minimapa e do contador de moedas.
 O `test_map_icons.gd` verifica que cada ícone só aparece depois de visto o seu sítio, que o portão e a
 estátua mudam quando abrem e se acendem, que os pontos vermelhos são exatamente os cães que o homem
 vê, sem saltos de opacidade, e que uma parede e a opção Show hidden dangers não os deixam a mais. O
+`test_map_checkpoints.gd` verifica, nos três níveis, que no Easy cada portão já passado mostra a estrela no
+mapa e na legenda, que um ponto de gravação por usar não mostra nada e que cada estátua tem o símbolo do seu
+nível, apagada e acesa. O
 `test_big_map.gd` verifica a mola a 30, 60 e 144 fps, o crescimento contínuo (cerca de 8 % do
 caminho no frame mais rápido), o fecho a meio, a volta que a abertura dá ao fumo (nenhuma com Reduce
 motion), o som que continua mais baixo e o que pára, as teclas que abrem e fecham, o M em todos os perfis, o

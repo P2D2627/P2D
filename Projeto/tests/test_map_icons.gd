@@ -57,16 +57,20 @@ func _every_icon_has_a_name_and_a_shape() -> bool:
 		for layer: MapIconLayer in icon.layers:
 			if layer.line_width <= 0.0 and Geometry2D.triangulate_polygon(layer.get_shape()).is_empty():
 				wrong.append("%s, layer %d" % [file, icon.layers.find(layer)])
-	return report(icons == 7 and wrong.is_empty(), "%d icons, each with a name and shapes that fill; wrong: %s" % [icons, wrong])
+	return report(icons == 11 and wrong.is_empty(), "%d icons, each with a name and shapes that fill; wrong: %s" % [icons, wrong])
 
 
 func _the_level_gives_the_icons(main: Node) -> bool:
 	var counts: Dictionary[String, int] = {}
 	for mark: MapMark in _marks_of(main).get_children():
 		counts[mark.icon.label] = counts.get(mark.icon.label, 0) + 1
-	var expected: Dictionary[String, int] = {"Closed gate": 6, "Open gate": 6, "Gate statue": 5, "Lit statue": 5,
-			"Saved here": 3, "Asmodeus": 1, "Velvet": 1}
-	return report(counts == expected, "level 1 gives %s (expected %s)" % [counts, expected])
+	var gates: int = _count_of(main, "Gate")
+	var statues: int = _count_of(main, "GateUnlocker")
+	var saves: int = _count_of(main, "SavePoint")
+	var expected: Dictionary[String, int] = {"Closed gate": gates, "Open gate": gates, "Gate statue": statues,
+			"Lit statue": statues, "Saved here": saves, "Asmodeus": 1, "Velvet": 1}
+	return report(mini(gates, mini(statues, saves)) > 0 and counts == expected,
+			"level 1 gives %s (expected %s)" % [counts, expected])
 
 
 func _an_icon_waits_for_its_cell(main: Node) -> bool:
@@ -105,14 +109,14 @@ func _a_gate_turns_when_it_opens(main: Node) -> bool:
 
 func _a_statue_lights_up(main: Node) -> bool:
 	var statue: GateUnlocker = _first_of(main, "GateUnlocker") as GateUnlocker
-	var marks: MapMarks = _marks_of(main)
-	var spot: MapMarks.Spot = _spot_of(marks, statue)
+	var spot: MapMarks.Spot = _spot_of(_marks_of(main), statue)
 	await show_to_him(map_of(main), statue.global_position + HALF_A_TILE)
-	var before: MapIcon = spot.get_icon()
+	var unlit: bool = spot.get_icon() != null and spot.get_icon() == statue.map_icon
 	statue.open_as_before()
 	await wait_until(func() -> bool: return spot.turn >= 1.0)
-	return report(before == marks.statue and spot.get_icon() == marks.statue_lit,
-			"a statue is %s unlit, then lit %s" % [before == marks.statue, spot.get_icon() == marks.statue_lit])
+	var lit: bool = spot.get_icon() != null and spot.get_icon() == statue.map_icon_lit
+	return report(unlit and lit and statue.map_icon != statue.map_icon_lit,
+			"a statue is %s unlit, then lit %s" % [unlit, lit])
 
 
 func _a_save_shows_once_reached(main: Node) -> bool:
@@ -296,6 +300,10 @@ func _marks_of(main: Node) -> MapMarks:
 
 func _enemies_of(main: Node) -> MapEnemies:
 	return minimap_of(main).get_node(^"%Enemies") as MapEnemies
+
+
+func _count_of(main: Node, type: String) -> int:
+	return level_in(main).find_children("*", type, true, false).size()
 
 
 func _first_of(main: Node, type: String) -> Node:

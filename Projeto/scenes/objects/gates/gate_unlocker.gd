@@ -26,6 +26,7 @@ const SHOT_RETURN_TIME: float = 0.9
 const SHOT_MOTION_BLUR: float = 0.2
 const SHOWN_SLIDE_TIME: float = 1.25
 const Scaler = preload("res://scenes/others/text_size/text_scaler.gd")
+const MapIcon := preload("res://scenes/screens/level_map/map_icon.gd")
 
 ## The gates it opens.
 @export var gates: Array[Gate] = []
@@ -35,6 +36,9 @@ const Scaler = preload("res://scenes/others/text_size/text_scaler.gd")
 @export var cutscene: CameraCutscene
 ## Seconds each of the flame's cells shows, once it is used.
 @export_range(0.02, 0.5, 0.01, "suffix:s") var flame_frame_time: float = 0.11
+@export_group("Map")
+@export var map_icon: MapIcon
+@export var map_icon_lit: MapIcon
 
 var _is_activated: bool = false
 ## True while the man is inside its Use Area.
