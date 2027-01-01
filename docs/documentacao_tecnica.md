@@ -6628,10 +6628,10 @@ portão num nível basta para ele entrar no mapa. Quando um portão abre ou uma 
 Beelzebub no nível 2 e o Mammon no nível 3 (#474). São silhuetas de uma só cor, que se distinguem pelos
 cornos e pela forma da cabeça. Acesa, a estátua ganha uma chama, pelo que o estado se percebe pela forma e
 não só pela cor. Uma versão com cara e sombras ficou de lado, porque um símbolo deste tamanho se lê pelo
-contorno. A borda preta faz parte dos pontos do desenho (Grow a 0), para gastar menos pontos: mudar-lhe a
-grossura obriga a refazer o desenho. O símbolo está na cena de cada estátua (Map Icon e Map Icon Lit, no `GateUnlocker`), junto da
-textura que ela mostra no jogo: uma estátua nova traz o seu símbolo, e o mapa não precisa de uma lista de
-níveis.
+contorno. A borda preta já vem nos pontos do desenho, com o Grow a 0, para gastar menos pontos; o Grow
+continua a engrossá-la, mas volta a somar pontos. O símbolo está na cena de cada estátua (Map Icon e Map Icon Lit, no `GateUnlocker`), junto da
+textura que ela mostra no jogo, e por isso o mapa não precisa de uma lista de níveis. Uma cena nova, herdada
+da `gate_unlocker.tscn`, começa com o símbolo do nível 1 e precisa de receber o seu par.
 
 **Gravações.** Um ponto de gravação só aparece depois de usado, com uma estrela; por usar, o mapa não mostra
 nada. Os `SavePoint` contam em todos os modos. No Easy juntam-se os portões já passados, que também gravam,
@@ -6699,19 +6699,21 @@ reabertura depois de uma morte acontecem com o ecrã a preto. Como uma
 morte monta o mesmo nível outra vez, o `LevelMap` guarda a última leitura e só a repete se os tiles
 forem outros; antes disso, cada morte pagava os 126 ms.
 
-Um ícone volta a desenhar-se sempre que muda de tamanho, ou seja, em todos os frames da abertura do mapa
-grande. Por isso, as estátuas por nível (#474) foram medidas à parte, a 1/1/2027, no sítio do nível 1 com mais
-estátuas à vista (três, acesas) e com o mapa todo descoberto. São medianas de duas execuções, de 15 e 16
-aberturas, com os símbolos trocados entre si na mesma execução:
+Um ícone volta a desenhar-se sempre que muda de tamanho, ou seja, em todos os frames em que o mapa grande
+abre ou fecha. Por isso, a estrela dos portões e as estátuas por nível (#474) foram medidas à parte, a
+1/1/2027: nível 1, modo Easy, no sítio com mais estátuas à vista (três, acesas) e com o mapa todo descoberto.
+Os valores por frame são medianas de duas execuções, de 15 e 16 aberturas; as três últimas colunas alternam
+os símbolos na mesma execução:
 
-| Medida | Símbolo único, anterior | Por nível, com todos os pontos | Por nível, como ficou |
-|---|---|---|---|
-| Pontos de uma estátua acesa | 129 | 293 a 395 | 197 a 221 |
-| Desenhar uma estátua acesa | 61 µs | 121 a 172 µs | 90 a 98 µs |
-| Processador, por frame da abertura | 1,06 a 1,07 ms | 1,42 a 1,47 ms | 1,20 a 1,22 ms |
+| Medida | Antes da #474 | Com as estrelas, símbolo anterior | Símbolo por nível, com todos os pontos | Como ficou |
+|---|---|---|---|---|
+| Processador, por frame da abertura | 0,96 a 0,98 ms | 1,06 a 1,07 ms | 1,42 a 1,47 ms | 1,20 a 1,22 ms |
+| Frame completo da abertura | 3,31 ms | 3,43 a 3,51 ms | 3,88 a 3,93 ms | 3,62 a 3,71 ms |
 
-Os pontos a menos afastam o contorno no máximo 0,17 px, com o ícone nos 34 px do mapa grande. Fica uma
-diferença de 0,14 a 0,16 ms por frame, e só enquanto o mapa abre.
+Desenhar uma estátua acesa passou de 61 µs (129 pontos) para 90 a 98 µs (197 a 221 pontos); com todos os
+pontos (293 a 395) eram 121 a 172 µs (medianas de 1200 desenhos, numa execução). Os pontos a menos afastam o
+contorno no máximo 0,18 px, com o ícone nos 34 px do mapa grande. Ao todo, a abertura gasta mais 0,3 a 0,4 ms
+por frame do que antes da #474, num frame que tem 16,6 ms.
 
 O minimapa usa a opacidade da barra de alma: esconde-se com ela na abertura do nível, na lição do
 crucifixo e nas conversas. Num jogo novo, só aparece na lição do mapa. Pára na pausa. Com Reduce motion

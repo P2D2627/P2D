@@ -14,6 +14,7 @@ const PAST_THE_OPENINGS: Array[StringName] = [&"velvet_met", &"lust_done", MapLe
 const MODES: Array[GameProgress.Difficulty] = [GameProgress.Difficulty.EASY, GameProgress.Difficulty.NORMAL]
 const CLEAR: float = 0.95
 const SAME_GAP: float = 0.01
+const LEAST_APART: float = 0.05
 
 var _main: Node = null
 var _level: Level = null
@@ -128,11 +129,29 @@ func _the_statues_differ_by_their_outline() -> bool:
 		var lit: MapIcon = _icon_of(sin_name + "_lit")
 		if unlit == null or lit == null:
 			continue
-		if not outlines.has(unlit.layers[0].points):
-			outlines.append(unlit.layers[0].points)
+		outlines.append(unlit.layers[0].get_shape())
 		flames += 1 if lit.layers.size() > unlit.layers.size() else 0
-	return report(outlines.size() == SINS.size() and flames == SINS.size(),
-			"%d outlines for %d statues, and %d of them get a flame when lit" % [outlines.size(), SINS.size(), flames])
+	var closest: float = 1.0
+	for index: int in outlines.size():
+		for other: int in range(index + 1, outlines.size()):
+			closest = minf(closest, _share_apart(outlines[index], outlines[other]))
+	return report(outlines.size() == SINS.size() and flames == SINS.size() and closest >= LEAST_APART,
+			"%d statues, %d with a flame when lit; the two most alike differ in %.0f %% of their shape"
+			% [outlines.size(), flames, closest * 100.0])
+
+
+func _share_apart(one: PackedVector2Array, other: PackedVector2Array) -> float:
+	var shared: float = 0.0
+	for piece: PackedVector2Array in Geometry2D.intersect_polygons(one, other):
+		shared += _area_of(piece)
+	return 1.0 - shared / maxf(_area_of(one), _area_of(other))
+
+
+func _area_of(shape: PackedVector2Array) -> float:
+	var twice: float = 0.0
+	for index: int in shape.size():
+		twice += shape[index].cross(shape[(index + 1) % shape.size()])
+	return absf(twice) / 2.0
 
 
 func _entries() -> Array[LevelEntry]:
